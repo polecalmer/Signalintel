@@ -2,6 +2,8 @@ import React from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Pitch } from "@/components/fpl/Pitch";
 import { IntelligenceFeed } from "@/components/fpl/IntelligenceFeed";
+import { MiniLeague } from "@/components/fpl/MiniLeague";
+import { RankPanel } from "@/components/fpl/RankPanel";
 import { Button } from "@/components/ui/button";
 import { 
   Users, 
@@ -45,17 +47,16 @@ const FDR_COLOR = {
 function ScoutPanel() {
   return (
     <div className="flex flex-col h-full bg-card border-r border-border min-w-[300px] max-w-[350px]">
-      {/* Header */}
-      <div className="p-3 border-b border-border bg-muted/20">
-        <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-          <BarChart2 className="w-3 h-3 text-primary" /> Scout Intelligence
-        </h2>
+      
+      {/* Rank Overview (New) */}
+      <div className="p-3 bg-muted/20 border-b border-border">
+         <RankPanel />
       </div>
 
       {/* Fixture Ticker */}
       <div className="p-3 border-b border-border">
         <div className="flex justify-between items-center mb-2">
-          <span className="text-[10px] font-mono uppercase text-muted-foreground">Fixture Difficulty (Next 3)</span>
+          <span className="text-[10px] font-mono uppercase text-muted-foreground">Fixture Difficulty</span>
           <Button variant="ghost" size="icon" className="h-4 w-4"><Calendar className="w-3 h-3" /></Button>
         </div>
         <div className="space-y-1">
@@ -72,7 +73,7 @@ function ScoutPanel() {
       </div>
 
       {/* Stats Table */}
-      <div className="flex-1 overflow-auto custom-scrollbar">
+      <div className="flex-1 overflow-auto custom-scrollbar border-b border-border">
         <div className="sticky top-0 bg-card z-10 p-3 border-b border-border flex justify-between items-center">
            <span className="text-[10px] font-mono uppercase text-muted-foreground">xStats Leaderboard</span>
            <span className="text-[10px] text-primary cursor-pointer hover:underline">View All</span>
@@ -104,10 +105,10 @@ function ScoutPanel() {
         </table>
       </div>
 
-      {/* AI Insight replaced by Feed in Mobile or stacked if space allows, 
-          but here we want the feed to be prominent.
-          For this layout, I'll place the feed BELOW the main view area or in a dedicated zone.
-       */}
+      {/* Mini League (New) - Takes up remaining vertical space */}
+      <div className="h-[250px] border-t border-border">
+         <MiniLeague />
+      </div>
     </div>
   );
 }
