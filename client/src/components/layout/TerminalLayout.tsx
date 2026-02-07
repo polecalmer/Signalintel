@@ -13,7 +13,8 @@ import {
   X,
   ChevronRight,
   Zap,
-  Activity
+  Activity,
+  Radar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -95,6 +96,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
           <div className="flex-1 py-4 space-y-0.5">
             <NavItem href="/" icon={LayoutDashboard} label="Terminal" active={location === "/"} collapsed={sidebarCollapsed} />
             <NavItem href="/markets" icon={TrendingUp} label="Markets" active={location === "/markets"} collapsed={sidebarCollapsed} />
+            <NavItem href="/scout" icon={Radar} label="Scout AI" active={location === "/scout"} collapsed={sidebarCollapsed} />
             <NavItem href="/vaults" icon={Trophy} label="Vaults" active={location === "/vaults"} collapsed={sidebarCollapsed} />
             <NavItem href="/portfolio" icon={Wallet} label="Portfolio" active={location === "/portfolio"} collapsed={sidebarCollapsed} />
             
