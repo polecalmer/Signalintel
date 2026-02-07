@@ -12,7 +12,8 @@ import {
   History,
   Star,
   Share2,
-  Edit2
+  Edit2,
+  Activity
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Bar, ComposedChart, ReferenceLine } from "recharts";
@@ -247,6 +248,7 @@ function TradeTicket() {
             </p>
          </div>
       </div>
+    </div>
   );
 }
 
@@ -462,22 +464,3 @@ export default function Markets() {
   );
 }
 
-// Icon helper
-function Activity(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
-  );
-}
