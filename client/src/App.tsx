@@ -7,12 +7,13 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Terminal from "@/pages/terminal";
 import Vaults from "@/pages/vaults";
+import Markets from "@/pages/markets";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Terminal} />
-      <Route path="/markets" component={Dashboard} /> 
+      <Route path="/markets" component={Markets} /> 
       <Route path="/vaults" component={Vaults} /> 
       <Route path="/portfolio" component={Dashboard} /> 
       <Route component={NotFound} />
