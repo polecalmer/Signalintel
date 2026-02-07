@@ -10,149 +10,110 @@ import {
   Bell,
   Search,
   Menu,
-  X
+  X,
+  ChevronRight,
+  Zap,
+  Activity
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import terminalBg from "@/assets/images/terminal-bg.png";
 
 interface NavItemProps {
   href: string;
   icon: React.ElementType;
   label: string;
   active?: boolean;
+  collapsed?: boolean;
 }
 
-const NavItem = ({ href, icon: Icon, label, active }: NavItemProps) => (
+const NavItem = ({ href, icon: Icon, label, active, collapsed }: NavItemProps) => (
   <Link href={href} className={cn(
-      "flex items-center gap-3 px-4 py-3 rounded-md transition-all duration-200 group cursor-pointer",
+      "flex items-center gap-3 px-3 py-2 rounded-sm transition-all duration-150 group cursor-pointer border border-transparent mx-2",
       active 
-        ? "bg-primary/10 text-primary border-l-2 border-primary" 
-        : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+        ? "bg-secondary text-foreground border-border" 
+        : "text-muted-foreground hover:text-foreground hover:bg-white/5",
+      collapsed && "justify-center px-2"
     )}>
-      <Icon size={18} className={cn("transition-colors", active ? "text-primary" : "group-hover:text-foreground")} />
-      <span className="font-medium tracking-wide text-sm">{label}</span>
+      <Icon size={16} className={cn("transition-colors", active ? "text-primary" : "group-hover:text-foreground")} />
+      {!collapsed && <span className="font-medium tracking-tight text-xs">{label}</span>}
   </Link>
 );
 
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 relative overflow-hidden">
-      {/* Background Texture */}
-      <div 
-        className="fixed inset-0 z-0 opacity-40 pointer-events-none mix-blend-screen"
-        style={{
-          backgroundImage: `url(${terminalBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      />
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20 flex flex-col h-screen overflow-hidden">
       
-      {/* Scanline Effect */}
-      <div className="fixed inset-0 z-50 pointer-events-none bg-[linear-gradient(rgba(18,16,20,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,6px_100%] opacity-20" />
-
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black/80 z-40 lg:hidden backdrop-blur-sm"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      <div className="flex h-screen overflow-hidden relative z-10">
-        {/* Sidebar */}
-        <aside className={cn(
-          "fixed lg:static inset-y-0 left-0 z-50 w-64 bg-sidebar/95 backdrop-blur-md border-r border-border transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        )}>
-          <div className="p-6 border-b border-border/50">
+      {/* Institutional Top Bar (Bloomberg-style) */}
+      <header className="h-10 bg-black border-b border-border flex items-center justify-between px-4 shrink-0 z-50">
+         <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
-                <TrendingUp className="text-background w-5 h-5" />
+              <div className="w-5 h-5 bg-pl-purple flex items-center justify-center rounded-sm">
+                 <Zap className="w-3 h-3 text-pl-green" fill="currentColor" />
               </div>
-              <div className="flex flex-col">
-                <span className="font-display font-bold text-lg tracking-tight leading-none text-foreground">BESPOKE</span>
-                <span className="font-mono text-[10px] text-muted-foreground tracking-widest uppercase">Markets Terminal</span>
-              </div>
+              <span className="font-bold text-sm tracking-tight text-foreground">BESPOKE</span>
+              <span className="text-xs text-muted-foreground font-mono">PRO</span>
             </div>
-          </div>
-
-          <div className="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
-            <div className="px-4 pb-2 text-xs font-mono text-muted-foreground uppercase tracking-widest opacity-70">Platform</div>
-            <NavItem href="/" icon={LayoutDashboard} label="Terminal" active={location === "/"} />
-            <NavItem href="/markets" icon={TrendingUp} label="Markets" active={location === "/markets"} />
-            <NavItem href="/vaults" icon={Trophy} label="My Vaults" active={location === "/vaults"} />
-            <NavItem href="/portfolio" icon={Wallet} label="Portfolio" active={location === "/portfolio"} />
             
-            <div className="mt-8 px-4 pb-2 text-xs font-mono text-muted-foreground uppercase tracking-widest opacity-70">System</div>
-            <NavItem href="/settings" icon={Settings} label="Configuration" active={location === "/settings"} />
+            <div className="h-4 w-px bg-border mx-2" />
+            
+            {/* Context Breadcrumb / Status */}
+            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+               <span className="text-pl-green">●</span>
+               <span>SYSTEM NORMAL</span>
+               <span className="mx-1 opacity-50">|</span>
+               <span>ETH: $2,450.20</span>
+               <span className="mx-1 opacity-50">|</span>
+               <span>GAS: 12 Gwei</span>
+            </div>
+         </div>
+
+         <div className="flex items-center gap-3">
+             <div className="flex items-center bg-secondary rounded-sm px-2 py-1 border border-border">
+                <Search className="w-3 h-3 text-muted-foreground mr-2" />
+                <input 
+                  className="bg-transparent border-none outline-none text-xs w-48 font-mono text-foreground placeholder:text-muted-foreground/50"
+                  placeholder="CMD+K to search markets..."
+                />
+             </div>
+             <div className="h-8 w-px bg-border mx-1" />
+             <div className="flex items-center gap-2 px-2 py-1 hover:bg-secondary cursor-pointer rounded-sm">
+                <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-pl-purple to-blue-600 border border-white/10" />
+                <span className="text-xs font-medium">0x71C...92A</span>
+             </div>
+         </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Compact Sidebar */}
+        <aside className={cn(
+          "bg-sidebar border-r border-border flex flex-col transition-all duration-300",
+          sidebarCollapsed ? "w-14" : "w-52"
+        )}>
+          <div className="flex-1 py-4 space-y-0.5">
+            <NavItem href="/" icon={LayoutDashboard} label="Terminal" active={location === "/"} collapsed={sidebarCollapsed} />
+            <NavItem href="/markets" icon={TrendingUp} label="Markets" active={location === "/markets"} collapsed={sidebarCollapsed} />
+            <NavItem href="/vaults" icon={Trophy} label="Vaults" active={location === "/vaults"} collapsed={sidebarCollapsed} />
+            <NavItem href="/portfolio" icon={Wallet} label="Portfolio" active={location === "/portfolio"} collapsed={sidebarCollapsed} />
+            
+            <div className="my-4 h-px bg-border/50 mx-4" />
+            
+            <NavItem href="/settings" icon={Settings} label="Settings" active={location === "/settings"} collapsed={sidebarCollapsed} />
           </div>
 
-          <div className="p-4 border-t border-border/50">
-            <div className="bg-card/50 rounded-lg p-3 border border-border/50">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono text-muted-foreground">CONNECTED</span>
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_8px_hsl(var(--primary))]"></span>
-              </div>
-              <div className="font-mono text-sm text-foreground truncate">0x71C...92A</div>
-              <div className="flex justify-between items-center mt-2 text-xs">
-                <span className="text-muted-foreground">USDC Balance</span>
-                <span className="text-primary font-medium">$12,450.00</span>
-              </div>
-            </div>
-          </div>
+          <button 
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            className="h-10 border-t border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          >
+            <ChevronRight className={cn("w-4 h-4 transition-transform", sidebarCollapsed ? "" : "rotate-180")} />
+          </button>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 flex flex-col min-w-0 bg-background/50 overflow-hidden">
-          {/* Top Header */}
-          <header className="h-16 border-b border-border/50 bg-background/80 backdrop-blur-md flex items-center justify-between px-6 shrink-0">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
-                <Menu className="w-5 h-5" />
-              </Button>
-              <div className="hidden md:flex items-center bg-secondary/50 rounded-md border border-border/50 px-3 py-1.5 w-64">
-                <Search className="w-4 h-4 text-muted-foreground mr-2" />
-                <input 
-                  type="text" 
-                  placeholder="Search markets, leagues, players..." 
-                  className="bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground w-full font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-                <span className="text-xs font-medium text-primary tracking-wide">POLYMARKET FEED: LIVE</span>
-              </div>
-              
-              <Button variant="ghost" size="icon" className="relative hover:bg-secondary/50 text-muted-foreground hover:text-foreground">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-2 right-2 w-2 h-2 bg-destructive rounded-full border-2 border-background"></span>
-              </Button>
-              
-              <div className="h-8 w-px bg-border/50 mx-1"></div>
-              
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col items-end">
-                  <span className="text-sm font-medium">FPL Vault 24/25</span>
-                  <span className="text-xs text-muted-foreground font-mono">GW 23 • Active</span>
-                </div>
-                <div className="w-8 h-8 rounded bg-secondary flex items-center justify-center border border-border">
-                  <span className="font-bold text-xs">FP</span>
-                </div>
-              </div>
-            </div>
-          </header>
-
-          {/* Scrollable Content Area */}
-          <div className="flex-1 overflow-auto p-4 md:p-6 lg:p-8 space-y-8 custom-scrollbar">
+        {/* Main Content - No Padding/Margins for "Edge-to-Edge" Pro feel */}
+        <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
             {children}
-          </div>
         </main>
       </div>
     </div>
