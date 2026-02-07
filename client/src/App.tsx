@@ -5,14 +5,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
+import Terminal from "@/pages/terminal";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/markets" component={Dashboard} /> {/* Mock routing for demo */}
-      <Route path="/vaults" component={Dashboard} /> {/* Mock routing for demo */}
-      <Route path="/portfolio" component={Dashboard} /> {/* Mock routing for demo */}
+      <Route path="/" component={Terminal} />
+      <Route path="/markets" component={Dashboard} /> 
+      <Route path="/vaults" component={Terminal} /> 
+      <Route path="/portfolio" component={Dashboard} /> 
       <Route component={NotFound} />
     </Switch>
   );
