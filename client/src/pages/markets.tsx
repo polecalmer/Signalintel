@@ -462,17 +462,6 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
             {/* Treemap */}
             <div className="flex-1 border border-border bg-background relative min-h-[400px]">
-               {/* Legend Overlay */}
-               <div className="absolute top-4 right-4 z-10 flex gap-2">
-                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
-                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                     <span className="text-black font-medium tracking-tight">Bullish Volume</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
-                     <div className="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
-                     <span className="text-black font-medium tracking-tight">Bearish Volume</span>
-                  </div>
-               </div>
 
                {isLoading ? (
                   <div className="flex items-center justify-center h-full">
