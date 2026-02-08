@@ -7,7 +7,15 @@ Bespoke Markets is a Fantasy Premier League (FPL) analytics and prediction marke
 1. **Public Markets** — A UI layer wrapping Polymarket's prediction markets for major sporting events
 2. **Bespoke Markets (Vaults)** — Proprietary parimutuel betting pools where users create private leagues with USDC escrow and automated settlement
 
-The current implementation is a full-stack web application with a terminal-style UI, seeded with FPL player data, fixtures, markets, and edge signals. It serves as a data-rich dashboard with multiple views: Terminal (home), Markets, Research, Simulations, History, Scout (AI assistant), Vaults, and Portfolio.
+The current implementation is a full-stack web application with a terminal-style UI, seeded with FPL player data, fixtures, and edge signals. The Markets section pulls live prediction market data from Polymarket's public Gamma API (no API key required). It serves as a data-rich dashboard with multiple views: Terminal (home), Markets, Research, Simulations, History, Scout (AI assistant), Vaults, and Portfolio.
+
+### Polymarket Integration
+- **Service:** `server/polymarket.ts` fetches live sports markets from `https://gamma-api.polymarket.com/events`
+- **Caching:** 5-minute TTL server-side cache to avoid excessive API calls
+- **Categories:** Football (EPL, La Liga, UCL, FIFA), Basketball (NBA), American Football (NFL), Hockey, Combat (UFC/Boxing), Motorsport (F1)
+- **Fallback:** If Polymarket returns empty data, the endpoint falls back to seeded DB mock data
+- **No auth required:** The Gamma API is public and free for read-only access
+- **Data mapping:** Polymarket events/markets → normalized format matching frontend schema (name, category, volume, yes_price, no_price, change_pct, etc.)
 
 ## User Preferences
 

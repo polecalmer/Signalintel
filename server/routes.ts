@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { fetchPolymarketSports, fetchPolymarketMarketById } from "./polymarket";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -26,14 +27,32 @@ export async function registerRoutes(
 
   app.get("/api/markets", async (req, res) => {
     const category = req.query.category as string | undefined;
-    const allMarkets = await storage.getMarkets(category);
-    res.json(allMarkets);
+    const markets = await fetchPolymarketSports();
+
+    if (markets.length === 0) {
+      console.warn("[markets] Polymarket returned empty, falling back to DB");
+      const fallback = await storage.getMarkets(category);
+      return res.json(fallback);
+    }
+
+    const filtered = category
+      ? markets.filter(m => m.category === category)
+      : markets;
+
+    res.json(filtered);
   });
 
   app.get("/api/markets/:id", async (req, res) => {
-    const market = await storage.getMarket(req.params.id);
-    if (!market) return res.status(404).json({ message: "Market not found" });
-    res.json(market);
+    try {
+      const market = await fetchPolymarketMarketById(req.params.id);
+      if (market) return res.json(market);
+    } catch (error) {
+      console.error("[markets] Error fetching market by id:", error);
+    }
+
+    const dbMarket = await storage.getMarket(req.params.id);
+    if (!dbMarket) return res.status(404).json({ message: "Market not found" });
+    res.json(dbMarket);
   });
 
   app.get("/api/markets/:id/orders", async (req, res) => {
