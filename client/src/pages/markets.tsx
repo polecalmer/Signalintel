@@ -345,6 +345,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
    const [nameFilter, setNameFilter] = useState<string | null>(null);
+   const [volumeFilter, setVolumeFilter] = useState<'all' | '1m'>('all');
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
