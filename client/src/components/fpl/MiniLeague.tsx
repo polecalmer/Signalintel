@@ -15,17 +15,17 @@ const LEAGUE_DATA = [
 
 export function MiniLeague() {
   return (
-    <div className="flex flex-col h-full bg-card border border-border rounded-sm overflow-hidden">
-      <div className="p-3 border-b border-border bg-muted/20 flex justify-between items-center">
-        <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-          <Crown className="w-3 h-3 text-primary" /> BESPOKE INVITATIONAL
+    <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
+      <div className="p-3 border-b border-border bg-background flex justify-between items-center">
+        <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-serif text-foreground">
+          <Crown className="w-3 h-3 text-foreground" /> BESPOKE INVITATIONAL
         </h2>
-        <Button variant="ghost" size="icon" className="h-4 w-4">
+        <Button variant="ghost" size="icon" className="h-4 w-4 hover:bg-secondary rounded-none">
            <Users className="w-3 h-3 text-muted-foreground" />
         </Button>
       </div>
 
-      <div className="grid grid-cols-12 gap-2 px-3 py-2 border-b border-border bg-card/50 text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
+      <div className="grid grid-cols-12 gap-2 px-3 py-2 border-b border-border bg-secondary/10 text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
          <div className="col-span-1 text-center">Rk</div>
          <div className="col-span-5">Team</div>
          <div className="col-span-2 text-right">GW</div>
@@ -33,25 +33,27 @@ export function MiniLeague() {
          <div className="col-span-2 text-right">Key</div>
       </div>
 
-      <ScrollArea className="flex-1 custom-scrollbar">
+      <ScrollArea className="flex-1 custom-scrollbar bg-background">
          {LEAGUE_DATA.map((team) => (
             <div key={team.rank} className={cn(
-               "grid grid-cols-12 gap-2 px-3 py-2 border-b border-border/50 items-center hover:bg-white/5 transition-colors cursor-pointer group",
-               team.name === "Arteta Ball" && "bg-primary/5 border-l-2 border-l-primary" // Highlight "You"
+               "grid grid-cols-12 gap-2 px-3 py-2.5 border-b border-border items-center hover:bg-secondary/5 transition-colors cursor-pointer group",
+               team.name === "Arteta Ball" && "bg-secondary/5" // Highlight "You" - Removed border-l to be cleaner
             )}>
                <div className="col-span-1 flex flex-col items-center justify-center">
-                  <span className={cn("text-xs font-mono font-bold", team.rank === 1 ? "text-primary" : "text-foreground")}>{team.rank}</span>
-                  {team.change === 'up' && <TrendingUp className="w-2 h-2 text-primary" />}
-                  {team.change === 'down' && <TrendingDown className="w-2 h-2 text-destructive" />}
-                  {team.change === 'same' && <Minus className="w-2 h-2 text-muted-foreground" />}
+                  <span className={cn("text-xs font-mono font-bold", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
+                  <div className="mt-0.5">
+                    {team.change === 'up' && <TrendingUp className="w-2 h-2 text-emerald-600" />}
+                    {team.change === 'down' && <TrendingDown className="w-2 h-2 text-rose-600" />}
+                    {team.change === 'same' && <Minus className="w-2 h-2 text-muted-foreground" />}
+                  </div>
                </div>
                
-               <div className="col-span-5 flex flex-col">
-                  <span className="text-xs font-bold text-foreground truncate group-hover:text-primary transition-colors">{team.name}</span>
-                  <span className="text-[10px] text-muted-foreground truncate">{team.manager}</span>
+               <div className="col-span-5 flex flex-col overflow-hidden">
+                  <span className="text-xs font-bold text-foreground truncate group-hover:text-primary transition-colors font-serif">{team.name}</span>
+                  <span className="text-[9px] text-muted-foreground truncate font-mono uppercase">{team.manager}</span>
                </div>
 
-               <div className="col-span-2 text-right font-mono text-xs text-foreground">
+               <div className="col-span-2 text-right font-mono text-xs text-foreground/80">
                   {team.gw}
                </div>
 
@@ -59,8 +61,8 @@ export function MiniLeague() {
                   {team.total}
                </div>
 
-               <div className="col-span-2 text-right">
-                  <span className="text-[9px] font-mono text-muted-foreground bg-secondary px-1 py-0.5 rounded-sm truncate inline-block max-w-full">
+               <div className="col-span-2 text-right flex justify-end">
+                  <span className="text-[9px] font-mono text-muted-foreground border border-border px-1.5 py-0.5 truncate inline-block max-w-full bg-background">
                      {team.exposure}
                   </span>
                </div>
