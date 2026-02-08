@@ -105,7 +105,7 @@ const CustomizedContent = (props: any) => {
       {depth === 2 && width > 50 && height > 40 ? (
         <foreignObject x={x} y={y} width={width} height={height} style={{ pointerEvents: 'none' }}>
            <div className="w-full h-full p-3 flex flex-col justify-between select-none">
-              <span className="text-[11px] font-serif font-bold leading-tight text-slate-800 truncate w-full tracking-wide">
+              <span className="text-[11px] font-serif font-bold leading-tight text-slate-800 w-full tracking-wide break-words line-clamp-3">
                  {name}
               </span>
               <div className="flex justify-between items-end">
@@ -114,7 +114,7 @@ const CustomizedContent = (props: any) => {
                  </span>
                  {props.yes_price != null && (
                     <span className="text-[10px] font-mono font-bold text-emerald-700">
-                       {props.yes_price}¢
+                       {props.yes_price}%
                     </span>
                  )}
               </div>
