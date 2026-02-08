@@ -1,38 +1,21 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
-
-function formatRank(rank: number): string {
-  if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
-  if (rank >= 1000) return (rank / 1000).toFixed(0) + "k";
-  return rank.toString();
-}
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  Trophy, 
-  Users, 
-  TrendingUp, 
-  TrendingDown, 
-  Minus, 
-  ArrowUpRight, 
-  Shield, 
-  Target,
+import {
+  Trophy,
+  Users,
   Crown,
-  Medal,
-  Activity,
-  Briefcase,
-  PieChart,
+  Download,
+  Loader2,
+  ChevronRight,
+  ArrowLeft,
   BarChart2,
   List,
-  Grid,
-  MoreHorizontal,
-  Download,
-  Filter,
-  Loader2
+  AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const LINE_COLORS = [
@@ -41,14 +24,96 @@ const LINE_COLORS = [
   "#14b8a6", "#e11d48", "#a855f7",
 ];
 
-const DEFAULT_LEAGUE_ID = 798883;
+const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
-export default function Vaults() {
-  const [detailTab, setDetailTab] = useState('Overview');
+function formatRank(rank: number): string {
+  if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
+  if (rank >= 1000) return (rank / 1000).toFixed(0) + "k";
+  return rank.toString();
+}
+
+interface LeagueInfo {
+  id: number;
+  name: string;
+  rank?: number;
+}
+
+function LeagueListView({ leagues, isLoading, onSelect }: {
+  leagues: LeagueInfo[];
+  isLoading: boolean;
+  onSelect: (league: LeagueInfo) => void;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
+        <Loader2 className="w-4 h-4 animate-spin" />
+        <span className="text-sm font-mono">Loading your leagues...</span>
+      </div>
+    );
+  }
+
+  if (leagues.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
+        <AlertTriangle className="w-4 h-4" />
+        <span className="text-sm font-mono">No leagues found. Log in with your Team ID on the Terminal page first.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-auto custom-scrollbar">
+      <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 120px 48px' }}>
+        <div className="h-7 flex items-center justify-center border-r border-border">#</div>
+        <div className="h-7 flex items-center px-4 border-r border-border">League Name</div>
+        <div className="h-7 flex items-center justify-end px-4 border-r border-border">Your Rank</div>
+        <div className="h-7 flex items-center justify-center"></div>
+      </div>
+      {leagues.map((league, i) => (
+        <div
+          key={league.id}
+          data-testid={`row-league-list-${league.id}`}
+          onClick={() => onSelect(league)}
+          className="grid border-b border-border hover:bg-secondary/10 transition-colors cursor-pointer group text-[12px] font-mono"
+          style={{ gridTemplateColumns: '48px 1fr 120px 48px' }}
+        >
+          <div className="flex items-center justify-center px-1 py-3 border-r border-border">
+            <span className="text-muted-foreground font-bold tabular-nums">{i + 1}</span>
+          </div>
+          <div className="flex items-center px-4 py-3 border-r border-border overflow-hidden gap-3">
+            <div className="p-1.5 bg-secondary/50 border border-border group-hover:bg-foreground group-hover:text-background transition-colors">
+              <Trophy className="w-3.5 h-3.5" />
+            </div>
+            <div className="flex flex-col overflow-hidden">
+              <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors font-serif">{league.name}</span>
+              <span className="text-[9px] text-muted-foreground font-mono">ID: {league.id}</span>
+            </div>
+          </div>
+          <div className="flex items-center justify-end px-4 py-3 border-r border-border">
+            {league.rank ? (
+              <span className="tabular-nums text-foreground font-medium">{formatRank(league.rank)}</span>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )}
+          </div>
+          <div className="flex items-center justify-center py-3">
+            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LeagueDetailView({ league, onBack }: {
+  league: LeagueInfo;
+  onBack: () => void;
+}) {
+  const [detailTab, setDetailTab] = useState("Overview");
   const { toast } = useToast();
 
   const { data: leagueData, isLoading, error } = useQuery<any>({
-    queryKey: ["/api/fpl/league/" + DEFAULT_LEAGUE_ID],
+    queryKey: ["/api/fpl/league/" + league.id],
   });
 
   const standings = leagueData?.standings || [];
@@ -61,244 +126,312 @@ export default function Vaults() {
   const lastGWProbs = winProbData.length > 0 ? winProbData[winProbData.length - 1] : {};
 
   const kpiData = [
-    { label: "League", value: leagueInfo?.name || "Loading...", change: `${standings.length} managers`, trend: "same" },
-    { label: "Leader", value: standings[0]?.entry_name || "--", change: `${leaderTotal} pts`, trend: "up" },
-    { label: "Avg Points", value: avgTotal.toString(), change: `GW ${currentGW}`, trend: "same" },
-    { label: "Point Spread", value: standings.length > 0 ? `${leaderTotal - (standings[standings.length - 1]?.total || 0)}` : "--", change: "1st to last", trend: "same" },
+    { label: "League", value: leagueInfo?.name || league.name, change: `${standings.length} managers` },
+    { label: "Leader", value: standings[0]?.entry_name || "--", change: `${leaderTotal} pts` },
+    { label: "Avg Points", value: avgTotal.toString(), change: `GW ${currentGW}` },
+    { label: "Point Spread", value: standings.length > 0 ? `${leaderTotal - (standings[standings.length - 1]?.total || 0)}` : "--", change: "1st to last" },
   ];
+
+  return (
+    <>
+      <div className="h-9 border-b border-border flex items-center justify-between px-3 bg-background shrink-0">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="button-back-to-leagues"
+            onClick={onBack}
+            className="h-7 px-2 rounded-none text-muted-foreground hover:text-foreground hover:bg-secondary"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 mr-1" /> All Leagues
+          </Button>
+          <div className="h-4 w-px bg-border" />
+          <div className="p-1 bg-secondary border border-border">
+            <Trophy className="w-3.5 h-3.5 text-foreground" />
+          </div>
+          <div>
+            <h1 className="text-xs font-semibold text-foreground font-serif uppercase tracking-wider">{league.name}</h1>
+            <p className="text-[9px] text-muted-foreground font-mono uppercase">FPL League #{league.id} — Live Data</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => {
+            if (!standings.length) return;
+            const headers = ["Rank","Team","Manager","GW Pts","Total Pts","Overall Rank","Hits","GW Transfers","Win Prob %"];
+            const rows = standings.map((r: any) => [r.rank, r.entry_name, r.player_name, r.event_total, r.total, r.overall_rank || "", r.total_hits, r.gw_transfers, lastGWProbs[r.entry_name] || 0].join(","));
+            const csv = [headers.join(","), ...rows].join("\n");
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `league-${league.id}-standings.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast({ title: "Export Complete", description: `Downloaded standings as CSV.` });
+          }}>
+            <Download className="w-3 h-3 mr-2" /> Export
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 border-b border-border bg-secondary/10 divide-x divide-border shrink-0">
+        {kpiData.map((stat, i) => (
+          <div key={i} className="px-3 py-1.5 flex flex-col">
+            <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-medium font-mono">{stat.label}</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-sm font-serif font-medium text-foreground tracking-tight">{stat.value}</span>
+              <span className="text-[9px] font-mono text-muted-foreground">{stat.change}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-1 min-h-0">
+        <div className="flex-1 flex flex-col bg-background min-w-0">
+          <div className="h-8 border-b border-border flex items-center justify-between px-3 bg-background">
+            <div className="flex items-center gap-3">
+              <h2 className="text-xs font-bold text-foreground flex items-center gap-2 font-serif uppercase tracking-wider">
+                {leagueInfo?.name || league.name}
+                <span className="text-[9px] font-normal text-muted-foreground font-mono px-1 py-0.5 bg-secondary border border-border">ID: {league.id}</span>
+              </h2>
+              <div className="h-3 w-px bg-border" />
+              <div className="flex gap-3 text-[10px] font-mono">
+                <span className="text-muted-foreground">Managers: <span className="text-foreground">{standings.length}</span></span>
+                <span className="text-muted-foreground">GW: <span className="text-foreground">{currentGW}</span></span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              {["Overview", "Analytics"].map(tab => (
+                <button
+                  key={tab}
+                  data-testid={`button-detail-${tab.toLowerCase()}`}
+                  onClick={() => setDetailTab(tab)}
+                  className={cn(
+                    "px-2 py-1 text-[10px] font-medium rounded-none font-mono uppercase transition-colors",
+                    detailTab === tab ? "bg-foreground text-background border border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  )}
+                >{tab}</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-auto custom-scrollbar">
+            {isLoading && (
+              <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span className="text-sm font-mono">Loading FPL data...</span>
+              </div>
+            )}
+            {error && (
+              <div className="flex items-center justify-center h-full text-rose-500 text-sm font-mono">
+                Failed to load league data. Please try again.
+              </div>
+            )}
+            {detailTab === "Analytics" && !isLoading && standings.length > 0 && (
+              <div className="p-6 space-y-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-4">Performance Analytics — {leagueInfo?.name || league.name}</div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="bg-background border border-border p-4">
+                    <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Avg GW Points</div>
+                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 0 && currentGW > 0 ? (avgTotal / currentGW).toFixed(1) : "--"}</div>
+                    <div className="text-[10px] text-muted-foreground font-mono">per gameweek avg</div>
+                  </div>
+                  <div className="bg-background border border-border p-4">
+                    <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Leader PPG</div>
+                    <div className="text-xl font-serif font-medium text-foreground">{currentGW > 0 ? (leaderTotal / currentGW).toFixed(1) : "--"}</div>
+                    <div className="text-[10px] text-emerald-600 font-mono">{standings[0]?.entry_name}</div>
+                  </div>
+                  <div className="bg-background border border-border p-4">
+                    <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Competitiveness</div>
+                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 1 ? Math.round((standings[standings.length - 1]?.total / leaderTotal) * 100) : 100}%</div>
+                    <div className="text-[10px] text-muted-foreground font-mono">last/first ratio</div>
+                  </div>
+                </div>
+                <div className="bg-background border border-border p-4">
+                  <div className="text-[10px] text-muted-foreground uppercase font-mono mb-3">Latest GW Points Distribution</div>
+                  <div className="flex items-end gap-1 h-20">
+                    {standings.map((s: any, i: number) => (
+                      <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                        <div className="w-full bg-foreground/20 hover:bg-foreground/40 transition-colors" style={{ height: `${Math.max(5, (s.event_total / Math.max(...standings.map((x: any) => x.event_total), 1)) * 100)}%` }} />
+                        <span className="text-[7px] font-mono text-muted-foreground truncate w-full text-center">{s.entry_name.split(' ')[0]}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {winProbData.length > 0 && (
+                  <div className="bg-background border border-border flex flex-col">
+                    <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
+                      <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Implied Win Probability by Gameweek</span>
+                      <div className="flex items-center gap-3 flex-wrap">
+                        {standings.slice(0, 5).map((team: any, i: number) => (
+                          <div key={team.entry} className="flex items-center gap-1">
+                            <div className="w-2 h-2" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+                            <span className="text-[9px] font-mono text-muted-foreground">{team.entry_name}</span>
+                          </div>
+                        ))}
+                        {standings.length > 5 && <span className="text-[9px] font-mono text-muted-foreground">+{standings.length - 5} more</span>}
+                      </div>
+                    </div>
+                    <div className="p-4" style={{ height: 420 }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={winProbData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                          <XAxis
+                            dataKey="gw"
+                            tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                            axisLine={{ stroke: 'hsl(var(--border))' }}
+                            tickLine={false}
+                            interval={1}
+                            height={20}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                            axisLine={false}
+                            tickLine={false}
+                            width={30}
+                            tickFormatter={(value) => `${value}%`}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              background: 'hsl(var(--background))',
+                              border: '1px solid hsl(var(--border))',
+                              borderRadius: '0px',
+                              fontSize: '10px',
+                              fontFamily: 'var(--font-mono)',
+                              padding: '8px'
+                            }}
+                            labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
+                            formatter={(value: number, name: string) => [`${value}%`, name]}
+                          />
+                          {standings.map((team: any, i: number) => (
+                            <Line
+                              key={team.entry}
+                              type="monotone"
+                              dataKey={team.entry_name}
+                              stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                              strokeWidth={i < 3 ? 2 : 1}
+                              dot={false}
+                              name={team.entry_name}
+                              opacity={i < 5 ? 1 : 0.5}
+                            />
+                          ))}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {detailTab === "Overview" && !isLoading && standings.length > 0 && (
+              <div className="w-full">
+                <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 72px 56px 48px 100px' }}>
+                  <div className="h-6 flex items-center justify-center border-r border-border">#</div>
+                  <div className="h-6 flex items-center px-3 border-r border-border">Team / Manager</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">GW</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Total</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Gap</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">OR</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Hits</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">TF</div>
+                  <div className="h-6 flex items-center justify-end px-3">Win Prob</div>
+                </div>
+                {standings.map((row: any, i: number) => {
+                  const gap = row.total - leaderTotal;
+                  const winProb = lastGWProbs[row.entry_name] || 0;
+                  const maxProb = Math.max(...Object.values(lastGWProbs).map((v: any) => Number(v) || 0), 1);
+                  return (
+                    <div key={row.entry} data-testid={`row-league-${row.rank}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 72px 56px 48px 100px' }}>
+                      <div className="flex items-center justify-center px-1 py-1.5 border-r border-border">
+                        <span className={cn("font-bold tabular-nums", row.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{row.rank}</span>
+                      </div>
+                      <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden">
+                        <span className="font-semibold text-foreground text-[11px] truncate">{row.entry_name}</span>
+                        <span className="text-[9px] text-muted-foreground/60 font-mono ml-2 truncate shrink-0">{row.player_name}</span>
+                      </div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums">{row.event_total}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums font-bold text-foreground">{row.total}</div>
+                      <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground text-[10px]">{row.overall_rank ? formatRank(row.overall_rank) : "—"}</div>
+                      <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", row.total_hits > 0 ? "text-rose-500" : "text-muted-foreground")}>{row.total_hits > 0 ? `-${row.total_hits}` : "0"}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground">{row.gw_transfers}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 gap-2">
+                        <div className="w-8 h-1 bg-secondary/20 overflow-hidden shrink-0">
+                          <div className="h-full" style={{ width: `${(winProb / maxProb) * 100}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+                        </div>
+                        <span className="font-bold tabular-nums text-[10px] font-mono" style={{ color: LINE_COLORS[i % LINE_COLORS.length], width: 40, textAlign: 'right', display: 'inline-block' }}>{winProb.toFixed(1)}%</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function Vaults() {
+  const [selectedLeague, setSelectedLeague] = useState<LeagueInfo | null>(null);
+  const [teamId, setTeamId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(TEAM_ID_KEY);
+    if (stored) {
+      const id = parseInt(stored);
+      if (!isNaN(id) && id > 0) setTeamId(id);
+    }
+  }, []);
+
+  const { data: teamData, isLoading: teamLoading } = useQuery<any>({
+    queryKey: [`/api/fpl/team/${teamId}`],
+    enabled: !!teamId,
+  });
+
+  const leagues: LeagueInfo[] = teamData?.leagues || [];
 
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-        
-        <div className="h-9 border-b border-border flex items-center justify-between px-3 bg-background shrink-0">
-           <div className="flex items-center gap-2">
-              <div className="p-1 bg-secondary border border-border">
-                 <Trophy className="w-3.5 h-3.5 text-foreground" />
+
+        {!selectedLeague && (
+          <>
+            <div className="h-9 border-b border-border flex items-center justify-between px-3 bg-background shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="p-1 bg-secondary border border-border">
+                  <Trophy className="w-3.5 h-3.5 text-foreground" />
+                </div>
+                <div>
+                  <h1 className="text-xs font-semibold text-foreground font-serif uppercase tracking-wider">My Mini-Leagues</h1>
+                  <p className="text-[9px] text-muted-foreground font-mono uppercase">
+                    {teamId ? `${leagues.length} league${leagues.length !== 1 ? 's' : ''} found` : 'Log in on Terminal page to see your leagues'}
+                  </p>
+                </div>
               </div>
-              <div>
-                 <h1 className="text-xs font-semibold text-foreground font-serif uppercase tracking-wider">Mini-League Dashboard</h1>
-                 <p className="text-[9px] text-muted-foreground font-mono uppercase">FPL League #{DEFAULT_LEAGUE_ID} — Live Data</p>
-              </div>
-           </div>
-           
-           <div className="flex items-center gap-2">
-              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => {
-                    if (!standings.length) return;
-                    const headers = ["Rank","Team","Manager","GW Pts","Total Pts","Overall Rank","Hits","GW Transfers","Win Prob %"];
-                    const rows = standings.map((r: any) => [r.rank, r.entry_name, r.player_name, r.event_total, r.total, r.overall_rank || "", r.total_hits, r.gw_transfers, lastGWProbs[r.entry_name] || 0].join(","));
-                    const csv = [headers.join(","), ...rows].join("\n");
-                    const blob = new Blob([csv], { type: "text/csv" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `league-${DEFAULT_LEAGUE_ID}-standings.csv`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    toast({ title: "Export Complete", description: `Downloaded standings as CSV.` });
-                 }}>
-                 <Download className="w-3 h-3 mr-2" /> Export
-              </Button>
-           </div>
-        </div>
+              {teamData?.entry?.name && (
+                <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
+                  <Users className="w-3 h-3" />
+                  <span>{teamData.entry.name}</span>
+                </div>
+              )}
+            </div>
+            <LeagueListView
+              leagues={leagues}
+              isLoading={teamLoading}
+              onSelect={setSelectedLeague}
+            />
+          </>
+        )}
 
-        <div className="grid grid-cols-4 border-b border-border bg-secondary/10 divide-x divide-border shrink-0">
-           {kpiData.map((stat, i) => (
-              <div key={i} className="px-3 py-1.5 flex flex-col">
-                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-medium font-mono">{stat.label}</span>
-                 <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-serif font-medium text-foreground tracking-tight">{stat.value}</span>
-                    <span className="text-[9px] font-mono text-muted-foreground">{stat.change}</span>
-                 </div>
-              </div>
-           ))}
-        </div>
-
-        <div className="flex flex-1 min-h-0">
-           <div className="flex-1 flex flex-col bg-background min-w-0">
-              <div className="h-8 border-b border-border flex items-center justify-between px-3 bg-background">
-                 <div className="flex items-center gap-3">
-                    <h2 className="text-xs font-bold text-foreground flex items-center gap-2 font-serif uppercase tracking-wider">
-                       {leagueInfo?.name || "Loading..."}
-                       <span className="text-[9px] font-normal text-muted-foreground font-mono px-1 py-0.5 bg-secondary border border-border">ID: {DEFAULT_LEAGUE_ID}</span>
-                    </h2>
-                    <div className="h-3 w-px bg-border" />
-                    <div className="flex gap-3 text-[10px] font-mono">
-                       <span className="text-muted-foreground">Managers: <span className="text-foreground">{standings.length}</span></span>
-                       <span className="text-muted-foreground">GW: <span className="text-foreground">{currentGW}</span></span>
-                    </div>
-                 </div>
-                 <div className="flex items-center gap-1">
-                     {["Overview", "Analytics"].map(tab => (
-                        <button 
-                           key={tab}
-                           data-testid={`button-detail-${tab.toLowerCase()}`}
-                           onClick={() => setDetailTab(tab)}
-                           className={cn(
-                              "px-2 py-1 text-[10px] font-medium rounded-none font-mono uppercase transition-colors",
-                              detailTab === tab ? "bg-foreground text-background border border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                           )}
-                        >{tab}</button>
-                     ))}
-                 </div>
-              </div>
-
-              <div className="flex-1 overflow-auto custom-scrollbar">
-                 {isLoading && (
-                    <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
-                       <Loader2 className="w-4 h-4 animate-spin" />
-                       <span className="text-sm font-mono">Loading FPL data...</span>
-                    </div>
-                 )}
-                 {error && (
-                    <div className="flex items-center justify-center h-full text-rose-500 text-sm font-mono">
-                       Failed to load league data. Please try again.
-                    </div>
-                 )}
-                 {detailTab === "Analytics" && !isLoading && standings.length > 0 && (
-                    <div className="p-6 space-y-4">
-                       <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-4">Performance Analytics — {leagueInfo?.name}</div>
-                       <div className="grid grid-cols-3 gap-4">
-                          <div className="bg-background border border-border p-4">
-                             <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Avg GW Points</div>
-                             <div className="text-xl font-serif font-medium text-foreground">{standings.length > 0 ? (avgTotal / currentGW).toFixed(1) : "--"}</div>
-                             <div className="text-[10px] text-muted-foreground font-mono">per gameweek avg</div>
-                          </div>
-                          <div className="bg-background border border-border p-4">
-                             <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Leader PPG</div>
-                             <div className="text-xl font-serif font-medium text-foreground">{currentGW > 0 ? (leaderTotal / currentGW).toFixed(1) : "--"}</div>
-                             <div className="text-[10px] text-emerald-600 font-mono">{standings[0]?.entry_name}</div>
-                          </div>
-                          <div className="bg-background border border-border p-4">
-                             <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Competitiveness</div>
-                             <div className="text-xl font-serif font-medium text-foreground">{standings.length > 1 ? Math.round((standings[standings.length - 1]?.total / leaderTotal) * 100) : 100}%</div>
-                             <div className="text-[10px] text-muted-foreground font-mono">last/first ratio</div>
-                          </div>
-                       </div>
-                       <div className="bg-background border border-border p-4">
-                          <div className="text-[10px] text-muted-foreground uppercase font-mono mb-3">Latest GW Points Distribution</div>
-                          <div className="flex items-end gap-1 h-20">
-                             {standings.map((s: any, i: number) => (
-                                <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                                   <div className="w-full bg-foreground/20 hover:bg-foreground/40 transition-colors" style={{ height: `${Math.max(5, (s.event_total / Math.max(...standings.map((x: any) => x.event_total), 1)) * 100)}%` }} />
-                                   <span className="text-[7px] font-mono text-muted-foreground truncate w-full text-center">{s.entry_name.split(' ')[0]}</span>
-                                </div>
-                             ))}
-                          </div>
-                       </div>
-
-                       {winProbData.length > 0 && (
-                       <div className="bg-background border border-border flex flex-col">
-                          <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
-                             <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Implied Win Probability by Gameweek</span>
-                             <div className="flex items-center gap-3 flex-wrap">
-                                {standings.slice(0, 5).map((team: any, i: number) => (
-                                   <div key={team.entry} className="flex items-center gap-1">
-                                      <div className="w-2 h-2" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-                                      <span className="text-[9px] font-mono text-muted-foreground">{team.entry_name}</span>
-                                   </div>
-                                ))}
-                                {standings.length > 5 && <span className="text-[9px] font-mono text-muted-foreground">+{standings.length - 5} more</span>}
-                             </div>
-                          </div>
-                          <div className="p-4" style={{ height: 420 }}>
-                             <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={winProbData}>
-                                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
-                                   <XAxis
-                                      dataKey="gw"
-                                      tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                                      axisLine={{ stroke: 'hsl(var(--border))' }}
-                                      tickLine={false}
-                                      interval={1}
-                                      height={20}
-                                   />
-                                   <YAxis
-                                      tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                                      axisLine={false}
-                                      tickLine={false}
-                                      width={30}
-                                      tickFormatter={(value) => `${value}%`}
-                                   />
-                                   <Tooltip
-                                      contentStyle={{
-                                         background: 'hsl(var(--background))',
-                                         border: '1px solid hsl(var(--border))',
-                                         borderRadius: '0px',
-                                         fontSize: '10px',
-                                         fontFamily: 'var(--font-mono)',
-                                         padding: '8px'
-                                      }}
-                                      labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
-                                      formatter={(value: number, name: string) => [`${value}%`, name]}
-                                   />
-                                   {standings.map((team: any, i: number) => (
-                                      <Line
-                                         key={team.entry}
-                                         type="monotone"
-                                         dataKey={team.entry_name}
-                                         stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                                         strokeWidth={i < 3 ? 2 : 1}
-                                         dot={false}
-                                         name={team.entry_name}
-                                         opacity={i < 5 ? 1 : 0.5}
-                                      />
-                                   ))}
-                                </LineChart>
-                             </ResponsiveContainer>
-                          </div>
-                       </div>
-                       )}
-                    </div>
-                 )}
-                 {detailTab === "Overview" && !isLoading && standings.length > 0 && (
-                    <div className="w-full">
-                       <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 72px 56px 48px 100px' }}>
-                          <div className="h-6 flex items-center justify-center border-r border-border">#</div>
-                          <div className="h-6 flex items-center px-3 border-r border-border">Team / Manager</div>
-                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">GW</div>
-                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">Total</div>
-                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">Gap</div>
-                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">OR</div>
-                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">Hits</div>
-                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">TF</div>
-                          <div className="h-6 flex items-center justify-end px-3">Win Prob</div>
-                       </div>
-                       {standings.map((row: any, i: number) => {
-                          const gap = row.total - leaderTotal;
-                          const winProb = lastGWProbs[row.entry_name] || 0;
-                          const maxProb = Math.max(...Object.values(lastGWProbs).map((v: any) => Number(v) || 0), 1);
-                          return (
-                             <div key={row.entry} data-testid={`row-league-${row.rank}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 72px 56px 48px 100px' }}>
-                                <div className="flex items-center justify-center px-1 py-1.5 border-r border-border">
-                                   <span className={cn("font-bold tabular-nums", row.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{row.rank}</span>
-                                </div>
-                                <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden">
-                                   <span className="font-semibold text-foreground text-[11px] truncate">{row.entry_name}</span>
-                                   <span className="text-[9px] text-muted-foreground/60 font-mono ml-2 truncate shrink-0">{row.player_name}</span>
-                                </div>
-                                <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums">{row.event_total}</div>
-                                <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums font-bold text-foreground">{row.total}</div>
-                                <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</div>
-                                <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground text-[10px]">{row.overall_rank ? formatRank(row.overall_rank) : "—"}</div>
-                                <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", row.total_hits > 0 ? "text-rose-500" : "text-muted-foreground")}>{row.total_hits > 0 ? `-${row.total_hits}` : "0"}</div>
-                                <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground">{row.gw_transfers}</div>
-                                <div className="flex items-center justify-end px-3 py-1.5 gap-2">
-                                   <div className="w-8 h-1 bg-secondary/20 overflow-hidden shrink-0">
-                                      <div className="h-full" style={{ width: `${(winProb / maxProb) * 100}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-                                   </div>
-                                   <span className="font-bold tabular-nums text-[10px] font-mono" style={{ color: LINE_COLORS[i % LINE_COLORS.length], width: 40, textAlign: 'right', display: 'inline-block' }}>{winProb.toFixed(1)}%</span>
-                                </div>
-                             </div>
-                          );
-                       })}
-                    </div>
-                 )}
-              </div>
-
-
-           </div>
-        </div>
+        {selectedLeague && (
+          <LeagueDetailView
+            league={selectedLeague}
+            onBack={() => setSelectedLeague(null)}
+          />
+        )}
       </div>
     </TerminalLayout>
   );
