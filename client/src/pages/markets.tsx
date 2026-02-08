@@ -36,14 +36,16 @@ function generateChartData(currentPrice: number, timeframe: string) {
     return (rng & 0x7fffffff) / 0x7fffffff;
   };
 
-  const tfConfig: Record<string, { rangeSpread: number; label: string }> = {
-    "1H": { rangeSpread: 3, label: "1H" },
-    "4H": { rangeSpread: 6, label: "4H" },
-    "1D": { rangeSpread: 12, label: "1D" },
-    "1W": { rangeSpread: 22, label: "1W" },
+  const tfConfig: Record<string, { rangeSpread: number; totalMinutes: number }> = {
+    "1H": { rangeSpread: 3, totalMinutes: 60 },
+    "4H": { rangeSpread: 6, totalMinutes: 240 },
+    "1D": { rangeSpread: 12, totalMinutes: 1440 },
+    "1W": { rangeSpread: 22, totalMinutes: 10080 },
   };
-  const { rangeSpread } = tfConfig[timeframe] || tfConfig["4H"];
+  const { rangeSpread, totalMinutes } = tfConfig[timeframe] || tfConfig["4H"];
 
+  const now = new Date();
+  const startTime = new Date(now.getTime() - totalMinutes * 60 * 1000);
   const data = [];
   let price = Math.max(3, Math.min(97, currentPrice + (seededRandom() - 0.5) * rangeSpread));
 
@@ -60,8 +62,19 @@ function generateChartData(currentPrice: number, timeframe: string) {
       price = price * (1 - blend) + currentPrice * blend;
     }
 
+    const pointTime = new Date(startTime.getTime() + (i / (points - 1)) * totalMinutes * 60 * 1000);
+    let label: string;
+    if (totalMinutes <= 240) {
+      label = pointTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    } else if (totalMinutes <= 1440) {
+      label = pointTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    } else {
+      label = pointTime.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+
     data.push({
       time: i,
+      label,
       price: parseFloat(price.toFixed(1)),
     });
   }
@@ -641,7 +654,14 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                     <ResponsiveContainer width="100%" height="100%">
                        <LineChart data={chartData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
-                          <XAxis dataKey="time" hide />
+                          <XAxis 
+                             dataKey="label" 
+                             tick={{fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)'}} 
+                             axisLine={{stroke: 'hsl(var(--border))'}} 
+                             tickLine={false}
+                             interval={Math.floor(chartData.length / 6)}
+                             height={30}
+                          />
                           <YAxis 
                              domain={[0, 100]} 
                              orientation="right" 
