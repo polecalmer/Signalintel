@@ -122,16 +122,20 @@ function LeagueDetailView({ league, onBack }: {
   const histories: Record<number, any[]> = leagueData?.histories || {};
   const leagueInfo = leagueData?.league;
 
+  const estSorted = [...standings].sort((a: any, b: any) => (b.est_total ?? b.total) - (a.est_total ?? a.total));
+  const estLeader = estSorted[0];
+  const estLeaderTotal = estLeader?.est_total ?? estLeader?.total ?? 0;
+  const avgEstTotal = standings.length > 0 ? Math.round(standings.reduce((a: number, s: any) => a + (s.est_total ?? s.total), 0) / standings.length) : 0;
   const leaderTotal = standings[0]?.total || 0;
-  const avgTotal = standings.length > 0 ? Math.round(standings.reduce((a: number, s: any) => a + s.total, 0) / standings.length) : 0;
   const currentGW = winProbData.length;
   const lastGWProbs = winProbData.length > 0 ? winProbData[winProbData.length - 1] : {};
+  const estLastTotal = estSorted.length > 0 ? (estSorted[estSorted.length - 1]?.est_total ?? estSorted[estSorted.length - 1]?.total ?? 0) : 0;
 
   const kpiData = [
     { label: "League", value: leagueInfo?.name || league.name, change: `${standings.length} managers` },
-    { label: "Leader", value: standings[0]?.entry_name || "--", change: `${leaderTotal} pts` },
-    { label: "Avg Points", value: avgTotal.toString(), change: `GW ${currentGW}` },
-    { label: "Point Spread", value: standings.length > 0 ? `${leaderTotal - (standings[standings.length - 1]?.total || 0)}` : "--", change: "1st to last" },
+    { label: "Est. Leader", value: estLeader?.entry_name || "--", change: `${estLeaderTotal} pts (est)` },
+    { label: "Avg Est. Total", value: avgEstTotal.toString(), change: `GW ${currentGW}` },
+    { label: "Est. Spread", value: standings.length > 0 ? `${estLeaderTotal - estLastTotal}` : "--", change: "1st to last" },
   ];
 
   return (
@@ -236,17 +240,17 @@ function LeagueDetailView({ league, onBack }: {
                 <div className="grid grid-cols-3 gap-4">
                   <div className="bg-background border border-border p-4">
                     <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Avg GW Points</div>
-                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 0 && currentGW > 0 ? (avgTotal / currentGW).toFixed(1) : "--"}</div>
+                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 0 && currentGW > 0 ? (avgEstTotal / currentGW).toFixed(1) : "--"}</div>
                     <div className="text-[10px] text-muted-foreground font-mono">per gameweek avg</div>
                   </div>
                   <div className="bg-background border border-border p-4">
                     <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Leader PPG</div>
-                    <div className="text-xl font-serif font-medium text-foreground">{currentGW > 0 ? (leaderTotal / currentGW).toFixed(1) : "--"}</div>
-                    <div className="text-[10px] text-emerald-600 font-mono">{standings[0]?.entry_name}</div>
+                    <div className="text-xl font-serif font-medium text-foreground">{currentGW > 0 ? (estLeaderTotal / currentGW).toFixed(1) : "--"}</div>
+                    <div className="text-[10px] text-emerald-600 font-mono">{estLeader?.entry_name}</div>
                   </div>
                   <div className="bg-background border border-border p-4">
                     <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Competitiveness</div>
-                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 1 ? Math.round((standings[standings.length - 1]?.total / leaderTotal) * 100) : 100}%</div>
+                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 1 && estLeaderTotal > 0 ? Math.round((estLastTotal / estLeaderTotal) * 100) : 100}%</div>
                     <div className="text-[10px] text-muted-foreground font-mono">last/first ratio</div>
                   </div>
                 </div>
@@ -438,34 +442,51 @@ function LeagueDetailView({ league, onBack }: {
                 })()}
               </div>
             )}
-            {detailTab === "Overview" && !isLoading && standings.length > 0 && (
+            {detailTab === "Overview" && !isLoading && standings.length > 0 && (() => {
+              const chipLabels: Record<string, string> = { wildcard: "WC", freehit: "FH", bboost: "BB", "3xc": "TC" };
+              const sorted = [...standings].sort((a: any, b: any) => {
+                const aTotal = a.est_total ?? a.total;
+                const bTotal = b.est_total ?? b.total;
+                return bTotal - aTotal;
+              });
+              const topEstTotal = sorted[0]?.est_total ?? sorted[0]?.total ?? 0;
+              return (
               <div className="w-full">
-                <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 72px 56px 48px 100px' }}>
+                <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '40px 1fr 70px 80px 56px 72px 56px 48px 100px' }}>
                   <div className="h-6 flex items-center justify-center border-r border-border">#</div>
                   <div className="h-6 flex items-center px-3 border-r border-border">Team / Manager</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">GW</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Total</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Est GW</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Est Total</div>
                   <div className="h-6 flex items-center justify-end px-3 border-r border-border">Gap</div>
                   <div className="h-6 flex items-center justify-end px-3 border-r border-border">OR</div>
                   <div className="h-6 flex items-center justify-end px-3 border-r border-border">Hits</div>
                   <div className="h-6 flex items-center justify-end px-3 border-r border-border">TF</div>
                   <div className="h-6 flex items-center justify-end px-3">Win Prob</div>
                 </div>
-                {standings.map((row: any, i: number) => {
-                  const gap = row.total - leaderTotal;
+                {sorted.map((row: any, i: number) => {
+                  const estTotal = row.est_total ?? row.total;
+                  const estGW = row.est_gw_points ?? row.event_total;
+                  const gap = estTotal - topEstTotal;
+                  const rankMove = row.rank - (row.est_rank || row.rank);
                   const winProb = lastGWProbs[row.entry_name] || 0;
                   const maxProb = Math.max(...Object.values(lastGWProbs).map((v: any) => Number(v) || 0), 1);
                   return (
-                    <div key={row.entry} data-testid={`row-league-${row.rank}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 72px 56px 48px 100px' }}>
+                    <div key={row.entry} data-testid={`row-league-${i + 1}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '40px 1fr 70px 80px 56px 72px 56px 48px 100px' }}>
                       <div className="flex items-center justify-center px-1 py-1.5 border-r border-border">
-                        <span className={cn("font-bold tabular-nums", row.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{row.rank}</span>
+                        <span className={cn("font-bold tabular-nums", i === 0 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
                       </div>
-                      <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden">
+                      <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden gap-1.5">
                         <span className="font-semibold text-foreground text-[11px] truncate">{row.entry_name}</span>
-                        <span className="text-[9px] text-muted-foreground/60 font-mono ml-2 truncate shrink-0">{row.player_name}</span>
+                        {rankMove > 0 && <span className="text-[8px] text-emerald-500 shrink-0">+{rankMove}</span>}
+                        {rankMove < 0 && <span className="text-[8px] text-rose-500 shrink-0">{rankMove}</span>}
+                        {row.active_chip && <span className="text-[8px] px-1 py-0.5 bg-amber-500/20 text-amber-500 border border-amber-500/30 shrink-0">{chipLabels[row.active_chip] || row.active_chip}</span>}
+                        <span className="text-[9px] text-muted-foreground/60 font-mono ml-auto truncate shrink-0">{row.player_name}</span>
                       </div>
-                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums">{row.event_total}</div>
-                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums font-bold text-foreground">{row.total}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums" title={row.est_bonus > 0 || row.auto_sub_points > 0 ? `Est bonus: +${row.est_bonus}, Auto-subs: +${row.auto_sub_points}` : undefined}>
+                        <span className="text-foreground">{estGW}</span>
+                        {(row.est_bonus > 0 || row.auto_sub_points > 0) && <span className="text-[8px] text-emerald-500 ml-0.5">*</span>}
+                      </div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums font-bold text-foreground">{estTotal}</div>
                       <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</div>
                       <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground text-[10px]">{row.overall_rank ? formatRank(row.overall_rank) : "—"}</div>
                       <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", row.total_hits > 0 ? "text-rose-500" : "text-muted-foreground")}>{row.total_hits > 0 ? `-${row.total_hits}` : "0"}</div>
@@ -480,7 +501,8 @@ function LeagueDetailView({ league, onBack }: {
                   );
                 })}
               </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       </div>

@@ -211,20 +211,28 @@ interface FPLHistoryResponse {
   chips: FPLChipUsage[];
 }
 
+interface LeagueStanding {
+  entry: number;
+  entry_name: string;
+  player_name: string;
+  rank: number;
+  last_rank: number;
+  total: number;
+  event_total: number;
+  total_hits: number;
+  gw_transfers: number;
+  overall_rank: number | null;
+  est_gw_points: number | null;
+  est_total: number | null;
+  est_rank: number | null;
+  est_bonus: number;
+  auto_sub_points: number;
+  active_chip: string | null;
+}
+
 interface LeagueData {
   league: { id: number; name: string; created: string };
-  standings: Array<{
-    entry: number;
-    entry_name: string;
-    player_name: string;
-    rank: number;
-    last_rank: number;
-    total: number;
-    event_total: number;
-    total_hits: number;
-    gw_transfers: number;
-    overall_rank: number | null;
-  }>;
+  standings: LeagueStanding[];
   histories: Record<number, FPLHistoryEvent[]>;
   chips: Record<number, FPLChipUsage[]>;
   win_probabilities: Record<string, any>[];
@@ -233,33 +241,256 @@ interface LeagueData {
 const leagueCache = new Map<number, { data: LeagueData; timestamp: number }>();
 const CACHE_TTL = 5 * 60 * 1000;
 
+function computeEstBonusPerFixture(
+  liveElements: Map<number, any>,
+  finishedFixtures: Set<number>
+): Map<number, number> {
+  const estBonus = new Map<number, number>();
+  const fixturePlayerBps = new Map<number, { id: number; bps: number }[]>();
+
+  for (const [elId, stats] of liveElements) {
+    if (!stats || stats.minutes === 0) continue;
+    const fixture = stats.fixture;
+    if (!fixture) continue;
+
+    if (finishedFixtures.has(fixture)) {
+      continue;
+    }
+
+    const bps = stats.bps || 0;
+    if (!fixturePlayerBps.has(fixture)) {
+      fixturePlayerBps.set(fixture, []);
+    }
+    fixturePlayerBps.get(fixture)!.push({ id: elId, bps });
+  }
+
+  for (const [, players] of fixturePlayerBps) {
+    players.sort((a, b) => b.bps - a.bps);
+    const uniqueBps = [...new Set(players.map(p => p.bps))];
+
+    for (const p of players) {
+      const bpsRank = uniqueBps.indexOf(p.bps);
+      if (bpsRank === 0) estBonus.set(p.id, (estBonus.get(p.id) || 0) + 3);
+      else if (bpsRank === 1) estBonus.set(p.id, (estBonus.get(p.id) || 0) + 2);
+      else if (bpsRank === 2) estBonus.set(p.id, (estBonus.get(p.id) || 0) + 1);
+    }
+  }
+
+  return estBonus;
+}
+
+function computeAutoSubsForPicks(
+  picks: { element: number; position: number; multiplier: number; element_type: number; minutes: number; fixture_finished: boolean }[]
+): Set<number> {
+  const comingOn = new Set<number>();
+  const starters = picks.filter(p => p.position <= 11);
+  const bench = picks.filter(p => p.position > 11).sort((a, b) => a.position - b.position);
+  if (!starters.length || !bench.length) return comingOn;
+
+  const didntPlay = starters.filter(s => s.fixture_finished && s.minutes === 0);
+  if (didntPlay.length === 0) return comingOn;
+
+  const posCount = { DEF: 0, MID: 0, FWD: 0 };
+  const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+  for (const s of starters) {
+    const pos = posMap[s.element_type] || "";
+    if (pos in posCount) posCount[pos as keyof typeof posCount]++;
+  }
+
+  for (const out of didntPlay) {
+    const outPos = posMap[out.element_type] || "";
+    if (outPos === "GKP") {
+      const gkSub = bench.find(b => posMap[b.element_type] === "GKP" && b.minutes > 0 && !comingOn.has(b.element));
+      if (gkSub) comingOn.add(gkSub.element);
+      continue;
+    }
+
+    for (const sub of bench) {
+      if (comingOn.has(sub.element)) continue;
+      if (sub.minutes === 0) continue;
+      const subPos = posMap[sub.element_type] || "";
+      if (subPos === "GKP") continue;
+
+      let valid = true;
+      const tempCount = { ...posCount };
+      if (outPos in tempCount) tempCount[outPos as keyof typeof tempCount]--;
+      if (subPos in tempCount) tempCount[subPos as keyof typeof tempCount]++;
+      if (tempCount.DEF < 3 || tempCount.MID < 2 || tempCount.FWD < 1) valid = false;
+
+      if (valid) {
+        comingOn.add(sub.element);
+        if (outPos in posCount) posCount[outPos as keyof typeof posCount]--;
+        if (subPos in posCount) posCount[subPos as keyof typeof posCount]++;
+        break;
+      }
+    }
+  }
+  return comingOn;
+}
+
 export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
   const cached = leagueCache.get(leagueId);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
     return cached.data;
   }
 
-  const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${leagueId}/standings/`);
+  const [standingsRes, playersData] = await Promise.all([
+    fetch(`${FPL_BASE}/leagues-classic/${leagueId}/standings/`),
+    fetchFPLPlayers(),
+  ]);
   if (!standingsRes.ok) {
     throw new Error(`FPL API error: ${standingsRes.status}`);
   }
   const standingsData: FPLLeagueResponse = await standingsRes.json();
-
   const entries = standingsData.standings.results;
+
+  const currentGW = playersData.currentGW;
+
+  const [liveRes, fixturesRes] = await Promise.all([
+    fetch(`${FPL_BASE}/event/${currentGW}/live/`).then(r => r.ok ? r.json() : null),
+    fetch(`${FPL_BASE}/fixtures/?event=${currentGW}`).then(r => r.ok ? r.json() : []),
+  ]);
+
+  const liveElements = new Map<number, any>();
+  if (liveRes?.elements) {
+    for (const el of liveRes.elements) {
+      const stats = el.stats || {};
+      const fixture = el.explain?.[0]?.fixture;
+      liveElements.set(el.id, { ...stats, fixture });
+    }
+  }
+
+  const teamFixtureFinished = new Map<number, boolean>();
+  const teamFixtureStarted = new Map<number, boolean>();
+  const finishedFixtureIds = new Set<number>();
+  if (Array.isArray(fixturesRes)) {
+    for (const fix of fixturesRes) {
+      if (fix.started) {
+        teamFixtureStarted.set(fix.team_h, true);
+        teamFixtureStarted.set(fix.team_a, true);
+      }
+      if (fix.finished_provisional || fix.finished) {
+        teamFixtureFinished.set(fix.team_h, true);
+        teamFixtureFinished.set(fix.team_a, true);
+        finishedFixtureIds.add(fix.id);
+      }
+    }
+  }
+
+  const playerMap = new Map<number, (typeof playersData.players)[0]>();
+  for (const p of playersData.players) {
+    playerMap.set(p.id, p);
+  }
+
+  const posNameMap: Record<string, number> = { GKP: 1, DEF: 2, MID: 3, FWD: 4 };
+  const estBonusMap = computeEstBonusPerFixture(liveElements, finishedFixtureIds);
 
   const entryPromises = entries.map(async (entry) => {
     try {
-      const [histRes, entryRes] = await Promise.all([
+      const [histRes, entryRes, picksRes] = await Promise.all([
         fetch(`${FPL_BASE}/entry/${entry.entry}/history/`),
         fetch(`${FPL_BASE}/entry/${entry.entry}/`),
+        fetch(`${FPL_BASE}/entry/${entry.entry}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
       ]);
       const histData = histRes.ok ? (await histRes.json()) as FPLHistoryResponse : null;
       const history = histData?.current || [];
       const chips = histData?.chips || [];
       const entryData = entryRes.ok ? await entryRes.json() : null;
-      return { entry: entry.entry, history, chips, overall_rank: entryData?.summary_overall_rank || null };
+
+      const picks = (picksRes?.picks || []).map(pick => {
+        const player = playerMap.get(pick.element);
+        const live = liveElements.get(pick.element);
+        const teamId = player?.team_id || 0;
+        const fixtureFinished = teamFixtureFinished.get(teamId) || false;
+        const fixtureStarted = teamFixtureStarted.get(teamId) || false;
+        const minutes = live?.minutes || 0;
+        return {
+          element: pick.element,
+          position: pick.position,
+          multiplier: pick.multiplier,
+          is_captain: pick.is_captain,
+          is_vice_captain: pick.is_vice_captain,
+          element_type: posNameMap[player?.position || ""] || 0,
+          minutes,
+          fixture_finished: fixtureFinished,
+          fixture_started: fixtureStarted,
+          live_points: live?.total_points ?? player?.event_points ?? 0,
+        };
+      });
+
+      const isBBChip = picksRes?.active_chip === "bboost";
+      const starters = picks.filter(p => p.position <= 11);
+      const bench = picks.filter(p => p.position > 11);
+
+      const autoSubs = isBBChip ? new Set<number>() : computeAutoSubsForPicks(picks);
+
+      let estGWPoints = 0;
+      let estBonusTotal = 0;
+      let autoSubPoints = 0;
+
+      for (const p of starters) {
+        const eb = (p.minutes > 0 && !p.fixture_finished) ? (estBonusMap.get(p.element) || 0) : 0;
+        estGWPoints += (p.live_points + eb) * p.multiplier;
+        estBonusTotal += eb * p.multiplier;
+      }
+
+      if (isBBChip) {
+        for (const p of bench) {
+          const eb = (p.minutes > 0 && !p.fixture_finished) ? (estBonusMap.get(p.element) || 0) : 0;
+          estGWPoints += (p.live_points + eb) * 1;
+          estBonusTotal += eb;
+        }
+      } else {
+        for (const p of bench) {
+          if (autoSubs.has(p.element)) {
+            const eb = (p.minutes > 0 && !p.fixture_finished) ? (estBonusMap.get(p.element) || 0) : 0;
+            const pts = p.live_points + eb;
+            estGWPoints += pts;
+            autoSubPoints += pts;
+            estBonusTotal += eb;
+          }
+        }
+      }
+
+      const transferCost = picksRes?.entry_history?.event_transfers_cost || 0;
+      estGWPoints -= transferCost;
+
+      const currentGWHist = history.find(h => h.event === currentGW);
+      const prevGWHist = history.find(h => h.event === currentGW - 1);
+      const prevTotal = prevGWHist
+        ? prevGWHist.total_points
+        : currentGWHist
+          ? currentGWHist.total_points - currentGWHist.points
+          : entry.total - entry.event_total;
+      const estTotal = prevTotal + estGWPoints;
+
+      return {
+        entry: entry.entry,
+        history,
+        chips,
+        overall_rank: entryData?.summary_overall_rank || null,
+        est_gw_points: estGWPoints,
+        est_total: estTotal,
+        est_bonus: estBonusTotal,
+        auto_sub_points: autoSubPoints,
+        active_chip: picksRes?.active_chip || null,
+        gw_transfers: picksRes?.entry_history?.event_transfers || 0,
+        transfer_cost: transferCost,
+      };
     } catch {
-      return { entry: entry.entry, history: [], chips: [] as FPLChipUsage[], overall_rank: null };
+      return {
+        entry: entry.entry,
+        history: [] as FPLHistoryEvent[],
+        chips: [] as FPLChipUsage[],
+        overall_rank: null,
+        est_gw_points: null as number | null,
+        est_total: null as number | null,
+        est_bonus: 0,
+        auto_sub_points: 0,
+        active_chip: null,
+        gw_transfers: 0,
+        transfer_cost: 0,
+      };
     }
   });
 
@@ -275,26 +506,37 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
 
   const winProbs = calculateWinProbabilities(entries, histories);
 
+  let standings: LeagueStanding[] = entries.map(e => {
+    const er = entryResults.find(r => r.entry === e.entry)!;
+    const history = histories[e.entry] || [];
+    const totalHits = history.reduce((sum, gw) => sum + (gw.event_transfers_cost || 0), 0);
+    return {
+      entry: e.entry,
+      entry_name: e.entry_name,
+      player_name: e.player_name,
+      rank: e.rank,
+      last_rank: e.last_rank,
+      total: e.total,
+      event_total: e.event_total,
+      total_hits: totalHits,
+      gw_transfers: er.gw_transfers,
+      overall_rank: overallRanks[e.entry],
+      est_gw_points: er.est_gw_points,
+      est_total: er.est_total,
+      est_rank: null,
+      est_bonus: er.est_bonus,
+      auto_sub_points: er.auto_sub_points,
+      active_chip: er.active_chip,
+    };
+  });
+
+  const sortable = standings.filter(s => s.est_total !== null);
+  sortable.sort((a, b) => (b.est_total || 0) - (a.est_total || 0));
+  sortable.forEach((s, i) => { s.est_rank = i + 1; });
+
   const result: LeagueData = {
     league: standingsData.league,
-    standings: entries.map(e => {
-      const history = histories[e.entry] || [];
-      const totalHits = history.reduce((sum, gw) => sum + (gw.event_transfers_cost || 0), 0);
-      const latestGW = history.length > 0 ? history[history.length - 1] : null;
-      const gwTransfers = latestGW?.event_transfers || 0;
-      return {
-        entry: e.entry,
-        entry_name: e.entry_name,
-        player_name: e.player_name,
-        rank: e.rank,
-        last_rank: e.last_rank,
-        total: e.total,
-        event_total: e.event_total,
-        total_hits: totalHits,
-        gw_transfers: gwTransfers,
-        overall_rank: overallRanks[e.entry],
-      };
-    }),
+    standings,
     histories,
     chips: chipData,
     win_probabilities: winProbs,
