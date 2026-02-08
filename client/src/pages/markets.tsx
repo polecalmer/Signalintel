@@ -27,6 +27,7 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianG
 
 // --- MOCK DATA ---
 
+// Public / Polymarket Data
 const DATA_MATCHES = [
   { name: "Liverpool vs Man City", size: 450000, color: "#10b981", change: "+12%" },
   { name: "Real Madrid vs Barcelona", size: 380000, color: "#059669", change: "+5%" },
@@ -34,35 +35,51 @@ const DATA_MATCHES = [
   { name: "Inter vs Milan", size: 180000, color: "#6ee7b7", change: "+8%" },
   { name: "Arsenal vs Chelsea", size: 150000, color: "#f43f5e", change: "-3%" },
   { name: "PSG vs Lyon", size: 120000, color: "#fb7185", change: "-1%" },
-  { name: "Juventus vs Napoli", size: 90000, color: "#fda4af", change: "-0.5%" },
 ];
 
 const DATA_LEAGUES = [
-  { name: "Premier League", size: 1200000, color: "#059669", change: "+15%" },
-  { name: "La Liga", size: 850000, color: "#10b981", change: "+8%" },
-  { name: "Champions League", size: 600000, color: "#34d399", change: "+12%" },
-  { name: "Serie A", size: 450000, color: "#f43f5e", change: "-2%" },
-  { name: "Bundesliga", size: 320000, color: "#fb7185", change: "-4%" },
-  { name: "Ligue 1", size: 180000, color: "#fda4af", change: "-1%" },
+  { name: "Premier League Winner", size: 1200000, color: "#059669", change: "+15%" },
+  { name: "La Liga Winner", size: 850000, color: "#10b981", change: "+8%" },
+  { name: "UCL Winner", size: 600000, color: "#34d399", change: "+12%" },
+  { name: "Serie A Winner", size: 450000, color: "#f43f5e", change: "-2%" },
 ];
 
 const DATA_EVENTS = [
   { name: "Both Teams To Score", size: 320000, color: "#10b981", change: "+4%" },
   { name: "Total Goals > 2.5", size: 280000, color: "#059669", change: "+9%" },
   { name: "Match Result", size: 250000, color: "#34d399", change: "+2%" },
-  { name: "Correct Score", size: 150000, color: "#f43f5e", change: "-5%" },
-  { name: "Half Time / Full Time", size: 120000, color: "#fb7185", change: "-3%" },
-  { name: "Corners Over/Under", size: 80000, color: "#6ee7b7", change: "+1%" },
 ];
 
 const DATA_PLAYERS = [
-  { name: "Haaland Goal", size: 180000, color: "#10b981", change: "+8%" },
-  { name: "Kane Goal", size: 140000, color: "#059669", change: "+5%" },
-  { name: "Mbappe Hat-trick", size: 95000, color: "#f43f5e", change: "-12%" },
-  { name: "Salah Assist", size: 85000, color: "#34d399", change: "+3%" },
-  { name: "Vinicius Jr Goal", size: 75000, color: "#6ee7b7", change: "+6%" },
-  { name: "Saka Assist", size: 60000, color: "#fb7185", change: "-2%" },
-  { name: "Bellingham Goal", size: 55000, color: "#fda4af", change: "-1%" },
+  { name: "Haaland Golden Boot", size: 180000, color: "#10b981", change: "+8%" },
+  { name: "Kane Golden Boot", size: 140000, color: "#059669", change: "+5%" },
+  { name: "Salah Assist King", size: 85000, color: "#34d399", change: "+3%" },
+];
+
+// Bespoke / Private Data
+const DATA_MINI_LEAGUES = [
+  { name: "Office PL Rivals", size: 45000, color: "#10b981", change: "+12%" },
+  { name: "Global Elite div.1", size: 38000, color: "#059669", change: "+5%" },
+  { name: "Streamers Cup", size: 21000, color: "#34d399", change: "+2%" },
+  { name: "Reddit FPL League", size: 18000, color: "#6ee7b7", change: "+8%" },
+];
+
+const DATA_H2H = [
+  { name: "You vs @sarah_fpl", size: 500, color: "#10b981", change: "+0%" },
+  { name: "Magnus Carlsen vs The World", size: 12000, color: "#059669", change: "+15%" },
+  { name: "GW24: Ben vs Dan", size: 250, color: "#34d399", change: "+2%" },
+];
+
+const DATA_SPRINTS = [
+  { name: "GW24-28 Sprint", size: 15000, color: "#10b981", change: "+4%" },
+  { name: "February Manager", size: 8000, color: "#059669", change: "+9%" },
+  { name: "Double GW Special", size: 5000, color: "#34d399", change: "+2%" },
+];
+
+const DATA_CUSTOM = [
+  { name: "Highest GW Score", size: 25000, color: "#f43f5e", change: "-5%" },
+  { name: "Most Captain Points", size: 12000, color: "#fb7185", change: "-3%" },
+  { name: "No Chips Challenge", size: 8000, color: "#6ee7b7", change: "+1%" },
 ];
 
 const ORDER_BOOK_BIDS = [
@@ -304,35 +321,80 @@ function TradeTicket() {
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
-   const [view, setView] = useState<'Matches' | 'Leagues' | 'Events' | 'Players'>('Matches');
+   const [marketType, setMarketType] = useState<'public' | 'bespoke'>('public');
+   const [view, setView] = useState<string>('Matches');
+
+   // Reset view when switching market types
+   React.useEffect(() => {
+      if (marketType === 'public') setView('Matches');
+      else setView('Mini Leagues');
+   }, [marketType]);
 
    const getTreemapData = () => {
-      switch(view) {
-         case 'Leagues': return [{ name: 'Leagues', children: DATA_LEAGUES }];
-         case 'Events': return [{ name: 'Events', children: DATA_EVENTS }];
-         case 'Players': return [{ name: 'Players', children: DATA_PLAYERS }];
-         case 'Matches': 
-         default: return [{ name: 'Matches', children: DATA_MATCHES }];
+      if (marketType === 'public') {
+         switch(view) {
+            case 'Leagues': return [{ name: 'Leagues', children: DATA_LEAGUES }];
+            case 'Events': return [{ name: 'Events', children: DATA_EVENTS }];
+            case 'Players': return [{ name: 'Players', children: DATA_PLAYERS }];
+            case 'Matches': 
+            default: return [{ name: 'Matches', children: DATA_MATCHES }];
+         }
+      } else {
+         switch(view) {
+            case 'H2H': return [{ name: 'H2H', children: DATA_H2H }];
+            case 'Sprints': return [{ name: 'Sprints', children: DATA_SPRINTS }];
+            case 'Custom': return [{ name: 'Custom', children: DATA_CUSTOM }];
+            case 'Mini Leagues': 
+            default: return [{ name: 'Mini Leagues', children: DATA_MINI_LEAGUES }];
+         }
       }
    };
+
+   const tabs = marketType === 'public' 
+      ? ['Matches', 'Leagues', 'Events', 'Players']
+      : ['Mini Leagues', 'H2H', 'Sprints', 'Custom'];
 
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
          {/* Discovery Header */}
          <div className="h-16 border-b border-border flex items-center justify-between px-6 shrink-0 bg-background">
-            <div>
-               <h1 className="text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
-               <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
-                  <span>Global Liquidity: $14.2M</span>
-                  <span className="text-foreground">•</span>
-                  <span>Active Events: 42</span>
+            <div className="flex items-center gap-6">
+               <div>
+                  <h1 className="text-xl font-bold font-serif text-foreground">Markets</h1>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
+                     <span>Global Liquidity: $14.2M</span>
+                     <span className="text-foreground">•</span>
+                     <span>Active Events: 42</span>
+                  </div>
+               </div>
+               
+               {/* Market Type Switcher */}
+               <div className="flex bg-secondary/50 p-1 border border-border">
+                  <button 
+                     onClick={() => setMarketType('public')}
+                     className={cn(
+                        "px-3 py-1 text-xs font-mono font-bold uppercase transition-all",
+                        marketType === 'public' ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                     )}
+                  >
+                     Public
+                  </button>
+                  <button 
+                     onClick={() => setMarketType('bespoke')}
+                     className={cn(
+                        "px-3 py-1 text-xs font-mono font-bold uppercase transition-all",
+                        marketType === 'bespoke' ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                     )}
+                  >
+                     Bespoke
+                  </button>
                </div>
             </div>
             
             <div className="flex items-center gap-3">
                <div className="relative">
                   <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
-                  <input className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" placeholder="Search leagues, teams..." />
+                  <input className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" placeholder="Search markets..." />
                </div>
                <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary">
                   <Filter className="w-3.5 h-3.5 mr-2" /> Filters
@@ -345,10 +407,10 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
             
             {/* View Filters */}
             <div className="flex gap-4 mb-6 shrink-0 border-b border-border pb-4">
-               {['Matches', 'Leagues', 'Events', 'Players'].map((tab) => (
+               {tabs.map((tab) => (
                   <button 
                      key={tab}
-                     onClick={() => setView(tab as any)}
+                     onClick={() => setView(tab)}
                      className={cn(
                         "text-sm font-bold font-serif px-6 py-2.5 transition-all border uppercase tracking-wider",
                         view === tab 
