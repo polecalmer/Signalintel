@@ -36,6 +36,7 @@ interface PolymarketMarket {
   bestAsk?: number;
   endDateIso: string;
   description: string;
+  clobTokenIds?: string[];
 }
 
 export interface NormalizedMarket {
@@ -59,6 +60,7 @@ export interface NormalizedMarket {
   event_slug: string;
   outcomes: string[];
   competitive: number;
+  clobTokenIds?: string[];
 }
 
 const SOCCER_TAGS = [
@@ -240,6 +242,7 @@ function normalizeEvent(event: PolymarketEvent): NormalizedMarket[] {
         event_slug: event.slug,
         outcomes: ["Yes", "No"],
         competitive: event.competitive || 0,
+        clobTokenIds: safeParseClobTokenIds(market.clobTokenIds),
       };
     });
   }
@@ -271,8 +274,20 @@ function normalizeEvent(event: PolymarketEvent): NormalizedMarket[] {
       event_slug: event.slug,
       outcomes: ["Yes", "No"],
       competitive: event.competitive || 0,
+      clobTokenIds: safeParseClobTokenIds(market.clobTokenIds),
     };
   });
+}
+
+function safeParseClobTokenIds(raw: string | string[] | undefined): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 function safeParseOutcomePrices(pricesStr: string): [number, number] {
@@ -354,6 +369,74 @@ export async function fetchPolymarketMarketById(
 export function getCategories(markets: NormalizedMarket[]): string[] {
   const cats = new Set(markets.map(m => m.category));
   return Array.from(cats).sort();
+}
+
+export interface PriceHistoryPoint {
+  t: number;
+  p: number;
+}
+
+const priceHistoryCache = new Map<string, { data: PriceHistoryPoint[]; timestamp: number }>();
+const PRICE_HISTORY_CACHE_TTL = 2 * 60 * 1000;
+
+export async function fetchPriceHistory(
+  marketId: string,
+  interval: string
+): Promise<PriceHistoryPoint[]> {
+  const market = await fetchPolymarketMarketById(marketId);
+  if (!market?.clobTokenIds?.length) return [];
+
+  const tokenId = market.clobTokenIds[0];
+
+  const intervalMap: Record<string, string> = {
+    "1H": "1h",
+    "4H": "1d",
+    "1D": "1d",
+    "1W": "1w",
+    "1M": "1m",
+    "ALL": "all",
+  };
+  const clobInterval = intervalMap[interval] || "1d";
+
+  const cacheKey = `${tokenId}:${clobInterval}`;
+  const cached = priceHistoryCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < PRICE_HISTORY_CACHE_TTL) {
+    return filterByTimeframe(cached.data, interval);
+  }
+
+  try {
+    const url = `https://clob.polymarket.com/prices-history?market=${tokenId}&interval=${clobInterval}&fidelity=60`;
+    const response = await fetch(url);
+    if (!response.ok) return [];
+
+    const json = await response.json() as { history: PriceHistoryPoint[] };
+    const history = json.history || [];
+
+    priceHistoryCache.set(cacheKey, { data: history, timestamp: Date.now() });
+
+    return filterByTimeframe(history, interval);
+  } catch (error) {
+    console.error("[polymarket] Failed to fetch price history:", error);
+    return [];
+  }
+}
+
+function filterByTimeframe(data: PriceHistoryPoint[], interval: string): PriceHistoryPoint[] {
+  if (!data.length) return data;
+
+  const now = Math.floor(Date.now() / 1000);
+  const cutoffs: Record<string, number> = {
+    "1H": now - 3600,
+    "4H": now - 14400,
+    "1D": now - 86400,
+    "1W": now - 604800,
+    "1M": now - 2592000,
+    "ALL": 0,
+  };
+
+  const cutoff = cutoffs[interval] || 0;
+  const filtered = cutoff > 0 ? data.filter(p => p.t >= cutoff) : data;
+  return filtered.length > 0 ? filtered : data.slice(-10);
 }
 
 export function invalidateCache(): void {

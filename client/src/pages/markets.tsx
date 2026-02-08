@@ -27,61 +27,12 @@ import {
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
 
-function generateChartData(currentPrice: number, timeframe: string) {
-  const points = 100;
-  const seed = currentPrice * 1000 + timeframe.charCodeAt(0) * 100 + timeframe.charCodeAt(1);
-  let rng = seed;
-  const seededRandom = () => {
-    rng = (rng * 16807 + 0) % 2147483647;
-    return (rng & 0x7fffffff) / 0x7fffffff;
-  };
-
-  const tfConfig: Record<string, { rangeSpread: number; totalMinutes: number }> = {
-    "1H": { rangeSpread: 3, totalMinutes: 60 },
-    "4H": { rangeSpread: 6, totalMinutes: 240 },
-    "1D": { rangeSpread: 12, totalMinutes: 1440 },
-    "1W": { rangeSpread: 22, totalMinutes: 10080 },
-    "1M": { rangeSpread: 35, totalMinutes: 43200 },
-    "ALL": { rangeSpread: 50, totalMinutes: 129600 },
-  };
-  const { rangeSpread, totalMinutes } = tfConfig[timeframe] || tfConfig["4H"];
-
-  const now = new Date();
-  const startTime = new Date(now.getTime() - totalMinutes * 60 * 1000);
-  const data = [];
-  let price = Math.max(3, Math.min(97, currentPrice + (seededRandom() - 0.5) * rangeSpread));
-
-  for (let i = 0; i < points; i++) {
-    const drift = (currentPrice - price) * 0.04;
-    const noise = (seededRandom() - 0.5) * (rangeSpread * 0.25);
-    const wave = Math.sin(i / 14) * (rangeSpread * 0.12);
-
-    price = price + drift + noise + wave;
-    price = Math.max(1, Math.min(99, price));
-
-    if (i >= points - 5) {
-      const blend = (i - (points - 5)) / 4;
-      price = price * (1 - blend) + currentPrice * blend;
-    }
-
-    const pointTime = new Date(startTime.getTime() + (i / (points - 1)) * totalMinutes * 60 * 1000);
-    let label: string;
-    if (totalMinutes <= 240) {
-      label = pointTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-    } else if (totalMinutes <= 1440) {
-      label = pointTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-    } else {
-      label = pointTime.toLocaleDateString([], { month: 'short', day: 'numeric' });
-    }
-
-    data.push({
-      time: i,
-      label,
-      price: parseFloat(price.toFixed(1)),
-    });
+function formatPriceHistoryLabel(timestamp: number, timeframe: string): string {
+  const date = new Date(timestamp * 1000);
+  if (timeframe === "1H" || timeframe === "4H" || timeframe === "1D") {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   }
-
-  return data;
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
 const greenColors = ["#10b981", "#059669", "#34d399", "#6ee7b7"];
@@ -523,7 +474,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
 function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
    const { toast } = useToast();
-   const [timeframe, setTimeframe] = useState("4H");
+   const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
    const [bottomTab, setBottomTab] = useState("Description");
    const { data: market } = useQuery<any>({
@@ -531,11 +482,30 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
      enabled: !!marketId,
    });
 
+   const { data: rawPriceHistory = [], isLoading: isChartLoading } = useQuery<Array<{ t: number; p: number }>>({
+     queryKey: [`/api/markets/${marketId}/price-history`, { interval: timeframe }],
+     queryFn: async () => {
+       const res = await fetch(`/api/markets/${marketId}/price-history?interval=${timeframe}`);
+       if (!res.ok) return [];
+       return res.json();
+     },
+     enabled: !!marketId,
+     staleTime: 2 * 60 * 1000,
+   });
+
    const chartData = React.useMemo(() => {
-     if (!market) return [];
-     const basePrice = chartMode === "YES" ? (market.yes_price || 50) : (market.no_price || 50);
-     return generateChartData(basePrice, timeframe);
-   }, [market?.id, market?.yes_price, chartMode, timeframe]);
+     if (!rawPriceHistory.length) return [];
+     return rawPriceHistory.map((point, i) => {
+       const price = chartMode === "YES" 
+         ? Math.round(point.p * 100 * 10) / 10
+         : Math.round((1 - point.p) * 100 * 10) / 10;
+       return {
+         time: i,
+         label: formatPriceHistoryLabel(point.t, timeframe),
+         price,
+       };
+     });
+   }, [rawPriceHistory, chartMode, timeframe]);
 
    const yesPrice = market?.yes_price || 0;
    const noPrice = market?.no_price || 0;
@@ -652,7 +622,9 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                        <div className="text-xs text-muted-foreground mt-1 font-mono">{chartMode} Price (Polymarket)</div>
                     </div>
 
-                    {chartData.length > 0 ? (
+                    {isChartLoading ? (
+                      <div className="flex items-center justify-center h-full text-muted-foreground text-sm font-mono animate-pulse">Loading price history from Polymarket...</div>
+                    ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                        <LineChart data={chartData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
@@ -665,7 +637,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                              height={30}
                           />
                           <YAxis 
-                             domain={[0, 100]} 
+                             domain={['auto', 'auto']} 
                              orientation="right" 
                              tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)'}} 
                              axisLine={false} 
@@ -696,7 +668,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                        </LineChart>
                     </ResponsiveContainer>
                     ) : (
-                      <div className="flex items-center justify-center h-full text-muted-foreground text-sm font-mono">Loading chart...</div>
+                      <div className="flex items-center justify-center h-full text-muted-foreground text-sm font-mono">No price history available for this market</div>
                     )}
                  </div>
               </div>
