@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { fetchPolymarketSports, fetchPolymarketMarketById } from "./polymarket";
+import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence } from "./fpl";
 
 export async function registerRoutes(
@@ -59,6 +59,17 @@ export async function registerRoutes(
   app.get("/api/markets/:id/orders", async (req, res) => {
     const allOrders = await storage.getOrders(req.params.id);
     res.json(allOrders);
+  });
+
+  app.get("/api/markets/:id/price-history", async (req, res) => {
+    try {
+      const interval = (req.query.interval as string) || "1D";
+      const history = await fetchPriceHistory(req.params.id, interval);
+      res.json(history);
+    } catch (error: any) {
+      console.error("[markets] Error fetching price history:", error.message);
+      res.status(500).json({ message: "Failed to fetch price history" });
+    }
   });
 
   app.get("/api/edge-signals", async (_req, res) => {
