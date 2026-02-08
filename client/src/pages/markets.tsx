@@ -335,7 +335,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
         .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .map((m: any, idx: number) => ({
           name: m.name,
-          size: m.volume || 1,
+          size: 1,
           color: getColorFromChangePct(m.change_pct || "+0%"),
           change: m.change_pct,
           id: m.id,
@@ -354,7 +354,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
             : m.name;
          return {
             name: displayName,
-            size: m.volume || 1,
+            size: 1,
             color: getColorFromChangePct(m.change_pct || "+0%"),
             change: m.change_pct,
             id: m.id,
