@@ -416,8 +416,15 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
     }
   }
 
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
   const injuries = data.elements
     .filter(p => p.news && p.news.length > 0 && (p.status === "i" || p.status === "d") && !p.news.toLowerCase().includes("loan"))
+    .filter(p => {
+      if (!p.news_added) return false;
+      const newsDate = new Date(p.news_added);
+      return newsDate >= sevenDaysAgo;
+    })
     .sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent))
     .slice(0, 8);
 
