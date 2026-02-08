@@ -51,20 +51,20 @@ const PlayerBadge = ({ player, position }: PlayerBadgeProps) => {
 
       {/* Shirt / Icon */}
       <div className={cn(
-        "w-12 h-12 rounded-full border-2 flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 relative bg-card",
-        hasPositiveEdge ? "border-primary shadow-[0_0_15px_rgba(0,255,135,0.2)]" : "border-muted-foreground/30"
+        "w-12 h-12 rounded-full border-2 flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 relative bg-card z-10",
+        hasPositiveEdge ? "border-primary shadow-sm" : "border-muted-foreground/30"
       )}>
          <User className="w-6 h-6 text-foreground/80" />
          
          {/* Team Badge Mini */}
-         <div className="absolute -bottom-1 -right-1 bg-background text-[8px] font-bold px-1 py-0.5 border border-border rounded-sm">
+         <div className="absolute -bottom-1 -right-1 bg-background text-foreground text-[8px] font-bold px-1 py-0.5 border border-border rounded-none font-mono">
             {player.team}
          </div>
       </div>
 
       {/* Info Box */}
-      <div className="mt-1 bg-black/80 backdrop-blur-sm border border-border/50 rounded-sm px-2 py-1 text-center min-w-[80px]">
-        <div className="text-xs font-bold text-foreground leading-none mb-0.5">{player.name}</div>
+      <div className="mt-1 bg-background border border-border rounded-none px-2 py-1 text-center min-w-[80px] shadow-sm z-10 relative">
+        <div className="text-xs font-bold text-foreground leading-none mb-0.5 font-serif">{player.name}</div>
         <div className="flex justify-between items-center gap-2">
            <span className="text-[10px] font-mono text-muted-foreground">£{player.price}</span>
            <span className={cn("text-[10px] font-mono font-bold", hasPositiveEdge ? "text-primary" : "text-muted-foreground")}>
@@ -78,10 +78,10 @@ const PlayerBadge = ({ player, position }: PlayerBadgeProps) => {
 
 export function Pitch() {
   return (
-    <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-card rounded-sm border border-border overflow-hidden select-none">
-      {/* Background Image */}
+    <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background rounded-none border border-border overflow-hidden select-none">
+      {/* Background Image - Only visible in dark mode or very faint in light mode */}
       <div 
-         className="absolute inset-0 z-0 opacity-60"
+         className="absolute inset-0 z-0 opacity-5 dark:opacity-60 grayscale"
          style={{
             backgroundImage: `url(${tacticalPitch})`,
             backgroundSize: 'cover',
@@ -89,8 +89,13 @@ export function Pitch() {
          }}
       />
       
-      {/* Pitch Grid Overlay */}
-      <div className="absolute inset-0 z-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[length:40px_40px]" />
+      {/* Pitch Grid Overlay - Stronger in light mode for wireframe look */}
+      <div className="absolute inset-0 z-0 bg-[linear-gradient(rgba(0,0,0,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.05)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[length:40px_40px]" />
+      
+      {/* Center Circle Wireframe */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 border border-black/5 dark:border-white/5 rounded-full z-0" />
+      <div className="absolute top-0 left-1/4 right-1/4 h-32 border-b border-l border-r border-black/5 dark:border-white/5 z-0" />
+      <div className="absolute bottom-0 left-1/4 right-1/4 h-32 border-t border-l border-r border-black/5 dark:border-white/5 z-0" />
 
       {/* Formation Layout */}
       <div className="relative z-10 h-full flex flex-col justify-between py-8 px-4">
