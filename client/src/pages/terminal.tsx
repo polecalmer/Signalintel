@@ -177,38 +177,8 @@ function ScoutPanel({ teamData }: { teamData: any }) {
 
   const firstLeague = teamData?.leagues?.[0];
 
-  const picks = teamData?.picks || [];
-  const starters = picks.filter((p: any) => p.position <= 11);
-  const benchPicks = picks.filter((p: any) => p.position > 11);
-
-  const playersPlayed = starters.filter((p: any) => p.minutes > 0).length;
-  const playersFixtureStarted = starters.filter((p: any) => p.has_played).length;
-  const playersLeft = starters.length - playersFixtureStarted;
-
-  const livePoints = starters.reduce((sum: number, p: any) => sum + (p.event_points || 0) * (p.multiplier || 1), 0);
-
-  const autoSubs = computeAutoSubs(starters, benchPicks);
-  const autoSubPoints = benchPicks.filter((p: any) => autoSubs.has(p.element)).reduce((sum: number, p: any) => sum + (p.event_points || 0), 0);
-
-  const totalBonus = starters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
-  const transferCost = teamData?.gw_history?.event_transfers_cost || 0;
-
-  const currentLiveScore = livePoints + autoSubPoints - transferCost;
-
-  const avgPtsPerPlayer = playersPlayed > 0 ? livePoints / playersPlayed : 4;
-  const estRemainingPts = playersLeft > 0 ? Math.round(avgPtsPerPlayer * playersLeft) : 0;
-  const estFinalScore = currentLiveScore + estRemainingPts;
-
-  const gwStatusRows = [
-    { label: "Players Played", value: `${playersPlayed} / ${starters.length}`, sub: playersLeft > 0 ? `${playersLeft} yet to play` : "all played", highlight: playersPlayed === starters.length },
-    { label: "Live GW Score", value: currentLiveScore.toString(), sub: transferCost > 0 ? `incl. −${transferCost} hit` : undefined, highlight: true },
-    { label: "Bonus (confirmed)", value: `+${totalBonus}`, sub: totalBonus === 0 ? "awarded after match" : "included in score", highlight: totalBonus > 0 },
-    ...(autoSubs.size > 0 ? [{ label: "Auto-Sub Points", value: `+${autoSubPoints}`, sub: `${autoSubs.size} sub${autoSubs.size > 1 ? 's' : ''} coming on`, highlight: true }] : []),
-    ...(playersLeft > 0 ? [{ label: "Est. Final Score", value: `~${estFinalScore}`, sub: `+${estRemainingPts} est. from ${playersLeft} remaining`, highlight: true }] : []),
-  ];
-
   return (
-    <div className="flex flex-col h-full bg-background border-r border-border min-w-[300px] max-w-[350px]">
+    <div className="flex flex-col h-full bg-background border-r border-border min-w-[280px] max-w-[320px]">
       
       <div className="p-3 bg-secondary/10 border-b border-border">
          <RankPanel 
@@ -217,27 +187,6 @@ function ScoutPanel({ teamData }: { teamData: any }) {
            gwPoints={teamData?.entry?.gw_points}
            overallPoints={teamData?.entry?.overall_points}
          />
-      </div>
-
-      <div className="p-3 border-b border-border">
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider">GW {teamData?.entry?.current_event || "—"} Status</span>
-          <span className="text-[10px] font-mono text-muted-foreground">{transferCost > 0 ? `−${transferCost} hit` : ""}</span>
-        </div>
-        <div className="space-y-0">
-          {gwStatusRows.map((row, i) => (
-            <div key={i} className="flex items-center justify-between text-xs py-1.5 px-1 border-b border-border/30 last:border-0">
-              <div className="flex flex-col">
-                <span className="text-muted-foreground font-mono text-[10px] uppercase">{row.label}</span>
-                {row.sub && <span className="text-muted-foreground/60 font-mono text-[8px]">{row.sub}</span>}
-              </div>
-              <span className={cn(
-                "font-mono text-sm font-bold tabular-nums",
-                row.highlight ? "text-foreground" : "text-muted-foreground"
-              )}>{row.value}</span>
-            </div>
-          ))}
-        </div>
       </div>
 
       <div className="flex-1 overflow-auto custom-scrollbar border-b border-border">
@@ -315,6 +264,31 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
       </TerminalLayout>
     );
   }
+
+  const gwPicks = teamData?.picks || [];
+  const gwStarters = gwPicks.filter((p: any) => p.position <= 11);
+  const gwBench = gwPicks.filter((p: any) => p.position > 11);
+
+  const gwPlayersPlayed = gwStarters.filter((p: any) => p.minutes > 0).length;
+  const gwPlayersFixtureStarted = gwStarters.filter((p: any) => p.has_played).length;
+  const gwPlayersLeft = gwStarters.length - gwPlayersFixtureStarted;
+  const gwLivePoints = gwStarters.reduce((sum: number, p: any) => sum + (p.event_points || 0) * (p.multiplier || 1), 0);
+  const gwAutoSubs = computeAutoSubs(gwStarters, gwBench);
+  const gwAutoSubPoints = gwBench.filter((p: any) => gwAutoSubs.has(p.element)).reduce((sum: number, p: any) => sum + (p.event_points || 0), 0);
+  const gwTotalBonus = gwStarters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
+  const gwTransferCost = teamData?.gw_history?.event_transfers_cost || 0;
+  const gwCurrentLiveScore = gwLivePoints + gwAutoSubPoints - gwTransferCost;
+  const gwAvgPts = gwPlayersPlayed > 0 ? gwLivePoints / gwPlayersPlayed : 4;
+  const gwEstRemaining = gwPlayersLeft > 0 ? Math.round(gwAvgPts * gwPlayersLeft) : 0;
+  const gwEstFinal = gwCurrentLiveScore + gwEstRemaining;
+
+  const gwStatusRows = [
+    { label: "Players Played", value: `${gwPlayersPlayed} / ${gwStarters.length}`, sub: gwPlayersLeft > 0 ? `${gwPlayersLeft} yet to play` : "all played", highlight: gwPlayersPlayed === gwStarters.length },
+    { label: "Live GW Score", value: gwCurrentLiveScore.toString(), sub: gwTransferCost > 0 ? `incl. −${gwTransferCost} hit` : undefined, highlight: true },
+    { label: "Bonus (confirmed)", value: `+${gwTotalBonus}`, sub: gwTotalBonus === 0 ? "awarded after match" : "included in score", highlight: gwTotalBonus > 0 },
+    ...(gwAutoSubs.size > 0 ? [{ label: "Auto-Sub Points", value: `+${gwAutoSubPoints}`, sub: `${gwAutoSubs.size} sub${gwAutoSubs.size > 1 ? 's' : ''} coming on`, highlight: true }] : []),
+    ...(gwPlayersLeft > 0 ? [{ label: "Est. Final Score", value: `~${gwEstFinal}`, sub: `+${gwEstRemaining} est. from ${gwPlayersLeft} remaining`, highlight: true }] : []),
+  ];
 
   return (
     <TerminalLayout>
@@ -408,12 +382,31 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
                       ))}
                    </div>
                 </div>
+
+                <div className="mt-6 w-full max-w-3xl bg-background border border-border shadow-sm">
+                  <div className="px-4 py-3 border-b border-border bg-secondary/10 flex justify-between items-center">
+                    <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider font-bold">GW {teamData?.entry?.current_event || "—"} Status</span>
+                    {gwTransferCost > 0 && <span className="text-[10px] font-mono text-red-400">−{gwTransferCost} hit</span>}
+                  </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-0">
+                    {gwStatusRows.map((row, i) => (
+                      <div key={i} className="p-3 border-r border-b border-border/30 last:border-r-0 flex flex-col items-center text-center">
+                        <span className="text-muted-foreground font-mono text-[9px] uppercase mb-1">{row.label}</span>
+                        <span className={cn(
+                          "font-mono text-lg font-bold tabular-nums",
+                          row.highlight ? "text-foreground" : "text-muted-foreground"
+                        )}>{row.value}</span>
+                        {row.sub && <span className="text-muted-foreground/50 font-mono text-[8px] mt-0.5">{row.sub}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
              </div>
            </div>
+        </div>
 
-           <div className="h-48 shrink-0 border-t border-border z-30 bg-background">
-              <IntelligenceFeed />
-           </div>
+        <div className="hidden xl:flex shrink-0 w-[280px] flex-col border-l border-border bg-background">
+           <IntelligenceFeed />
         </div>
       </div>
     </TerminalLayout>
