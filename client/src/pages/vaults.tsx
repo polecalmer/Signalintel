@@ -16,7 +16,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell, Legend } from "recharts";
 
 const LINE_COLORS = [
   "#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#f43f5e",
@@ -249,50 +249,81 @@ function LeagueDetailView({ league, onBack }: {
                     <div className="text-[10px] text-muted-foreground font-mono">last/first ratio</div>
                   </div>
                 </div>
-                <div className="bg-background border border-border p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1 flex items-center justify-between">
-                    <span>Last 3 Gameweek Points</span>
-                    <div className="flex items-center gap-3">
-                      {(() => {
-                        const firstHist = histories[standings[0]?.entry] || [];
-                        const gwLabels = firstHist.slice(-3).map((g: any) => `GW${g.event}`);
-                        const gwColors = ["#6366f1", "#3b82f6", "#10b981"];
-                        return gwLabels.map((label: string, i: number) => (
-                          <div key={label} className="flex items-center gap-1">
-                            <div className="w-2 h-2" style={{ backgroundColor: gwColors[i] }} />
-                            <span className="text-[8px] font-mono text-muted-foreground">{label}</span>
-                          </div>
-                        ));
-                      })()}
-                    </div>
-                  </div>
-                  <div className="flex items-end gap-2 mt-3" style={{ height: 100 }}>
-                    {standings.map((s: any, i: number) => {
-                      const hist = histories[s.entry] || [];
-                      const last3 = hist.slice(-3);
-                      const maxPts = Math.max(...standings.flatMap((st: any) => (histories[st.entry] || []).slice(-3).map((g: any) => g.points || 0)), 1);
-                      const gwColors = ["#6366f1", "#3b82f6", "#10b981"];
-                      return (
-                        <div key={s.entry} className="flex-1 flex flex-col items-center gap-1 group" title={s.entry_name}>
-                          <div className="flex items-end gap-px w-full justify-center" style={{ height: 80 }}>
-                            {last3.map((gw: any, gi: number) => (
-                              <div
-                                key={gi}
-                                className="flex-1 max-w-[10px] transition-opacity group-hover:opacity-100 opacity-80"
-                                style={{
-                                  height: `${Math.max(4, (gw.points / maxPts) * 100)}%`,
-                                  backgroundColor: gwColors[gi],
-                                }}
-                                title={`GW${gw.event}: ${gw.points} pts`}
-                              />
-                            ))}
-                          </div>
-                          <span className="text-[7px] font-mono text-muted-foreground truncate w-full text-center leading-tight">{s.entry_name.split(' ')[0]}</span>
+                {(() => {
+                  const firstHist = histories[standings[0]?.entry] || [];
+                  const gwSlice = firstHist.slice(-3);
+                  const gwKeys = gwSlice.map((g: any) => `gw${g.event}`);
+                  const gwLabels = gwSlice.map((g: any) => `GW${g.event}`);
+                  const gwColors = ["#6366f1", "#3b82f6", "#10b981"];
+
+                  const barData = standings.map((s: any) => {
+                    const hist = histories[s.entry] || [];
+                    const last3 = hist.slice(-3);
+                    const row: any = { name: s.entry_name.length > 12 ? s.entry_name.split(' ')[0] : s.entry_name };
+                    last3.forEach((gw: any, gi: number) => {
+                      row[gwKeys[gi]] = gw.points;
+                    });
+                    return row;
+                  });
+
+                  return (
+                    <div className="bg-background border border-border flex flex-col">
+                      <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
+                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Last 3 Gameweek Points</span>
+                        <div className="flex items-center gap-3">
+                          {gwLabels.map((label: string, i: number) => (
+                            <div key={label} className="flex items-center gap-1">
+                              <div className="w-2 h-2" style={{ backgroundColor: gwColors[i] }} />
+                              <span className="text-[9px] font-mono text-muted-foreground">{label}</span>
+                            </div>
+                          ))}
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                      </div>
+                      <div className="p-4" style={{ height: 280 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={barData} barCategoryGap="20%" barGap={1}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                            <XAxis
+                              dataKey="name"
+                              tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tickLine={false}
+                              height={30}
+                              interval={0}
+                              angle={-30}
+                              textAnchor="end"
+                            />
+                            <YAxis
+                              tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tickLine={false}
+                              width={35}
+                              label={{ value: 'Points', angle: -90, position: 'insideLeft', style: { fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                background: 'hsl(var(--background))',
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: '0px',
+                                fontSize: '10px',
+                                fontFamily: 'var(--font-mono)',
+                                padding: '8px'
+                              }}
+                              labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
+                              formatter={(value: number, name: string) => {
+                                const idx = gwKeys.indexOf(name);
+                                return [`${value} pts`, gwLabels[idx] || name];
+                              }}
+                            />
+                            {gwKeys.map((key: string, i: number) => (
+                              <Bar key={key} dataKey={key} fill={gwColors[i]} name={key} radius={[2, 2, 0, 0]} />
+                            ))}
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {winProbData.length > 0 && (
                   <div className="bg-background border border-border flex flex-col">
@@ -308,36 +339,41 @@ function LeagueDetailView({ league, onBack }: {
                         {standings.length > 5 && <span className="text-[9px] font-mono text-muted-foreground">+{standings.length - 5} more</span>}
                       </div>
                     </div>
-                    <div className="p-4" style={{ height: 420 }}>
+                    <div className="p-4" style={{ height: 520 }}>
                       <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={winProbData}>
+                        <LineChart data={winProbData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
                           <XAxis
                             dataKey="gw"
-                            tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
                             axisLine={{ stroke: 'hsl(var(--border))' }}
                             tickLine={false}
                             interval={1}
-                            height={20}
+                            height={30}
+                            label={{ value: 'Gameweek', position: 'insideBottom', offset: -5, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
                           />
                           <YAxis
-                            tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                            axisLine={false}
+                            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                            axisLine={{ stroke: 'hsl(var(--border))' }}
                             tickLine={false}
-                            width={30}
+                            width={40}
                             tickFormatter={(value) => `${value}%`}
+                            label={{ value: 'Win Probability', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
                           />
                           <Tooltip
                             contentStyle={{
                               background: 'hsl(var(--background))',
                               border: '1px solid hsl(var(--border))',
                               borderRadius: '0px',
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontFamily: 'var(--font-mono)',
-                              padding: '8px'
+                              padding: '10px',
+                              maxHeight: '300px',
+                              overflowY: 'auto',
                             }}
-                            labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
-                            formatter={(value: number, name: string) => [`${value}%`, name]}
+                            labelStyle={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '12px' }}
+                            formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
+                            itemSorter={(item: any) => -(item.value || 0)}
                           />
                           {standings.map((team: any, i: number) => (
                             <Line
@@ -345,8 +381,9 @@ function LeagueDetailView({ league, onBack }: {
                               type="monotone"
                               dataKey={team.entry_name}
                               stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                              strokeWidth={i < 3 ? 2 : 1}
+                              strokeWidth={i < 3 ? 2.5 : 1.5}
                               dot={false}
+                              activeDot={{ r: 4, strokeWidth: 0 }}
                               name={team.entry_name}
                               opacity={i < 5 ? 1 : 0.5}
                             />
