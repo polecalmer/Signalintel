@@ -413,10 +413,27 @@ export async function fetchSimulations(): Promise<SimulationResult> {
     })
     .map((p: any) => {
       const teamFixtures = teamFixtureInfo[p.team] || [];
-      const primaryFixture = teamFixtures.find(tf => tf.gw === targetGW) || { difficulty: 3, opponent: "—", opponentDefcon: 3 };
+      const targetGwFixtures = teamFixtures.filter(tf => tf.gw === targetGW);
+      const primaryFixture = targetGwFixtures[0] || { difficulty: 3, opponent: "—", opponentDefcon: 3 };
       const gamesPlayed = Math.max(1, finishedGWs > 0 ? Math.min(p.starts, finishedGWs) : 1);
 
-      const proj = computePlayerProjection(p, primaryFixture.difficulty, primaryFixture.opponent, gamesPlayed, primaryFixture.opponentDefcon);
+      let projectedPts = 0;
+      let projFloor = 0;
+      let projCeiling = 0;
+      let projProbReturn = 0;
+      for (const tf of targetGwFixtures.length > 0 ? targetGwFixtures : [primaryFixture]) {
+        const fxProj = computePlayerProjection(p, tf.difficulty, tf.opponent, gamesPlayed, tf.opponentDefcon);
+        projectedPts += fxProj.projected;
+        projFloor += fxProj.floor;
+        projCeiling += fxProj.ceiling;
+        projProbReturn = Math.max(projProbReturn, fxProj.probReturn);
+      }
+      const proj = {
+        projected: Math.round(projectedPts * 10) / 10,
+        floor: Math.round(projFloor * 10) / 10,
+        ceiling: Math.round(projCeiling * 10) / 10,
+        probReturn: projProbReturn,
+      };
 
       let projected3gw = 0;
       for (const tf of teamFixtures) {
@@ -452,7 +469,7 @@ export async function fetchSimulations(): Promise<SimulationResult> {
         ceiling: proj.ceiling,
         prob_return: proj.probReturn,
         fixture_difficulty: primaryFixture.difficulty,
-        opponent: primaryFixture.opponent,
+        opponent: targetGwFixtures.length > 1 ? targetGwFixtures.map(tf => tf.opponent).join(", ") : primaryFixture.opponent,
         fixtures_3gw: fixtures3gw,
         availability: p.chance_of_playing_next_round === null ? 100 : p.chance_of_playing_next_round,
         defcon: primaryFixture.opponentDefcon,
