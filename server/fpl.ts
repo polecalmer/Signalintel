@@ -34,6 +34,12 @@ interface FPLBootstrapPlayer {
   transfers_in_event: number;
   transfers_out_event: number;
   cost_change_start: number;
+  cost_change_event: number;
+  news: string;
+  news_added: string | null;
+  status: string;
+  chance_of_playing_next_round: number | null;
+  chance_of_playing_this_round: number | null;
 }
 
 interface FPLBootstrapTeam {
@@ -42,11 +48,29 @@ interface FPLBootstrapTeam {
   short_name: string;
 }
 
+interface FPLEvent {
+  id: number;
+  name: string;
+  deadline_time: string;
+  is_current: boolean;
+  is_next: boolean;
+  is_previous: boolean;
+  finished: boolean;
+  average_entry_score: number;
+  highest_score: number | null;
+  most_captained: number | null;
+  most_selected: number | null;
+  most_transferred_in: number | null;
+  top_element: number | null;
+  top_element_info: { id: number; points: number } | null;
+  chip_plays: { chip_name: string; num_played: number }[];
+}
+
 interface FPLBootstrapResponse {
   elements: FPLBootstrapPlayer[];
   teams: FPLBootstrapTeam[];
   element_types: { id: number; singular_name_short: string }[];
-  events: { id: number; is_current: boolean; finished: boolean }[];
+  events: FPLEvent[];
 }
 
 interface FPLPlayerData {
@@ -303,4 +327,199 @@ function calculateWinProbabilities(
   }
 
   return gwData;
+}
+
+export interface IntelFeedItem {
+  id: string;
+  source: string;
+  type: string;
+  title: string;
+  content: string;
+  time: string;
+  priority: number;
+}
+
+let intelCache: { data: IntelFeedItem[]; timestamp: number } | null = null;
+
+export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
+  if (intelCache && Date.now() - intelCache.timestamp < CACHE_TTL) {
+    return intelCache.data;
+  }
+
+  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  if (!res.ok) throw new Error(`FPL API error: ${res.status}`);
+  const data: FPLBootstrapResponse = await res.json();
+
+  const teamMap: Record<number, string> = {};
+  for (const t of data.teams) teamMap[t.id] = t.short_name;
+
+  const posMap: Record<number, string> = {};
+  for (const et of data.element_types) posMap[et.id] = et.singular_name_short;
+
+  const items: IntelFeedItem[] = [];
+  const now = new Date();
+
+  const currentGW = data.events.find(e => e.is_current);
+  const nextGW = data.events.find(e => e.is_next);
+
+  if (nextGW) {
+    const deadline = new Date(nextGW.deadline_time);
+    const diff = deadline.getTime() - now.getTime();
+    const hoursLeft = Math.floor(diff / (1000 * 60 * 60));
+    const minsLeft = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const deadlineStr = deadline.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+    const urgency = diff > 0 && hoursLeft < 24 ? "URGENT" : diff > 0 ? `${hoursLeft}h ${minsLeft}m remaining` : "PASSED";
+    items.push({
+      id: "deadline",
+      source: "FPL",
+      type: "Deadline",
+      title: `${nextGW.name} Deadline`,
+      content: `Deadline: ${deadlineStr} GMT. ${urgency}. Lock in your transfers and captain pick before time runs out.`,
+      time: urgency,
+      priority: diff > 0 && hoursLeft < 24 ? 100 : 90,
+    });
+  }
+
+  if (currentGW) {
+    const gwItems: string[] = [];
+    if (currentGW.average_entry_score) gwItems.push(`Avg score: ${currentGW.average_entry_score}`);
+    if (currentGW.highest_score) gwItems.push(`Highest: ${currentGW.highest_score}`);
+    if (currentGW.top_element_info) {
+      const topPlayer = data.elements.find(e => e.id === currentGW.top_element);
+      if (topPlayer) gwItems.push(`Top scorer: ${topPlayer.web_name} (${currentGW.top_element_info.points} pts)`);
+    }
+    if (currentGW.most_captained) {
+      const capPlayer = data.elements.find(e => e.id === currentGW.most_captained);
+      if (capPlayer) gwItems.push(`Most captained: ${capPlayer.web_name} (${parseFloat(capPlayer.selected_by_percent)}% owned)`);
+    }
+    const chipPlays = currentGW.chip_plays?.filter(c => c.num_played > 0).map(c => `${c.chip_name}: ${(c.num_played / 1000).toFixed(0)}k played`).join(", ");
+    if (chipPlays) gwItems.push(`Chips: ${chipPlays}`);
+    if (gwItems.length > 0) {
+      items.push({
+        id: "gw-summary",
+        source: "FPL",
+        type: "Summary",
+        title: `${currentGW.name} Summary`,
+        content: gwItems.join(". ") + ".",
+        time: "Current GW",
+        priority: 85,
+      });
+    }
+  }
+
+  const injuries = data.elements
+    .filter(p => p.news && p.news.length > 0 && (p.status === "i" || p.status === "d") && !p.news.toLowerCase().includes("loan"))
+    .sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent))
+    .slice(0, 8);
+
+  for (const p of injuries) {
+    const team = teamMap[p.team] || "???";
+    const chance = p.chance_of_playing_next_round;
+    const chanceStr = chance !== null && chance !== undefined ? ` ${chance}% chance of playing.` : "";
+    const owned = parseFloat(p.selected_by_percent);
+    const ownershipNote = owned > 15 ? ` Owned by ${owned}% of managers — high-impact absence.` : ` Owned by ${owned}%.`;
+    items.push({
+      id: `injury-${p.id}`,
+      source: "Injury Room",
+      type: p.status === "i" ? "Injured" : "Doubt",
+      title: `${p.web_name} (${team}) — ${p.status === "i" ? "Injured" : "Doubtful"}`,
+      content: `${p.news}.${chanceStr}${ownershipNote}`,
+      time: p.news_added ? formatTimeAgo(new Date(p.news_added), now) : "Recent",
+      priority: p.status === "i" ? 80 : 70,
+    });
+  }
+
+  const transfersIn = [...data.elements]
+    .sort((a, b) => b.transfers_in_event - a.transfers_in_event)
+    .slice(0, 5);
+
+  const transfersOut = [...data.elements]
+    .sort((a, b) => b.transfers_out_event - a.transfers_out_event)
+    .slice(0, 5);
+
+  const inList = transfersIn.map(p => `${p.web_name} (${teamMap[p.team]}) +${formatNumber(p.transfers_in_event)}`).join(", ");
+  const outList = transfersOut.map(p => `${p.web_name} (${teamMap[p.team]}) -${formatNumber(p.transfers_out_event)}`).join(", ");
+
+  items.push({
+    id: "transfers-in",
+    source: "Transfer Hub",
+    type: "Transfers In",
+    title: "Most Transferred In This GW",
+    content: inList,
+    time: "Live",
+    priority: 60,
+  });
+
+  items.push({
+    id: "transfers-out",
+    source: "Transfer Hub",
+    type: "Transfers Out",
+    title: "Most Transferred Out This GW",
+    content: outList,
+    time: "Live",
+    priority: 55,
+  });
+
+  const risers = data.elements.filter(p => p.cost_change_event > 0).sort((a, b) => b.cost_change_event - a.cost_change_event).slice(0, 5);
+  const fallers = data.elements.filter(p => p.cost_change_event < 0).sort((a, b) => a.cost_change_event - b.cost_change_event).slice(0, 5);
+
+  if (risers.length > 0) {
+    items.push({
+      id: "price-rise",
+      source: "Price Watch",
+      type: "Price Rise",
+      title: "GW Price Risers",
+      content: risers.map(p => `${p.web_name} (${teamMap[p.team]}) +£${(p.cost_change_event / 10).toFixed(1)}m → £${(p.now_cost / 10).toFixed(1)}m`).join(", "),
+      time: "This GW",
+      priority: 50,
+    });
+  }
+
+  if (fallers.length > 0) {
+    items.push({
+      id: "price-fall",
+      source: "Price Watch",
+      type: "Price Drop",
+      title: "GW Price Fallers",
+      content: fallers.map(p => `${p.web_name} (${teamMap[p.team]}) -£${(Math.abs(p.cost_change_event) / 10).toFixed(1)}m → £${(p.now_cost / 10).toFixed(1)}m`).join(", "),
+      time: "This GW",
+      priority: 45,
+    });
+  }
+
+  const formPlayers = [...data.elements]
+    .filter(p => p.minutes > 200)
+    .sort((a, b) => parseFloat(b.form) - parseFloat(a.form))
+    .slice(0, 5);
+
+  items.push({
+    id: "hot-form",
+    source: "Form Guide",
+    type: "Hot Streak",
+    title: "Highest Form Players",
+    content: formPlayers.map(p => `${p.web_name} (${teamMap[p.team]}) — Form: ${p.form}, PPG: ${p.points_per_game}, £${(p.now_cost / 10).toFixed(1)}m, ${p.selected_by_percent}% owned`).join(". "),
+    time: "Current",
+    priority: 40,
+  });
+
+  items.sort((a, b) => b.priority - a.priority);
+
+  intelCache = { data: items, timestamp: Date.now() };
+  return items;
+}
+
+function formatTimeAgo(date: Date, now: Date): string {
+  const diff = now.getTime() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+function formatNumber(n: number): string {
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+  if (n >= 1000) return (n / 1000).toFixed(0) + "k";
+  return n.toString();
 }

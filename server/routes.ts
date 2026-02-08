@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById } from "./polymarket";
-import { fetchFPLLeague, fetchFPLPlayers } from "./fpl";
+import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence } from "./fpl";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -114,6 +114,16 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[fpl] Error fetching league:", error.message);
       res.status(500).json({ message: "Failed to fetch FPL league data" });
+    }
+  });
+
+  app.get("/api/fpl/intelligence", async (_req, res) => {
+    try {
+      const data = await fetchFPLIntelligence();
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching intelligence:", error.message);
+      res.status(500).json({ message: "Failed to fetch FPL intelligence feed" });
     }
   });
 
