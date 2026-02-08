@@ -9,6 +9,16 @@ Bespoke Markets is a Fantasy Premier League (FPL) analytics and prediction marke
 
 The current implementation is a full-stack web application with a terminal-style UI, seeded with FPL player data, fixtures, and edge signals. The Markets section pulls live prediction market data from Polymarket's public Gamma API (no API key required). It serves as a data-rich dashboard with multiple views: Terminal (home), Markets, Research, Simulations, History, Scout (AI assistant), Vaults, and Portfolio.
 
+### Mini-League Live Rankings
+- **Estimated Scoring:** League standings are re-ranked by estimated total points, factoring in:
+  - Live GW points from FPL live API (`event/{gw}/live/`)
+  - Estimated bonus from BPS rankings (top 3 BPS per fixture get 3/2/1 bonus) — only for non-finished fixtures
+  - Guaranteed auto-substitutions (starters with 0 minutes in finished fixtures replaced by eligible bench players)
+  - Transfer costs deducted
+- **Fixture Awareness:** Uses `finished_provisional`/`finished` flags to distinguish between in-progress and completed fixtures
+- **Chip Tracking:** Fetches chip usage (Wildcard, Free Hit, Bench Boost, Triple Captain) per manager from entry history API
+- **Data Fields:** `est_gw_points`, `est_total`, `est_rank`, `est_bonus`, `auto_sub_points`, `active_chip` per standing entry
+
 ### Polymarket Integration
 - **Service:** `server/polymarket.ts` fetches live sports markets from `https://gamma-api.polymarket.com/events`
 - **Caching:** 5-minute TTL server-side cache to avoid excessive API calls
