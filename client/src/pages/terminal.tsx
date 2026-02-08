@@ -1,4 +1,5 @@
 import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Pitch } from "@/components/fpl/Pitch";
 import { IntelligenceFeed } from "@/components/fpl/IntelligenceFeed";
@@ -17,34 +18,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Mock Data for "FPL Scout" Features
-const FIXTURES = [
-  { team: "ARS", opp: "IPS (H)", diff: 1 },
-  { team: "MCI", opp: "BRE (H)", diff: 2 },
-  { team: "LIV", opp: "MUN (A)", diff: 4 },
-  { team: "NEW", opp: "CRY (H)", diff: 2 },
-  { team: "CHE", opp: "TOT (A)", diff: 3 },
-  { team: "AVL", opp: "EVE (H)", diff: 2 },
-];
-
-const EDGE_OPPORTUNITIES = [
-  { player: "Cole Palmer", market: "Anytime G/A", edge: "+13%", mkt_prob: 42, model_prob: 55 },
-  { player: "Gabriel", market: "Clean Sheet", edge: "+10%", mkt_prob: 38, model_prob: 48 },
-  { player: "Haaland", market: "Hat-trick", edge: "+4%", mkt_prob: 8, model_prob: 12 },
-  { player: "Saka", market: "Assist", edge: "+3%", mkt_prob: 32, model_prob: 35 },
-];
-
-const PLAYER_STATS = [
-  { name: "Haaland", team: "MCI", xG: "1.24", xA: "0.05", form: "8.2", price: "£15.2", own: "72%" },
-  { name: "Salah", team: "LIV", xG: "0.85", xA: "0.42", form: "7.5", price: "£13.1", own: "45%" },
-  { name: "Saka", team: "ARS", xG: "0.45", xA: "0.55", form: "6.8", price: "£10.1", own: "58%" },
-  { name: "Palmer", team: "CHE", xG: "0.62", xA: "0.35", form: "7.9", price: "£10.8", own: "62%" },
-  { name: "Isak", team: "NEW", xG: "0.78", xA: "0.12", form: "5.4", price: "£8.4", own: "25%" },
-  { name: "Mbeumo", team: "BRE", xG: "0.42", xA: "0.18", form: "6.1", price: "£7.2", own: "18%" },
-  { name: "Gabriel", team: "ARS", xG: "0.15", xA: "0.02", form: "4.5", price: "£6.1", own: "28%" },
-  { name: "Porro", team: "TOT", xG: "0.08", xA: "0.22", form: "3.8", price: "£5.8", own: "15%" },
-];
-
 const FDR_COLOR = {
   1: "bg-primary text-primary-foreground", // Easy
   2: "bg-primary/70 text-primary-foreground",
@@ -54,6 +27,29 @@ const FDR_COLOR = {
 };
 
 function ScoutPanel() {
+  const { data: allPlayers = [] } = useQuery<any[]>({ queryKey: ["/api/players"] });
+  const { data: allFixtures = [] } = useQuery<any[]>({ queryKey: ["/api/fixtures"] });
+  const { data: edgeSignals = [] } = useQuery<any[]>({ queryKey: ["/api/edge-signals"] });
+
+  const fixtures = allFixtures.slice(0, 6).map((fixture: any) => ({
+    team: fixture.home_team,
+    opp: fixture.away_team + " (H)",
+    diff: fixture.home_difficulty,
+  }));
+
+  const playerStats = [...allPlayers]
+    .sort((a: any, b: any) => b.total_points - a.total_points)
+    .slice(0, 8)
+    .map((p: any) => ({
+      name: p.name,
+      team: p.team,
+      xG: p.xG.toFixed(2),
+      xA: p.xA.toFixed(2),
+      form: p.form.toFixed(1),
+      price: "£" + p.price.toFixed(1),
+      own: Math.round(p.ownership_pct) + "%",
+    }));
+
   return (
     <div className="flex flex-col h-full bg-background border-r border-border min-w-[300px] max-w-[350px]">
       
@@ -69,7 +65,7 @@ function ScoutPanel() {
           <Button variant="ghost" size="icon" className="h-4 w-4 rounded-none hover:bg-secondary"><Calendar className="w-3 h-3" /></Button>
         </div>
         <div className="space-y-1">
-          {FIXTURES.map((fix, i) => (
+          {fixtures.map((fix: any, i: number) => (
             <div key={i} className="flex items-center justify-between text-xs py-1 hover:bg-secondary/20 px-1 cursor-pointer transition-colors group">
                <span className="font-bold w-8 font-serif group-hover:text-primary transition-colors">{fix.team}</span>
                <div className={cn("px-1.5 py-0.5 font-mono text-[10px] min-w-[60px] text-center uppercase", FDR_COLOR[fix.diff as keyof typeof FDR_COLOR])}>
@@ -97,7 +93,7 @@ function ScoutPanel() {
               </tr>
            </thead>
            <tbody>
-              {PLAYER_STATS.map((p, i) => (
+              {playerStats.map((p: any, i: number) => (
                  <tr key={i} className="border-b border-border/50 hover:bg-secondary/10 group cursor-pointer transition-colors">
                     <td className="p-2">
                        <div className="flex flex-col">
@@ -123,6 +119,8 @@ function ScoutPanel() {
 }
 
 export default function Terminal() {
+  const { data: edgeSignals = [] } = useQuery<any[]>({ queryKey: ["/api/edge-signals"] });
+
   return (
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background text-foreground transition-colors duration-300">
@@ -204,15 +202,15 @@ export default function Terminal() {
                  Live arbitrage opportunities between prediction markets and your league rivals' ownership.
               </div>
               
-              {EDGE_OPPORTUNITIES.map((data, i) => (
+              {edgeSignals.map((data: any, i: number) => (
                  <div key={i} className="bg-background border border-border p-3 mb-2 last:mb-0 hover:border-emerald-600 transition-colors group cursor-pointer">
                     <div className="flex justify-between items-start mb-2">
                        <div>
-                          <div className="text-xs font-bold text-foreground group-hover:text-emerald-600 transition-colors font-serif">{data.player}</div>
-                          <div className="text-[10px] text-muted-foreground font-mono uppercase">{data.market}</div>
+                          <div className="text-xs font-bold text-foreground group-hover:text-emerald-600 transition-colors font-serif">{data.player_name}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono uppercase">{data.market_name}</div>
                        </div>
                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-[10px] font-mono h-5 px-1.5 rounded-none uppercase">
-                          {data.edge}
+                          {data.edge_pct}
                        </Badge>
                     </div>
                     
@@ -221,9 +219,9 @@ export default function Terminal() {
                        <div className="flex items-center gap-2 text-[9px] font-mono uppercase">
                           <div className="w-8 text-muted-foreground">Mkt</div>
                           <div className="flex-1 h-1.5 bg-secondary overflow-hidden border border-border">
-                             <div className="h-full bg-foreground/30" style={{ width: `${data.mkt_prob}%` }} />
+                             <div className="h-full bg-foreground/30" style={{ width: `${data.market_prob}%` }} />
                           </div>
-                          <div className="w-6 text-right text-muted-foreground">{data.mkt_prob}%</div>
+                          <div className="w-6 text-right text-muted-foreground">{data.market_prob}%</div>
                        </div>
                        
                        <div className="flex items-center gap-2 text-[9px] font-mono uppercase">
