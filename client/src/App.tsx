@@ -10,6 +10,7 @@ import Vaults from "@/pages/vaults";
 import Markets from "@/pages/markets";
 import Scout from "@/pages/scout";
 import Research from "@/pages/research";
+import Simulations from "@/pages/simulations";
 
 function Router() {
   return (
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/" component={Terminal} />
       <Route path="/markets" component={Markets} /> 
       <Route path="/research" component={Research} />
+      <Route path="/simulations" component={Simulations} />
       <Route path="/scout" component={Scout} /> 
       <Route path="/vaults" component={Vaults} /> 
       <Route path="/portfolio" component={Dashboard} /> 
