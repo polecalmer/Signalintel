@@ -201,7 +201,7 @@ function ScoutPanel({ teamData }: { teamData: any }) {
       </div>
 
       <div className="h-[320px] border-t border-border">
-         <MiniLeague leagueId={firstLeague?.id} />
+         <MiniLeague leagueId={firstLeague?.id} leagues={teamData?.leagues} />
       </div>
     </div>
   );
