@@ -4,7 +4,6 @@ import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Pitch } from "@/components/fpl/Pitch";
 import { IntelligenceFeed } from "@/components/fpl/IntelligenceFeed";
 import { MiniLeague } from "@/components/fpl/MiniLeague";
-import { RankPanel } from "@/components/fpl/RankPanel";
 import { Button } from "@/components/ui/button";
 import { 
   Users, 
@@ -158,6 +157,15 @@ function formatRankShort(rank: number): string {
   return rank.toLocaleString();
 }
 
+function getPercentile(rank: number): string {
+  const totalPlayers = 11_500_000;
+  const pct = (rank / totalPlayers) * 100;
+  if (pct < 0.1) return "Top 0.1%";
+  if (pct < 1) return `Top ${pct.toFixed(1)}%`;
+  if (pct < 10) return `Top ${pct.toFixed(0)}%`;
+  return `Top ${Math.round(pct)}%`;
+}
+
 function ScoutPanel({ teamData }: { teamData: any }) {
   const { toast } = useToast();
   const { data: fplData } = useQuery<any>({ queryKey: ["/api/fpl/players"] });
@@ -181,15 +189,6 @@ function ScoutPanel({ teamData }: { teamData: any }) {
 
   return (
     <div className="flex flex-col h-full bg-background border-r border-border min-w-[280px] max-w-[320px]">
-      
-      <div className="p-3 bg-secondary/10 border-b border-border">
-         <RankPanel 
-           overallRank={teamData?.entry?.overall_rank}
-           gwRank={teamData?.entry?.gw_rank}
-           gwPoints={teamData?.entry?.gw_points}
-           overallPoints={teamData?.entry?.overall_points}
-         />
-      </div>
 
       <div className="flex-1 overflow-auto custom-scrollbar border-b border-border">
         <div className="sticky top-0 bg-background z-10 p-3 border-b border-border flex justify-between items-center">
@@ -305,23 +304,36 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-secondary/5">
            
            <div className="flex-1 overflow-y-auto custom-scrollbar">
-              <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-6 py-4 flex justify-between items-center">
-                <div>
-                   <h1 className="text-lg font-bold font-serif uppercase tracking-wider text-foreground">
-                     Gameweek {currentGW || "—"}
-                   </h1>
-                   <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground mt-1">
-                      <span>{teamData?.entry?.name || "Loading..."}</span>
-                      <span className="text-primary">{"\u2022"}</span>
-                      <span>Rank: {teamData?.entry?.overall_rank ? formatRankShort(teamData.entry.overall_rank) : "—"}</span>
-                      <span className="text-primary">{"\u2022"}</span>
-                      <span>Value: {"\u00A3"}{teamValue.toFixed(1)}m</span>
-                   </div>
+              <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-4 py-3">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                    <h1 className="text-base font-bold font-serif uppercase tracking-wider text-foreground">
+                      GW {currentGW || "—"}
+                    </h1>
+                    <span className="text-muted-foreground/30 font-mono">|</span>
+                    <span className="text-xs font-mono text-muted-foreground">{teamData?.entry?.name || "Loading..."}</span>
+                  </div>
+                  <Button variant="outline" size="sm" className="h-6 border-border text-[10px] rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground px-2" onClick={onLogout}>
+                    <LogOut className="w-3 h-3 mr-1.5" /> Change Team
+                  </Button>
                 </div>
-                <div className="flex gap-2">
-                   <Button variant="outline" size="sm" className="h-7 border-border text-xs rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground" onClick={onLogout}>
-                      <LogOut className="w-3 h-3 mr-2" /> Change Team
-                   </Button>
+                <div className="flex items-center gap-0 mt-2">
+                  <div className="flex-1 flex items-center gap-2 px-2 py-1.5 border border-border bg-secondary/5">
+                    <span className="text-[9px] font-mono uppercase text-muted-foreground">Overall</span>
+                    <span className="text-sm font-serif font-bold text-foreground tabular-nums">{teamData?.entry?.overall_rank ? formatRankShort(teamData.entry.overall_rank) : "—"}</span>
+                    <span className="text-[9px] font-mono text-muted-foreground">{teamData?.entry?.overall_points ?? "—"} pts</span>
+                    {teamData?.entry?.overall_rank && <span className="text-[8px] font-mono text-muted-foreground/70">{getPercentile(teamData.entry.overall_rank)}</span>}
+                  </div>
+                  <div className="flex-1 flex items-center gap-2 px-2 py-1.5 border border-border border-l-0 bg-secondary/5">
+                    <span className="text-[9px] font-mono uppercase text-muted-foreground">GW</span>
+                    <span className="text-sm font-serif font-bold text-foreground tabular-nums">{teamData?.entry?.gw_rank ? formatRankShort(teamData.entry.gw_rank) : "—"}</span>
+                    <span className="text-[9px] font-mono text-muted-foreground">{teamData?.entry?.gw_points ?? "—"} pts</span>
+                    {teamData?.entry?.gw_rank && <span className="text-[8px] font-mono text-emerald-500/80">{getPercentile(teamData.entry.gw_rank)}</span>}
+                  </div>
+                  <div className="flex items-center gap-2 px-2 py-1.5 border border-border border-l-0 bg-secondary/5">
+                    <span className="text-[9px] font-mono uppercase text-muted-foreground">Value</span>
+                    <span className="text-sm font-serif font-bold text-foreground tabular-nums">{"\u00A3"}{teamValue.toFixed(1)}m</span>
+                  </div>
                 </div>
              </div>
 
