@@ -255,7 +255,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
 
   const autoSubResults = computeAutoSubs(starters, bench);
 
-  if (isLoading) {
+  if (isLoading || !teamData) {
     return (
       <TerminalLayout>
         <div className="flex items-center justify-center h-full bg-background">
