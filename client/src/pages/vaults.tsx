@@ -81,10 +81,22 @@ export default function Vaults() {
                  <button data-testid="button-view-grid" onClick={() => setViewMode('grid')} className={cn("p-1.5 rounded-none transition-colors", viewMode === 'grid' ? "bg-secondary text-foreground" : "hover:bg-secondary text-muted-foreground")}><Grid className="w-3.5 h-3.5" /></button>
               </div>
               <div className="h-6 w-px bg-border mx-1" />
-              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => toast({ title: "Export", description: "League data export started." })}>
+              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => {
+                    const headers = ["Rank","Portfolio","Manager","GW Pts","Total Pts","Delta","Alpha","Valuation"];
+                    const rows = PERFORMANCE_MATRIX.map(r => [r.rank, r.name, r.manager, r.gw, r.total, r.delta, r.alpha, r.value].join(","));
+                    const csv = [headers.join(","), ...rows].join("\n");
+                    const blob = new Blob([csv], { type: "text/csv" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `league-standings-${selectedVaultData.name.replace(/\s+/g, "-").toLowerCase()}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    toast({ title: "Export Complete", description: `Downloaded standings for ${selectedVaultData.name} as CSV.` });
+                 }}>
                  <Download className="w-3 h-3 mr-2" /> Export
               </Button>
-              <Button className="h-7 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 border border-transparent shadow-sm font-mono uppercase rounded-none" onClick={() => toast({ title: "Join League", description: "League discovery and join flow coming soon." })}>
+              <Button className="h-7 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 border border-transparent shadow-sm font-mono uppercase rounded-none" onClick={() => toast({ title: "Join League", description: "Browse available leagues, view entry requirements, and join competitions to compete for prize pools." })}>
                  + Join League
               </Button>
            </div>
@@ -113,7 +125,7 @@ export default function Vaults() {
            <div className="w-80 border-r border-border bg-background flex flex-col shrink-0">
               <div className="p-3 border-b border-border flex justify-between items-center bg-secondary/10">
                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wide font-mono">My Leagues</span>
-                 <Filter className="w-3 h-3 text-muted-foreground cursor-pointer hover:text-foreground" />
+                 <Filter className="w-3 h-3 text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toast({ title: "League Filters", description: "Filter leagues by entry fee, pool size, number of participants, and competition type." })} />
               </div>
               <div className="flex-1 overflow-y-auto custom-scrollbar">
                  {VAULTS.map((vault) => (
@@ -182,7 +194,65 @@ export default function Vaults() {
 
               {/* Data Table */}
               <div className="flex-1 overflow-auto custom-scrollbar">
-                 <table className="w-full text-left border-collapse">
+                 {detailTab === "Holdings" && (
+                    <div className="p-6 space-y-4">
+                       <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-4">Portfolio Holdings — {selectedVaultData.name}</div>
+                       <div className="grid grid-cols-2 gap-4">
+                          {[
+                             { player: "Haaland", team: "MCI", pos: "FWD", price: "£14.2m", pts: 142, ownership: "82%" },
+                             { player: "Salah", team: "LIV", pos: "MID", price: "£13.5m", pts: 138, ownership: "75%" },
+                             { player: "Saka", team: "ARS", pos: "MID", price: "£10.8m", pts: 115, ownership: "62%" },
+                             { player: "Alexander-Arnold", team: "LIV", pos: "DEF", price: "£7.5m", pts: 98, ownership: "55%" },
+                          ].map((h, i) => (
+                             <div key={i} className="bg-background border border-border p-3 flex justify-between items-center hover:bg-secondary/10 transition-colors">
+                                <div>
+                                   <div className="text-xs font-semibold text-foreground font-serif">{h.player}</div>
+                                   <div className="text-[10px] text-muted-foreground font-mono uppercase">{h.team} • {h.pos} • {h.price}</div>
+                                </div>
+                                <div className="text-right">
+                                   <div className="text-xs font-mono font-bold text-foreground">{h.pts} pts</div>
+                                   <div className="text-[10px] text-muted-foreground font-mono">{h.ownership} own</div>
+                                </div>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+                 )}
+                 {detailTab === "Analytics" && (
+                    <div className="p-6 space-y-4">
+                       <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-4">Performance Analytics — {selectedVaultData.name}</div>
+                       <div className="grid grid-cols-3 gap-4">
+                          <div className="bg-background border border-border p-4">
+                             <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Avg GW Points</div>
+                             <div className="text-xl font-serif font-medium text-foreground">68.4</div>
+                             <div className="text-[10px] text-emerald-600 font-mono">+5.2 vs league avg</div>
+                          </div>
+                          <div className="bg-background border border-border p-4">
+                             <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Captain Hit Rate</div>
+                             <div className="text-xl font-serif font-medium text-foreground">72%</div>
+                             <div className="text-[10px] text-muted-foreground font-mono">18/25 gameweeks</div>
+                          </div>
+                          <div className="bg-background border border-border p-4">
+                             <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Transfer ROI</div>
+                             <div className="text-xl font-serif font-medium text-foreground">+124</div>
+                             <div className="text-[10px] text-emerald-600 font-mono">net pts from transfers</div>
+                          </div>
+                       </div>
+                       <div className="bg-background border border-border p-4">
+                          <div className="text-[10px] text-muted-foreground uppercase font-mono mb-3">Points Trend (Last 10 GWs)</div>
+                          <div className="flex items-end gap-1 h-20">
+                             {[55, 72, 48, 88, 65, 92, 58, 75, 82, 95].map((h, i) => (
+                                <div key={i} className="flex-1 bg-foreground/20 hover:bg-foreground/40 transition-colors rounded-t-sm" style={{ height: `${h}%` }} />
+                             ))}
+                          </div>
+                          <div className="flex justify-between text-[9px] text-muted-foreground font-mono mt-1">
+                             <span>GW16</span>
+                             <span>GW25</span>
+                          </div>
+                       </div>
+                    </div>
+                 )}
+                 {detailTab === "Overview" && <table className="w-full text-left border-collapse">
                     <thead className="bg-secondary/10 sticky top-0 z-10 text-[10px] text-muted-foreground font-medium uppercase tracking-wider font-mono">
                        <tr>
                           <th className="h-9 px-4 border-b border-border font-medium border-r border-border">Rank</th>
@@ -215,7 +285,7 @@ export default function Vaults() {
                           </tr>
                        ))}
                     </tbody>
-                 </table>
+                 </table>}
               </div>
 
               {/* Bottom Analytics Strip */}

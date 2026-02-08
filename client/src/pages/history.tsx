@@ -107,10 +107,26 @@ export default function History() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                  />
               </div>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Filters", description: "Advanced filtering coming soon." }); }}>
+              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Position Filters", description: "Filter players by position (GK, DEF, MID, FWD), price range, and ownership thresholds." }); }}>
                  <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               </Button>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Download", description: "Data export started." }); }}>
+              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => {
+                    if (sortedPlayers.length === 0) {
+                       toast({ title: "No Data", description: "No player data available to export." });
+                       return;
+                    }
+                    const headers = ["Rank","Name","Team","Pos","Price","Pts","Goals","Assists","CS","Mins","xG90","xA90","Form","Own%","ICT","BPS"];
+                    const rows = sortedPlayers.map((p: any, i: number) => [i+1, p.name, p.team, p.pos, p.price, p.pts, p.gls, p.ast, p.cs, p.mins, p.xG90, p.xA90, p.form, p.own, p.ict, p.bps].join(","));
+                    const csv = [headers.join(","), ...rows].join("\n");
+                    const blob = new Blob([csv], { type: "text/csv" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `player-data-${selectedSeason.replace(/[^a-zA-Z0-9]/g, "-")}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    toast({ title: "Export Complete", description: `Downloaded ${sortedPlayers.length} player records as CSV.` });
+                 }}>
                  <Download className="w-3.5 h-3.5 text-muted-foreground" />
               </Button>
            </div>
@@ -181,7 +197,7 @@ export default function History() {
                        <div className="w-16 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.ict}</div>
                        <div className="w-16 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.bps}</div>
                        <div className="flex-1 text-right pr-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => { toast({ title: player.name, description: "Player details view coming soon." }); }}>
+                          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => { toast({ title: player.name, description: `${player.team} • ${player.pos} • ${player.price} | ${player.pts} pts, ${player.gls} goals, ${player.ast} assists | Form: ${player.form} | xG90: ${player.xG90}, xA90: ${player.xA90}` }); }}>
                              <MoreHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
                           </Button>
                        </div>

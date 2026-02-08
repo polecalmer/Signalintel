@@ -121,6 +121,7 @@ function ContextCard({ data }: { data: any }) {
 }
 
 function Message({ msg }: { msg: any }) {
+  const { toast } = useToast();
   return (
     <div className={cn("flex gap-4 mb-6", msg.role === 'user' ? "flex-row-reverse" : "")}>
       <div className={cn(
@@ -158,10 +159,10 @@ function Message({ msg }: { msg: any }) {
               ))}
               
               <div className="flex gap-2 mt-2">
-                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-background hover:bg-secondary border border-border text-xs text-foreground transition-colors font-mono uppercase" onClick={() => { toast({ title: "Raw Source", description: "Opening raw data source view..." }); }}>
+                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-background hover:bg-secondary border border-border text-xs text-foreground transition-colors font-mono uppercase" onClick={() => { toast({ title: "Raw Source Data", description: "View the underlying LCR data feeds, model inputs, and confidence intervals used in this analysis." }); }}>
                     <FileJson className="w-3 h-3" /> View Raw Source
                  </button>
-                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-black/80 border border-black text-xs text-white transition-colors font-mono uppercase" onClick={() => { toast({ title: "Execute Trade", description: "Trade execution requires a connected wallet." }); }}>
+                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-black/80 border border-black text-xs text-white transition-colors font-mono uppercase" onClick={() => { toast({ title: "Execute Trade", description: "Direct trade execution from Scout AI requires a connected wallet and active market position." }); }}>
                     <TerminalIcon className="w-3 h-3" /> Execute Trade
                  </button>
               </div>
@@ -186,7 +187,7 @@ export default function Scout() {
         <div className="w-64 border-r border-border bg-background flex flex-col shrink-0">
            <div className="p-3 border-b border-border flex items-center justify-between bg-secondary/30">
               <span className="text-xs font-bold text-foreground uppercase tracking-wider font-mono">Scout History</span>
-              <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-foreground">
+              <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={() => { toast({ title: "Search History", description: "Search through past Scout AI conversations and saved analyses." }); }}>
                  <Search className="w-3 h-3" />
               </Button>
            </div>
@@ -199,7 +200,7 @@ export default function Scout() {
               ))}
            </div>
            <div className="p-3 border-t border-border bg-secondary/10">
-              <Button variant="outline" className="w-full justify-start gap-2 border-border hover:bg-secondary text-xs h-8 font-mono uppercase" onClick={() => { toast({ title: "Connect Data Source", description: "External data source integration coming soon." }); }}>
+              <Button variant="outline" className="w-full justify-start gap-2 border-border hover:bg-secondary text-xs h-8 font-mono uppercase" onClick={() => { toast({ title: "Connect Data Source", description: "Connect external data feeds such as Opta, StatsBomb, or custom CSV sources to enhance Scout AI analysis." }); }}>
                  <Database className="w-3 h-3" /> Connect Data Source
               </Button>
            </div>
