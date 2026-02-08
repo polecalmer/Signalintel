@@ -27,32 +27,42 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianG
 
 // --- MOCK DATA ---
 
-const TREEMAP_DATA = [
-  {
-    name: "Matches",
-    children: [
-      { name: "Liverpool vs Man City", size: 124000, color: "#10b981", change: "+12%" }, // Emerald-500
-      { name: "Real Madrid vs Barcelona", size: 450000, color: "#059669", change: "+5%" }, // Emerald-600
-      { name: "Bayern vs Dortmund", size: 65000, color: "#34d399", change: "+2%" }, // Emerald-400
-      { name: "Inter vs Milan", size: 92000, color: "#6ee7b7", change: "+8%" }, // Emerald-300
-    ],
-  },
-  {
-    name: "Player Props",
-    children: [
-      { name: "Kane to Score", size: 35000, color: "#f43f5e", change: "-2%" }, // Rose-500
-      { name: "Mbappe Hat-trick", size: 24000, color: "#e11d48", change: "-5%" }, // Rose-600
-      { name: "Haaland Brace", size: 18000, color: "#fda4af", change: "-1%" }, // Rose-300
-    ],
-  },
-  {
-    name: "Events",
-    children: [
-      { name: "Both Teams To Score", size: 85000, color: "#059669", change: "+4%" },
-      { name: "Total Goals > 2.5", size: 150000, color: "#10b981", change: "+15%" },
-      { name: "Clean Sheet (Man Utd)", size: 45000, color: "#fb7185", change: "-3%" },
-    ],
-  },
+const DATA_MATCHES = [
+  { name: "Liverpool vs Man City", size: 450000, color: "#10b981", change: "+12%" },
+  { name: "Real Madrid vs Barcelona", size: 380000, color: "#059669", change: "+5%" },
+  { name: "Bayern vs Dortmund", size: 210000, color: "#34d399", change: "+2%" },
+  { name: "Inter vs Milan", size: 180000, color: "#6ee7b7", change: "+8%" },
+  { name: "Arsenal vs Chelsea", size: 150000, color: "#f43f5e", change: "-3%" },
+  { name: "PSG vs Lyon", size: 120000, color: "#fb7185", change: "-1%" },
+  { name: "Juventus vs Napoli", size: 90000, color: "#fda4af", change: "-0.5%" },
+];
+
+const DATA_LEAGUES = [
+  { name: "Premier League", size: 1200000, color: "#059669", change: "+15%" },
+  { name: "La Liga", size: 850000, color: "#10b981", change: "+8%" },
+  { name: "Champions League", size: 600000, color: "#34d399", change: "+12%" },
+  { name: "Serie A", size: 450000, color: "#f43f5e", change: "-2%" },
+  { name: "Bundesliga", size: 320000, color: "#fb7185", change: "-4%" },
+  { name: "Ligue 1", size: 180000, color: "#fda4af", change: "-1%" },
+];
+
+const DATA_EVENTS = [
+  { name: "Both Teams To Score", size: 320000, color: "#10b981", change: "+4%" },
+  { name: "Total Goals > 2.5", size: 280000, color: "#059669", change: "+9%" },
+  { name: "Match Result", size: 250000, color: "#34d399", change: "+2%" },
+  { name: "Correct Score", size: 150000, color: "#f43f5e", change: "-5%" },
+  { name: "Half Time / Full Time", size: 120000, color: "#fb7185", change: "-3%" },
+  { name: "Corners Over/Under", size: 80000, color: "#6ee7b7", change: "+1%" },
+];
+
+const DATA_PLAYERS = [
+  { name: "Haaland Goal", size: 180000, color: "#10b981", change: "+8%" },
+  { name: "Kane Goal", size: 140000, color: "#059669", change: "+5%" },
+  { name: "Mbappe Hat-trick", size: 95000, color: "#f43f5e", change: "-12%" },
+  { name: "Salah Assist", size: 85000, color: "#34d399", change: "+3%" },
+  { name: "Vinicius Jr Goal", size: 75000, color: "#6ee7b7", change: "+6%" },
+  { name: "Saka Assist", size: 60000, color: "#fb7185", change: "-2%" },
+  { name: "Bellingham Goal", size: 55000, color: "#fda4af", change: "-1%" },
 ];
 
 const ORDER_BOOK_BIDS = [
@@ -310,6 +320,18 @@ function TradeTicket() {
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
+   const [view, setView] = useState<'Matches' | 'Leagues' | 'Events' | 'Players'>('Matches');
+
+   const getTreemapData = () => {
+      switch(view) {
+         case 'Leagues': return [{ name: 'Leagues', children: DATA_LEAGUES }];
+         case 'Events': return [{ name: 'Events', children: DATA_EVENTS }];
+         case 'Players': return [{ name: 'Players', children: DATA_PLAYERS }];
+         case 'Matches': 
+         default: return [{ name: 'Matches', children: DATA_MATCHES }];
+      }
+   };
+
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
          {/* Discovery Header */}
@@ -337,23 +359,21 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
          {/* Main Content Area */}
          <div className="flex-1 overflow-hidden p-6 flex flex-col">
             
-            {/* Featured / Trending Categories */}
-            <div className="grid grid-cols-4 gap-4 mb-6 shrink-0">
-               {[
-                  { label: "Premier League", icon: Trophy, active: true },
-                  { label: "Champions League", icon: Globe, active: false },
-                  { label: "La Liga", icon: Trophy, active: false },
-                  { label: "Serie A", icon: Trophy, active: false },
-               ].map((cat, i) => (
-                  <div key={i} className={cn(
-                     "border p-4 flex items-center gap-3 cursor-pointer transition-all hover:-translate-y-0.5",
-                     cat.active ? "bg-secondary/20 border-foreground" : "bg-background border-border hover:border-foreground/50"
-                  )}>
-                     <div className={cn("p-2 border", cat.active ? "bg-foreground text-background border-foreground" : "bg-secondary border-border")}>
-                        <cat.icon className="w-4 h-4" />
-                     </div>
-                     <span className={cn("font-serif font-bold text-sm", cat.active ? "text-foreground" : "text-muted-foreground")}>{cat.label}</span>
-                  </div>
+            {/* View Filters */}
+            <div className="flex gap-4 mb-6 shrink-0 border-b border-border pb-4">
+               {['Matches', 'Leagues', 'Events', 'Players'].map((tab) => (
+                  <button 
+                     key={tab}
+                     onClick={() => setView(tab as any)}
+                     className={cn(
+                        "text-sm font-bold font-serif px-4 py-2 transition-all border",
+                        view === tab 
+                           ? "bg-foreground text-background border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.2)] translate-x-[-2px] translate-y-[-2px]" 
+                           : "bg-background text-muted-foreground border-border hover:border-foreground hover:text-foreground"
+                     )}
+                  >
+                     {tab}
+                  </button>
                ))}
             </div>
 
@@ -372,12 +392,13 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
 
                <ResponsiveContainer width="100%" height="100%">
                   <Treemap
-                     data={TREEMAP_DATA}
+                     data={getTreemapData()}
                      dataKey="size"
                      stroke="#fff"
                      fill="#333"
                      content={<CustomizedContent />}
                      onClick={onSelectMarket}
+                     isAnimationActive={false}
                   />
                </ResponsiveContainer>
             </div>
