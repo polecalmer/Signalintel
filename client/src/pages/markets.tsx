@@ -118,7 +118,7 @@ const CustomizedContent = (props: any) => {
         width={width}
         height={height}
         style={{
-          fill: depth < 2 ? "transparent" : (payload.color || "#333"),
+          fill: depth < 2 ? "transparent" : (payload?.color || "#333"),
           stroke: "#fff",
           strokeWidth: 2 / (depth + 1e-10),
           strokeOpacity: 1,
@@ -149,7 +149,7 @@ const CustomizedContent = (props: any) => {
                       {(value / 1000).toFixed(0)}k
                    </span>
                    <span className="text-[10px] font-mono text-white font-bold bg-black/20 px-1 rounded-sm">
-                      {payload.change}
+                      {payload?.change}
                    </span>
                 </div>
              </div>
