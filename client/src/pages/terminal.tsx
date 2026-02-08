@@ -179,19 +179,32 @@ function ScoutPanel({ teamData }: { teamData: any }) {
 
   const picks = teamData?.picks || [];
   const starters = picks.filter((p: any) => p.position <= 11);
-  const playersPlayed = starters.filter((p: any) => p.has_played && p.minutes > 0).length;
-  const playersLeft = starters.length - playersPlayed;
+  const benchPicks = picks.filter((p: any) => p.position > 11);
+
+  const playersPlayed = starters.filter((p: any) => p.minutes > 0).length;
+  const playersFixtureStarted = starters.filter((p: any) => p.has_played).length;
+  const playersLeft = starters.length - playersFixtureStarted;
+
+  const livePoints = starters.reduce((sum: number, p: any) => sum + (p.event_points || 0) * (p.multiplier || 1), 0);
+
+  const autoSubs = computeAutoSubs(starters, benchPicks);
+  const autoSubPoints = benchPicks.filter((p: any) => autoSubs.has(p.element)).reduce((sum: number, p: any) => sum + (p.event_points || 0), 0);
+
   const totalBonus = starters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
-  const currentPoints = teamData?.gw_history?.points || 0;
   const transferCost = teamData?.gw_history?.event_transfers_cost || 0;
-  const avgPtsPerPlayer = starters.length > 0 && playersPlayed > 0 ? currentPoints / Math.max(playersPlayed, 1) : 4;
-  const estFinalScore = playersLeft > 0 ? currentPoints + Math.round(avgPtsPerPlayer * playersLeft) : currentPoints;
+
+  const currentLiveScore = livePoints + autoSubPoints - transferCost;
+
+  const avgPtsPerPlayer = playersPlayed > 0 ? livePoints / playersPlayed : 4;
+  const estRemainingPts = playersLeft > 0 ? Math.round(avgPtsPerPlayer * playersLeft) : 0;
+  const estFinalScore = currentLiveScore + estRemainingPts;
 
   const gwStatusRows = [
-    { label: "Players Played", value: `${playersPlayed} / ${starters.length}`, highlight: playersPlayed === starters.length },
-    { label: "Players Left to Play", value: playersLeft.toString(), highlight: playersLeft > 0 },
-    { label: "Est. Bonus Points", value: `+${totalBonus}`, highlight: totalBonus > 0 },
-    { label: "Est. Final GW Score", value: estFinalScore.toString(), highlight: true },
+    { label: "Players Played", value: `${playersPlayed} / ${starters.length}`, sub: playersLeft > 0 ? `${playersLeft} yet to play` : "all played", highlight: playersPlayed === starters.length },
+    { label: "Live GW Score", value: currentLiveScore.toString(), sub: transferCost > 0 ? `incl. −${transferCost} hit` : undefined, highlight: true },
+    { label: "Bonus (confirmed)", value: `+${totalBonus}`, sub: totalBonus === 0 ? "awarded after match" : "included in score", highlight: totalBonus > 0 },
+    ...(autoSubs.size > 0 ? [{ label: "Auto-Sub Points", value: `+${autoSubPoints}`, sub: `${autoSubs.size} sub${autoSubs.size > 1 ? 's' : ''} coming on`, highlight: true }] : []),
+    ...(playersLeft > 0 ? [{ label: "Est. Final Score", value: `~${estFinalScore}`, sub: `+${estRemainingPts} est. from ${playersLeft} remaining`, highlight: true }] : []),
   ];
 
   return (
@@ -214,7 +227,10 @@ function ScoutPanel({ teamData }: { teamData: any }) {
         <div className="space-y-0">
           {gwStatusRows.map((row, i) => (
             <div key={i} className="flex items-center justify-between text-xs py-1.5 px-1 border-b border-border/30 last:border-0">
-              <span className="text-muted-foreground font-mono text-[10px] uppercase">{row.label}</span>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-mono text-[10px] uppercase">{row.label}</span>
+                {row.sub && <span className="text-muted-foreground/60 font-mono text-[8px]">{row.sub}</span>}
+              </div>
               <span className={cn(
                 "font-mono text-sm font-bold tabular-nums",
                 row.highlight ? "text-foreground" : "text-muted-foreground"
