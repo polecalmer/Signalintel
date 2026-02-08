@@ -1,40 +1,69 @@
 import React from "react";
-import { TrendingUp, Globe, Target, ArrowUp } from "lucide-react";
+import { Globe, Target, ArrowUp, ArrowDown } from "lucide-react";
 
-export function RankPanel() {
+interface RankPanelProps {
+  overallRank?: number;
+  gwRank?: number;
+  gwPoints?: number;
+  overallPoints?: number;
+  percentileRank?: number;
+}
+
+function formatRank(rank: number): string {
+  if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
+  if (rank >= 1000) return Math.round(rank / 1000) + "k";
+  return rank.toLocaleString();
+}
+
+function getPercentile(rank: number): string {
+  const totalPlayers = 11_500_000;
+  const pct = (rank / totalPlayers) * 100;
+  if (pct < 0.1) return "Top 0.1%";
+  if (pct < 1) return `Top ${pct.toFixed(1)}%`;
+  if (pct < 10) return `Top ${pct.toFixed(0)}%`;
+  return `Top ${Math.round(pct)}%`;
+}
+
+export function RankPanel({ overallRank, gwRank, gwPoints, overallPoints, percentileRank }: RankPanelProps) {
   return (
     <div className="grid grid-cols-2 bg-background border border-border mb-4">
        
-       {/* Overall Rank */}
        <div className="p-3 border-r border-border hover:bg-secondary/10 transition-colors cursor-pointer group">
           <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-foreground mb-1">
              <Globe className="w-3 h-3 group-hover:text-primary transition-colors" /> Overall Rank
           </div>
           <div className="flex items-baseline gap-2">
-             <span className="text-xl font-serif font-bold text-foreground tracking-tight">145,203</span>
-             <span className="text-[10px] font-mono text-emerald-600 flex items-center">
-                <ArrowUp className="w-2 h-2 mr-0.5" /> 12k
+             <span className="text-xl font-serif font-bold text-foreground tracking-tight">
+               {overallRank ? formatRank(overallRank) : "—"}
              </span>
           </div>
-          <div className="w-full bg-secondary h-px mt-2 mb-1">
-             <div className="bg-foreground h-full w-[85%]" />
-          </div>
-          <span className="text-[9px] text-muted-foreground font-mono uppercase">Top 1.5%</span>
+          {overallPoints != null && (
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-[10px] font-mono text-foreground font-bold">{overallPoints} pts</span>
+            </div>
+          )}
+          {overallRank && (
+            <span className="text-[9px] text-muted-foreground font-mono uppercase">{getPercentile(overallRank)}</span>
+          )}
        </div>
 
-       {/* Gameweek Rank */}
        <div className="p-3 hover:bg-secondary/10 transition-colors cursor-pointer group">
           <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-foreground mb-1">
              <Target className="w-3 h-3 group-hover:text-primary transition-colors" /> GW Rank
           </div>
           <div className="flex items-baseline gap-2">
-             <span className="text-xl font-serif font-bold text-foreground tracking-tight">45,102</span>
+             <span className="text-xl font-serif font-bold text-foreground tracking-tight">
+               {gwRank ? formatRank(gwRank) : "—"}
+             </span>
           </div>
-          <div className="flex items-center gap-2 mt-1">
-             <span className="text-[10px] font-mono text-foreground font-bold">82 pts</span>
-             <span className="text-[9px] text-muted-foreground font-mono">(Avg: 54)</span>
-          </div>
-          <span className="text-[9px] text-emerald-600 font-mono mt-0.5 uppercase block">Top 0.5%</span>
+          {gwPoints != null && (
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-[10px] font-mono text-foreground font-bold">{gwPoints} pts</span>
+            </div>
+          )}
+          {gwRank && (
+            <span className="text-[9px] text-emerald-600 font-mono mt-0.5 uppercase block">{getPercentile(gwRank)}</span>
+          )}
        </div>
 
     </div>

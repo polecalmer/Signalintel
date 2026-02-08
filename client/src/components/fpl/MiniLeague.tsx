@@ -19,11 +19,16 @@ function formatRank(rank: number): string {
   return rank.toString();
 }
 
-export function MiniLeague() {
+interface MiniLeagueProps {
+  leagueId?: number;
+}
+
+export function MiniLeague({ leagueId }: MiniLeagueProps = {}) {
   const [view, setView] = useState<"table" | "chart">("table");
+  const activeLeagueId = leagueId || DEFAULT_LEAGUE_ID;
 
   const { data: leagueData, isLoading } = useQuery<any>({
-    queryKey: ["/api/fpl/league/" + DEFAULT_LEAGUE_ID],
+    queryKey: ["/api/fpl/league/" + activeLeagueId],
   });
 
   const standings = leagueData?.standings || [];

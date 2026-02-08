@@ -88,7 +88,7 @@ const CustomizedContent = (props: any) => {
         <foreignObject x={x} y={y} width={width} height={height} style={{ pointerEvents: 'none' }}>
            <div className="w-full h-full p-3 flex flex-col justify-between select-none">
               <span className="text-[11px] font-serif font-bold leading-tight text-slate-800 w-full tracking-wide break-words line-clamp-3">
-                 {name}
+                 {props.displayName || name}
               </span>
               <div className="flex justify-between items-end">
                  <span className="text-[10px] font-mono text-slate-600 font-medium">
@@ -346,14 +346,14 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
       }
 
       const children = Array.from(grouped.values()).map((g, idx) => ({
-        name: g.name,
+        name: `${g.id}_${idx}`,
+        displayName: g.name,
         size: g.size,
         color: getColorFromChangePct(g.change),
         change: g.change,
         id: g.id,
         event_title: g.event_title,
         yes_price: g.yes_price,
-        uniqueKey: `${g.id}-${idx}`,
       }));
 
       return [{ name: activeCategory, children }];
@@ -370,14 +370,14 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
             displayName = `${eventTitle}: ${m.name}`;
          }
          return {
-            name: displayName,
+            name: `${m.id}_${idx}`,
+            displayName: displayName,
             size: 1,
             color: getColorFromChangePct(m.change_pct || "+0%"),
             change: m.change_pct,
             id: m.id,
             event_title: m.event_title,
             yes_price: m.yes_price,
-            uniqueKey: `${m.id}-${idx}`,
          };
       });
       return [{ name: nameFilter || 'filtered', children: filtered }];
