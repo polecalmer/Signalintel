@@ -1,5 +1,156 @@
 const FPL_BASE = "https://fantasy.premierleague.com/api";
 
+interface FPLBootstrapPlayer {
+  id: number;
+  web_name: string;
+  first_name: string;
+  second_name: string;
+  team: number;
+  element_type: number;
+  now_cost: number;
+  total_points: number;
+  goals_scored: number;
+  assists: number;
+  clean_sheets: number;
+  minutes: number;
+  expected_goals: string;
+  expected_assists: string;
+  expected_goal_involvements: string;
+  form: string;
+  selected_by_percent: string;
+  points_per_game: string;
+  bonus: number;
+  bps: number;
+  ict_index: string;
+  influence: string;
+  creativity: string;
+  threat: string;
+  yellow_cards: number;
+  red_cards: number;
+  saves: number;
+  goals_conceded: number;
+  starts: number;
+  event_points: number;
+  transfers_in_event: number;
+  transfers_out_event: number;
+  cost_change_start: number;
+}
+
+interface FPLBootstrapTeam {
+  id: number;
+  name: string;
+  short_name: string;
+}
+
+interface FPLBootstrapResponse {
+  elements: FPLBootstrapPlayer[];
+  teams: FPLBootstrapTeam[];
+  element_types: { id: number; singular_name_short: string }[];
+  events: { id: number; is_current: boolean; finished: boolean }[];
+}
+
+interface FPLPlayerData {
+  id: number;
+  name: string;
+  full_name: string;
+  team: string;
+  team_short: string;
+  position: string;
+  price: number;
+  total_points: number;
+  goals: number;
+  assists: number;
+  clean_sheets: number;
+  minutes: number;
+  xG: number;
+  xA: number;
+  xGI: number;
+  form: number;
+  ownership_pct: number;
+  ppg: number;
+  bonus: number;
+  bps: number;
+  ict: number;
+  influence: number;
+  creativity: number;
+  threat: number;
+  yellow_cards: number;
+  red_cards: number;
+  saves: number;
+  goals_conceded: number;
+  starts: number;
+  event_points: number;
+  transfers_in: number;
+  transfers_out: number;
+  price_change: number;
+}
+
+let playersCache: { data: FPLPlayerData[]; currentGW: number; timestamp: number } | null = null;
+
+export async function fetchFPLPlayers(): Promise<{ players: FPLPlayerData[]; currentGW: number }> {
+  if (playersCache && Date.now() - playersCache.timestamp < CACHE_TTL) {
+    return { players: playersCache.data, currentGW: playersCache.currentGW };
+  }
+
+  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  if (!res.ok) {
+    throw new Error(`FPL API error: ${res.status}`);
+  }
+  const data: FPLBootstrapResponse = await res.json();
+
+  const teamMap: Record<number, FPLBootstrapTeam> = {};
+  for (const t of data.teams) {
+    teamMap[t.id] = t;
+  }
+
+  const posMap: Record<number, string> = {};
+  for (const et of data.element_types) {
+    posMap[et.id] = et.singular_name_short;
+  }
+
+  const currentEvent = data.events.find(e => e.is_current);
+  const currentGW = currentEvent?.id || data.events.filter(e => e.finished).length;
+
+  const players: FPLPlayerData[] = data.elements.map(p => ({
+    id: p.id,
+    name: p.web_name,
+    full_name: `${p.first_name} ${p.second_name}`,
+    team: teamMap[p.team]?.name || "Unknown",
+    team_short: teamMap[p.team]?.short_name || "???",
+    position: posMap[p.element_type] || "???",
+    price: p.now_cost / 10,
+    total_points: p.total_points,
+    goals: p.goals_scored,
+    assists: p.assists,
+    clean_sheets: p.clean_sheets,
+    minutes: p.minutes,
+    xG: parseFloat(p.expected_goals || "0"),
+    xA: parseFloat(p.expected_assists || "0"),
+    xGI: parseFloat(p.expected_goal_involvements || "0"),
+    form: parseFloat(p.form || "0"),
+    ownership_pct: parseFloat(p.selected_by_percent || "0"),
+    ppg: parseFloat(p.points_per_game || "0"),
+    bonus: p.bonus,
+    bps: p.bps,
+    ict: parseFloat(p.ict_index || "0"),
+    influence: parseFloat(p.influence || "0"),
+    creativity: parseFloat(p.creativity || "0"),
+    threat: parseFloat(p.threat || "0"),
+    yellow_cards: p.yellow_cards,
+    red_cards: p.red_cards,
+    saves: p.saves,
+    goals_conceded: p.goals_conceded,
+    starts: p.starts,
+    event_points: p.event_points,
+    transfers_in: p.transfers_in_event,
+    transfers_out: p.transfers_out_event,
+    price_change: p.cost_change_start / 10,
+  }));
+
+  playersCache = { data: players, currentGW, timestamp: Date.now() };
+  return { players, currentGW };
+}
+
 interface FPLStandingEntry {
   entry: number;
   entry_name: string;
