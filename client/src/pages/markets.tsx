@@ -27,24 +27,31 @@ import {
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
 
-// Simple line chart data for Yes/No odds
-const CHART_DATA = Array.from({ length: 100 }, (_, i) => {
-  // Create a somewhat realistic trend
-  const trend = Math.sin(i / 15) * 5 + (i / 10); 
-  const noise = (Math.random() - 0.5) * 2;
+function generateChartData(currentPrice: number) {
+  const points = 100;
+  const data = [];
+  let price = Math.max(5, Math.min(95, currentPrice - 10 + Math.random() * 5));
   
-  let yesPrice = 65 + trend + noise;
-  // Clamp between 1 and 99
-  yesPrice = Math.max(1, Math.min(99, yesPrice));
+  for (let i = 0; i < points; i++) {
+    const progress = i / points;
+    const targetDrift = (currentPrice - price) * 0.03;
+    const noise = (Math.random() - 0.5) * 3;
+    const momentum = Math.sin(i / 12) * 2;
+    
+    price = price + targetDrift + noise + momentum;
+    price = Math.max(1, Math.min(99, price));
+    
+    data.push({
+      time: i,
+      yesPrice: parseFloat(price.toFixed(1)),
+      noPrice: parseFloat((100 - price).toFixed(1)),
+    });
+  }
   
-  const noPrice = 100 - yesPrice;
-
-  return {
-    time: i,
-    yesPrice,
-    noPrice
-  };
-});
+  data[points - 1].yesPrice = currentPrice;
+  data[points - 1].noPrice = 100 - currentPrice;
+  return data;
+}
 
 const greenColors = ["#10b981", "#059669", "#34d399", "#6ee7b7"];
 const redColors = ["#f43f5e", "#fb7185"];
@@ -59,12 +66,12 @@ function getColorFromChangePct(changePct: string): string {
 
 const CATEGORY_TABS = [
   { label: "All", category: "all" },
-  { label: "Football", category: "football" },
-  { label: "Basketball", category: "basketball" },
-  { label: "NFL", category: "american_football" },
-  { label: "Hockey", category: "hockey" },
-  { label: "Combat", category: "combat" },
-  { label: "Motorsport", category: "motorsport" },
+  { label: "EPL", category: "epl" },
+  { label: "UCL", category: "ucl" },
+  { label: "La Liga", category: "laliga" },
+  { label: "Serie A", category: "seriea" },
+  { label: "Bundesliga", category: "bundesliga" },
+  { label: "World Cup", category: "worldcup" },
 ];
 
 function formatVolumeDisplay(vol: number): string {
@@ -114,82 +121,64 @@ const CustomizedContent = (props: any) => {
 };
 
 
-function OrderBook({ marketId }: { marketId?: string }) {
-  const { data: allOrders = [] } = useQuery<any[]>({
-    queryKey: ["/api/markets/" + marketId + "/orders"],
-    enabled: !!marketId,
-  });
+function MarketInfoPanel({ market }: { market: any }) {
+  if (!market) return null;
 
-  const bids = marketId
-    ? allOrders
-        .filter((o: any) => o.side === "bid")
-        .sort((a: any, b: any) => b.price - a.price)
-    : [];
-
-  const asks = marketId
-    ? allOrders
-        .filter((o: any) => o.side === "ask")
-        .sort((a: any, b: any) => a.price - b.price)
-    : [];
+  const yesPercent = market.yes_price || 50;
+  const noPercent = market.no_price || 50;
 
   return (
-    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-mono text-[10px]">
+    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-mono text-[10px] overflow-y-auto">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-        <span className="text-muted-foreground font-semibold font-mono uppercase tracking-wider">Order Book (Yes)</span>
-        <div className="flex items-center gap-1 bg-secondary/50 px-2 py-0.5 border border-border text-[10px] text-foreground cursor-pointer hover:bg-secondary transition-colors">
-           0.1¢ <ChevronDown className="w-3 h-3" />
-        </div>
+        <span className="text-muted-foreground font-semibold font-mono uppercase tracking-wider">Market Info</span>
       </div>
-      
-      {/* Visual Depth Indicators */}
-      <div className="flex px-3 py-2 gap-1 mb-1">
-         <div className="h-1 flex-1 bg-secondary rounded-none overflow-hidden border border-border">
-            <div className="h-full bg-emerald-500 w-[36%]" />
+
+      <div className="flex px-3 py-3 gap-1 mb-1">
+         <div className="h-2 flex-1 bg-secondary rounded-none overflow-hidden border border-border">
+            <div className="h-full bg-emerald-500 transition-all" style={{ width: `${yesPercent}%` }} />
          </div>
-         <div className="h-1 flex-1 bg-secondary rounded-none overflow-hidden flex justify-end border border-border">
-            <div className="h-full bg-rose-500 w-[64%]" />
+         <div className="h-2 flex-1 bg-secondary rounded-none overflow-hidden flex justify-end border border-border">
+            <div className="h-full bg-rose-500 transition-all" style={{ width: `${noPercent}%` }} />
          </div>
       </div>
-      <div className="flex justify-between px-3 text-[9px] text-muted-foreground font-medium mb-2 font-mono">
-         <span>B 36%</span>
-         <span>64% S</span>
+      <div className="flex justify-between px-3 text-[9px] text-muted-foreground font-medium mb-3 font-mono">
+         <span className="text-emerald-500">Yes {yesPercent}%</span>
+         <span className="text-rose-500">{noPercent}% No</span>
       </div>
 
-      <div className="grid grid-cols-3 px-3 pb-1 text-muted-foreground/70 text-[9px] font-medium font-mono uppercase">
-        <span>Price (¢)</span>
-        <span className="text-right">Shares</span>
-        <span className="text-right">Total (USD)</span>
-      </div>
-
-      {/* ASKS (Red - Top) */}
-      <div className="flex-1 flex flex-col justify-end overflow-hidden pb-1">
-        {asks.slice().reverse().map((row: any, i: number) => (
-          <div key={i} className="grid grid-cols-3 px-3 py-[1px] hover:bg-secondary/50 cursor-pointer group transition-colors">
-            <span className="text-rose-500 font-mono font-medium tracking-tight">{row.price.toFixed(1)}¢</span>
-            <span className="text-muted-foreground text-right group-hover:text-foreground font-mono tracking-tight">{row.shares.toLocaleString()}</span>
-            <span className="text-muted-foreground/50 text-right font-mono tracking-tight">${row.total.toFixed(1)}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* SPREAD */}
-      <div className="py-1.5 border-y border-border bg-secondary/10 flex justify-between px-3 items-center">
-        <span className="text-muted-foreground font-medium text-[10px] font-mono uppercase">Spread</span>
-        <div className="flex gap-4 tabular-nums text-[10px] font-mono">
-           <span className="text-foreground font-medium">0.2¢</span>
-           <span className="text-muted-foreground">0.294%</span>
+      <div className="px-3 space-y-3">
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
+          <span className="text-muted-foreground uppercase text-[9px]">Volume</span>
+          <span className="text-foreground font-medium">{formatVolumeDisplay(market.volume || 0)}</span>
         </div>
-      </div>
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
+          <span className="text-muted-foreground uppercase text-[9px]">24h Change</span>
+          <span className={cn("font-medium", market.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market.change_pct || "--"}</span>
+        </div>
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
+          <span className="text-muted-foreground uppercase text-[9px]">End Date</span>
+          <span className="text-foreground font-medium">{market.end_date || "--"}</span>
+        </div>
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
+          <span className="text-muted-foreground uppercase text-[9px]">Category</span>
+          <span className="text-foreground font-medium uppercase">{market.category || "--"}</span>
+        </div>
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
+          <span className="text-muted-foreground uppercase text-[9px]">Event</span>
+          <span className="text-foreground font-medium text-right max-w-[60%] truncate">{market.event_title || "--"}</span>
+        </div>
 
-      {/* BIDS (Green - Bottom) */}
-      <div className="flex-1 flex flex-col justify-start pt-1">
-        {bids.map((row: any, i: number) => (
-          <div key={i} className="grid grid-cols-3 px-3 py-[1px] hover:bg-secondary/50 cursor-pointer group transition-colors">
-            <span className="text-emerald-500 font-mono font-medium tracking-tight">{row.price.toFixed(1)}¢</span>
-            <span className="text-muted-foreground text-right group-hover:text-foreground font-mono tracking-tight">{row.shares.toLocaleString()}</span>
-            <span className="text-muted-foreground/50 text-right font-mono tracking-tight">${row.total.toFixed(1)}</span>
-          </div>
-        ))}
+        {market.slug && (
+          <a 
+            data-testid="link-polymarket"
+            href={`https://polymarket.com/event/${market.event_slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full text-center py-2 mt-2 border border-border text-[10px] text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors uppercase tracking-wider"
+          >
+            View on Polymarket
+          </a>
+        )}
       </div>
     </div>
   );
@@ -329,12 +318,13 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
       const filtered = markets
         .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
         .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
-        .map((m: any) => ({
+        .map((m: any, idx: number) => ({
           name: m.name,
           size: m.volume || 1,
           color: getColorFromChangePct(m.change_pct || "+0%"),
           change: m.change_pct,
           id: m.id,
+          uniqueKey: `${m.id}-${idx}`,
         }));
       return [{ name: activeCategory, children: filtered }];
    };
@@ -345,10 +335,10 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
          <div className="h-16 border-b border-border flex items-center justify-between px-6 shrink-0 bg-background">
             <div className="flex items-center gap-6">
                <div>
-                  <h1 className="text-xl font-bold font-serif text-foreground">Markets</h1>
+                  <h1 className="text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                     <span>Live from Polymarket</span>
+                     <span>Live Soccer Odds from Polymarket</span>
                      <span className="text-foreground">•</span>
                      <span>Total Volume: {formatVolumeDisplay(totalVolume)}</span>
                      <span className="text-foreground">•</span>
@@ -443,15 +433,21 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
 function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
    const [timeframe, setTimeframe] = useState("4H");
-   const [bottomTab, setBottomTab] = useState("Trade History");
+   const [bottomTab, setBottomTab] = useState("Description");
    const { data: market } = useQuery<any>({
      queryKey: ["/api/markets/" + marketId],
      enabled: !!marketId,
    });
 
-   const { data: trades = [] } = useQuery<any[]>({
-     queryKey: ["/api/trades"],
-   });
+   const chartData = React.useMemo(() => {
+     if (!market) return [];
+     return generateChartData(market.yes_price || 50);
+   }, [market?.id, market?.yes_price]);
+
+   const currentPrice = market?.yes_price || 0;
+   const changePct = market?.change_pct || "+0%";
+   const changeVal = parseFloat(changePct.replace('%', '')) || 0;
+   const isPositive = changeVal >= 0;
 
    return (
       <div className="flex flex-col h-full bg-background text-foreground font-mono overflow-hidden transition-colors duration-300">
@@ -459,7 +455,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
         {/* Top Header Bar */}
         <div className="h-12 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
            <div className="flex items-center gap-4">
-              <button onClick={onBack} className="p-1 hover:bg-secondary border border-transparent hover:border-border transition-colors mr-2">
+              <button data-testid="button-back" onClick={onBack} className="p-1 hover:bg-secondary border border-transparent hover:border-border transition-colors mr-2">
                  <ArrowLeft className="w-4 h-4 text-muted-foreground" />
               </button>
               {market?.icon && (
@@ -470,13 +466,13 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               <div>
                  <div className="flex items-center gap-2">
                     <span className="font-medium text-sm text-foreground font-serif">{market?.name || "Loading..."}</span>
-                    <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono uppercase">{market?.category?.substring(0, 3) || "PM"}</span>
+                    <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono uppercase">{market?.category || "..."}</span>
                  </div>
-                 <div className="text-xs text-muted-foreground mt-0.5 font-mono">{market?.event_title || "Polymarket"} • {market?.subcategory?.split(', ').slice(0, 2).join(' • ') || ""}</div>
+                 <div className="text-xs text-muted-foreground mt-0.5 font-mono">{market?.event_title || "Loading..."}</div>
               </div>
               <div className="flex gap-1 ml-4 h-7">
                  <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}¢` : "--"}</button>
-                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 text-xs font-medium border border-border border-l-0 transition-colors font-mono">NO {market ? `${market.no_price}¢` : "--"}</button>
+                 <button className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 px-3 text-xs font-medium border border-rose-500/20 transition-colors font-mono">NO {market ? `${market.no_price}¢` : "--"}</button>
               </div>
            </div>
 
@@ -491,18 +487,23 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               </div>
               <div className="flex flex-col">
                  <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Change</span>
-                 <span className={cn("font-medium tabular-nums", market?.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market?.change_pct || "--"}</span>
+                 <span className={cn("font-medium tabular-nums", isPositive ? "text-emerald-500" : "text-rose-500")}>{market?.change_pct || "--"}</span>
               </div>
            </div>
 
            <div className="flex items-center gap-2">
-              <div className="relative">
-                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
-                 <input className="bg-background border border-border py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground font-mono" placeholder="Search markets" />
-              </div>
-              <div className="flex gap-1 border-l border-border pl-2 ml-2">
-                 <button className="p-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
-              </div>
+              {market?.slug && (
+                <a 
+                  href={`https://polymarket.com/event/${market.event_slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors font-mono uppercase"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  Polymarket
+                </a>
+              )}
+              <button className="p-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
            </div>
         </div>
 
@@ -537,14 +538,15 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                     {/* Price Info Overlay */}
                     <div className="absolute top-4 left-4 z-10">
                        <div className="flex items-baseline gap-3">
-                          <span className="text-3xl font-medium text-foreground tabular-nums tracking-tight font-serif">68.2¢</span>
-                          <span className="text-sm font-medium text-emerald-600 tabular-nums font-mono">+0.1 (+0.15%)</span>
+                          <span className="text-3xl font-medium text-foreground tabular-nums tracking-tight font-serif">{currentPrice}¢</span>
+                          <span className={cn("text-sm font-medium tabular-nums font-mono", isPositive ? "text-emerald-600" : "text-rose-600")}>{changePct}</span>
                        </div>
-                       <div className="text-xs text-muted-foreground mt-1 font-mono">Global Market Price (GMP)</div>
+                       <div className="text-xs text-muted-foreground mt-1 font-mono">Yes Price (Polymarket)</div>
                     </div>
 
+                    {chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                       <LineChart data={CHART_DATA}>
+                       <LineChart data={chartData}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
                           <XAxis dataKey="time" hide />
                           <YAxis 
@@ -565,9 +567,9 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                                 fontFamily: 'var(--font-mono)'
                              }}
                              labelStyle={{ display: 'none' }}
+                             formatter={(value: number, name: string) => [`${value}¢`, name]}
                           />
                           
-                          {/* YES Line (Green) */}
                           <Line 
                              type="monotone" 
                              dataKey="yesPrice" 
@@ -577,7 +579,6 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                              name="Yes"
                           />
                           
-                          {/* NO Line (Red/Grey) */}
                           <Line 
                              type="monotone" 
                              dataKey="noPrice" 
@@ -590,14 +591,17 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                           />
                        </LineChart>
                     </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-muted-foreground text-sm font-mono">Loading chart...</div>
+                    )}
                  </div>
               </div>
 
-              {/* Bottom Panel (Trades) */}
+              {/* Bottom Panel - Market Details */}
               <div className="flex-[2] bg-background flex flex-col min-h-0">
                  {/* Tabs */}
                  <div className="flex border-b border-border px-4 gap-6">
-                    {["Positions", "Active Orders", "Trade History", "Fills"].map((tab) => (
+                    {["Description", "Resolution", "Related Markets"].map((tab) => (
                        <button 
                           key={tab} 
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
@@ -612,51 +616,55 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                     ))}
                  </div>
                  
-                 {/* Toolbar */}
-                 <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-secondary/10">
-                    <div className="flex gap-6 text-xs text-muted-foreground font-mono">
-                       <span>Total Volume: <span className="text-foreground font-medium tabular-nums">113.5K</span></span>
-                       <span>Avg Size: <span className="text-foreground font-medium tabular-nums">$54</span></span>
-                    </div>
-                 </div>
-
-                 {/* Table */}
-                 <div className="flex-1 overflow-auto">
-                    <table className="w-full text-left">
-                       <thead className="text-xs text-muted-foreground bg-secondary/20 sticky top-0 z-10 font-mono uppercase">
-                          <tr>
-                             <th className="font-medium pl-4 border-r border-border">Outcome</th>
-                             <th className="font-medium border-r border-border">Type</th>
-                             <th className="font-medium border-r border-border">Price</th>
-                             <th className="font-medium border-r border-border">Amount</th>
-                             <th className="font-medium border-r border-border">Total</th>
-                             <th className="font-medium border-r border-border">Time</th>
-                             <th className="font-medium text-right pr-4">Trader</th>
-                          </tr>
-                       </thead>
-                       <tbody className="text-xs font-mono">
-                          {trades.map((trade: any, i: number) => (
-                             <tr key={i} className="hover:bg-secondary/10 border-border/50">
-                                <td className="pl-4 font-medium text-foreground border-r border-border">{trade.side === "yes" ? "YES" : "NO"}</td>
-                                <td className={cn("font-medium border-r border-border", trade.type === 'BUY' ? "text-emerald-600" : "text-rose-600")}>{trade.type}</td>
-                                <td className="tabular-nums text-foreground border-r border-border">{trade.price.toFixed(1)}¢</td>
-                                <td className="tabular-nums text-muted-foreground border-r border-border">{trade.amount}</td>
-                                <td className="tabular-nums text-foreground border-r border-border">${trade.total.toFixed(2)}</td>
-                                <td className="text-muted-foreground border-r border-border">--</td>
-                                <td className="text-right pr-4 text-foreground hover:underline cursor-pointer font-mono text-[10px]">{trade.user_id?.slice(0, 8) || "--"}</td>
-                             </tr>
-                          ))}
-                       </tbody>
-                    </table>
+                 {/* Content */}
+                 <div className="flex-1 overflow-auto p-4">
+                    {bottomTab === "Description" && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono border-b border-border pb-3">
+                           <span>Volume: <span className="text-foreground font-medium tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
+                           <span>End: <span className="text-foreground font-medium tabular-nums">{market?.end_date || "--"}</span></span>
+                           <span>Event: <span className="text-foreground font-medium">{market?.event_title || "--"}</span></span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-mono whitespace-pre-wrap">
+                          {market?.description || "No description available."}
+                        </p>
+                      </div>
+                    )}
+                    {bottomTab === "Resolution" && (
+                      <div className="space-y-3">
+                        <p className="text-xs text-muted-foreground leading-relaxed font-mono">
+                          This market resolves based on official results. Resolution details are included in the market description above.
+                        </p>
+                        <div className="grid grid-cols-2 gap-3 mt-4">
+                          <div className="border border-border p-3">
+                            <div className="text-[10px] text-muted-foreground uppercase mb-1">Outcomes</div>
+                            <div className="flex gap-2">
+                              {market?.outcomes?.map((o: string, i: number) => (
+                                <span key={i} className={cn("text-xs font-medium px-2 py-1 border", i === 0 ? "border-emerald-500/30 text-emerald-500" : "border-rose-500/30 text-rose-500")}>{o}</span>
+                              )) || <span className="text-xs text-muted-foreground">--</span>}
+                            </div>
+                          </div>
+                          <div className="border border-border p-3">
+                            <div className="text-[10px] text-muted-foreground uppercase mb-1">Source</div>
+                            <span className="text-xs text-foreground font-medium">Polymarket</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {bottomTab === "Related Markets" && (
+                      <div className="text-xs text-muted-foreground font-mono">
+                        <p>Other markets in: <span className="text-foreground font-medium">{market?.event_title || "--"}</span></p>
+                      </div>
+                    )}
                  </div>
               </div>
            </div>
 
-           {/* Right Section (Order Book + Ticket) */}
+           {/* Right Section (Market Info + Trade Ticket) */}
            <div className="flex shrink-0 border-l border-border w-[320px] bg-background">
                <div className="flex flex-col w-full h-full">
                   <div className="h-1/2 flex flex-col border-b border-border min-h-0">
-                     <OrderBook marketId={marketId || undefined} />
+                     <MarketInfoPanel market={market} />
                   </div>
                   <div className="h-1/2 flex flex-col min-h-0">
                      <TradeTicket />
@@ -669,11 +677,12 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
         <div className="h-7 border-t border-border bg-background flex items-center justify-between px-4 text-[10px] text-muted-foreground select-none font-mono">
            <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-              <span className="font-medium text-emerald-600">Operational</span>
+              <span className="font-medium text-emerald-600">Live</span>
+              <span className="text-muted-foreground/50">•</span>
+              <span>Polymarket Data</span>
            </div>
            <div className="flex items-center gap-4 tabular-nums">
-              <span>Gas: 12 Gwei</span>
-              <span>ETH: $2,450.20</span>
+              <span>{market ? `${market.outcomes?.length || 2} outcomes` : "--"}</span>
               <span className="text-muted-foreground/50">v2.4.0</span>
            </div>
         </div>

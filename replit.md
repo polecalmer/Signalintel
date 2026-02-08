@@ -12,7 +12,7 @@ The current implementation is a full-stack web application with a terminal-style
 ### Polymarket Integration
 - **Service:** `server/polymarket.ts` fetches live sports markets from `https://gamma-api.polymarket.com/events`
 - **Caching:** 5-minute TTL server-side cache to avoid excessive API calls
-- **Categories:** Football (EPL, La Liga, UCL, FIFA), Basketball (NBA), American Football (NFL), Hockey, Combat (UFC/Boxing), Motorsport (F1)
+- **Categories:** Soccer only — EPL, UCL, La Liga, Serie A, Bundesliga, World Cup (filtered from broader Polymarket sports data)
 - **Fallback:** If Polymarket returns empty data, the endpoint falls back to seeded DB mock data
 - **No auth required:** The Gamma API is public and free for read-only access
 - **Data mapping:** Polymarket events/markets → normalized format matching frontend schema (name, category, volume, yes_price, no_price, change_pct, etc.)

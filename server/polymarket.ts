@@ -61,41 +61,7 @@ export interface NormalizedMarket {
   competitive: number;
 }
 
-const SPORT_TAGS = ["sports", "nfl", "nba", "soccer", "epl", "la liga", "champions league", "ucl", "tennis", "atp", "fifa", "mlb", "nhl", "mls", "cricket", "rugby", "boxing", "mma", "ufc", "f1", "formula 1", "golf", "basketball", "football", "baseball", "hockey"];
-
-const CATEGORY_MAP: Record<string, string> = {
-  "epl": "football",
-  "soccer": "football",
-  "la liga": "football",
-  "champions league": "football",
-  "ucl": "football",
-  "fifa world cup": "football",
-  "2026 fifa world cup": "football",
-  "mls": "football",
-  "nfl": "american_football",
-  "big game": "american_football",
-  "super bowl": "american_football",
-  "nba": "basketball",
-  "basketball": "basketball",
-  "nba finals": "basketball",
-  "nba champion": "basketball",
-  "mvp": "awards",
-  "tennis": "tennis",
-  "atp": "tennis",
-  "mlb": "baseball",
-  "baseball": "baseball",
-  "nhl": "hockey",
-  "hockey": "hockey",
-  "cricket": "cricket",
-  "rugby": "rugby",
-  "boxing": "combat",
-  "mma": "combat",
-  "ufc": "combat",
-  "f1": "motorsport",
-  "formula 1": "motorsport",
-  "golf": "golf",
-  "games": "match",
-};
+const SOCCER_TAGS = ["soccer", "epl", "la liga", "champions league", "ucl", "fifa", "mls", "premier league", "serie a", "bundesliga", "ligue 1", "copa america", "euro", "world cup"];
 
 let cachedMarkets: NormalizedMarket[] | null = null;
 let cacheTimestamp = 0;
@@ -106,18 +72,26 @@ function getTagLabels(tags: Array<{ label?: string } | string> | undefined): str
   return tags.map(t => (typeof t === "string" ? t : t.label || "")).filter(Boolean);
 }
 
-function isSportsEvent(event: PolymarketEvent): boolean {
+function isSoccerEvent(event: PolymarketEvent): boolean {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
-  return tagLabels.some(tag => SPORT_TAGS.some(st => tag.includes(st)));
+  const titleLower = event.title.toLowerCase();
+  const allText = [...tagLabels, titleLower];
+  return allText.some(text => SOCCER_TAGS.some(st => text.includes(st)));
 }
 
 function determineCategory(event: PolymarketEvent): string {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
-  for (const tag of tagLabels) {
-    for (const [key, cat] of Object.entries(CATEGORY_MAP)) {
-      if (tag.includes(key)) return cat;
-    }
-  }
+  const titleLower = event.title.toLowerCase();
+  const allText = [...tagLabels, titleLower].join(" ");
+
+  if (allText.includes("epl") || allText.includes("english premier league") || allText.includes("premier league")) return "epl";
+  if (allText.includes("champions league") || allText.includes("ucl") || allText.includes("europa league") || allText.includes("uefa")) return "ucl";
+  if (allText.includes("la liga") || allText.includes("laliga")) return "laliga";
+  if (allText.includes("world cup") || allText.includes("copa america") || allText.includes("euro 20")) return "worldcup";
+  if (allText.includes("mls") || allText.includes("major league soccer")) return "mls";
+  if (allText.includes("serie a")) return "seriea";
+  if (allText.includes("bundesliga")) return "bundesliga";
+  if (allText.includes("ligue 1")) return "ligue1";
   return "other";
 }
 
@@ -232,18 +206,28 @@ export async function fetchPolymarketSports(): Promise<NormalizedMarket[]> {
   try {
     const allMarkets: NormalizedMarket[] = [];
 
-    const offsets = [0, 50, 100];
-    const responses = await Promise.all(
-      offsets.map(offset =>
-        fetch(
-          `https://gamma-api.polymarket.com/events?limit=50&closed=false&order=volume&ascending=false&offset=${offset}`
-        ).then(r => r.json() as Promise<PolymarketEvent[]>)
-      )
+    const soccerQueries = ["soccer", "epl", "premier league", "champions league", "la liga", "fifa world cup"];
+    const fetches = soccerQueries.map(tag =>
+      fetch(
+        `https://gamma-api.polymarket.com/events?limit=50&closed=false&order=volume&ascending=false&tag=${encodeURIComponent(tag)}`
+      ).then(r => r.json() as Promise<PolymarketEvent[]>).catch(() => [] as PolymarketEvent[])
     );
 
-    for (const events of responses) {
+    const offsets = [0, 50, 100];
+    const broadFetches = offsets.map(offset =>
+      fetch(
+        `https://gamma-api.polymarket.com/events?limit=50&closed=false&order=volume&ascending=false&offset=${offset}`
+      ).then(r => r.json() as Promise<PolymarketEvent[]>).catch(() => [] as PolymarketEvent[])
+    );
+
+    const allResponses = await Promise.all([...fetches, ...broadFetches]);
+    const seenIds = new Set<string>();
+
+    for (const events of allResponses) {
       for (const event of events) {
-        if (isSportsEvent(event)) {
+        if (seenIds.has(event.id)) continue;
+        seenIds.add(event.id);
+        if (isSoccerEvent(event)) {
           const normalized = normalizeEvent(event);
           allMarkets.push(...normalized);
         }
