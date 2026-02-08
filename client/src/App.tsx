@@ -9,12 +9,14 @@ import Terminal from "@/pages/terminal";
 import Vaults from "@/pages/vaults";
 import Markets from "@/pages/markets";
 import Scout from "@/pages/scout";
+import Research from "@/pages/research";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Terminal} />
       <Route path="/markets" component={Markets} /> 
+      <Route path="/research" component={Research} />
       <Route path="/scout" component={Scout} /> 
       <Route path="/vaults" component={Vaults} /> 
       <Route path="/portfolio" component={Dashboard} /> 
