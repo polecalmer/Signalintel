@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, BarChart3, List, Loader2 } from "lucide-react";
+import { Crown, BarChart3, List, Loader2, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
@@ -19,13 +19,79 @@ function formatRank(rank: number): string {
   return rank.toString();
 }
 
-interface MiniLeagueProps {
-  leagueId?: number;
+interface LeagueOption {
+  id: number;
+  name: string;
 }
 
-export function MiniLeague({ leagueId }: MiniLeagueProps = {}) {
+function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
+  leagues?: LeagueOption[];
+  activeLeagueId: number;
+  leagueName: string;
+  onSelect: (id: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  if (!leagues || leagues.length <= 1) {
+    return (
+      <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-serif text-foreground">
+        <Crown className="w-3 h-3 text-foreground" /> {leagueName}
+      </h2>
+    );
+  }
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        data-testid="button-league-selector"
+        onClick={() => setOpen(!open)}
+        className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 font-serif text-foreground hover:text-primary transition-colors"
+      >
+        <Crown className="w-3 h-3" />
+        <span className="max-w-[140px] truncate">{leagueName}</span>
+        <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background border border-border shadow-lg max-h-60 overflow-y-auto">
+          {leagues.map((league) => (
+            <button
+              key={league.id}
+              data-testid={`button-league-option-${league.id}`}
+              onClick={() => { onSelect(league.id); setOpen(false); }}
+              className={cn(
+                "w-full text-left px-3 py-2 text-[11px] font-mono hover:bg-secondary/20 transition-colors border-b border-border/50 truncate",
+                league.id === activeLeagueId ? "bg-secondary/30 text-foreground font-bold" : "text-muted-foreground"
+              )}
+            >
+              {league.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface MiniLeagueProps {
+  leagueId?: number;
+  leagues?: LeagueOption[];
+}
+
+export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
   const [view, setView] = useState<"table" | "chart">("table");
-  const activeLeagueId = leagueId || DEFAULT_LEAGUE_ID;
+  const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const activeLeagueId = selectedLeagueId || leagueId || DEFAULT_LEAGUE_ID;
 
   const { data: leagueData, isLoading } = useQuery<any>({
     queryKey: ["/api/fpl/league/" + activeLeagueId],
@@ -39,9 +105,12 @@ export function MiniLeague({ leagueId }: MiniLeagueProps = {}) {
   return (
     <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
       <div className="p-3 border-b border-border bg-background flex justify-between items-center">
-        <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-serif text-foreground">
-          <Crown className="w-3 h-3 text-foreground" /> {leagueInfo?.name || "Mini-League"}
-        </h2>
+        <LeagueSelector
+          leagues={leagues}
+          activeLeagueId={activeLeagueId}
+          leagueName={leagueInfo?.name || "Mini-League"}
+          onSelect={(id) => { setSelectedLeagueId(id); }}
+        />
         <div className="flex items-center border border-border">
           <button
             data-testid="button-mini-league-table"
