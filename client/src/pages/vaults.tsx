@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Trophy, 
   Users, 
@@ -51,6 +52,13 @@ const PERFORMANCE_MATRIX = [
 ];
 
 export default function Vaults() {
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [detailTab, setDetailTab] = useState('Overview');
+  const [selectedVault, setSelectedVault] = useState(1);
+  const { toast } = useToast();
+
+  const selectedVaultData = VAULTS.find(v => v.id === selectedVault) || VAULTS[0];
+
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
@@ -69,14 +77,14 @@ export default function Vaults() {
            
            <div className="flex items-center gap-2">
               <div className="flex items-center bg-background border border-border p-0.5">
-                 <button className="p-1.5 hover:bg-secondary rounded-none text-foreground transition-colors"><List className="w-3.5 h-3.5" /></button>
-                 <button className="p-1.5 hover:bg-secondary rounded-none text-muted-foreground transition-colors"><Grid className="w-3.5 h-3.5" /></button>
+                 <button data-testid="button-view-list" onClick={() => setViewMode('list')} className={cn("p-1.5 rounded-none transition-colors", viewMode === 'list' ? "bg-secondary text-foreground" : "hover:bg-secondary text-muted-foreground")}><List className="w-3.5 h-3.5" /></button>
+                 <button data-testid="button-view-grid" onClick={() => setViewMode('grid')} className={cn("p-1.5 rounded-none transition-colors", viewMode === 'grid' ? "bg-secondary text-foreground" : "hover:bg-secondary text-muted-foreground")}><Grid className="w-3.5 h-3.5" /></button>
               </div>
               <div className="h-6 w-px bg-border mx-1" />
-              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none">
+              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => toast({ title: "Export", description: "League data export started." })}>
                  <Download className="w-3 h-3 mr-2" /> Export
               </Button>
-              <Button className="h-7 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 border border-transparent shadow-sm font-mono uppercase rounded-none">
+              <Button className="h-7 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 border border-transparent shadow-sm font-mono uppercase rounded-none" onClick={() => toast({ title: "Join League", description: "League discovery and join flow coming soon." })}>
                  + Join League
               </Button>
            </div>
@@ -109,11 +117,11 @@ export default function Vaults() {
               </div>
               <div className="flex-1 overflow-y-auto custom-scrollbar">
                  {VAULTS.map((vault) => (
-                    <div key={vault.id} className={cn(
+                    <div key={vault.id} onClick={() => setSelectedVault(vault.id)} className={cn(
                        "p-4 border-b border-border hover:bg-secondary/10 cursor-pointer transition-colors group relative",
-                       vault.id === 1 ? "bg-secondary/5" : ""
+                       selectedVault === vault.id ? "bg-secondary/5" : ""
                     )}>
-                       {vault.id === 1 && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-foreground" />}
+                       {selectedVault === vault.id && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-foreground" />}
                        <div className="flex justify-between items-start mb-2">
                           <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors font-serif">{vault.name}</h3>
                           <Badge variant="outline" className="text-[9px] h-4 px-1 rounded-none border-emerald-500/20 text-emerald-600 bg-emerald-500/5 font-mono">LIVE</Badge>
@@ -148,8 +156,8 @@ export default function Vaults() {
               <div className="h-10 border-b border-border flex items-center justify-between px-4 bg-background">
                  <div className="flex items-center gap-4">
                     <h2 className="text-sm font-bold text-foreground flex items-center gap-2 font-serif uppercase tracking-wider">
-                       Bespoke Invitational 
-                       <span className="text-[10px] font-normal text-muted-foreground font-mono px-1.5 py-0.5 bg-secondary border border-border">ID: 8829-X</span>
+                       {selectedVaultData.name}
+                       <span className="text-[10px] font-normal text-muted-foreground font-mono px-1.5 py-0.5 bg-secondary border border-border">ID: {selectedVaultData.id}29-X</span>
                     </h2>
                     <div className="h-4 w-px bg-border" />
                     <div className="flex gap-4 text-xs font-mono">
@@ -158,9 +166,17 @@ export default function Vaults() {
                     </div>
                  </div>
                  <div className="flex items-center gap-1">
-                     <button className="px-2 py-1 text-[10px] font-medium bg-foreground text-background border border-foreground rounded-none font-mono uppercase">Overview</button>
-                     <button className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-none transition-colors font-mono uppercase">Holdings</button>
-                     <button className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-none transition-colors font-mono uppercase">Analytics</button>
+                     {["Overview", "Holdings", "Analytics"].map(tab => (
+                        <button 
+                           key={tab}
+                           data-testid={`button-detail-${tab.toLowerCase()}`}
+                           onClick={() => setDetailTab(tab)}
+                           className={cn(
+                              "px-2 py-1 text-[10px] font-medium rounded-none font-mono uppercase transition-colors",
+                              detailTab === tab ? "bg-foreground text-background border border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                           )}
+                        >{tab}</button>
+                     ))}
                  </div>
               </div>
 

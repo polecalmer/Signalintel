@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import { 
@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 // --- MOCK CONTEXT DATA ---
 
@@ -146,6 +147,10 @@ function FeedItem({ item }: { item: typeof RESEARCH_FEED[0] }) {
 }
 
 export default function Research() {
+  const { toast } = useToast();
+  const [feedTab, setFeedTab] = useState("Relevance Feed");
+  const [searchTerm, setSearchTerm] = useState("");
+
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
@@ -165,9 +170,9 @@ export default function Research() {
            <div className="flex items-center gap-2">
               <div className="relative">
                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
-                 <input className="bg-secondary/30 border border-border rounded-sm py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground" placeholder="Query knowledge base..." />
+                 <input className="bg-secondary/30 border border-border rounded-sm py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground" placeholder="Query knowledge base..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
               </div>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary">
+              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Filters", description: "Research filters coming soon." }); }}>
                  <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               </Button>
            </div>
@@ -217,7 +222,7 @@ export default function Research() {
                     <div className="text-[10px] text-muted-foreground leading-relaxed mb-2">
                        You searched this 2h ago. Scout is monitoring Watkins, Solanke, and Isak for performance deltas.
                     </div>
-                    <Button variant="link" className="h-auto p-0 text-[10px] text-primary hover:text-primary/80">
+                    <Button variant="link" className="h-auto p-0 text-[10px] text-primary hover:text-primary/80" onClick={() => { toast({ title: "Analysis", description: "Opening full analysis view..." }); }}>
                        View Analysis <ArrowRight className="w-3 h-3 ml-1" />
                     </Button>
                  </div>
@@ -228,9 +233,12 @@ export default function Research() {
            <div className="flex-1 flex flex-col min-w-0 bg-background border-r border-border">
               <div className="h-10 border-b border-border flex items-center justify-between px-3 bg-card/20">
                  <div className="flex gap-4">
-                    <button className="text-xs font-semibold text-foreground border-b-2 border-primary h-10 px-1">Relevance Feed</button>
-                    <button className="text-xs font-medium text-muted-foreground hover:text-foreground h-10 px-1 transition-colors">Latest</button>
-                    <button className="text-xs font-medium text-muted-foreground hover:text-foreground h-10 px-1 transition-colors">Saved</button>
+                    {["Relevance Feed", "Latest", "Saved"].map(tab => (
+                       <button key={tab} data-testid={`button-feed-${tab.toLowerCase().replace(/\s/g, '-')}`} onClick={() => setFeedTab(tab)} className={cn(
+                          "text-xs font-medium h-10 px-1 transition-colors",
+                          feedTab === tab ? "font-semibold text-foreground border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"
+                       )}>{tab}</button>
+                    ))}
                  </div>
                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
                     <span>Sources: 12 Active</span>
@@ -292,7 +300,7 @@ export default function Research() {
               </div>
               
               <div className="p-4 border-t border-border bg-background">
-                 <Button className="w-full h-8 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90">
+                 <Button className="w-full h-8 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { toast({ title: "Simulation", description: "Running simulation based on this insight..." }); }}>
                     Run Simulation
                  </Button>
               </div>

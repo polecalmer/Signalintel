@@ -19,6 +19,7 @@ import {
   Globe
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 // --- MOCK DATA ---
 
@@ -157,10 +158,10 @@ function Message({ msg }: { msg: any }) {
               ))}
               
               <div className="flex gap-2 mt-2">
-                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-background hover:bg-secondary border border-border text-xs text-foreground transition-colors font-mono uppercase">
+                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-background hover:bg-secondary border border-border text-xs text-foreground transition-colors font-mono uppercase" onClick={() => { toast({ title: "Raw Source", description: "Opening raw data source view..." }); }}>
                     <FileJson className="w-3 h-3" /> View Raw Source
                  </button>
-                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-black/80 border border-black text-xs text-white transition-colors font-mono uppercase">
+                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-black/80 border border-black text-xs text-white transition-colors font-mono uppercase" onClick={() => { toast({ title: "Execute Trade", description: "Trade execution requires a connected wallet." }); }}>
                     <TerminalIcon className="w-3 h-3" /> Execute Trade
                  </button>
               </div>
@@ -172,7 +173,9 @@ function Message({ msg }: { msg: any }) {
 }
 
 export default function Scout() {
+  const { toast } = useToast();
   const [input, setInput] = useState("");
+  const [activeConversation, setActiveConversation] = useState(1);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -189,14 +192,14 @@ export default function Scout() {
            </div>
            <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {CONVERSATION_HISTORY.map((item) => (
-                 <button key={item.id} className="w-full text-left p-2 hover:bg-secondary group transition-colors border border-transparent hover:border-border">
+                 <button key={item.id} onClick={() => setActiveConversation(item.id)} className={cn("w-full text-left p-2 group transition-colors border", activeConversation === item.id ? "bg-secondary/30 border-border" : "hover:bg-secondary border-transparent hover:border-border")}>
                     <div className="text-xs font-medium text-foreground group-hover:underline truncate font-serif">{item.title}</div>
                     <div className="text-[10px] text-muted-foreground font-mono">{item.date}</div>
                  </button>
               ))}
            </div>
            <div className="p-3 border-t border-border bg-secondary/10">
-              <Button variant="outline" className="w-full justify-start gap-2 border-border hover:bg-secondary text-xs h-8 font-mono uppercase">
+              <Button variant="outline" className="w-full justify-start gap-2 border-border hover:bg-secondary text-xs h-8 font-mono uppercase" onClick={() => { toast({ title: "Connect Data Source", description: "External data source integration coming soon." }); }}>
                  <Database className="w-3 h-3" /> Connect Data Source
               </Button>
            </div>
@@ -232,7 +235,7 @@ export default function Scout() {
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && setInput('')}
                  />
-                 <button className="absolute right-2 top-2 p-1.5 bg-secondary hover:bg-black hover:text-white text-foreground transition-colors border border-transparent hover:border-black">
+                 <button className="absolute right-2 top-2 p-1.5 bg-secondary hover:bg-black hover:text-white text-foreground transition-colors border border-transparent hover:border-black" onClick={() => { if (input.trim()) { toast({ title: "Message Sent", description: "Scout AI is processing your query..." }); setInput(''); } }}>
                     <Send className="w-4 h-4" />
                  </button>
               </div>

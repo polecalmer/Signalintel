@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Search, 
   Settings,
@@ -194,21 +195,43 @@ function OrderBook({ marketId }: { marketId?: string }) {
 
 function TradeTicket() {
   const [side, setSide] = useState<'yes' | 'no'>('yes');
+  const [orderType, setOrderType] = useState<'market' | 'limit' | 'pro'>('market');
+  const [amount, setAmount] = useState(0);
+  const { toast } = useToast();
   
   return (
     <div className="flex-1 bg-background flex flex-col h-full font-mono border-l border-border shrink-0">
       {/* Top Tabs */}
       <div className="grid grid-cols-2 border-b border-border">
-         <button className="py-3 text-xs font-semibold text-foreground bg-secondary/30 border-t-2 border-foreground font-mono uppercase">Buy [Y]</button>
-         <button className="py-3 text-xs font-medium text-muted-foreground hover:text-foreground border-t-2 border-transparent transition-colors font-mono uppercase">Sell [Y]</button>
+         <button 
+            data-testid="button-buy-tab"
+            onClick={() => setSide('yes')}
+            className={cn("py-3 text-xs font-semibold font-mono uppercase transition-colors", side === 'yes' ? "text-foreground bg-secondary/30 border-t-2 border-foreground" : "text-muted-foreground hover:text-foreground border-t-2 border-transparent")}
+         >Buy [Y]</button>
+         <button 
+            data-testid="button-sell-tab"
+            onClick={() => setSide('no')}
+            className={cn("py-3 text-xs font-semibold font-mono uppercase transition-colors", side === 'no' ? "text-foreground bg-secondary/30 border-t-2 border-foreground" : "text-muted-foreground hover:text-foreground border-t-2 border-transparent")}
+         >Sell [Y]</button>
       </div>
 
       <div className="p-4 flex flex-col h-full overflow-y-auto">
          {/* Order Type Tabs */}
          <div className="flex gap-6 border-b border-border pb-2 mb-4">
-            <button className="text-xs font-semibold text-foreground pb-2 -mb-2.5 border-b-2 border-foreground font-mono uppercase">Market</button>
-            <button className="text-xs font-medium text-muted-foreground hover:text-foreground pb-2 -mb-2.5 transition-colors font-mono uppercase">Limit</button>
-            <button className="text-xs font-medium text-muted-foreground hover:text-foreground pb-2 -mb-2.5 flex items-center gap-1 transition-colors font-mono uppercase">Pro <ChevronDown className="w-3 h-3"/></button>
+            {(["market", "limit", "pro"] as const).map(type => (
+               <button 
+                  key={type}
+                  data-testid={`button-order-${type}`}
+                  onClick={() => setOrderType(type)}
+                  className={cn(
+                     "text-xs font-medium pb-2 -mb-2.5 transition-colors font-mono uppercase",
+                     type === 'pro' ? "flex items-center gap-1" : "",
+                     orderType === type ? "font-semibold text-foreground border-b-2 border-foreground" : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+                  )}
+               >
+                  {type} {type === 'pro' && <ChevronDown className="w-3 h-3"/>}
+               </button>
+            ))}
          </div>
 
          {/* Inputs */}
@@ -219,16 +242,21 @@ function TradeTicket() {
                   <span>Bal: <span className="text-foreground">$2,450.20</span></span>
                </div>
                <div className="bg-background border border-border px-3 py-2.5 flex justify-between items-center hover:border-foreground transition-colors cursor-text group">
-                  <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors font-mono">-- Yes</span>
-                  <span className="text-sm text-foreground font-mono">$0</span>
+                  <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors font-mono">{amount > 0 ? amount : "--"} {side === 'yes' ? 'Yes' : 'No'}</span>
+                  <span className="text-sm text-foreground font-mono">${amount}</span>
                </div>
             </div>
             
             {/* Quick Amount Buttons */}
             <div className="grid grid-cols-4 gap-2">
-               {["+$10", "+$50", "+$200", "+$1000"].map(amt => (
-                  <button key={amt} className="bg-background hover:bg-secondary border border-border py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors font-mono">
-                     {amt}
+               {[10, 50, 200, 1000].map(amt => (
+                  <button 
+                     key={amt} 
+                     data-testid={`button-amount-${amt}`}
+                     onClick={() => setAmount(prev => prev + amt)}
+                     className="bg-background hover:bg-secondary border border-border py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors font-mono"
+                  >
+                     +${amt}
                   </button>
                ))}
             </div>
@@ -261,7 +289,18 @@ function TradeTicket() {
                </div>
             </div>
 
-            <Button className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-none text-sm mt-2 font-mono uppercase">
+            <Button 
+               data-testid="button-place-order"
+               className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-none text-sm mt-2 font-mono uppercase"
+               onClick={() => {
+                  if (amount <= 0) {
+                     toast({ title: "Enter an amount", description: "Select a trade amount before placing an order." });
+                     return;
+                  }
+                  toast({ title: "Order Submitted", description: `${side === 'yes' ? 'Buy' : 'Sell'} ${orderType} order for $${amount} placed.` });
+                  setAmount(0);
+               }}
+            >
                Place Order
             </Button>
             
@@ -278,12 +317,14 @@ function TradeTicket() {
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) => void }) {
    const [view, setView] = useState<string>('Matches');
+   const [searchTerm, setSearchTerm] = useState('');
    const { data: markets = [] } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const getTreemapData = () => {
       const category = tabToCategory[view] || "match";
       const filtered = markets
         .filter((m: any) => m.category === category)
+        .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .map((m: any) => ({
           name: m.name,
           size: m.volume,
@@ -313,7 +354,13 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) =>
             <div className="flex items-center gap-3">
                <div className="relative">
                   <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
-                  <input className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" placeholder="Search markets..." />
+                  <input 
+                     data-testid="input-search-markets"
+                     className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" 
+                     placeholder="Search markets..." 
+                     value={searchTerm}
+                     onChange={(e) => setSearchTerm(e.target.value)}
+                  />
                </div>
                <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary">
                   <Filter className="w-3.5 h-3.5 mr-2" /> Filters
@@ -378,6 +425,8 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) =>
 }
 
 function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
+   const [timeframe, setTimeframe] = useState("4H");
+   const [bottomTab, setBottomTab] = useState("Trade History");
    const { data: market } = useQuery<any>({
      queryKey: ["/api/markets/" + marketId],
      enabled: !!marketId,
@@ -447,8 +496,13 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                  {/* Chart Toolbar */}
                  <div className="h-10 border-b border-border flex items-center px-4 gap-4 bg-background">
                     <div className="flex items-center bg-background p-0.5 border border-border">
-                       {["1H", "4H", "1D", "1W"].map((tf, i) => (
-                          <button key={tf} className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", i === 1 ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{tf}</button>
+                       {["1H", "4H", "1D", "1W"].map((tf) => (
+                          <button 
+                             key={tf} 
+                             data-testid={`button-timeframe-${tf}`}
+                             onClick={() => setTimeframe(tf)}
+                             className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", timeframe === tf ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                          >{tf}</button>
                        ))}
                     </div>
                     <div className="w-px h-4 bg-border" />
@@ -524,11 +578,16 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               <div className="flex-[2] bg-background flex flex-col min-h-0">
                  {/* Tabs */}
                  <div className="flex border-b border-border px-4 gap-6">
-                    {["Positions", "Active Orders", "Trade History", "Fills"].map((tab, i) => (
-                       <button key={tab} className={cn(
-                          "py-3 text-xs font-medium transition-colors border-b-2 font-mono uppercase tracking-wide",
-                          i === 2 ? "text-foreground border-foreground" : "text-muted-foreground border-transparent hover:text-foreground"
-                       )}>
+                    {["Positions", "Active Orders", "Trade History", "Fills"].map((tab) => (
+                       <button 
+                          key={tab} 
+                          data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
+                          onClick={() => setBottomTab(tab)}
+                          className={cn(
+                             "py-3 text-xs font-medium transition-colors border-b-2 font-mono uppercase tracking-wide",
+                             bottomTab === tab ? "text-foreground border-foreground" : "text-muted-foreground border-transparent hover:text-foreground"
+                          )}
+                       >
                           {tab}
                        </button>
                     ))}

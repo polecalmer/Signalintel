@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import { 
@@ -12,6 +12,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 import { Area, AreaChart, ResponsiveContainer, YAxis, Tooltip, XAxis, CartesianGrid, Pie, Cell, PieChart as RechartsPieChart } from "recharts";
 
 // --- Mock Data ---
@@ -57,6 +58,9 @@ function StatCard({ label, value, sub }: { label: string, value: string, sub?: R
 }
 
 export default function Portfolio() {
+  const { toast } = useToast();
+  const [timePeriod, setTimePeriod] = useState("1M");
+
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
@@ -70,10 +74,10 @@ export default function Portfolio() {
               <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">Portfolio Overview</h1>
            </div>
            <div className="flex gap-2">
-              <Button variant="outline" className="h-8 text-xs font-medium border-border hover:bg-secondary rounded-none font-mono uppercase">
+              <Button variant="outline" className="h-8 text-xs font-medium border-border hover:bg-secondary rounded-none font-mono uppercase" onClick={() => { toast({ title: "Statements", description: "Account statements download coming soon." }); }}>
                  <Download className="w-3 h-3 mr-2" /> Statements
               </Button>
-              <Button className="h-8 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 rounded-none font-mono uppercase">
+              <Button className="h-8 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 rounded-none font-mono uppercase" onClick={() => { toast({ title: "Deposit Funds", description: "Fund deposit flow coming soon." }); }}>
                  Deposit Funds
               </Button>
            </div>
@@ -114,10 +118,10 @@ export default function Portfolio() {
                  <div className="flex justify-between items-center mb-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">Performance History</h3>
                     <div className="flex gap-2">
-                       {["1W", "1M", "3M", "YTD", "ALL"].map((tf, i) => (
-                          <button key={tf} className={cn(
+                       {["1W", "1M", "3M", "YTD", "ALL"].map((tf) => (
+                          <button key={tf} data-testid={`button-period-${tf}`} onClick={() => setTimePeriod(tf)} className={cn(
                              "px-2 py-0.5 text-[10px] font-medium transition-colors font-mono border border-transparent hover:border-border",
-                             i === 1 ? "bg-secondary text-foreground border-border" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                             timePeriod === tf ? "bg-secondary text-foreground border-border" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                           )}>{tf}</button>
                        ))}
                     </div>
@@ -214,7 +218,7 @@ export default function Portfolio() {
            <div className="border border-border overflow-hidden mb-6">
               <div className="h-10 border-b border-border bg-secondary/10 flex items-center justify-between px-4">
                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">Active Positions</h3>
-                 <Button variant="ghost" size="sm" className="h-6 text-[10px] text-muted-foreground hover:text-foreground font-mono uppercase">View All</Button>
+                 <Button variant="ghost" size="sm" className="h-6 text-[10px] text-muted-foreground hover:text-foreground font-mono uppercase" onClick={() => { toast({ title: "All Positions", description: "Full positions view coming soon." }); }}>View All</Button>
               </div>
               <table className="w-full text-left">
                  <thead className="bg-secondary/20 text-[10px] uppercase text-muted-foreground font-medium font-mono">
