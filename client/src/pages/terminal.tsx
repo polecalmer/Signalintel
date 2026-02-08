@@ -160,19 +160,21 @@ function formatRankShort(rank: number): string {
 
 function ScoutPanel({ teamData }: { teamData: any }) {
   const { toast } = useToast();
-  const { data: allPlayers = [] } = useQuery<any[]>({ queryKey: ["/api/players"] });
+  const { data: fplData } = useQuery<any>({ queryKey: ["/api/fpl/players"] });
+  const allPlayers = fplData?.players || [];
 
   const playerStats = [...allPlayers]
     .sort((a: any, b: any) => b.total_points - a.total_points)
-    .slice(0, 8)
+    .slice(0, 12)
     .map((p: any) => ({
       name: p.name,
-      team: p.team,
+      team: p.team_short,
       xG: p.xG.toFixed(2),
       xA: p.xA.toFixed(2),
       form: p.form.toFixed(1),
       price: "\u00A3" + p.price.toFixed(1),
-      own: Math.round(p.ownership_pct) + "%",
+      own: p.ownership_pct.toFixed(1) + "%",
+      pts: p.total_points,
     }));
 
   const firstLeague = teamData?.leagues?.[0];
@@ -198,6 +200,7 @@ function ScoutPanel({ teamData }: { teamData: any }) {
            <thead className="bg-secondary/20 sticky top-9 z-10">
               <tr>
                  <th className="p-2 text-[10px] font-mono text-muted-foreground font-normal uppercase">Player</th>
+                 <th className="p-2 text-[10px] font-mono text-muted-foreground font-normal text-right uppercase">Pts</th>
                  <th className="p-2 text-[10px] font-mono text-muted-foreground font-normal text-right uppercase">xG</th>
                  <th className="p-2 text-[10px] font-mono text-muted-foreground font-normal text-right uppercase">xA</th>
                  <th className="p-2 text-[10px] font-mono text-muted-foreground font-normal text-right uppercase">Own%</th>
@@ -212,6 +215,7 @@ function ScoutPanel({ teamData }: { teamData: any }) {
                           <span className="text-[10px] text-muted-foreground font-mono uppercase">{p.team} {"\u2022"} {p.price}</span>
                        </div>
                     </td>
+                    <td className="p-2 text-xs font-mono text-right font-bold">{p.pts}</td>
                     <td className="p-2 text-xs font-mono text-right">{p.xG}</td>
                     <td className="p-2 text-xs font-mono text-right">{p.xA}</td>
                     <td className="p-2 text-xs font-mono text-right text-muted-foreground">{p.own}</td>
