@@ -114,7 +114,7 @@ const CustomizedContent = (props: any) => {
                  </span>
                  {props.yes_price != null && (
                     <span className="text-[10px] font-mono font-bold text-emerald-700">
-                       {props.yes_price}% {name}
+                       {value > 1 ? `${props.yes_price}%` : `${props.yes_price}% ${name}`}
                     </span>
                  )}
               </div>
