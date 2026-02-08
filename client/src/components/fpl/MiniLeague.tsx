@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { TrendingUp, TrendingDown, Minus, Crown, Users, BarChart3, List } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Crown, BarChart3, List } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const LEAGUE_DATA = [
@@ -68,25 +67,23 @@ export function MiniLeague() {
         <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-serif text-foreground">
           <Crown className="w-3 h-3 text-foreground" /> BESPOKE INVITATIONAL
         </h2>
-        <div className="flex items-center gap-1">
-          <Button
+        <div className="flex items-center border border-border">
+          <button
             data-testid="button-mini-league-table"
-            variant="ghost"
-            size="icon"
-            className={cn("h-5 w-5 rounded-none", view === "table" && "bg-secondary")}
+            className={cn("px-2 py-1 text-[10px] font-mono uppercase flex items-center gap-1 transition-colors", view === "table" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
             onClick={() => setView("table")}
           >
-            <List className="w-3 h-3 text-muted-foreground" />
-          </Button>
-          <Button
+            <List className="w-3 h-3" />
+            Table
+          </button>
+          <button
             data-testid="button-mini-league-chart"
-            variant="ghost"
-            size="icon"
-            className={cn("h-5 w-5 rounded-none", view === "chart" && "bg-secondary")}
+            className={cn("px-2 py-1 text-[10px] font-mono uppercase flex items-center gap-1 transition-colors", view === "chart" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
             onClick={() => setView("chart")}
           >
-            <BarChart3 className="w-3 h-3 text-muted-foreground" />
-          </Button>
+            <BarChart3 className="w-3 h-3" />
+            Chart
+          </button>
         </div>
       </div>
 

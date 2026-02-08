@@ -113,7 +113,7 @@ function ScoutPanel() {
       </div>
 
       {/* Mini League (New) - Takes up remaining vertical space */}
-      <div className="h-[280px] border-t border-border">
+      <div className="h-[320px] border-t border-border">
          <MiniLeague />
       </div>
     </div>
