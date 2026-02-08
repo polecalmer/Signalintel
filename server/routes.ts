@@ -6,11 +6,74 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/players", async (_req, res) => {
+    const allPlayers = await storage.getPlayers();
+    res.json(allPlayers);
+  });
+
+  app.get("/api/players/:id", async (req, res) => {
+    const player = await storage.getPlayer(req.params.id);
+    if (!player) return res.status(404).json({ message: "Player not found" });
+    res.json(player);
+  });
+
+  app.get("/api/fixtures", async (req, res) => {
+    const gw = req.query.gameweek ? parseInt(req.query.gameweek as string) : undefined;
+    const allFixtures = await storage.getFixtures(gw);
+    res.json(allFixtures);
+  });
+
+  app.get("/api/markets", async (req, res) => {
+    const category = req.query.category as string | undefined;
+    const allMarkets = await storage.getMarkets(category);
+    res.json(allMarkets);
+  });
+
+  app.get("/api/markets/:id", async (req, res) => {
+    const market = await storage.getMarket(req.params.id);
+    if (!market) return res.status(404).json({ message: "Market not found" });
+    res.json(market);
+  });
+
+  app.get("/api/markets/:id/orders", async (req, res) => {
+    const allOrders = await storage.getOrders(req.params.id);
+    res.json(allOrders);
+  });
+
+  app.get("/api/edge-signals", async (_req, res) => {
+    const signals = await storage.getEdgeSignals();
+    const allPlayers = await storage.getPlayers();
+    const playerMap = new Map(allPlayers.map(p => [p.id, p]));
+    const enriched = signals.map(s => ({
+      ...s,
+      player_name: playerMap.get(s.player_id)?.name || "Unknown",
+      player_team: playerMap.get(s.player_id)?.team || "UNK",
+    }));
+    res.json(enriched);
+  });
+
+  app.get("/api/trades", async (req, res) => {
+    const userId = req.query.userId as string | undefined;
+    const allTrades = await storage.getTrades(userId);
+    res.json(allTrades);
+  });
+
+  app.post("/api/trades", async (req, res) => {
+    try {
+      const trade = await storage.createTrade(req.body);
+      res.status(201).json(trade);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/positions", async (req, res) => {
+    const userId = req.query.userId as string;
+    if (!userId) return res.status(400).json({ message: "userId is required" });
+    const allPositions = await storage.getPositions(userId);
+    res.json(allPositions);
+  });
 
   return httpServer;
 }
