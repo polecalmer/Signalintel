@@ -1,38 +1,148 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import {
+  type User, type InsertUser, users,
+  type Player, type InsertPlayer, players,
+  type Fixture, type InsertFixture, fixtures,
+  type Market, type InsertMarket, markets,
+  type Trade, type InsertTrade, trades,
+  type Position, type InsertPosition, positions,
+  type Order, type InsertOrder, orders,
+  type EdgeSignal, type InsertEdgeSignal, edgeSignals,
+} from "@shared/schema";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+
+  getPlayers(): Promise<Player[]>;
+  getPlayer(id: string): Promise<Player | undefined>;
+  createPlayer(player: InsertPlayer): Promise<Player>;
+
+  getFixtures(gameweek?: number): Promise<Fixture[]>;
+  createFixture(fixture: InsertFixture): Promise<Fixture>;
+
+  getMarkets(category?: string): Promise<Market[]>;
+  getMarket(id: string): Promise<Market | undefined>;
+  createMarket(market: InsertMarket): Promise<Market>;
+
+  getTrades(userId?: string): Promise<Trade[]>;
+  createTrade(trade: InsertTrade): Promise<Trade>;
+
+  getPositions(userId: string): Promise<Position[]>;
+  createPosition(position: InsertPosition): Promise<Position>;
+  updatePosition(id: string, updates: Partial<Position>): Promise<Position | undefined>;
+
+  getOrders(marketId: string): Promise<Order[]>;
+  createOrder(order: InsertOrder): Promise<Order>;
+
+  getEdgeSignals(): Promise<EdgeSignal[]>;
+  createEdgeSignal(signal: InsertEdgeSignal): Promise<EdgeSignal>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const [created] = await db.insert(users).values(user).returning();
+    return created;
+  }
+
+  async getPlayers(): Promise<Player[]> {
+    return db.select().from(players);
+  }
+
+  async getPlayer(id: string): Promise<Player | undefined> {
+    const [player] = await db.select().from(players).where(eq(players.id, id));
+    return player;
+  }
+
+  async createPlayer(player: InsertPlayer): Promise<Player> {
+    const [created] = await db.insert(players).values(player).returning();
+    return created;
+  }
+
+  async getFixtures(gameweek?: number): Promise<Fixture[]> {
+    if (gameweek) {
+      return db.select().from(fixtures).where(eq(fixtures.gameweek, gameweek));
+    }
+    return db.select().from(fixtures);
+  }
+
+  async createFixture(fixture: InsertFixture): Promise<Fixture> {
+    const [created] = await db.insert(fixtures).values(fixture).returning();
+    return created;
+  }
+
+  async getMarkets(category?: string): Promise<Market[]> {
+    if (category) {
+      return db.select().from(markets).where(eq(markets.category, category));
+    }
+    return db.select().from(markets);
+  }
+
+  async getMarket(id: string): Promise<Market | undefined> {
+    const [market] = await db.select().from(markets).where(eq(markets.id, id));
+    return market;
+  }
+
+  async createMarket(market: InsertMarket): Promise<Market> {
+    const [created] = await db.insert(markets).values(market).returning();
+    return created;
+  }
+
+  async getTrades(userId?: string): Promise<Trade[]> {
+    if (userId) {
+      return db.select().from(trades).where(eq(trades.user_id, userId));
+    }
+    return db.select().from(trades);
+  }
+
+  async createTrade(trade: InsertTrade): Promise<Trade> {
+    const [created] = await db.insert(trades).values(trade).returning();
+    return created;
+  }
+
+  async getPositions(userId: string): Promise<Position[]> {
+    return db.select().from(positions).where(eq(positions.user_id, userId));
+  }
+
+  async createPosition(position: InsertPosition): Promise<Position> {
+    const [created] = await db.insert(positions).values(position).returning();
+    return created;
+  }
+
+  async updatePosition(id: string, updates: Partial<Position>): Promise<Position | undefined> {
+    const [updated] = await db.update(positions).set(updates).where(eq(positions.id, id)).returning();
+    return updated;
+  }
+
+  async getOrders(marketId: string): Promise<Order[]> {
+    return db.select().from(orders).where(eq(orders.market_id, marketId));
+  }
+
+  async createOrder(order: InsertOrder): Promise<Order> {
+    const [created] = await db.insert(orders).values(order).returning();
+    return created;
+  }
+
+  async getEdgeSignals(): Promise<EdgeSignal[]> {
+    return db.select().from(edgeSignals);
+  }
+
+  async createEdgeSignal(signal: InsertEdgeSignal): Promise<EdgeSignal> {
+    const [created] = await db.insert(edgeSignals).values(signal).returning();
+    return created;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
