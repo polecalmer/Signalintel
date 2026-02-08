@@ -6,7 +6,9 @@ import {
   ArrowRightLeft,
   Calculator,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
+  Droplets,
   Filter,
   Minus,
   Plus,
@@ -708,7 +710,265 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
   );
 }
 
-type SimTab = "projections" | "transfers";
+interface LeakagePlayer {
+  player: PlayerProjection;
+  ppg_per_m: number;
+  proj_per_m: number;
+  proj3_per_m: number;
+  waste_score: number;
+  replacements: Array<PlayerProjection & { upgrade_gw: number; upgrade_3gw: number; saving: number }>;
+}
+
+function LeakageDetector({ players }: { players: PlayerProjection[] }) {
+  const [posFilter, setPosFilter] = useState<string>("ALL");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [priceBuffer, setPriceBuffer] = useState<number>(0.5);
+
+  const leakages = useMemo(() => {
+    const avgProjByPos: Record<string, number> = {};
+    const countByPos: Record<string, number> = {};
+    for (const p of players) {
+      if (!avgProjByPos[p.position]) { avgProjByPos[p.position] = 0; countByPos[p.position] = 0; }
+      avgProjByPos[p.position] += p.projected_3gw;
+      countByPos[p.position]++;
+    }
+    for (const pos of Object.keys(avgProjByPos)) {
+      avgProjByPos[pos] = countByPos[pos] > 0 ? avgProjByPos[pos] / countByPos[pos] : 0;
+    }
+
+    const results: LeakagePlayer[] = players
+      .filter(p => p.minutes >= 200 && p.starts >= 5 && p.price >= 4.5)
+      .map(p => {
+        const ppg_per_m = p.price > 0 ? p.ppg / p.price : 0;
+        const proj_per_m = p.price > 0 ? p.projected_pts / p.price : 0;
+        const proj3_per_m = p.price > 0 ? p.projected_3gw / p.price : 0;
+
+        const posAvg = avgProjByPos[p.position] || 1;
+        const underperformance = Math.max(0, 1 - (p.projected_3gw / posAvg));
+        const priceWeight = Math.max(0.5, p.price / 10);
+        const waste_score = Math.round(underperformance * priceWeight * 100) / 10;
+
+        const replacements = players
+          .filter(r =>
+            r.id !== p.id &&
+            r.position === p.position &&
+            r.price <= p.price + priceBuffer &&
+            r.projected_3gw > p.projected_3gw &&
+            r.minutes >= 200 &&
+            r.starts >= 3
+          )
+          .map(r => ({
+            ...r,
+            upgrade_gw: Math.round((r.projected_pts - p.projected_pts) * 10) / 10,
+            upgrade_3gw: Math.round((r.projected_3gw - p.projected_3gw) * 10) / 10,
+            saving: Math.round((p.price - r.price) * 10) / 10,
+          }))
+          .sort((a, b) => b.upgrade_3gw - a.upgrade_3gw)
+          .slice(0, 5);
+
+        return { player: p, ppg_per_m, proj_per_m, proj3_per_m, waste_score, replacements };
+      })
+      .filter(l => l.waste_score > 2)
+      .sort((a, b) => b.waste_score - a.waste_score);
+
+    return results;
+  }, [players, priceBuffer]);
+
+  const filtered = posFilter === "ALL" ? leakages : leakages.filter(l => l.player.position === posFilter);
+
+  const severityColor = (score: number) =>
+    score >= 6 ? "text-rose-400" : score >= 4 ? "text-amber-400" : "text-amber-400/60";
+
+  const severityLabel = (score: number) =>
+    score >= 6 ? "SEVERE" : score >= 4 ? "HIGH" : "MODERATE";
+
+  return (
+    <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
+        <div className="flex items-center gap-2">
+          <Droplets className="w-3 h-3 text-rose-400/60" />
+          <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Value Leakage</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[8px] font-mono text-muted-foreground/40">Budget +£</span>
+          <input
+            data-testid="input-price-buffer"
+            type="number"
+            step="0.5"
+            min="0"
+            max="3"
+            value={priceBuffer}
+            onChange={e => setPriceBuffer(parseFloat(e.target.value) || 0)}
+            className="w-10 bg-background border border-border px-1 py-0 text-[9px] font-mono text-foreground text-center focus:outline-none focus:border-foreground/30"
+          />
+          <span className="text-[8px] font-mono text-muted-foreground/30">|</span>
+          <span className="text-[8px] font-mono text-muted-foreground/40">{filtered.length} leaks found</span>
+        </div>
+      </div>
+
+      <div className="flex gap-1 px-3 py-2 border-b border-border shrink-0">
+        {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
+          <button
+            key={pos}
+            data-testid={`leakage-filter-${pos}`}
+            className={cn(
+              "text-[9px] font-mono px-2 py-0.5 border transition-colors uppercase",
+              posFilter === pos ? "border-foreground/30 text-foreground bg-secondary/50" : "border-transparent text-muted-foreground/50 hover:text-muted-foreground"
+            )}
+            onClick={() => setPosFilter(pos)}
+          >
+            {pos}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto custom-scrollbar">
+        {filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <Shield className="w-6 h-6 text-emerald-400/30 mb-3" />
+            <span className="text-[10px] font-mono text-muted-foreground/50">No significant leakage detected</span>
+            <span className="text-[8px] font-mono text-muted-foreground/30 mt-1">All players are delivering reasonable value</span>
+          </div>
+        ) : (
+          <div className="divide-y divide-border/30">
+            {filtered.map(leak => {
+              const p = leak.player;
+              const isExpanded = expandedId === p.id;
+              return (
+                <div key={p.id} data-testid={`leakage-row-${p.id}`}>
+                  <button
+                    data-testid={`leakage-toggle-${p.id}`}
+                    className="w-full text-left px-3 py-2.5 hover:bg-secondary/20 transition-colors flex items-start gap-3"
+                    onClick={() => setExpandedId(isExpanded ? null : p.id)}
+                  >
+                    <div className="pt-0.5 shrink-0">
+                      <ChevronRight className={cn("w-3 h-3 text-muted-foreground/30 transition-transform", isExpanded && "rotate-90")} />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="text-[11px] font-mono font-bold text-foreground">{p.name}</span>
+                        {(p.position === "GKP" || p.position === "DEF" || p.position === "MID") && <DefconBadge level={p.defcon} />}
+                        <span className={cn("text-[7px] font-mono border px-1 py-0 uppercase", severityColor(leak.waste_score),
+                          leak.waste_score >= 6 ? "border-rose-500/20" : leak.waste_score >= 4 ? "border-amber-500/20" : "border-amber-500/10"
+                        )}>
+                          {severityLabel(leak.waste_score)}
+                        </span>
+                      </div>
+                      <div className="text-[8px] font-mono text-muted-foreground/40">
+                        {p.team_short} · {p.position} · £{p.price.toFixed(1)} · {p.ownership_pct.toFixed(0)}% owned
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <div className="flex items-center gap-3 text-[9px] font-mono">
+                        <div>
+                          <div className="text-muted-foreground/40 text-[7px] uppercase">Proj</div>
+                          <div className={cn(p.projected_pts < 3 ? "text-rose-400/70" : "text-foreground/60")}>{p.projected_pts.toFixed(1)}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground/40 text-[7px] uppercase">3GW</div>
+                          <div className={cn(p.projected_3gw < 10 ? "text-rose-400/70" : "text-foreground/60")}>{p.projected_3gw.toFixed(1)}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground/40 text-[7px] uppercase">V/3G</div>
+                          <div className={cn(leak.proj3_per_m < 1.5 ? "text-rose-400/70" : "text-foreground/60")}>{leak.proj3_per_m.toFixed(2)}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground/40 text-[7px] uppercase">Leak</div>
+                          <div className={severityColor(leak.waste_score)}>{leak.waste_score.toFixed(1)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="px-3 pb-3 pl-9">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <div className="flex items-center gap-1 flex-wrap text-[8px] font-mono">
+                          <span className="text-muted-foreground/40">Fixtures:</span>
+                          {p.fixtures_3gw.map((fx, i) => {
+                            const isEasy = fx.endsWith("+");
+                            const isHard = fx.endsWith("-");
+                            const label = fx.replace(/[+-]$/, "");
+                            return (
+                              <span key={i} className={cn(
+                                "px-1 py-0 border",
+                                isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-border/50"
+                              )}>{label}</span>
+                            );
+                          })}
+                        </div>
+                        <span className="text-[8px] font-mono text-muted-foreground/30">|</span>
+                        <span className="text-[8px] font-mono text-muted-foreground/40">
+                          Form {p.form.toFixed(1)} · PPG {p.ppg.toFixed(1)} · xGI {p.xGI.toFixed(1)}
+                        </span>
+                      </div>
+
+                      {leak.replacements.length > 0 ? (
+                        <div className="border border-border bg-secondary/10">
+                          <div className="px-2 py-1.5 border-b border-border/30 flex items-center gap-1.5">
+                            <TrendingUp className="w-3 h-3 text-emerald-400/50" />
+                            <span className="text-[8px] font-mono text-muted-foreground/60 uppercase tracking-wider">Suggested Replacements</span>
+                          </div>
+                          <table className="w-full text-[9px] font-mono">
+                            <thead>
+                              <tr className="border-b border-border/20 text-muted-foreground/40 uppercase text-[7px]">
+                                <th className="text-left py-1 px-2 font-normal">Player</th>
+                                <th className="text-center py-1 px-1 font-normal">Price</th>
+                                <th className="text-center py-1 px-1 font-normal">3GW</th>
+                                <th className="text-center py-1 px-1 font-normal">+GW</th>
+                                <th className="text-center py-1 px-1 font-normal">+3GW</th>
+                                <th className="text-right py-1 px-2 font-normal">Save</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {leak.replacements.map(r => (
+                                <tr key={r.id} className="border-b border-border/10 hover:bg-secondary/20" data-testid={`replacement-${p.id}-${r.id}`}>
+                                  <td className="py-1.5 px-2">
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-foreground font-bold truncate">{r.name}</span>
+                                      <span className="text-muted-foreground/30 text-[7px]">{r.team_short}</span>
+                                    </div>
+                                  </td>
+                                  <td className="text-center py-1.5 px-1 text-foreground/60">£{r.price.toFixed(1)}</td>
+                                  <td className="text-center py-1.5 px-1">
+                                    <span className={cn("font-bold", r.projected_3gw >= 15 ? "text-emerald-400" : "text-foreground")}>{r.projected_3gw.toFixed(1)}</span>
+                                  </td>
+                                  <td className="text-center py-1.5 px-1">
+                                    <span className="text-emerald-400">+{r.upgrade_gw.toFixed(1)}</span>
+                                  </td>
+                                  <td className="text-center py-1.5 px-1">
+                                    <span className="text-emerald-400 font-bold">+{r.upgrade_3gw.toFixed(1)}</span>
+                                  </td>
+                                  <td className="text-right py-1.5 px-2">
+                                    <span className={cn(r.saving > 0 ? "text-emerald-400/70" : r.saving < 0 ? "text-amber-400/70" : "text-muted-foreground/40")}>
+                                      {r.saving > 0 ? `+£${r.saving.toFixed(1)}` : r.saving < 0 ? `-£${Math.abs(r.saving).toFixed(1)}` : "£0.0"}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="border border-border/30 px-3 py-2 text-[9px] font-mono text-muted-foreground/40 text-center">
+                          No better options available at this price point
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type SimTab = "projections" | "transfers" | "leakage";
 
 export default function Simulations() {
   const { data, isLoading, error } = useQuery<SimulationData>({
@@ -764,6 +1024,19 @@ export default function Simulations() {
               >
                 <ArrowRightLeft className="w-3 h-3" />
                 Transfer Planner
+              </button>
+              <button
+                data-testid="tab-leakage"
+                className={cn(
+                  "text-[9px] font-mono px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1.5",
+                  activeTab === "leakage"
+                    ? "bg-secondary/50 text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
+                )}
+                onClick={() => setActiveTab("leakage")}
+              >
+                <Droplets className="w-3 h-3" />
+                Leakage
               </button>
             </div>
             {data && activeTab === "projections" && (
@@ -840,8 +1113,10 @@ export default function Simulations() {
                 </div>
                 <PlayerTable players={data.player_projections} />
               </div>
-            ) : (
+            ) : activeTab === "transfers" ? (
               <TransferPlanner players={data.player_projections} />
+            ) : (
+              <LeakageDetector players={data.player_projections} />
             )}
 
           </div>

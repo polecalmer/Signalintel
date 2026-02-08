@@ -38,6 +38,14 @@ The current implementation is a full-stack web application with a terminal-style
 - **Impact Summary:** Shows Net GW Gain, Net 3GW Gain, Hit Cost (-4 per extra transfer beyond free transfers), and Break-even GW
 - **Free Transfers:** Adjustable 0-5 counter that reduces hit cost accordingly
 
+### Leakage Detector (Simulations Sub-tab)
+- **Purpose:** Identifies underperforming players (duds) who start often but deliver poor value relative to their cost
+- **Waste Score:** Computed from projected_3gw vs position average, weighted by price (higher price = more wasteful underperformance)
+- **Severity Levels:** SEVERE (score >= 6), HIGH (score >= 4), MODERATE (score > 2)
+- **Filters:** Position filter, price buffer for replacement search (default +£0.5)
+- **Replacements:** For each leak, suggests up to 5 same-position players with better projections within budget, showing upgrade delta (GW/3GW) and price savings
+- **Expandable Rows:** Click to reveal fixtures, detailed stats, and replacement table
+
 ### DGW Intelligence Alerts
 - **Detection:** Scans next 5 upcoming gameweeks for teams with 2+ fixtures (double gameweeks)
 - **Alert Content:** Lists DGW teams, number of extra matches, and top 8 key players sorted by form with price/ownership
