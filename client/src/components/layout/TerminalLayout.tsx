@@ -16,7 +16,8 @@ import {
   Activity,
   Radar,
   FileText,
-  Calculator
+  Calculator,
+  Database
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -100,6 +101,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
             <NavItem href="/markets" icon={TrendingUp} label="Markets" active={location === "/markets"} collapsed={sidebarCollapsed} />
             <NavItem href="/research" icon={FileText} label="Research" active={location === "/research"} collapsed={sidebarCollapsed} />
             <NavItem href="/simulations" icon={Calculator} label="Simulations" active={location === "/simulations"} collapsed={sidebarCollapsed} />
+            <NavItem href="/history" icon={Database} label="History" active={location === "/history"} collapsed={sidebarCollapsed} />
             <NavItem href="/scout" icon={Radar} label="Scout AI" active={location === "/scout"} collapsed={sidebarCollapsed} />
             <NavItem href="/vaults" icon={Trophy} label="Vaults" active={location === "/vaults"} collapsed={sidebarCollapsed} />
             <NavItem href="/portfolio" icon={Wallet} label="Portfolio" active={location === "/portfolio"} collapsed={sidebarCollapsed} />
