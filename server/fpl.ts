@@ -515,6 +515,182 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
   return items;
 }
 
+interface FPLEntryResponse {
+  id: number;
+  name: string;
+  player_first_name: string;
+  player_last_name: string;
+  summary_overall_points: number;
+  summary_overall_rank: number;
+  summary_event_points: number;
+  summary_event_rank: number;
+  current_event: number;
+  last_deadline_bank: number;
+  last_deadline_value: number;
+  last_deadline_total_transfers: number;
+  leagues: {
+    classic: Array<{ id: number; name: string; entry_rank: number; entry_last_rank: number }>;
+  };
+}
+
+interface FPLPick {
+  element: number;
+  position: number;
+  multiplier: number;
+  is_captain: boolean;
+  is_vice_captain: boolean;
+  element_type: number;
+}
+
+interface FPLPicksResponse {
+  active_chip: string | null;
+  picks: FPLPick[];
+  entry_history: {
+    event: number;
+    points: number;
+    total_points: number;
+    rank: number;
+    overall_rank: number;
+    percentile_rank: number;
+    bank: number;
+    value: number;
+    event_transfers: number;
+    event_transfers_cost: number;
+    points_on_bench: number;
+  };
+}
+
+export interface TeamData {
+  entry: {
+    id: number;
+    name: string;
+    player_name: string;
+    overall_points: number;
+    overall_rank: number;
+    gw_points: number;
+    gw_rank: number;
+    current_event: number;
+    bank: number;
+    team_value: number;
+    total_transfers: number;
+  };
+  picks: Array<{
+    element: number;
+    position: number;
+    multiplier: number;
+    is_captain: boolean;
+    is_vice_captain: boolean;
+    name: string;
+    full_name: string;
+    team_short: string;
+    element_type: string;
+    price: number;
+    total_points: number;
+    event_points: number;
+    form: number;
+    ownership_pct: number;
+    price_change: number;
+  }>;
+  leagues: Array<{ id: number; name: string; rank: number }>;
+  gw_history: {
+    points: number;
+    total_points: number;
+    rank: number;
+    overall_rank: number;
+    percentile_rank: number;
+    bank: number;
+    value: number;
+    event_transfers: number;
+    event_transfers_cost: number;
+    points_on_bench: number;
+  } | null;
+}
+
+const teamCache = new Map<string, { data: TeamData; timestamp: number }>();
+
+export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
+  const cacheKey = `team-${teamId}`;
+  const cached = teamCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.data;
+  }
+
+  const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`);
+  if (!entryRes.ok) throw new Error(`FPL team not found: ${entryRes.status}`);
+  const entry: FPLEntryResponse = await entryRes.json();
+
+  const currentGW = entry.current_event;
+
+  const [picksRes, playersData] = await Promise.all([
+    fetch(`${FPL_BASE}/entry/${teamId}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
+    fetchFPLPlayers(),
+  ]);
+
+  const playerMap = new Map<number, (typeof playersData.players)[0]>();
+  for (const p of playersData.players) {
+    playerMap.set(p.id, p);
+  }
+
+  const picks = (picksRes?.picks || []).map(pick => {
+    const player = playerMap.get(pick.element);
+    return {
+      element: pick.element,
+      position: pick.position,
+      multiplier: pick.multiplier,
+      is_captain: pick.is_captain,
+      is_vice_captain: pick.is_vice_captain,
+      name: player?.name || "Unknown",
+      full_name: player?.full_name || "Unknown Player",
+      team_short: player?.team_short || "???",
+      element_type: player?.position || "???",
+      price: player?.price || 0,
+      total_points: player?.total_points || 0,
+      event_points: player?.event_points || 0,
+      form: player?.form || 0,
+      ownership_pct: player?.ownership_pct || 0,
+      price_change: player?.price_change || 0,
+    };
+  });
+
+  const leagues = (entry.leagues?.classic || [])
+    .filter(l => l.id > 300)
+    .slice(0, 10)
+    .map(l => ({ id: l.id, name: l.name, rank: l.entry_rank }));
+
+  const result: TeamData = {
+    entry: {
+      id: entry.id,
+      name: entry.name,
+      player_name: `${entry.player_first_name} ${entry.player_last_name}`,
+      overall_points: entry.summary_overall_points,
+      overall_rank: entry.summary_overall_rank,
+      gw_points: entry.summary_event_points,
+      gw_rank: entry.summary_event_rank,
+      current_event: currentGW,
+      bank: entry.last_deadline_bank / 10,
+      team_value: entry.last_deadline_value / 10,
+      total_transfers: entry.last_deadline_total_transfers,
+    },
+    picks,
+    leagues,
+    gw_history: picksRes?.entry_history ? {
+      points: picksRes.entry_history.points,
+      total_points: picksRes.entry_history.total_points,
+      rank: picksRes.entry_history.rank,
+      overall_rank: picksRes.entry_history.overall_rank,
+      percentile_rank: picksRes.entry_history.percentile_rank,
+      bank: picksRes.entry_history.bank / 10,
+      value: picksRes.entry_history.value / 10,
+      event_transfers: picksRes.entry_history.event_transfers,
+      event_transfers_cost: picksRes.entry_history.event_transfers_cost,
+      points_on_bench: picksRes.entry_history.points_on_bench,
+    } : null,
+  };
+
+  teamCache.set(cacheKey, { data: result, timestamp: Date.now() });
+  return result;
+}
+
 function formatTimeAgo(date: Date, now: Date): string {
   const diff = now.getTime() - date.getTime();
   const mins = Math.floor(diff / 60000);

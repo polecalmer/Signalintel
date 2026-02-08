@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
-import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence } from "./fpl";
+import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam } from "./fpl";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -125,6 +125,21 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[fpl] Error fetching league:", error.message);
       res.status(500).json({ message: "Failed to fetch FPL league data" });
+    }
+  });
+
+  app.get("/api/fpl/team/:id", async (req, res) => {
+    try {
+      const teamId = parseInt(req.params.id);
+      if (isNaN(teamId) || teamId < 1) return res.status(400).json({ message: "Invalid team ID" });
+      const data = await fetchFPLTeam(teamId);
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching team:", error.message);
+      if (error.message.includes("not found")) {
+        return res.status(404).json({ message: "FPL team not found. Please check your Team ID." });
+      }
+      res.status(500).json({ message: "Failed to fetch FPL team data" });
     }
   });
 
