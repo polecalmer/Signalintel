@@ -170,6 +170,8 @@ interface FPLHistoryEvent {
   event: number;
   points: number;
   total_points: number;
+  event_transfers: number;
+  event_transfers_cost: number;
 }
 
 interface FPLHistoryResponse {
@@ -186,6 +188,8 @@ interface LeagueData {
     last_rank: number;
     total: number;
     event_total: number;
+    total_hits: number;
+    gw_transfers: number;
   }>;
   histories: Record<number, FPLHistoryEvent[]>;
   win_probabilities: Record<string, any>[];
@@ -229,15 +233,23 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
 
   const result: LeagueData = {
     league: standingsData.league,
-    standings: entries.map(e => ({
-      entry: e.entry,
-      entry_name: e.entry_name,
-      player_name: e.player_name,
-      rank: e.rank,
-      last_rank: e.last_rank,
-      total: e.total,
-      event_total: e.event_total,
-    })),
+    standings: entries.map(e => {
+      const history = histories[e.entry] || [];
+      const totalHits = history.reduce((sum, gw) => sum + (gw.event_transfers_cost || 0), 0);
+      const latestGW = history.length > 0 ? history[history.length - 1] : null;
+      const gwTransfers = latestGW?.event_transfers || 0;
+      return {
+        entry: e.entry,
+        entry_name: e.entry_name,
+        player_name: e.player_name,
+        rank: e.rank,
+        last_rank: e.last_rank,
+        total: e.total,
+        event_total: e.event_total,
+        total_hits: totalHits,
+        gw_transfers: gwTransfers,
+      };
+    }),
     histories,
     win_probabilities: winProbs,
   };
