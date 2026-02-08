@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById } from "./polymarket";
+import { fetchFPLLeague } from "./fpl";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -92,6 +93,18 @@ export async function registerRoutes(
     if (!userId) return res.status(400).json({ message: "userId is required" });
     const allPositions = await storage.getPositions(userId);
     res.json(allPositions);
+  });
+
+  app.get("/api/fpl/league/:id", async (req, res) => {
+    try {
+      const leagueId = parseInt(req.params.id);
+      if (isNaN(leagueId)) return res.status(400).json({ message: "Invalid league ID" });
+      const data = await fetchFPLLeague(leagueId);
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching league:", error.message);
+      res.status(500).json({ message: "Failed to fetch FPL league data" });
+    }
   });
 
   return httpServer;
