@@ -6,12 +6,8 @@ import { IntelligenceFeed } from "@/components/fpl/IntelligenceFeed";
 import { MiniLeague } from "@/components/fpl/MiniLeague";
 import { RankPanel } from "@/components/fpl/RankPanel";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { 
   Users, 
-  Zap,
-  TrendingUp,
-  BarChart2,
   Calendar,
   AlertTriangle,
   Sparkles
@@ -122,7 +118,6 @@ function ScoutPanel() {
 
 export default function Terminal() {
   const { toast } = useToast();
-  const { data: edgeSignals = [] } = useQuery<any[]>({ queryKey: ["/api/edge-signals"] });
 
   return (
     <TerminalLayout>
@@ -133,7 +128,7 @@ export default function Terminal() {
            <ScoutPanel />
         </div>
 
-        {/* Center: Game Terminal (Pitch) */}
+        {/* Center + Right: Game Terminal (Pitch) — full remaining width */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-secondary/5">
            
            {/* Scrollable Pitch Area */}
@@ -160,12 +155,12 @@ export default function Terminal() {
 
              <div className="p-6 flex flex-col items-center">
                 {/* Pitch Container */}
-                <div className="w-full max-w-2xl bg-background border border-border shadow-sm p-1">
+                <div className="w-full max-w-3xl bg-background border border-border shadow-sm p-1">
                    <Pitch />
                 </div>
 
                 {/* Bench */}
-                <div className="mt-6 w-full max-w-2xl bg-background border border-border p-3 shadow-sm">
+                <div className="mt-6 w-full max-w-3xl bg-background border border-border p-3 shadow-sm">
                    <div className="text-[10px] font-mono uppercase text-muted-foreground mb-2 flex justify-between border-b border-border pb-1">
                       <span>Substitutes</span>
                       <span>Bank: £0.4m</span>
@@ -190,72 +185,6 @@ export default function Terminal() {
            {/* Intelligence Feed (Fixed Bottom) */}
            <div className="h-48 shrink-0 border-t border-border z-30 bg-background">
               <IntelligenceFeed />
-           </div>
-        </div>
-
-        {/* Right: Market Edges */}
-        <div className="w-[320px] shrink-0 bg-background border-l border-border flex flex-col">
-           <div className="p-4 border-b border-border bg-secondary/10 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-emerald-600" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-foreground font-mono">Market Edges</h2>
-           </div>
-
-           <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
-              <div className="text-[10px] text-muted-foreground mb-3 leading-relaxed font-mono">
-                 Live arbitrage opportunities between prediction markets and your league rivals' ownership.
-              </div>
-              
-              {edgeSignals.map((data: any, i: number) => (
-                 <div key={i} className="bg-background border border-border p-3 mb-2 last:mb-0 hover:border-emerald-600 transition-colors group cursor-pointer">
-                    <div className="flex justify-between items-start mb-2">
-                       <div>
-                          <div className="text-xs font-bold text-foreground group-hover:text-emerald-600 transition-colors font-serif">{data.player_name}</div>
-                          <div className="text-[10px] text-muted-foreground font-mono uppercase">{data.market_name}</div>
-                       </div>
-                       <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-[10px] font-mono h-5 px-1.5 rounded-none uppercase">
-                          {data.edge_pct}
-                       </Badge>
-                    </div>
-                    
-                    <div className="space-y-1.5 mt-3">
-                       {/* Comparison Bars */}
-                       <div className="flex items-center gap-2 text-[9px] font-mono uppercase">
-                          <div className="w-8 text-muted-foreground">Mkt</div>
-                          <div className="flex-1 h-1.5 bg-secondary overflow-hidden border border-border">
-                             <div className="h-full bg-foreground/30" style={{ width: `${data.market_prob}%` }} />
-                          </div>
-                          <div className="w-6 text-right text-muted-foreground">{data.market_prob}%</div>
-                       </div>
-                       
-                       <div className="flex items-center gap-2 text-[9px] font-mono uppercase">
-                          <div className="w-8 text-emerald-600">Model</div>
-                          <div className="flex-1 h-1.5 bg-secondary overflow-hidden border border-border">
-                             <div className="h-full bg-emerald-600" style={{ width: `${data.model_prob}%` }} />
-                          </div>
-                          <div className="w-6 text-right text-emerald-600">{data.model_prob}%</div>
-                       </div>
-                    </div>
-                 </div>
-              ))}
-              
-              <div className="mt-6 pt-4 border-t border-border">
-                <div className="flex items-center gap-2 mb-3">
-                   <TrendingUp className="w-4 h-4 text-muted-foreground" />
-                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">Transfer Trends</h3>
-                </div>
-                <div className="space-y-2">
-                   {[
-                      { n: "Joao Pedro", t: "BHA", chg: "+£0.2m", pct: "High Vol" },
-                      { n: "Wissa", t: "BRE", chg: "+£0.1m", pct: "Med Vol" },
-                      { n: "Foden", t: "MCI", chg: "-£0.1m", pct: "Low Vol" },
-                   ].map((m, i) => (
-                      <div key={i} className="flex justify-between items-center text-xs p-2 bg-secondary/10 border border-border hover:border-foreground transition-colors cursor-pointer">
-                         <span className="font-medium text-foreground font-serif">{m.n} <span className="text-muted-foreground text-[10px] font-mono uppercase">({m.t})</span></span>
-                         <span className={cn("font-mono font-bold", m.chg.startsWith('+') ? "text-emerald-600" : "text-rose-600")}>{m.chg}</span>
-                      </div>
-                   ))}
-                </div>
-              </div>
            </div>
         </div>
       </div>
