@@ -61,7 +61,34 @@ export interface NormalizedMarket {
   competitive: number;
 }
 
-const SOCCER_TAGS = ["soccer", "epl", "la liga", "champions league", "ucl", "fifa", "mls", "premier league", "serie a", "bundesliga", "ligue 1", "copa america", "euro", "world cup"];
+const SOCCER_TAGS = [
+  "soccer", "epl", "la liga", "champions league", "ucl", "fifa", "mls",
+  "premier league", "serie a", "bundesliga", "ligue 1", "copa america",
+  "euro 20", "world cup", "ballon d'or", "golden boot", "pfa player",
+];
+
+const SOCCER_TITLE_KEYWORDS = [
+  "premier league", "epl", "la liga", "champions league", "ucl", "uefa",
+  "serie a", "bundesliga", "ligue 1", "world cup", "copa america",
+  "ballon d'or", "golden boot", "pfa player", "relegat",
+  "goalscorer", "most assists",
+];
+
+const SOCCER_TEAMS = [
+  "arsenal", "manchester united", "manchester city", "man united", "man city",
+  "chelsea", "liverpool", "tottenham", "spurs", "newcastle",
+  "aston villa", "west ham", "brighton", "brentford", "fulham",
+  "crystal palace", "everton", "nottingham forest", "bournemouth",
+  "wolves", "wolverhampton", "leicester", "ipswich", "southampton",
+  "burnley", "luton", "sheffield", "wrexham",
+  "real madrid", "barcelona", "atletico madrid", "athletic bilbao",
+  "real sociedad", "villarreal", "sevilla", "betis", "valencia",
+  "bayern munich", "borussia dortmund", "bayer leverkusen", "rb leipzig",
+  "juventus", "inter milan", "ac milan", "napoli", "roma", "lazio", "atalanta",
+  "psg", "paris saint-germain", "marseille", "lyon", "monaco", "lille",
+  "benfica", "porto", "sporting cp", "ajax", "feyenoord", "psv",
+  "celtic", "rangers",
+];
 
 let cachedMarkets: NormalizedMarket[] | null = null;
 let cacheTimestamp = 0;
@@ -72,12 +99,67 @@ function getTagLabels(tags: Array<{ label?: string } | string> | undefined): str
   return tags.map(t => (typeof t === "string" ? t : t.label || "")).filter(Boolean);
 }
 
+const NON_SOCCER_KEYWORDS = [
+  "nba", "nfl", "nhl", "mlb", "wnba", "ncaa", "college basketball",
+  "primary winner", "democratic primary", "republican primary",
+  "presidential", "congress", "senate", "governor",
+  "tweet", "truth social", "posts", "elon musk",
+  "bitcoin", "ethereum", "solana", "crypto", "token",
+  "nuclear weapon", "nuclear test", "insurrection",
+  "oscars", "grammy", "emmy", "gta vi", "gta 6",
+  "netflix", "tesla", "openai", "apple ceo", "lululemon",
+  "box office", "stranger things", "kanye",
+  "cabinet minister", "invade", "ceasefire",
+  "deport", "tariff", "fed chair", "fed governor", "doge cut",
+  "greenland", "nato", "iran", "ukraine election",
+  "big game champion", "super bowl", "halftime show",
+  "stanley cup", "australian open", "atp", "tennis",
+  "nascar", "formula 1", "f1", "ufc", "mma", "boxing",
+  "cricket", "ipl champion", "t20 world cup", "icc t20",
+  "mayoral election", "mayoral", "afa president",
+  "announce his retirement", "announce her retirement",
+  "knicks", "celtics", "lakers", "bulls", "nets", "76ers", "sixers",
+  "warriors", "cavaliers", "nuggets", "bucks", "pistons", "pacers",
+  "raptors", "wizards", "pelicans", "rockets", "thunder", "clippers",
+  "timberwolves", "grizzlies", "mavericks", "suns", "blazers",
+  "kings vs", "hawks vs", "hornets", "magic vs", "heat vs",
+  "pallacanestro", "basquet", "chalon", "gran canaria",
+  "gop", "filibuster", "nuclear option", "nuclear deal",
+];
+
 function isSoccerEvent(event: PolymarketEvent): boolean {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
   const titleLower = event.title.toLowerCase();
-  const allText = [...tagLabels, titleLower];
-  return allText.some(text => SOCCER_TAGS.some(st => text.includes(st)));
+
+  if (NON_SOCCER_KEYWORDS.some(k => titleLower.includes(k))) return false;
+
+  const allText = [...tagLabels, titleLower].join(" ");
+
+  if (tagLabels.some(t => t === "soccer")) return true;
+
+  if (SOCCER_TITLE_KEYWORDS.some(k => titleLower.includes(k))) return true;
+
+  if (SOCCER_TEAMS.some(team => {
+    const idx = titleLower.indexOf(team);
+    if (idx === -1) return false;
+    const before = idx === 0 ? ' ' : titleLower[idx - 1];
+    const after = idx + team.length >= titleLower.length ? ' ' : titleLower[idx + team.length];
+    return /[\s,.'()\-]/.test(before) || idx === 0;
+  })) return true;
+
+  if (SOCCER_TAGS.some(st => allText.includes(st))) return true;
+
+  return false;
 }
+
+const EPL_TEAMS = [
+  "arsenal", "manchester united", "manchester city", "man united", "man city",
+  "chelsea", "liverpool", "tottenham", "spurs", "newcastle",
+  "aston villa", "west ham", "brighton", "brentford", "fulham",
+  "crystal palace", "everton", "nottingham forest", "bournemouth",
+  "wolves", "wolverhampton", "leicester", "ipswich", "southampton",
+  "burnley", "luton", "sheffield", "wrexham",
+];
 
 function determineCategory(event: PolymarketEvent): string {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
@@ -85,6 +167,7 @@ function determineCategory(event: PolymarketEvent): string {
   const allText = [...tagLabels, titleLower].join(" ");
 
   if (allText.includes("epl") || allText.includes("english premier league") || allText.includes("premier league")) return "epl";
+  if (allText.includes("pfa player")) return "epl";
   if (allText.includes("champions league") || allText.includes("ucl") || allText.includes("europa league") || allText.includes("uefa")) return "ucl";
   if (allText.includes("la liga") || allText.includes("laliga")) return "laliga";
   if (allText.includes("world cup") || allText.includes("copa america") || allText.includes("euro 20")) return "worldcup";
@@ -92,6 +175,10 @@ function determineCategory(event: PolymarketEvent): string {
   if (allText.includes("serie a")) return "seriea";
   if (allText.includes("bundesliga")) return "bundesliga";
   if (allText.includes("ligue 1")) return "ligue1";
+  if (allText.includes("ballon d'or")) return "other";
+
+  if (EPL_TEAMS.some(team => titleLower.includes(team))) return "epl";
+
   return "other";
 }
 
@@ -205,43 +292,50 @@ export async function fetchPolymarketSports(): Promise<NormalizedMarket[]> {
 
   try {
     const allMarkets: NormalizedMarket[] = [];
-
-    const soccerQueries = ["soccer", "epl", "premier league", "champions league", "la liga", "fifa world cup"];
-    const fetches = soccerQueries.map(tag =>
-      fetch(
-        `https://gamma-api.polymarket.com/events?limit=50&closed=false&order=volume&ascending=false&tag=${encodeURIComponent(tag)}`
-      ).then(r => r.json() as Promise<PolymarketEvent[]>).catch(() => [] as PolymarketEvent[])
-    );
-
-    const offsets = [0, 50, 100];
-    const broadFetches = offsets.map(offset =>
-      fetch(
-        `https://gamma-api.polymarket.com/events?limit=50&closed=false&order=volume&ascending=false&offset=${offset}`
-      ).then(r => r.json() as Promise<PolymarketEvent[]>).catch(() => [] as PolymarketEvent[])
-    );
-
-    const allResponses = await Promise.all([...fetches, ...broadFetches]);
     const seenIds = new Set<string>();
 
-    for (const events of allResponses) {
-      for (const event of events) {
-        if (seenIds.has(event.id)) continue;
-        seenIds.add(event.id);
-        if (isSoccerEvent(event)) {
-          const normalized = normalizeEvent(event);
-          allMarkets.push(...normalized);
+    const offsets = Array.from({ length: 20 }, (_, i) => i * 100);
+    const batchSize = 5;
+
+    for (let b = 0; b < offsets.length; b += batchSize) {
+      const batch = offsets.slice(b, b + batchSize);
+      const fetches = batch.map(offset =>
+        fetch(
+          `https://gamma-api.polymarket.com/events?limit=100&closed=false&order=volume&ascending=false&offset=${offset}`
+        ).then(r => r.json() as Promise<PolymarketEvent[]>).catch(() => [] as PolymarketEvent[])
+      );
+
+      const responses = await Promise.all(fetches);
+      let foundAny = false;
+
+      for (const events of responses) {
+        for (const event of events) {
+          if (seenIds.has(event.id)) continue;
+          seenIds.add(event.id);
+          if (isSoccerEvent(event)) {
+            const normalized = normalizeEvent(event);
+            allMarkets.push(...normalized);
+            foundAny = true;
+          }
         }
       }
+
+      if (!foundAny && b >= 1000) break;
     }
 
-    const activeMarkets = allMarkets
+    const deduped = new Map<string, NormalizedMarket>();
+    for (const m of allMarkets) {
+      if (!deduped.has(m.id)) deduped.set(m.id, m);
+    }
+
+    const activeMarkets = Array.from(deduped.values())
       .filter(m => m.status === "active" && m.yes_price > 0 && m.yes_price < 100)
       .sort((a, b) => b.volume - a.volume);
 
     cachedMarkets = activeMarkets;
     cacheTimestamp = now;
 
-    console.log(`[polymarket] Fetched ${activeMarkets.length} active sports markets`);
+    console.log(`[polymarket] Scanned ${seenIds.size} events, found ${activeMarkets.length} active soccer markets`);
     return activeMarkets;
   } catch (error) {
     console.error("[polymarket] Failed to fetch markets:", error);
