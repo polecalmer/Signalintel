@@ -1,71 +1,35 @@
 import React, { useState } from "react";
-import { TrendingUp, TrendingDown, Minus, Crown, BarChart3, List } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Crown, BarChart3, List, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
-const LEAGUE_DATA = [
-  { rank: 1, name: "Slot Machine", manager: "Arne Slot", gw: 82, total: 1450, change: "up", exposure: "Haaland (C)", color: "#10b981" },
-  { rank: 2, name: "Pep Roulette", manager: "Pep G.", gw: 65, total: 1442, change: "down", exposure: "Foden", color: "#3b82f6" },
-  { rank: 3, name: "Arteta Ball", manager: "Mikel A.", gw: 78, total: 1435, change: "up", exposure: "Saka", color: "#f59e0b" },
-  { rank: 4, name: "Ange Ball", manager: "Ange P.", gw: 95, total: 1420, change: "up", exposure: "Son (C)", color: "#8b5cf6" },
-  { rank: 5, name: "Ten Hag's Eras", manager: "Erik tH", gw: 42, total: 1380, change: "down", exposure: "Onana", color: "#f43f5e" },
-  { rank: 6, name: "Dyche Ball", manager: "Sean D.", gw: 55, total: 1350, change: "same", exposure: "Pickford", color: "#6b7280" },
+const LINE_COLORS = [
+  "#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#f43f5e",
+  "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#6366f1",
+  "#14b8a6", "#e11d48", "#a855f7",
 ];
 
-function generateWinProbabilities() {
-  const currentGW = 24;
-  const teams = LEAGUE_DATA;
-  const totalPoints = teams.map(t => t.total);
-  const maxTotal = Math.max(...totalPoints);
-  const gwData: Record<string, any>[] = [];
-
-  const runningTotals = teams.map(() => 0);
-  const avgPPG = teams.map(t => t.total / currentGW);
-
-  for (let gw = 1; gw <= currentGW; gw++) {
-    teams.forEach((team, idx) => {
-      const base = avgPPG[idx];
-      const variance = (Math.sin(gw * (idx + 1) * 0.7) * 0.3 + Math.cos(gw * 0.5 + idx) * 0.2) * base;
-      runningTotals[idx] += base + variance;
-    });
-
-    const maxRunning = Math.max(...runningTotals);
-    const minRunning = Math.min(...runningTotals);
-    const range = maxRunning - minRunning || 1;
-    const remainingGWs = 38 - gw;
-
-    const rawProbs = teams.map((_, idx) => {
-      const pointsAboveMin = runningTotals[idx] - minRunning;
-      const normalized = pointsAboveMin / range;
-      const momentum = gw > 1 ? (runningTotals[idx] / gw) : avgPPG[idx];
-      const momentumFactor = momentum / (Math.max(...runningTotals.map((r, i) => r / gw)) || 1);
-      const decayFactor = Math.max(0.2, 1 - (remainingGWs / 38) * 0.6);
-      return Math.pow(normalized * 0.6 + momentumFactor * 0.4, 1 + decayFactor);
-    });
-
-    const totalProb = rawProbs.reduce((a, b) => a + b, 0) || 1;
-
-    const entry: Record<string, any> = { gw: `GW${gw}` };
-    teams.forEach((team, idx) => {
-      entry[team.name] = parseFloat(((rawProbs[idx] / totalProb) * 100).toFixed(1));
-    });
-    gwData.push(entry);
-  }
-
-  return gwData;
-}
-
-const probData = generateWinProbabilities();
+const DEFAULT_LEAGUE_ID = 798883;
 
 export function MiniLeague() {
   const [view, setView] = useState<"table" | "chart">("table");
+
+  const { data: leagueData, isLoading } = useQuery<any>({
+    queryKey: ["/api/fpl/league/" + DEFAULT_LEAGUE_ID],
+  });
+
+  const standings = leagueData?.standings || [];
+  const winProbData = leagueData?.win_probabilities || [];
+  const leagueInfo = leagueData?.league;
+  const lastGWProbs = winProbData.length > 0 ? winProbData[winProbData.length - 1] : {};
 
   return (
     <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
       <div className="p-3 border-b border-border bg-background flex justify-between items-center">
         <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-serif text-foreground">
-          <Crown className="w-3 h-3 text-foreground" /> BESPOKE INVITATIONAL
+          <Crown className="w-3 h-3 text-foreground" /> {leagueInfo?.name || "Mini-League"}
         </h2>
         <div className="flex items-center border border-border">
           <button
@@ -87,75 +51,64 @@ export function MiniLeague() {
         </div>
       </div>
 
-      {view === "table" ? (
+      {isLoading && (
+        <div className="flex-1 flex items-center justify-center gap-2 text-muted-foreground">
+          <Loader2 className="w-3 h-3 animate-spin" />
+          <span className="text-[10px] font-mono">Loading league...</span>
+        </div>
+      )}
+
+      {!isLoading && view === "table" && (
         <>
-          <div className="grid grid-cols-12 gap-2 px-3 py-2 border-b border-border bg-secondary/10 text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
-            <div className="col-span-1 text-center">Rk</div>
-            <div className="col-span-4">Team</div>
-            <div className="col-span-2 text-right">GW</div>
-            <div className="col-span-2 text-right">Tot</div>
-            <div className="col-span-3 text-right">Win %</div>
+          <div className="grid border-b border-border bg-secondary/10 text-[9px] font-mono text-muted-foreground uppercase tracking-wider" style={{ gridTemplateColumns: '28px 1fr 36px 48px 56px' }}>
+            <div className="h-5 flex items-center justify-center border-r border-border">#</div>
+            <div className="h-5 flex items-center px-2 border-r border-border">Team</div>
+            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">GW</div>
+            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">Tot</div>
+            <div className="h-5 flex items-center justify-end px-2">Win%</div>
           </div>
 
           <ScrollArea className="flex-1 custom-scrollbar bg-background">
-            {LEAGUE_DATA.map((team) => {
-              const latestProb = probData[probData.length - 1]?.[team.name] || 0;
+            {standings.map((team: any, i: number) => {
+              const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.rank} data-testid={`row-mini-league-${team.rank}`} className={cn(
-                  "grid grid-cols-12 gap-2 px-3 py-2.5 border-b border-border items-center hover:bg-secondary/5 transition-colors cursor-pointer group",
-                  team.name === "Arteta Ball" && "bg-secondary/5"
-                )}>
-                  <div className="col-span-1 flex flex-col items-center justify-center">
-                    <span className={cn("text-xs font-mono font-bold", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
-                    <div className="mt-0.5">
-                      {team.change === 'up' && <TrendingUp className="w-2 h-2 text-emerald-600" />}
-                      {team.change === 'down' && <TrendingDown className="w-2 h-2 text-rose-600" />}
-                      {team.change === 'same' && <Minus className="w-2 h-2 text-muted-foreground" />}
-                    </div>
+                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-border items-center hover:bg-secondary/5 transition-colors cursor-pointer" style={{ gridTemplateColumns: '28px 1fr 36px 48px 56px' }}>
+                  <div className="flex items-center justify-center py-1.5 border-r border-border">
+                    <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
-
-                  <div className="col-span-4 flex flex-col overflow-hidden">
-                    <span className="text-xs font-bold text-foreground truncate group-hover:text-primary transition-colors font-serif">{team.name}</span>
-                    <span className="text-[9px] text-muted-foreground truncate font-mono uppercase">{team.manager}</span>
+                  <div className="flex flex-col overflow-hidden px-2 py-1 border-r border-border">
+                    <span className="text-[10px] font-bold text-foreground truncate font-serif">{team.entry_name}</span>
+                    <span className="text-[8px] text-muted-foreground/60 truncate font-mono">{team.player_name}</span>
                   </div>
-
-                  <div className="col-span-2 text-right font-mono text-xs text-foreground/80">
-                    {team.gw}
-                  </div>
-
-                  <div className="col-span-2 text-right font-mono text-xs font-bold text-foreground">
-                    {team.total}
-                  </div>
-
-                  <div className="col-span-3 text-right flex justify-end items-center gap-1.5">
-                    <div className="w-12 h-1.5 bg-secondary/30 overflow-hidden">
-                      <div className="h-full" style={{ width: `${latestProb}%`, backgroundColor: team.color }} />
-                    </div>
-                    <span className="text-[10px] font-mono font-bold tabular-nums" style={{ color: team.color }}>
-                      {latestProb}%
-                    </span>
+                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 border-r border-border tabular-nums">{team.event_total}</div>
+                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.total}</div>
+                  <div className="flex items-center justify-end px-2 py-1.5">
+                    <span className="text-[9px] font-mono font-bold tabular-nums" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                   </div>
                 </div>
               );
             })}
           </ScrollArea>
         </>
-      ) : (
+      )}
+
+      {!isLoading && view === "chart" && winProbData.length > 0 && (
         <div className="flex-1 flex flex-col min-h-0">
           <div className="px-3 py-2 border-b border-border bg-secondary/10 flex items-center justify-between">
-            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Win Probability by Gameweek</span>
-            <div className="flex items-center gap-3 flex-wrap">
-              {LEAGUE_DATA.map((team) => (
-                <div key={team.name} className="flex items-center gap-1">
-                  <div className="w-2 h-2" style={{ backgroundColor: team.color }} />
-                  <span className="text-[9px] font-mono text-muted-foreground">{team.name.split(' ')[0]}</span>
+            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Win Probability</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {standings.slice(0, 4).map((team: any, i: number) => (
+                <div key={team.entry} className="flex items-center gap-1">
+                  <div className="w-1.5 h-1.5" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+                  <span className="text-[8px] font-mono text-muted-foreground">{team.entry_name.split(' ')[0]}</span>
                 </div>
               ))}
+              {standings.length > 4 && <span className="text-[8px] font-mono text-muted-foreground">+{standings.length - 4}</span>}
             </div>
           </div>
           <div className="flex-1 p-2">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={probData}>
+              <LineChart data={winProbData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
                 <XAxis
                   dataKey="gw"
@@ -166,11 +119,10 @@ export function MiniLeague() {
                   height={25}
                 />
                 <YAxis
-                  domain={[0, 60]}
                   tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
                   axisLine={false}
                   tickLine={false}
-                  width={35}
+                  width={30}
                   tickFormatter={(value) => `${value}%`}
                 />
                 <Tooltip
@@ -185,15 +137,16 @@ export function MiniLeague() {
                   labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
                   formatter={(value: number, name: string) => [`${value}%`, name]}
                 />
-                {LEAGUE_DATA.map((team) => (
+                {standings.map((team: any, i: number) => (
                   <Line
-                    key={team.name}
+                    key={team.entry}
                     type="monotone"
-                    dataKey={team.name}
-                    stroke={team.color}
-                    strokeWidth={1.5}
+                    dataKey={team.entry_name}
+                    stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                    strokeWidth={i < 3 ? 1.5 : 1}
                     dot={false}
-                    name={team.name}
+                    name={team.entry_name}
+                    opacity={i < 5 ? 1 : 0.4}
                   />
                 ))}
               </LineChart>
