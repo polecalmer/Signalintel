@@ -773,6 +773,58 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
     priority: 40,
   });
 
+  try {
+    const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+    if (fixturesRes.ok) {
+      const allFixtures: Array<{ id: number; event: number | null; team_h: number; team_a: number; finished: boolean }> = await fixturesRes.json();
+      const upcomingGWs = data.events
+        .filter((e: any) => !e.finished)
+        .sort((a: any, b: any) => a.id - b.id)
+        .slice(0, 5);
+
+      for (const gw of upcomingGWs) {
+        const gwFixtures = allFixtures.filter(f => f.event === gw.id);
+        const teamAppearances: Record<number, number> = {};
+        for (const f of gwFixtures) {
+          teamAppearances[f.team_h] = (teamAppearances[f.team_h] || 0) + 1;
+          teamAppearances[f.team_a] = (teamAppearances[f.team_a] || 0) + 1;
+        }
+
+        const dgwTeamIds = Object.entries(teamAppearances)
+          .filter(([, count]) => count >= 2)
+          .map(([id]) => parseInt(id));
+
+        if (dgwTeamIds.length > 0) {
+          const dgwTeamNames = dgwTeamIds.map(id => teamMap[id] || "???");
+
+          const keyPlayers = data.elements
+            .filter((p: any) => dgwTeamIds.includes(p.team) && p.minutes > 200 && p.starts >= 3)
+            .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
+            .slice(0, 8);
+
+          const playerList = keyPlayers.map((p: any) => {
+            const pos = posMap[p.element_type] || "???";
+            return `${p.web_name} (${teamMap[p.team]}, ${pos}) — Form: ${p.form}, £${(p.now_cost / 10).toFixed(1)}m, ${p.selected_by_percent}% owned`;
+          }).join(". ");
+
+          const teamList = dgwTeamNames.join(", ");
+          const matchCount = dgwTeamIds.reduce((sum, id) => sum + (teamAppearances[id] || 0), 0) / 2;
+
+          items.push({
+            id: `dgw-${gw.id}`,
+            source: "Schedule",
+            type: "DGW Alert",
+            title: `Double Gameweek ${gw.id} — ${dgwTeamIds.length} Teams`,
+            content: `Teams with double fixtures: ${teamList}. ${Math.round(matchCount)} extra matches. Key players to target: ${playerList}.`,
+            time: `GW${gw.id}`,
+            priority: gw.is_next ? 95 : 35,
+          });
+        }
+      }
+    }
+  } catch (e) {
+  }
+
   items.sort((a, b) => b.priority - a.priority);
 
   intelCache = { data: items, timestamp: Date.now() };

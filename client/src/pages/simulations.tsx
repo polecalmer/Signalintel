@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Filter,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +29,10 @@ interface SimFixture {
   confidence: string;
   finished: boolean;
   actual_score: string | null;
+  home_defcon: number;
+  away_defcon: number;
+  home_cs_pct: number;
+  away_cs_pct: number;
 }
 
 interface PlayerProjection {
@@ -47,20 +52,46 @@ interface PlayerProjection {
   starts: number;
   total_points: number;
   projected_pts: number;
+  projected_3gw: number;
   floor: number;
   ceiling: number;
   prob_return: number;
   fixture_difficulty: number;
   opponent: string;
+  fixtures_3gw: string[];
   availability: number;
+  defcon: number;
+}
+
+interface DefconRating {
+  team_id: number;
+  conceded_per_game: number;
+  cs_pct: number;
+  defcon: number;
 }
 
 interface SimulationData {
   gameweek: number;
+  gameweeks: number[];
   fixtures: SimFixture[];
+  fixtures_by_gw: Record<number, SimFixture[]>;
   player_projections: PlayerProjection[];
+  defcon_ratings: Record<number, DefconRating>;
   gw_avg_projected: number;
   timestamp: string;
+}
+
+function DefconBadge({ level }: { level: number }) {
+  const color = level <= 1 ? "text-emerald-400 border-emerald-500/30"
+    : level <= 2 ? "text-emerald-400/70 border-emerald-500/20"
+    : level <= 3 ? "text-amber-400/70 border-amber-500/20"
+    : level <= 4 ? "text-rose-400/70 border-rose-500/20"
+    : "text-rose-400 border-rose-500/30";
+  return (
+    <span className={cn("text-[8px] font-mono border px-1 py-0 leading-tight", color)} data-testid={`defcon-badge-${level}`}>
+      DC{level}
+    </span>
+  );
 }
 
 function FixtureCard({ fixture }: { fixture: SimFixture }) {
@@ -97,7 +128,7 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
         <span>{fixture.away_win_pct}%</span>
       </div>
 
-      <div className="flex justify-between items-end border-t border-border/30 pt-1.5">
+      <div className="flex justify-between items-center border-t border-border/30 pt-1.5 mb-1">
         <div className="text-[9px] text-muted-foreground font-mono">
           xG <span className="text-foreground/70">{fixture.predicted_home_goals}</span>
           <span className="text-muted-foreground/30 mx-1">-</span>
@@ -109,11 +140,26 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
           ) : timeStr}
         </div>
       </div>
+
+      <div className="flex justify-between items-center text-[8px] font-mono text-muted-foreground/60">
+        <div className="flex items-center gap-1.5">
+          <Shield className="w-2.5 h-2.5" />
+          <DefconBadge level={fixture.home_defcon} />
+          <span className="text-muted-foreground/30">|</span>
+          <DefconBadge level={fixture.away_defcon} />
+        </div>
+        <div className="flex items-center gap-1">
+          <span>CS</span>
+          <span className="text-foreground/50">{fixture.home_cs_pct}%</span>
+          <span className="text-muted-foreground/30">-</span>
+          <span className="text-foreground/50">{fixture.away_cs_pct}%</span>
+        </div>
+      </div>
     </div>
   );
 }
 
-type SortField = "projected_pts" | "form" | "xGI" | "ownership_pct" | "price" | "prob_return";
+type SortField = "projected_pts" | "projected_3gw" | "form" | "xGI" | "ownership_pct" | "price" | "prob_return";
 
 function PlayerTable({ players }: { players: PlayerProjection[] }) {
   const [sortBy, setSortBy] = useState<SortField>("projected_pts");
@@ -133,7 +179,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
   const sorted = [...filtered].sort((a, b) => {
     const av = a[sortBy];
     const bv = b[sortBy];
-    return sortDir === "desc" ? bv - av : av - bv;
+    return sortDir === "desc" ? (bv as number) - (av as number) : (av as number) - (bv as number);
   });
 
   const SortIcon = ({ field }: { field: SortField }) => {
@@ -168,7 +214,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
           <thead className="sticky top-0 bg-background z-10">
             <tr className="border-b border-border text-muted-foreground/60 uppercase">
               <th className="text-left py-1.5 px-2 font-normal w-[140px]">Player</th>
-              <th className="text-center py-1.5 px-1 font-normal w-10">Opp</th>
+              <th className="text-center py-1.5 px-1 font-normal w-20">Fixtures</th>
               <th className="text-center py-1.5 px-1 font-normal w-8 cursor-pointer hover:text-foreground" onClick={() => toggleSort("form")}>
                 Frm<SortIcon field="form" />
               </th>
@@ -182,27 +228,46 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
               <th className="text-center py-1.5 px-1 font-normal w-10 cursor-pointer hover:text-foreground" onClick={() => toggleSort("prob_return")}>
                 Ret%<SortIcon field="prob_return" />
               </th>
-              <th className="text-right py-1.5 px-2 font-normal w-12 cursor-pointer hover:text-foreground" onClick={() => toggleSort("projected_pts")}>
+              <th className="text-right py-1.5 px-1 font-normal w-12 cursor-pointer hover:text-foreground" onClick={() => toggleSort("projected_pts")}>
                 Proj<SortIcon field="projected_pts" />
+              </th>
+              <th className="text-right py-1.5 px-2 font-normal w-12 cursor-pointer hover:text-foreground" onClick={() => toggleSort("projected_3gw")}>
+                3GW<SortIcon field="projected_3gw" />
               </th>
             </tr>
           </thead>
           <tbody>
-            {sorted.map((p, i) => (
+            {sorted.map((p) => (
               <tr key={p.id} className="border-b border-border/20 hover:bg-secondary/20 transition-colors" data-testid={`player-projection-${p.id}`}>
                 <td className="py-1.5 px-2">
                   <div className="flex flex-col">
-                    <span className="text-foreground font-bold text-[10px] truncate">{p.name}</span>
+                    <div className="flex items-center gap-1">
+                      <span className="text-foreground font-bold text-[10px] truncate">{p.name}</span>
+                      {(p.position === "GKP" || p.position === "DEF" || p.position === "MID") && (
+                        <DefconBadge level={p.defcon} />
+                      )}
+                    </div>
                     <span className="text-muted-foreground/40 text-[8px]">{p.team_short} · {p.position} · £{p.price.toFixed(1)}</span>
                   </div>
                 </td>
                 <td className="text-center py-1.5 px-1">
-                  <span className={cn(
-                    "text-[9px]",
-                    p.fixture_difficulty <= 2 ? "text-emerald-400/80" : p.fixture_difficulty >= 4 ? "text-rose-400/80" : "text-foreground/60"
-                  )}>
-                    {p.opponent}
-                  </span>
+                  <div className="flex items-center justify-center gap-0.5 flex-wrap">
+                    {p.fixtures_3gw.map((fx, i) => {
+                      const isEasy = fx.endsWith("+");
+                      const isHard = fx.endsWith("-");
+                      const label = fx.replace(/[+-]$/, "");
+                      return (
+                        <span key={i} className={cn(
+                          "text-[8px] px-1 py-0 border",
+                          isEasy ? "text-emerald-400/80 border-emerald-500/20" 
+                            : isHard ? "text-rose-400/80 border-rose-500/20" 
+                            : "text-foreground/50 border-border/50"
+                        )}>
+                          {label}
+                        </span>
+                      );
+                    })}
+                  </div>
                 </td>
                 <td className="text-center py-1.5 px-1">
                   <span className={cn(
@@ -221,11 +286,17 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
                     p.prob_return >= 60 ? "text-emerald-400/80" : p.prob_return >= 40 ? "text-amber-400/70" : "text-muted-foreground/50"
                   )}>{p.prob_return}%</span>
                 </td>
-                <td className="text-right py-1.5 px-2">
+                <td className="text-right py-1.5 px-1">
                   <span className={cn(
                     "font-bold",
                     p.projected_pts >= 6 ? "text-emerald-400" : p.projected_pts >= 4 ? "text-foreground" : "text-muted-foreground/60"
                   )}>{p.projected_pts.toFixed(1)}</span>
+                </td>
+                <td className="text-right py-1.5 px-2">
+                  <span className={cn(
+                    "font-bold",
+                    p.projected_3gw >= 15 ? "text-emerald-400" : p.projected_3gw >= 10 ? "text-foreground" : "text-muted-foreground/60"
+                  )}>{p.projected_3gw.toFixed(1)}</span>
                 </td>
               </tr>
             ))}
@@ -240,6 +311,10 @@ export default function Simulations() {
   const { data, isLoading, error } = useQuery<SimulationData>({
     queryKey: ["/api/simulations"],
   });
+  const [selectedGw, setSelectedGw] = useState<number | null>(null);
+  const activeGw = selectedGw ?? data?.gameweek ?? 0;
+
+  const displayFixtures = data?.fixtures_by_gw?.[activeGw] || data?.fixtures || [];
 
   return (
     <TerminalLayout>
@@ -253,7 +328,7 @@ export default function Simulations() {
             <div>
               <h1 className="text-sm font-semibold text-foreground font-mono uppercase tracking-wider">GW Simulator</h1>
               <p className="text-[9px] text-muted-foreground font-mono uppercase">
-                {data ? `GW${data.gameweek} · Poisson Model · ${data.player_projections.length} players` : "Loading..."}
+                {data ? `GW${data.gameweeks?.[0] ?? ""}–${data.gameweeks?.[data.gameweeks.length - 1] ?? ""} · DEFCON + Poisson · ${data.player_projections.length} players` : "Loading..."}
               </p>
             </div>
           </div>
@@ -284,17 +359,35 @@ export default function Simulations() {
           <div className="flex flex-1 overflow-hidden">
             
             <div className="w-64 border-r border-border bg-background flex flex-col shrink-0">
-              <div className="p-3 border-b border-border flex justify-between items-center">
-                <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
-                  <Activity className="w-3 h-3" /> Match Probabilities
-                </h3>
-                <span className="text-[8px] font-mono text-muted-foreground/50">GW{data.gameweek}</span>
+              <div className="p-3 border-b border-border">
+                <div className="flex justify-between items-center mb-2">
+                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
+                    <Activity className="w-3 h-3" /> Match Probabilities
+                  </h3>
+                </div>
+                <div className="flex gap-1">
+                  {data.gameweeks.map(gw => (
+                    <button
+                      key={gw}
+                      data-testid={`gw-tab-${gw}`}
+                      className={cn(
+                        "text-[9px] font-mono px-2 py-0.5 border transition-colors",
+                        activeGw === gw
+                          ? "border-foreground/30 text-foreground bg-secondary/50"
+                          : "border-transparent text-muted-foreground/50 hover:text-muted-foreground"
+                      )}
+                      onClick={() => setSelectedGw(gw)}
+                    >
+                      GW{gw}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
-                {data.fixtures.map(fixture => (
+                {displayFixtures.map(fixture => (
                   <FixtureCard key={fixture.id} fixture={fixture} />
                 ))}
-                {data.fixtures.length === 0 && (
+                {displayFixtures.length === 0 && (
                   <div className="text-center py-8">
                     <span className="text-[10px] font-mono text-muted-foreground/50">No fixtures for this gameweek</span>
                   </div>
@@ -308,7 +401,7 @@ export default function Simulations() {
                   <Filter className="w-3 h-3 text-muted-foreground/50" />
                   <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Player Projections</span>
                 </div>
-                <span className="text-[8px] font-mono text-muted-foreground/40">xG + Form + Fixture Difficulty</span>
+                <span className="text-[8px] font-mono text-muted-foreground/40">DEFCON + xG + Form + FDR · 3GW Lookahead</span>
               </div>
               
               <PlayerTable players={data.player_projections} />

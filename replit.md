@@ -22,10 +22,18 @@ The current implementation is a full-stack web application with a terminal-style
 ### GW Simulator (Simulations Tab)
 - **Engine:** `server/simulations.ts` — Poisson match outcome model + player projection engine
 - **Match Probabilities:** Uses FPL team strength ratings (attack_home, attack_away, defence_home, defence_away) with Poisson distribution to compute home/draw/away percentages and expected goals
-- **Player Projections:** Weighted model combining form (30%), per-90 points rate (35%), xGI conversion (25%), and ppg (10%), adjusted for fixture difficulty and start likelihood
+- **DEFCON Ratings:** Defensive Condition rating (1-5 scale) computed from goals conceded per game and clean sheet %. DEFCON 1 = best defense, DEFCON 5 = weakest. Applied as clean sheet bonus for GKP (0.6x), DEF (0.4x), and MID (0.15x) positions
+- **Player Projections:** Weighted model combining form (30%), per-90 points rate (35%), xGI conversion (25%), and ppg (10%), adjusted for fixture difficulty, start likelihood, and opponent DEFCON
+- **3-GW Lookahead:** Projects points across the next 3 gameweeks, aggregating per-fixture projections. DGW teams get credit for each fixture. Shows fixture run-in tags with difficulty color coding
 - **Filters:** Players must have 3+ starts and 90+ minutes to appear in projections (prevents small-sample inflation)
 - **Caching:** 5-minute TTL server-side cache
-- **Endpoint:** `GET /api/simulations` returns fixtures with probabilities + top 100 player projections for the next/current gameweek
+- **Endpoint:** `GET /api/simulations` returns fixtures_by_gw (3 GWs), defcon_ratings, and top 100 player projections with projected_3gw totals
+
+### DGW Intelligence Alerts
+- **Detection:** Scans next 5 upcoming gameweeks for teams with 2+ fixtures (double gameweeks)
+- **Alert Content:** Lists DGW teams, number of extra matches, and top 8 key players sorted by form with price/ownership
+- **Priority:** DGW alerts for the next gameweek get priority 95 (near top of feed); future DGWs get priority 35
+- **Display:** Purple badge in intelligence feed with "DGW Alert" type
 
 ### Polymarket Integration
 - **Service:** `server/polymarket.ts` fetches live sports markets from `https://gamma-api.polymarket.com/events`
