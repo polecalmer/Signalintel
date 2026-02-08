@@ -19,6 +19,14 @@ The current implementation is a full-stack web application with a terminal-style
 - **Chip Tracking:** Fetches chip usage (Wildcard, Free Hit, Bench Boost, Triple Captain) per manager from entry history API
 - **Data Fields:** `est_gw_points`, `est_total`, `est_rank`, `est_bonus`, `auto_sub_points`, `active_chip` per standing entry
 
+### GW Simulator (Simulations Tab)
+- **Engine:** `server/simulations.ts` — Poisson match outcome model + player projection engine
+- **Match Probabilities:** Uses FPL team strength ratings (attack_home, attack_away, defence_home, defence_away) with Poisson distribution to compute home/draw/away percentages and expected goals
+- **Player Projections:** Weighted model combining form (30%), per-90 points rate (35%), xGI conversion (25%), and ppg (10%), adjusted for fixture difficulty and start likelihood
+- **Filters:** Players must have 3+ starts and 90+ minutes to appear in projections (prevents small-sample inflation)
+- **Caching:** 5-minute TTL server-side cache
+- **Endpoint:** `GET /api/simulations` returns fixtures with probabilities + top 100 player projections for the next/current gameweek
+
 ### Polymarket Integration
 - **Service:** `server/polymarket.ts` fetches live sports markets from `https://gamma-api.polymarket.com/events`
 - **Caching:** 5-minute TTL server-side cache to avoid excessive API calls
