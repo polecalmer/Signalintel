@@ -55,7 +55,7 @@ export default function History() {
                  <Database className="w-4 h-4 text-foreground" />
               </div>
               <div>
-                 <h1 className="text-sm font-semibold text-foreground">Historical Archive</h1>
+                 <h1 className="text-sm font-semibold text-foreground">Player Data</h1>
                  <p className="text-[10px] text-muted-foreground font-mono">Complete FPL Season Data & Records</p>
               </div>
            </div>
