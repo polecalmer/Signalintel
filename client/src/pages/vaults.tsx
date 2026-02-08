@@ -28,15 +28,15 @@ import { Badge } from "@/components/ui/badge";
 // Mock Data
 const PORTFOLIO_SUMMARY = [
   { label: "Total AUM", value: "$1,550.00", change: "+5.2%", trend: "up" },
-  { label: "Active Pools", value: "3", change: "0", trend: "same" },
-  { label: "Projected ROI", value: "+18.5%", change: "+2.1%", trend: "up" },
-  { label: "Performance Rank", value: "Top 5%", change: "Top 8%", trend: "up" },
+  { label: "Active Leagues", value: "3", change: "0", trend: "same" },
+  { label: "Est. Win Share", value: "$3,250.00", change: "+12.1%", trend: "up" },
+  { label: "Global Rank", value: "Top 5%", change: "Top 8%", trend: "up" },
 ];
 
 const VAULTS = [
-  { id: 1, name: "Bespoke Invitational", aum: "$12,500", stake: "$500", share: "4.0%", rank: 4, plyrs: 25, roi: "+12.4%", status: "Active" },
-  { id: 2, name: "Office H2H", aum: "$600", stake: "$50", share: "8.3%", rank: 1, plyrs: 12, roi: "+25.0%", status: "Active" },
-  { id: 3, name: "Global Elite Cup", aum: "$250,000", stake: "$1,000", share: "0.4%", rank: 145, plyrs: 250, roi: "-2.1%", status: "Active" },
+  { id: 1, name: "Bespoke Invitational", pool: "$12,500", entry: "$500", share: "4.0%", rank: 4, plyrs: 25, win_prob: "12.4%", status: "Active" },
+  { id: 2, name: "Office H2H", pool: "$600", entry: "$50", share: "8.3%", rank: 1, plyrs: 12, win_prob: "25.0%", status: "Active" },
+  { id: 3, name: "Global Elite Cup", pool: "$250,000", entry: "$1,000", share: "0.4%", rank: 145, plyrs: 250, win_prob: "2.1%", status: "Active" },
 ];
 
 const PERFORMANCE_MATRIX = [
@@ -59,11 +59,11 @@ export default function Vaults() {
         <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
            <div className="flex items-center gap-3">
               <div className="p-1.5 bg-primary/10 rounded-sm border border-primary/20">
-                 <Briefcase className="w-4 h-4 text-primary" />
+                 <Trophy className="w-4 h-4 text-primary" />
               </div>
               <div>
-                 <h1 className="text-sm font-semibold text-foreground">Portfolio Performance</h1>
-                 <p className="text-[10px] text-muted-foreground font-mono">Managed Vaults & Pools</p>
+                 <h1 className="text-sm font-semibold text-foreground">Mini-League Dashboard</h1>
+                 <p className="text-[10px] text-muted-foreground font-mono">Active Competitions & Standings</p>
               </div>
            </div>
            
@@ -77,7 +77,7 @@ export default function Vaults() {
                  <Download className="w-3 h-3 mr-2" /> Export
               </Button>
               <Button className="h-7 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/50 shadow-sm">
-                 + New Allocation
+                 + Join League
               </Button>
            </div>
         </div>
@@ -104,7 +104,7 @@ export default function Vaults() {
            {/* Left: Vault List (Portfolio View) */}
            <div className="w-80 border-r border-border bg-background flex flex-col shrink-0">
               <div className="p-3 border-b border-border flex justify-between items-center bg-muted/10">
-                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Active Allocations</span>
+                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">My Leagues</span>
                  <Filter className="w-3 h-3 text-muted-foreground cursor-pointer hover:text-foreground" />
               </div>
               <div className="flex-1 overflow-y-auto">
@@ -116,25 +116,25 @@ export default function Vaults() {
                        {vault.id === 1 && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary" />}
                        <div className="flex justify-between items-start mb-2">
                           <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{vault.name}</h3>
-                          <Badge variant="outline" className="text-[9px] h-4 px-1 rounded-[2px] border-emerald-500/20 text-emerald-500 bg-emerald-500/5 font-mono">ACT</Badge>
+                          <Badge variant="outline" className="text-[9px] h-4 px-1 rounded-[2px] border-emerald-500/20 text-emerald-500 bg-emerald-500/5 font-mono">LIVE</Badge>
                        </div>
                        
                        <div className="grid grid-cols-2 gap-y-2 gap-x-4">
                           <div className="flex flex-col">
-                             <span className="text-[9px] text-muted-foreground uppercase">Pool Value</span>
-                             <span className="text-xs font-mono font-medium text-foreground">{vault.aum}</span>
+                             <span className="text-[9px] text-muted-foreground uppercase">Prize Pool</span>
+                             <span className="text-xs font-mono font-medium text-foreground">{vault.pool}</span>
                           </div>
                           <div className="flex flex-col text-right">
-                             <span className="text-[9px] text-muted-foreground uppercase">Capital</span>
-                             <span className="text-xs font-mono font-medium text-foreground">{vault.stake}</span>
+                             <span className="text-[9px] text-muted-foreground uppercase">Entry</span>
+                             <span className="text-xs font-mono font-medium text-foreground">{vault.entry}</span>
                           </div>
                           <div className="flex flex-col">
                              <span className="text-[9px] text-muted-foreground uppercase">Rank</span>
                              <span className="text-xs font-mono font-medium text-foreground">#{vault.rank}<span className="text-muted-foreground text-[9px]">/{vault.plyrs}</span></span>
                           </div>
                           <div className="flex flex-col text-right">
-                             <span className="text-[9px] text-muted-foreground uppercase">ROI</span>
-                             <span className={cn("text-xs font-mono font-medium", vault.roi.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{vault.roi}</span>
+                             <span className="text-[9px] text-muted-foreground uppercase">Win Prob</span>
+                             <span className={cn("text-xs font-mono font-medium", vault.win_prob.startsWith('+') || parseFloat(vault.win_prob) > 10 ? "text-emerald-500" : "text-muted-foreground")}>{vault.win_prob}</span>
                           </div>
                        </div>
                     </div>
