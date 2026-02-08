@@ -340,6 +340,20 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
       return [{ name: activeCategory, children: filtered }];
    };
 
+   const getDrilledTreemapData = () => {
+      const filtered = relatedMarkets.map((m: any, idx: number) => ({
+         name: (m.event_title || m.category || 'Market').trim(),
+         size: m.volume || 1,
+         color: getColorFromChangePct(m.change_pct || "+0%"),
+         change: m.change_pct,
+         id: m.id,
+         event_title: m.event_title,
+         yes_price: m.yes_price,
+         uniqueKey: `${m.id}-${idx}`,
+      }));
+      return [{ name: nameFilter || 'filtered', children: filtered }];
+   };
+
    const handleTreemapClick = (e: any) => {
       if (!e || !e.id) return;
       const clickedMarket = markets.find((m: any) => m.id === e.id);
@@ -347,6 +361,11 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
          setActiveCategory('all');
          setNameFilter(clickedMarket.name);
       }
+   };
+
+   const handleDrilledClick = (e: any) => {
+      if (!e || !e.id) return;
+      onSelectMarket(e.id);
    };
 
    return (
@@ -406,105 +425,61 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                ))}
             </div>
 
-            {nameFilter ? (
-               /* ===== TEAM HUB VIEW ===== */
-               <div className="flex flex-col gap-6">
-                  {/* Back + Team Header */}
-                  <div className="flex items-center gap-4">
-                     <button 
-                        data-testid="button-clear-name-filter"
-                        onClick={() => setNameFilter(null)}
-                        className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
-                     >
-                        <ArrowLeft className="w-3 h-3" /> All Markets
-                     </button>
-                     <div>
-                        <h2 className="text-2xl font-bold font-serif text-foreground">{nameFilter}</h2>
-                        <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
-                           {relatedMarkets.length} prop market{relatedMarkets.length !== 1 ? 's' : ''} across competitions
-                        </span>
-                     </div>
-                  </div>
-
-                  {/* Prediction Markets Section */}
+            {/* Drilled-down breadcrumb */}
+            {nameFilter && (
+               <div className="flex items-center gap-4 mb-4 shrink-0">
+                  <button 
+                     data-testid="button-clear-name-filter"
+                     onClick={() => setNameFilter(null)}
+                     className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
+                  >
+                     <ArrowLeft className="w-3 h-3" /> All Markets
+                  </button>
                   <div>
-                     <h3 className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
-                        <TrendingUp className="w-3.5 h-3.5" /> Prediction Markets
-                     </h3>
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {relatedMarkets.map((m: any) => (
-                           <button
-                              key={m.id}
-                              data-testid={`card-market-${m.id}`}
-                              onClick={() => onSelectMarket(m.id)}
-                              className="border border-border bg-background hover:bg-secondary/50 p-4 text-left transition-all hover:border-foreground/30 group"
-                           >
-                              <div className="flex items-start justify-between mb-3">
-                                 <span className="text-xs font-mono uppercase text-muted-foreground tracking-wider">{(m.event_title || '').trim()}</span>
-                                 <span className={cn("text-xs font-mono font-bold", parseFloat((m.change_pct || '+0%').replace('%','')) >= 0 ? "text-emerald-600" : "text-rose-600")}>
-                                    {m.change_pct || '+0%'}
-                                 </span>
-                              </div>
-                              <div className="flex items-end justify-between">
-                                 <div>
-                                    <div className="text-lg font-serif font-bold text-foreground group-hover:underline">{m.name}</div>
-                                    <div className="text-[10px] font-mono text-muted-foreground mt-1">Vol: {formatVolumeDisplay(m.volume || 0)}</div>
-                                 </div>
-                                 <div className="text-right">
-                                    <div className="text-2xl font-mono font-bold text-foreground">{m.yes_price}¢</div>
-                                    <div className="text-[10px] font-mono text-muted-foreground">YES</div>
-                                 </div>
-                              </div>
-                              <div className="mt-3 h-1.5 bg-secondary w-full">
-                                 <div className="h-full bg-emerald-500 transition-all" style={{ width: `${m.yes_price || 50}%` }} />
-                              </div>
-                           </button>
-                        ))}
-                        {relatedMarkets.length === 0 && (
-                           <div className="col-span-full text-sm text-muted-foreground font-mono py-4">No prediction markets found for {nameFilter}.</div>
-                        )}
-                     </div>
+                     <span className="text-lg font-bold font-serif text-foreground">{nameFilter}</span>
+                     <span className="text-[10px] text-muted-foreground font-mono ml-3">
+                        {relatedMarkets.length} prop market{relatedMarkets.length !== 1 ? 's' : ''} · Click to trade
+                     </span>
                   </div>
-
-               </div>
-            ) : (
-               /* ===== TREEMAP VIEW ===== */
-               <div className="flex-1 border border-border bg-background relative min-h-[400px]">
-                  {/* Legend Overlay */}
-                  <div className="absolute top-4 right-4 z-10 flex gap-2">
-                     <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
-                        <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                        <span className="text-black font-medium tracking-tight">Bullish Volume</span>
-                     </div>
-                     <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
-                        <div className="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
-                        <span className="text-black font-medium tracking-tight">Bearish Volume</span>
-                     </div>
-                  </div>
-
-                  {isLoading ? (
-                     <div className="flex items-center justify-center h-full">
-                        <div className="text-muted-foreground font-mono text-sm animate-pulse">Loading live markets from Polymarket...</div>
-                     </div>
-                  ) : getTreemapData()[0].children.length === 0 ? (
-                     <div className="flex items-center justify-center h-full">
-                        <div className="text-muted-foreground font-mono text-sm">No markets found for this category</div>
-                     </div>
-                  ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                     <Treemap
-                        data={getTreemapData()}
-                        dataKey="size"
-                        stroke="#fff"
-                        fill="#e0eeff"
-                        content={<CustomizedContent />}
-                        onClick={handleTreemapClick}
-                        isAnimationActive={false}
-                     />
-                  </ResponsiveContainer>
-                  )}
                </div>
             )}
+
+            {/* Treemap */}
+            <div className="flex-1 border border-border bg-background relative min-h-[400px]">
+               {/* Legend Overlay */}
+               <div className="absolute top-4 right-4 z-10 flex gap-2">
+                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
+                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                     <span className="text-black font-medium tracking-tight">Bullish Volume</span>
+                  </div>
+                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
+                     <div className="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
+                     <span className="text-black font-medium tracking-tight">Bearish Volume</span>
+                  </div>
+               </div>
+
+               {isLoading ? (
+                  <div className="flex items-center justify-center h-full">
+                     <div className="text-muted-foreground font-mono text-sm animate-pulse">Loading live markets from Polymarket...</div>
+                  </div>
+               ) : (nameFilter ? getDrilledTreemapData() : getTreemapData())[0].children.length === 0 ? (
+                  <div className="flex items-center justify-center h-full">
+                     <div className="text-muted-foreground font-mono text-sm">No markets found{nameFilter ? ` for ${nameFilter}` : ' for this category'}</div>
+                  </div>
+               ) : (
+               <ResponsiveContainer width="100%" height="100%">
+                  <Treemap
+                     data={nameFilter ? getDrilledTreemapData() : getTreemapData()}
+                     dataKey="size"
+                     stroke="#fff"
+                     fill="#e0eeff"
+                     content={<CustomizedContent />}
+                     onClick={nameFilter ? handleDrilledClick : handleTreemapClick}
+                     isAnimationActive={false}
+                  />
+               </ResponsiveContainer>
+               )}
+            </div>
          </div>
       </div>
    );
