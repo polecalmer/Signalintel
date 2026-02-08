@@ -23,19 +23,36 @@ import {
   Globe
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
 
 // --- MOCK DATA ---
 
-const DISCOVERY_MARKETS = [
-  { id: 1, event: "Liverpool vs Man City", market: "Match Winner", yes: "42.5¢", no: "57.5¢", vol: "$124K", liquidity: "High", time: "2h 15m" },
-  { id: 2, event: "Arsenal vs Chelsea", market: "Both Teams To Score", yes: "55.0¢", no: "45.0¢", vol: "$85K", liquidity: "Med", time: "4h 30m" },
-  { id: 3, event: "Real Madrid vs Barcelona", market: "Total Goals > 2.5", yes: "62.1¢", no: "37.9¢", vol: "$450K", liquidity: "High", time: "18h" },
-  { id: 4, event: "Bayern Munich vs Dortmund", market: "Kane to Score", yes: "68.5¢", no: "31.5¢", vol: "$65K", liquidity: "Med", time: "22h" },
-  { id: 5, event: "Inter vs Milan", market: "Match Winner", yes: "48.2¢", no: "51.8¢", vol: "$92K", liquidity: "Med", time: "1d 2h" },
-  { id: 6, event: "PSG vs Lyon", market: "Mbappe Hat-trick", yes: "12.5¢", no: "87.5¢", vol: "$24K", liquidity: "Low", time: "1d 6h" },
-  { id: 7, event: "Man Utd vs Tottenham", market: "Clean Sheet (Man Utd)", yes: "28.4¢", no: "71.6¢", vol: "$45K", liquidity: "Med", time: "2d" },
-  { id: 8, event: "Juventus vs Napoli", market: "Match Draw", yes: "31.0¢", no: "69.0¢", vol: "$38K", liquidity: "Low", time: "2d 4h" },
+const TREEMAP_DATA = [
+  {
+    name: "Matches",
+    children: [
+      { name: "Liverpool vs Man City", size: 124000, color: "#10b981", change: "+12%" }, // Emerald-500
+      { name: "Real Madrid vs Barcelona", size: 450000, color: "#059669", change: "+5%" }, // Emerald-600
+      { name: "Bayern vs Dortmund", size: 65000, color: "#34d399", change: "+2%" }, // Emerald-400
+      { name: "Inter vs Milan", size: 92000, color: "#6ee7b7", change: "+8%" }, // Emerald-300
+    ],
+  },
+  {
+    name: "Player Props",
+    children: [
+      { name: "Kane to Score", size: 35000, color: "#f43f5e", change: "-2%" }, // Rose-500
+      { name: "Mbappe Hat-trick", size: 24000, color: "#e11d48", change: "-5%" }, // Rose-600
+      { name: "Haaland Brace", size: 18000, color: "#fda4af", change: "-1%" }, // Rose-300
+    ],
+  },
+  {
+    name: "Events",
+    children: [
+      { name: "Both Teams To Score", size: 85000, color: "#059669", change: "+4%" },
+      { name: "Total Goals > 2.5", size: 150000, color: "#10b981", change: "+15%" },
+      { name: "Clean Sheet (Man Utd)", size: 45000, color: "#fb7185", change: "-3%" },
+    ],
+  },
 ];
 
 const ORDER_BOOK_BIDS = [
@@ -88,6 +105,61 @@ const RECENT_TRADES = [
 ];
 
 // --- COMPONENTS ---
+
+// Custom Treemap Content
+const CustomizedContent = (props: any) => {
+  const { root, depth, x, y, width, height, index, payload, colors, rank, name, value } = props;
+
+  return (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        style={{
+          fill: depth < 2 ? "transparent" : (payload.color || "#333"),
+          stroke: "#fff",
+          strokeWidth: 2 / (depth + 1e-10),
+          strokeOpacity: 1,
+        }}
+        className={cn(depth === 1 ? "stroke-background stroke-[4px]" : "stroke-background")}
+      />
+      {depth === 1 ? (
+        <text
+          x={x + 6}
+          y={y + 18}
+          textAnchor="start"
+          fill="#000"
+          className="font-serif font-bold text-sm uppercase tracking-wide fill-foreground"
+          style={{ fontSize: '14px' }}
+        >
+          {name}
+        </text>
+      ) : null}
+      {depth === 2 && width > 50 && height > 40 ? (
+        <>
+          <foreignObject x={x} y={y} width={width} height={height}>
+             <div className="w-full h-full p-2 flex flex-col justify-between hover:bg-white/10 transition-colors cursor-pointer group">
+                <span className="text-[10px] font-serif font-bold leading-tight text-white drop-shadow-md truncate w-full group-hover:underline">
+                   {name}
+                </span>
+                <div className="flex justify-between items-end">
+                   <span className="text-[10px] font-mono text-white/90 font-medium">
+                      {(value / 1000).toFixed(0)}k
+                   </span>
+                   <span className="text-[10px] font-mono text-white font-bold bg-black/20 px-1 rounded-sm">
+                      {payload.change}
+                   </span>
+                </div>
+             </div>
+          </foreignObject>
+        </>
+      ) : null}
+    </g>
+  );
+};
+
 
 function OrderBook() {
   return (
@@ -263,10 +335,10 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
          </div>
 
          {/* Main Content Area */}
-         <div className="flex-1 overflow-auto custom-scrollbar p-6">
+         <div className="flex-1 overflow-hidden p-6 flex flex-col">
             
             {/* Featured / Trending Categories */}
-            <div className="grid grid-cols-4 gap-4 mb-8">
+            <div className="grid grid-cols-4 gap-4 mb-6 shrink-0">
                {[
                   { label: "Premier League", icon: Trophy, active: true },
                   { label: "Champions League", icon: Globe, active: false },
@@ -285,48 +357,29 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
                ))}
             </div>
 
-            {/* Market List */}
-            <div className="border border-border bg-background">
-               {/* Table Header */}
-               <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-border bg-secondary/10 text-[10px] font-mono font-medium text-muted-foreground uppercase tracking-wider sticky top-0">
-                  <div className="col-span-4">Event / Market</div>
-                  <div className="col-span-2 text-right">Yes Price</div>
-                  <div className="col-span-2 text-right">No Price</div>
-                  <div className="col-span-2 text-right">Volume</div>
-                  <div className="col-span-2 text-right">Ends In</div>
+            {/* Treemap Visualization */}
+            <div className="flex-1 border border-border bg-background p-1 relative min-h-0">
+               <div className="absolute top-2 right-2 z-10 flex gap-2">
+                  <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur px-2 py-1 border border-border text-[10px] font-mono">
+                     <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                     <span>Bullish Volume</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur px-2 py-1 border border-border text-[10px] font-mono">
+                     <div className="w-2 h-2 bg-rose-500 rounded-full"></div>
+                     <span>Bearish Volume</span>
+                  </div>
                </div>
 
-               {/* Rows */}
-               <div className="divide-y divide-border">
-                  {DISCOVERY_MARKETS.map((m) => (
-                     <div 
-                        key={m.id} 
-                        onClick={onSelectMarket}
-                        className="grid grid-cols-12 gap-4 px-4 py-3.5 items-center hover:bg-secondary/5 cursor-pointer group transition-colors"
-                     >
-                        <div className="col-span-4 flex flex-col gap-0.5">
-                           <span className="font-serif font-bold text-sm text-foreground group-hover:text-primary transition-colors">{m.event}</span>
-                           <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wide">{m.market}</span>
-                        </div>
-                        
-                        <div className="col-span-2 text-right">
-                           <span className="font-mono font-bold text-emerald-600 bg-emerald-500/10 px-2 py-1 border border-emerald-500/20">{m.yes}</span>
-                        </div>
-                        
-                        <div className="col-span-2 text-right">
-                           <span className="font-mono font-medium text-muted-foreground">{m.no}</span>
-                        </div>
-                        
-                        <div className="col-span-2 text-right font-mono text-xs text-foreground">
-                           {m.vol}
-                        </div>
-                        
-                        <div className="col-span-2 text-right font-mono text-xs text-muted-foreground flex items-center justify-end gap-2">
-                           {m.time} <ChevronRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                     </div>
-                  ))}
-               </div>
+               <ResponsiveContainer width="100%" height="100%">
+                  <Treemap
+                     data={TREEMAP_DATA}
+                     dataKey="size"
+                     stroke="#fff"
+                     fill="#333"
+                     content={<CustomizedContent />}
+                     onClick={onSelectMarket}
+                  />
+               </ResponsiveContainer>
             </div>
          </div>
       </div>
