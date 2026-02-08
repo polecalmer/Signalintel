@@ -4,10 +4,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -38,56 +38,56 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
-  --color-pl-purple: hsl(276 60% 25%); /* More muted purple */
-  --color-pl-green: hsl(158 82% 40%);  /* Professional Emerald */
+  --color-pl-purple: hsl(276 60% 25%); 
+  --color-pl-green: hsl(158 82% 40%);
   --color-poly-blue: hsl(215 90% 50%); 
 
   --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --font-display: 'Inter', system-ui, sans-serif;
+  --font-display: 'Times New Roman', serif;
 }
 
 :root {
-  /* Professional Financial Dark Mode */
-  --background: 240 10% 4%;    /* #09090b - Zinc 950 base */
-  --foreground: 0 0% 95%;      
+  /* Wireframe Light Mode (Screenshot Aesthetic) */
+  --background: 0 0% 100%;       /* White */
+  --foreground: 0 0% 0%;         /* Black */
 
-  --card: 240 10% 6%;          /* Slightly lighter than bg */
-  --card-foreground: 0 0% 95%;
+  --card: 136 30% 96%;           /* Very pale mint for cards/sections */
+  --card-foreground: 0 0% 0%;
 
-  --popover: 240 10% 6%;
-  --popover-foreground: 0 0% 95%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 0%;
 
-  /* Professional Emerald instead of Neon Green */
-  --primary: 158 82% 40%;      /* #10b981 - Emerald 500 */
+  --primary: 0 0% 0%;            /* Black Primary */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 240 4% 16%;     /* Zinc 800 */
-  --secondary-foreground: 0 0% 90%;
+  --secondary: 136 20% 90%;      /* Slightly darker mint for accents */
+  --secondary-foreground: 0 0% 0%;
 
-  --muted: 240 4% 16%;
-  --muted-foreground: 240 5% 65%; /* #a1a1aa */
+  --muted: 0 0% 95%;             /* Very light grey */
+  --muted-foreground: 0 0% 40%;  /* Dark grey text */
 
-  --accent: 215 100% 50%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 0 0% 90%;
+  --accent-foreground: 0 0% 0%;
 
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 240 4% 16%;        /* #27272a - Zinc 800 (Softer borders) */
-  --input: 240 4% 16%;
-  --ring: 158 82% 40%;
+  --border: 0 0% 0%;             /* Black Borders (Sharp) */
+  --input: 0 0% 0%;
+  --ring: 0 0% 0%;
 
-  --radius: 4px; /* Slightly rounded for modern feel */
+  --radius: 0px; /* Sharp corners */
 
-  --sidebar: 240 10% 4%;
-  --sidebar-foreground: 240 5% 65%;
-  --sidebar-primary: 158 82% 40%;
+  --sidebar: 0 0% 100%;          /* White sidebar */
+  --sidebar-foreground: 0 0% 0%;
+  --sidebar-primary: 0 0% 0%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 240 4% 16%;
-  --sidebar-accent-foreground: 0 0% 95%;
-  --sidebar-border: 240 4% 16%;
-  --sidebar-ring: 158 82% 40%;
+  --sidebar-accent: 136 20% 90%;
+  --sidebar-accent-foreground: 0 0% 0%;
+  --sidebar-border: 0 0% 0%;
+  --sidebar-ring: 0 0% 0%;
 }
 
 @layer base {
@@ -96,26 +96,41 @@
     letter-spacing: -0.01em; 
   }
 
-  /* Tables - Clean & Professional */
+  /* Typography overrides for the aesthetic */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif tracking-tight font-medium;
+  }
+
+  /* Sharp Borders Utility */
+  .sharp-border {
+    @apply border border-black;
+  }
+
+  /* Tables - Wireframe Style */
   table {
-    @apply w-full caption-bottom text-sm;
+    @apply w-full caption-bottom text-sm border-collapse;
   }
   thead {
-    @apply [&_tr]:border-b;
+    @apply [&_tr]:border-b border-black;
   }
   tbody {
     @apply [&_tr:last-child]:border-0;
   }
   tr {
-    @apply border-b border-border transition-colors hover:bg-muted/30 data-[state=selected]:bg-muted;
+    @apply border-b border-black transition-colors hover:bg-secondary/50 data-[state=selected]:bg-muted;
   }
   th {
-    @apply h-9 px-3 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 text-xs;
+    @apply h-9 px-3 text-left align-middle font-serif font-medium text-foreground border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-xs uppercase tracking-wider;
   }
   td {
-    @apply p-3 align-middle [&:has([role=checkbox])]:pr-0 text-sm;
+    @apply p-3 align-middle border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-sm;
   }
 
+  /* Button Overrides */
+  button {
+    @apply rounded-none;
+  }
+  
   /* Utility for "The Numbers" */
   .data-value {
     @apply font-mono tracking-tight tabular-nums;
