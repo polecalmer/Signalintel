@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Maximize2,
   ChevronDown,
+  ChevronRight,
   Info,
   Clock,
   History,
@@ -14,12 +15,28 @@ import {
   Share2,
   Edit2,
   Activity,
-  ArrowLeft
+  ArrowLeft,
+  Filter,
+  Trophy,
+  Calendar,
+  TrendingUp,
+  Globe
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine } from "recharts";
 
 // --- MOCK DATA ---
+
+const DISCOVERY_MARKETS = [
+  { id: 1, event: "Liverpool vs Man City", market: "Match Winner", yes: "42.5¢", no: "57.5¢", vol: "$124K", liquidity: "High", time: "2h 15m" },
+  { id: 2, event: "Arsenal vs Chelsea", market: "Both Teams To Score", yes: "55.0¢", no: "45.0¢", vol: "$85K", liquidity: "Med", time: "4h 30m" },
+  { id: 3, event: "Real Madrid vs Barcelona", market: "Total Goals > 2.5", yes: "62.1¢", no: "37.9¢", vol: "$450K", liquidity: "High", time: "18h" },
+  { id: 4, event: "Bayern Munich vs Dortmund", market: "Kane to Score", yes: "68.5¢", no: "31.5¢", vol: "$65K", liquidity: "Med", time: "22h" },
+  { id: 5, event: "Inter vs Milan", market: "Match Winner", yes: "48.2¢", no: "51.8¢", vol: "$92K", liquidity: "Med", time: "1d 2h" },
+  { id: 6, event: "PSG vs Lyon", market: "Mbappe Hat-trick", yes: "12.5¢", no: "87.5¢", vol: "$24K", liquidity: "Low", time: "1d 6h" },
+  { id: 7, event: "Man Utd vs Tottenham", market: "Clean Sheet (Man Utd)", yes: "28.4¢", no: "71.6¢", vol: "$45K", liquidity: "Med", time: "2d" },
+  { id: 8, event: "Juventus vs Napoli", market: "Match Draw", yes: "31.0¢", no: "69.0¢", vol: "$38K", liquidity: "Low", time: "2d 4h" },
+];
 
 const ORDER_BOOK_BIDS = [
   { price: 68.0, shares: 28508, total: 19385.9 },
@@ -218,14 +235,114 @@ function TradeTicket() {
   );
 }
 
-export default function Markets() {
-  return (
-    <TerminalLayout>
+// --- SUB-PAGES ---
+
+function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
+   return (
+      <div className="flex flex-col h-full bg-background overflow-hidden">
+         {/* Discovery Header */}
+         <div className="h-16 border-b border-border flex items-center justify-between px-6 shrink-0 bg-background">
+            <div>
+               <h1 className="text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
+               <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
+                  <span>Global Liquidity: $14.2M</span>
+                  <span className="text-foreground">•</span>
+                  <span>Active Events: 42</span>
+               </div>
+            </div>
+            
+            <div className="flex items-center gap-3">
+               <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
+                  <input className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" placeholder="Search leagues, teams..." />
+               </div>
+               <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary">
+                  <Filter className="w-3.5 h-3.5 mr-2" /> Filters
+               </Button>
+            </div>
+         </div>
+
+         {/* Main Content Area */}
+         <div className="flex-1 overflow-auto custom-scrollbar p-6">
+            
+            {/* Featured / Trending Categories */}
+            <div className="grid grid-cols-4 gap-4 mb-8">
+               {[
+                  { label: "Premier League", icon: Trophy, active: true },
+                  { label: "Champions League", icon: Globe, active: false },
+                  { label: "La Liga", icon: Trophy, active: false },
+                  { label: "Serie A", icon: Trophy, active: false },
+               ].map((cat, i) => (
+                  <div key={i} className={cn(
+                     "border p-4 flex items-center gap-3 cursor-pointer transition-all hover:-translate-y-0.5",
+                     cat.active ? "bg-secondary/20 border-foreground" : "bg-background border-border hover:border-foreground/50"
+                  )}>
+                     <div className={cn("p-2 border", cat.active ? "bg-foreground text-background border-foreground" : "bg-secondary border-border")}>
+                        <cat.icon className="w-4 h-4" />
+                     </div>
+                     <span className={cn("font-serif font-bold text-sm", cat.active ? "text-foreground" : "text-muted-foreground")}>{cat.label}</span>
+                  </div>
+               ))}
+            </div>
+
+            {/* Market List */}
+            <div className="border border-border bg-background">
+               {/* Table Header */}
+               <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-border bg-secondary/10 text-[10px] font-mono font-medium text-muted-foreground uppercase tracking-wider sticky top-0">
+                  <div className="col-span-4">Event / Market</div>
+                  <div className="col-span-2 text-right">Yes Price</div>
+                  <div className="col-span-2 text-right">No Price</div>
+                  <div className="col-span-2 text-right">Volume</div>
+                  <div className="col-span-2 text-right">Ends In</div>
+               </div>
+
+               {/* Rows */}
+               <div className="divide-y divide-border">
+                  {DISCOVERY_MARKETS.map((m) => (
+                     <div 
+                        key={m.id} 
+                        onClick={onSelectMarket}
+                        className="grid grid-cols-12 gap-4 px-4 py-3.5 items-center hover:bg-secondary/5 cursor-pointer group transition-colors"
+                     >
+                        <div className="col-span-4 flex flex-col gap-0.5">
+                           <span className="font-serif font-bold text-sm text-foreground group-hover:text-primary transition-colors">{m.event}</span>
+                           <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wide">{m.market}</span>
+                        </div>
+                        
+                        <div className="col-span-2 text-right">
+                           <span className="font-mono font-bold text-emerald-600 bg-emerald-500/10 px-2 py-1 border border-emerald-500/20">{m.yes}</span>
+                        </div>
+                        
+                        <div className="col-span-2 text-right">
+                           <span className="font-mono font-medium text-muted-foreground">{m.no}</span>
+                        </div>
+                        
+                        <div className="col-span-2 text-right font-mono text-xs text-foreground">
+                           {m.vol}
+                        </div>
+                        
+                        <div className="col-span-2 text-right font-mono text-xs text-muted-foreground flex items-center justify-end gap-2">
+                           {m.time} <ChevronRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                     </div>
+                  ))}
+               </div>
+            </div>
+         </div>
+      </div>
+   );
+}
+
+function ActiveMarketView({ onBack }: { onBack: () => void }) {
+   return (
       <div className="flex flex-col h-full bg-background text-foreground font-mono overflow-hidden transition-colors duration-300">
         
         {/* Top Header Bar */}
         <div className="h-12 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
            <div className="flex items-center gap-4">
+              <button onClick={onBack} className="p-1 hover:bg-secondary border border-transparent hover:border-border transition-colors mr-2">
+                 <ArrowLeft className="w-4 h-4 text-muted-foreground" />
+              </button>
               <div className="w-8 h-8 bg-secondary/50 flex items-center justify-center border border-border">
                  <img src="https://upload.wikimedia.org/wikipedia/en/8/8e/Seattle_Seahawks_logo.svg" className="w-5 h-5 opacity-90 grayscale" alt="logo" />
               </div>
@@ -340,7 +457,7 @@ export default function Markets() {
                              dataKey="noPrice" 
                              stroke="hsl(var(--muted-foreground))" 
                              strokeWidth={1.5} 
-                             strokeDasharray="4 4"
+                             strokeDasharray="4 4" 
                              dot={false}
                              name="No"
                              opacity={0.5}
@@ -406,8 +523,14 @@ export default function Markets() {
 
            {/* Right Section (Order Book + Ticket) */}
            <div className="flex shrink-0 border-l border-border w-[320px] bg-background">
-               <OrderBook />
-               <TradeTicket />
+               <div className="flex flex-col w-full h-full">
+                  <div className="h-1/2 flex flex-col border-b border-border min-h-0">
+                     <OrderBook />
+                  </div>
+                  <div className="h-1/2 flex flex-col min-h-0">
+                     <TradeTicket />
+                  </div>
+               </div>
            </div>
         </div>
         
@@ -424,6 +547,19 @@ export default function Markets() {
            </div>
         </div>
       </div>
+   );
+}
+
+export default function Markets() {
+  const [activeMarket, setActiveMarket] = useState(false);
+
+  return (
+    <TerminalLayout>
+      {activeMarket ? (
+         <ActiveMarketView onBack={() => setActiveMarket(false)} />
+      ) : (
+         <MarketDiscovery onSelectMarket={() => setActiveMarket(true)} />
+      )}
     </TerminalLayout>
   );
 }
