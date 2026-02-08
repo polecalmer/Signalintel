@@ -41,6 +41,8 @@ function generateChartData(currentPrice: number, timeframe: string) {
     "4H": { rangeSpread: 6, totalMinutes: 240 },
     "1D": { rangeSpread: 12, totalMinutes: 1440 },
     "1W": { rangeSpread: 22, totalMinutes: 10080 },
+    "1M": { rangeSpread: 35, totalMinutes: 43200 },
+    "ALL": { rangeSpread: 50, totalMinutes: 129600 },
   };
   const { rangeSpread, totalMinutes } = tfConfig[timeframe] || tfConfig["4H"];
 
@@ -345,7 +347,6 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
    const [nameFilter, setNameFilter] = useState<string | null>(null);
-   const [volumeFilter, setVolumeFilter] = useState<'all' | '1m'>('all');
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
@@ -610,7 +611,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                  {/* Chart Toolbar */}
                  <div className="h-10 border-b border-border flex items-center px-4 gap-4 bg-background">
                     <div className="flex items-center bg-background p-0.5 border border-border">
-                       {["1H", "4H", "1D", "1W"].map((tf) => (
+                       {["1H", "4H", "1D", "1W", "1M", "ALL"].map((tf) => (
                           <button 
                              key={tf} 
                              data-testid={`button-timeframe-${tf}`}
