@@ -59,7 +59,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   }, [isDark]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-serif selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
+    <div className="min-h-screen bg-background text-foreground font-mono selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
       
       {/* Wireframe Header (Screenshot Aesthetic) */}
       <header className="h-12 bg-background border-b border-border flex items-center justify-between px-4 shrink-0 z-50 transition-colors duration-300">

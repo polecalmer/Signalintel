@@ -134,12 +134,12 @@
 
 @layer base {
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    letter-spacing: -0.01em; 
+    @apply bg-background text-foreground font-mono antialiased;
+    letter-spacing: -0.02em; 
   }
 
   /* Typography overrides for the aesthetic */
-  h1, h2, h3, h4, h5, h6 {
+  h1, h2, h3, h4, h5, h6, .font-serif {
     @apply font-serif tracking-tight font-medium;
   }
 
@@ -150,7 +150,7 @@
 
   /* Tables - Wireframe Style */
   table {
-    @apply w-full caption-bottom text-sm border-collapse;
+    @apply w-full caption-bottom text-sm border-collapse font-mono;
   }
   thead {
     @apply [&_tr]:border-b border-black;
@@ -162,15 +162,15 @@
     @apply border-b border-black transition-colors hover:bg-secondary/50 data-[state=selected]:bg-muted;
   }
   th {
-    @apply h-9 px-3 text-left align-middle font-serif font-medium text-foreground border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-xs uppercase tracking-wider;
+    @apply h-9 px-3 text-left align-middle font-mono font-medium text-foreground border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-xs uppercase tracking-wider;
   }
   td {
-    @apply p-3 align-middle border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-sm;
+    @apply p-3 align-middle border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-sm font-mono;
   }
 
   /* Button Overrides */
   button {
-    @apply rounded-none;
+    @apply rounded-none font-mono uppercase tracking-wide;
   }
   
   /* Utility for "The Numbers" */
