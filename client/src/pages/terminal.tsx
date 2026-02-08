@@ -5,13 +5,15 @@ import { IntelligenceFeed } from "@/components/fpl/IntelligenceFeed";
 import { MiniLeague } from "@/components/fpl/MiniLeague";
 import { RankPanel } from "@/components/fpl/RankPanel";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { 
   Users, 
   Zap,
   TrendingUp,
   BarChart2,
   Calendar,
-  AlertTriangle
+  AlertTriangle,
+  Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,13 @@ const FIXTURES = [
   { team: "NEW", opp: "CRY (H)", diff: 2 },
   { team: "CHE", opp: "TOT (A)", diff: 3 },
   { team: "AVL", opp: "EVE (H)", diff: 2 },
+];
+
+const EDGE_OPPORTUNITIES = [
+  { player: "Cole Palmer", market: "Anytime G/A", edge: "+13%", mkt_prob: 42, model_prob: 55 },
+  { player: "Gabriel", market: "Clean Sheet", edge: "+10%", mkt_prob: 38, model_prob: 48 },
+  { player: "Haaland", market: "Hat-trick", edge: "+4%", mkt_prob: 8, model_prob: 12 },
+  { player: "Saka", market: "Assist", edge: "+3%", mkt_prob: 32, model_prob: 35 },
 ];
 
 const PLAYER_STATS = [
@@ -185,51 +194,45 @@ export default function Terminal() {
 
         {/* Right: Market Edges */}
         <div className="w-[320px] shrink-0 bg-card border-l border-border flex flex-col">
-           <div className="p-4 border-b border-border">
-              <div className="flex items-center gap-2">
-                 <Zap className="w-4 h-4 text-primary" />
-                 <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">Market Edges</h2>
-              </div>
+           <div className="p-4 border-b border-border bg-card/10 flex items-center gap-2">
+              <Zap className="w-4 h-4 text-emerald-500" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Market Edges</h2>
            </div>
 
-           <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
-              {[
-                 { p: "Cole Palmer", m: "Anytime G/A", prob: "55%", imp: "42%", val: "+13%", type: "high" },
-                 { p: "Gabriel", m: "Clean Sheet", prob: "48%", imp: "38%", val: "+10%", type: "high" },
-                 { p: "Haaland", m: "Hat-trick", prob: "12%", imp: "8%", val: "+4%", type: "med" },
-                 { p: "Saka", m: "Assist", prob: "35%", imp: "32%", val: "+3%", type: "low" },
-              ].map((item, i) => (
-                 <div key={i} className="bg-background border border-border hover:border-primary/40 transition-colors p-3 rounded-sm group cursor-pointer relative overflow-hidden">
-                    {item.type === 'high' && <div className="absolute top-0 right-0 w-8 h-8 bg-primary/10 -mr-4 -mt-4 rotate-45" />}
-                    
+           <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+              <div className="text-[10px] text-muted-foreground mb-3 leading-relaxed">
+                 Live arbitrage opportunities between prediction markets and your league rivals' ownership.
+              </div>
+              
+              {EDGE_OPPORTUNITIES.map((data, i) => (
+                 <div key={i} className="bg-background border border-border p-3 rounded-sm mb-2 last:mb-0 hover:border-emerald-500/30 transition-colors group cursor-pointer">
                     <div className="flex justify-between items-start mb-2">
-                       <div className="flex flex-col">
-                          <span className="font-bold text-sm">{item.p}</span>
-                          <span className="text-[10px] font-mono text-muted-foreground">{item.m}</span>
+                       <div>
+                          <div className="text-xs font-bold text-foreground group-hover:text-emerald-500 transition-colors">{data.player}</div>
+                          <div className="text-[10px] text-muted-foreground">{data.market}</div>
                        </div>
-                       <div className={cn(
-                          "font-mono font-bold text-sm px-1.5 py-0.5 rounded-sm bg-secondary",
-                          item.type === 'high' ? "text-primary bg-primary/10" : "text-foreground"
-                       )}>
-                          {item.val}
-                       </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                       <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
-                          <span>Mkt: {item.imp}</span>
-                          <span>Model: <span className="text-primary">{item.prob}</span></span>
-                       </div>
-                       <div className="h-1.5 bg-secondary rounded-full overflow-hidden w-full relative">
-                          <div className="absolute top-0 left-0 h-full bg-muted-foreground/30" style={{ width: item.imp }} />
-                          <div className="absolute top-0 left-0 h-full bg-primary" style={{ width: item.prob, opacity: 0.5 }} />
-                       </div>
+                       <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[10px] font-mono h-5 px-1.5">
+                          {data.edge}
+                       </Badge>
                     </div>
                     
-                    <div className="mt-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                       <Button size="sm" className="w-full h-7 text-[10px] font-bold bg-primary text-primary-foreground hover:bg-primary/90">
-                          TRADE POSITION
-                       </Button>
+                    <div className="space-y-1.5 mt-3">
+                       {/* Comparison Bars */}
+                       <div className="flex items-center gap-2 text-[9px] font-mono">
+                          <div className="w-8 text-muted-foreground">Mkt</div>
+                          <div className="flex-1 h-1.5 bg-secondary rounded-full overflow-hidden">
+                             <div className="h-full bg-muted-foreground/30 rounded-full" style={{ width: `${data.mkt_prob}%` }} />
+                          </div>
+                          <div className="w-6 text-right text-muted-foreground">{data.mkt_prob}%</div>
+                       </div>
+                       
+                       <div className="flex items-center gap-2 text-[9px] font-mono">
+                          <div className="w-8 text-emerald-500">Model</div>
+                          <div className="flex-1 h-1.5 bg-secondary rounded-full overflow-hidden">
+                             <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${data.model_prob}%` }} />
+                          </div>
+                          <div className="w-6 text-right text-emerald-500">{data.model_prob}%</div>
+                       </div>
                     </div>
                  </div>
               ))}
