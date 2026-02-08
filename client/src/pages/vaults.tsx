@@ -118,6 +118,7 @@ function LeagueDetailView({ league, onBack }: {
 
   const standings = leagueData?.standings || [];
   const winProbData = leagueData?.win_probabilities || [];
+  const histories: Record<number, any[]> = leagueData?.histories || {};
   const leagueInfo = leagueData?.league;
 
   const leaderTotal = standings[0]?.total || 0;
@@ -249,14 +250,47 @@ function LeagueDetailView({ league, onBack }: {
                   </div>
                 </div>
                 <div className="bg-background border border-border p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase font-mono mb-3">Latest GW Points Distribution</div>
-                  <div className="flex items-end gap-1 h-20">
-                    {standings.map((s: any, i: number) => (
-                      <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                        <div className="w-full bg-foreground/20 hover:bg-foreground/40 transition-colors" style={{ height: `${Math.max(5, (s.event_total / Math.max(...standings.map((x: any) => x.event_total), 1)) * 100)}%` }} />
-                        <span className="text-[7px] font-mono text-muted-foreground truncate w-full text-center">{s.entry_name.split(' ')[0]}</span>
-                      </div>
-                    ))}
+                  <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1 flex items-center justify-between">
+                    <span>Last 3 Gameweek Points</span>
+                    <div className="flex items-center gap-3">
+                      {(() => {
+                        const firstHist = histories[standings[0]?.entry] || [];
+                        const gwLabels = firstHist.slice(-3).map((g: any) => `GW${g.event}`);
+                        const gwColors = ["#6366f1", "#3b82f6", "#10b981"];
+                        return gwLabels.map((label: string, i: number) => (
+                          <div key={label} className="flex items-center gap-1">
+                            <div className="w-2 h-2" style={{ backgroundColor: gwColors[i] }} />
+                            <span className="text-[8px] font-mono text-muted-foreground">{label}</span>
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  </div>
+                  <div className="flex items-end gap-2 mt-3" style={{ height: 100 }}>
+                    {standings.map((s: any, i: number) => {
+                      const hist = histories[s.entry] || [];
+                      const last3 = hist.slice(-3);
+                      const maxPts = Math.max(...standings.flatMap((st: any) => (histories[st.entry] || []).slice(-3).map((g: any) => g.points || 0)), 1);
+                      const gwColors = ["#6366f1", "#3b82f6", "#10b981"];
+                      return (
+                        <div key={s.entry} className="flex-1 flex flex-col items-center gap-1 group" title={s.entry_name}>
+                          <div className="flex items-end gap-px w-full justify-center" style={{ height: 80 }}>
+                            {last3.map((gw: any, gi: number) => (
+                              <div
+                                key={gi}
+                                className="flex-1 max-w-[10px] transition-opacity group-hover:opacity-100 opacity-80"
+                                style={{
+                                  height: `${Math.max(4, (gw.points / maxPts) * 100)}%`,
+                                  backgroundColor: gwColors[gi],
+                                }}
+                                title={`GW${gw.event}: ${gw.points} pts`}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[7px] font-mono text-muted-foreground truncate w-full text-center leading-tight">{s.entry_name.split(' ')[0]}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
