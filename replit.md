@@ -52,6 +52,21 @@ The current implementation is a full-stack web application with a terminal-style
 - **Priority:** DGW alerts for the next gameweek get priority 95 (near top of feed); future DGWs get priority 35
 - **Display:** Purple badge in intelligence feed with "DGW Alert" type
 
+### Scout AI (Chat Assistant)
+- **Backend:** `server/scout.ts` — Streaming chat with Claude claude-sonnet-4-5 via Replit AI Integrations (Anthropic SDK)
+- **Auth:** Uses `AI_INTEGRATIONS_ANTHROPIC_API_KEY` and `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` env vars (auto-provisioned)
+- **Live Context:** Builds real-time context from FPL bootstrap API (top 30 players by form, injury updates), Polymarket odds (top 20 markets), and GW projections from simulations engine. Cached with 5-minute TTL
+- **Intent Detection:** When users express trading/betting intent, Scout outputs structured `---INTENT---` blocks with type (BUY_YES/BUY_NO/SELL/HEDGE/COMPARE), market name, confidence, edge %, and reasoning
+- **Persistence:** Conversations and messages stored in PostgreSQL via `conversations` and `messages` tables
+- **Streaming:** SSE (Server-Sent Events) for real-time response streaming via `POST /api/scout/chat/:id`
+- **Endpoints:**
+  - `GET /api/scout/conversations` — List all conversations
+  - `GET /api/scout/conversations/:id` — Get conversation with messages
+  - `POST /api/scout/conversations` — Create new conversation
+  - `DELETE /api/scout/conversations/:id` — Delete conversation
+  - `POST /api/scout/chat/:id` — Send message and stream AI response
+- **Frontend:** React chat UI with conversation sidebar, streaming message display, intent card rendering, and quick-prompt suggestions
+
 ### Polymarket Integration
 - **Service:** `server/polymarket.ts` fetches live sports markets from `https://gamma-api.polymarket.com/events`
 - **Caching:** 5-minute TTL server-side cache to avoid excessive API calls

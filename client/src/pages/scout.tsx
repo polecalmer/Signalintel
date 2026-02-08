@@ -1,172 +1,195 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
-import { 
-  Radar, 
-  Send, 
-  Cpu, 
-  Database, 
-  Zap, 
-  BarChart2, 
-  Search, 
-  Terminal as TerminalIcon,
+import {
+  Radar,
+  Send,
+  Zap,
   Bot,
-  ChevronRight,
-  MoreHorizontal,
-  FileJson,
-  Activity,
-  Lock,
-  Globe
+  Plus,
+  Trash2,
+  Loader2,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
-// --- MOCK DATA ---
+interface Conversation {
+  id: number;
+  title: string;
+  createdAt: string;
+}
 
-const CONVERSATION_HISTORY = [
-  { id: 1, title: "Haaland Injury Impact Analysis", date: "2m ago" },
-  { id: 2, title: "GW23 Differential Picks", date: "1h ago" },
-  { id: 3, title: "Market Liquidity Scan: MID", date: "4h ago" },
-  { id: 4, title: "Salah vs Saka ROI Projection", date: "1d ago" },
-];
+interface ChatMsg {
+  id: number;
+  role: string;
+  content: string;
+  createdAt: string;
+}
 
-const LCR_CONTEXT = [
-  { 
-    id: 1, 
-    type: "MARKET_DATA", 
-    label: "MCI vs BRE", 
-    value: "Haaland Goal", 
-    metric: "0.62", 
-    delta: "+4.5%", 
-    status: "LIVE" 
-  },
-  { 
-    id: 2, 
-    type: "PLAYER_STATS", 
-    label: "E. Haaland", 
-    value: "xG/90", 
-    metric: "1.12", 
-    delta: "Top 1%", 
-    status: "CACHED" 
-  },
-  { 
-    id: 3, 
-    type: "SOCIAL_SENTIMENT", 
-    label: "Twitter/X", 
-    value: "Volume", 
-    metric: "High", 
-    delta: "Bullish", 
-    status: "STREAMING" 
-  },
-  { 
-    id: 4, 
-    type: "INJURY_REPORT", 
-    label: "Physio Room", 
-    value: "Status", 
-    metric: "75%", 
-    delta: "Yellow", 
-    status: "UPDATED" 
-  },
-];
+function parseIntentBlocks(text: string) {
+  const parts: Array<{ type: "text"; content: string } | { type: "intent"; data: Record<string, string> }> = [];
+  let remaining = text;
+  const regex = /---INTENT---\s*([\s\S]*?)---END_INTENT---/g;
+  let lastIndex = 0;
+  let match;
 
-const MESSAGES = [
-  { 
-    id: 1, 
-    role: "user", 
-    content: "Analyze the impact of Haaland's potential rotation on the MCI vs BRE market." 
-  },
-  { 
-    id: 2, 
-    role: "assistant", 
-    content: "Based on the latest LCR data, here is the breakdown:", 
-    thinking: "Accessing player_stats_v2... correlates with historical_pep_roulette... scanning market_depth...",
-    sections: [
-      { title: "Risk Assessment", content: "High rotation risk detected. Pep Guardiola cited 'fatigue' in the press conference 2 hours ago. Market implies a 75% start probability, down from 90% yesterday." },
-      { title: "Market Opportunity", content: "The 'Haaland Goal' market is trading at 62%. My model prices this at 55% given the rotation risk. This suggests the market is currently overpriced." },
-      { title: "Strategy", content: "Consider opening a SHORT position or hedging with Alvarez Anytime Goal (trading at 35%)." }
-    ]
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "text", content: text.slice(lastIndex, match.index) });
+    }
+    const lines = match[1].trim().split("\n");
+    const data: Record<string, string> = {};
+    for (const line of lines) {
+      const idx = line.indexOf(":");
+      if (idx > 0) {
+        data[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+      }
+    }
+    parts.push({ type: "intent", data });
+    lastIndex = regex.lastIndex;
   }
-];
 
-// --- COMPONENTS ---
+  if (lastIndex < text.length) {
+    parts.push({ type: "text", content: text.slice(lastIndex) });
+  }
 
-function ContextCard({ data }: { data: any }) {
+  return parts.length > 0 ? parts : [{ type: "text" as const, content: text }];
+}
+
+function IntentCard({ data }: { data: Record<string, string> }) {
+  const intentType = (data.type || "").toUpperCase();
+  const confidence = (data.confidence || "").toUpperCase();
+
+  const typeColors: Record<string, string> = {
+    BUY_YES: "border-emerald-500/50 bg-emerald-500/5",
+    BUY_NO: "border-red-500/50 bg-red-500/5",
+    SELL: "border-orange-500/50 bg-orange-500/5",
+    HEDGE: "border-blue-500/50 bg-blue-500/5",
+    COMPARE: "border-purple-500/50 bg-purple-500/5",
+  };
+  const confColors: Record<string, string> = {
+    HIGH: "text-emerald-400",
+    MEDIUM: "text-yellow-400",
+    LOW: "text-red-400",
+  };
+
   return (
-    <div className="bg-background border border-border p-2 rounded-none mb-2 group hover:bg-secondary transition-colors cursor-pointer">
-      <div className="flex justify-between items-center mb-1">
-        <span className="text-[9px] font-mono text-muted-foreground uppercase flex items-center gap-1">
-          {data.type === "MARKET_DATA" && <Activity className="w-3 h-3 text-foreground" />}
-          {data.type === "PLAYER_STATS" && <BarChart2 className="w-3 h-3 text-foreground" />}
-          {data.type === "SOCIAL_SENTIMENT" && <Globe className="w-3 h-3 text-foreground" />}
-          {data.type === "INJURY_REPORT" && <Activity className="w-3 h-3 text-foreground" />}
-          {data.type}
+    <div data-testid="intent-card" className={cn("border p-3 my-3", typeColors[intentType] || "border-border bg-secondary/30")}>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <Zap className="w-3 h-3 text-foreground" />
+          <span className="text-[10px] font-mono uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
+        </div>
+        <span className={cn("text-[10px] font-mono font-bold", confColors[confidence] || "text-muted-foreground")}>
+          {confidence}
         </span>
-        <div className="flex items-center gap-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
-          <span className="text-[8px] text-foreground font-mono">{data.status}</span>
-        </div>
       </div>
-      <div className="flex justify-between items-end">
-        <div>
-          <div className="text-xs font-bold text-foreground font-serif">{data.label}</div>
-          <div className="text-[10px] text-muted-foreground">{data.value}</div>
-        </div>
-        <div className="text-right">
-          <div className="text-xs font-mono text-foreground font-bold">{data.metric}</div>
-          <div className="text-[9px] text-muted-foreground">{data.delta}</div>
-        </div>
+      <div className="text-xs font-medium text-foreground mb-1">{data.market}</div>
+      <div className="flex items-center gap-4 text-[10px] font-mono text-muted-foreground">
+        {data.edge && <span>Edge: <span className="text-foreground font-bold">{data.edge}</span></span>}
       </div>
+      {data.reasoning && (
+        <div className="text-[10px] text-muted-foreground mt-1 font-mono italic">{data.reasoning}</div>
+      )}
     </div>
   );
 }
 
-function Message({ msg }: { msg: any }) {
-  const { toast } = useToast();
+function renderMarkdown(text: string) {
+  const lines = text.split("\n");
+  const elements: React.ReactNode[] = [];
+  let inList = false;
+  let listItems: string[] = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`list-${elements.length}`} className="list-disc list-inside space-y-0.5 my-1">
+          {listItems.map((item, i) => (
+            <li key={i} className="text-xs text-foreground/90">{item}</li>
+          ))}
+        </ul>
+      );
+      listItems = [];
+      inList = false;
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const bulletMatch = line.match(/^[\s]*[-*]\s+(.*)/);
+    const headerMatch = line.match(/^(#{1,3})\s+(.*)/);
+    const boldLine = line.replace(/\*\*(.*?)\*\*/g, "<<BOLD>>$1<<ENDBOLD>>");
+
+    if (bulletMatch) {
+      inList = true;
+      listItems.push(bulletMatch[1]);
+      continue;
+    }
+
+    flushList();
+
+    if (headerMatch) {
+      const level = headerMatch[1].length;
+      const cls = level === 1 ? "text-sm font-bold" : level === 2 ? "text-xs font-bold uppercase tracking-wide" : "text-xs font-semibold";
+      elements.push(
+        <div key={i} className={cn(cls, "text-foreground mt-3 mb-1 font-mono flex items-center gap-2")}>
+          <div className="w-1 h-3 bg-foreground" />
+          {headerMatch[2]}
+        </div>
+      );
+    } else if (line.trim() === "") {
+      elements.push(<div key={i} className="h-2" />);
+    } else {
+      const parts = boldLine.split(/(<<BOLD>>.*?<<ENDBOLD>>)/);
+      elements.push(
+        <p key={i} className="text-xs text-foreground/90 leading-relaxed">
+          {parts.map((part, j) => {
+            if (part.startsWith("<<BOLD>>")) {
+              return <strong key={j} className="text-foreground font-semibold">{part.replace("<<BOLD>>", "").replace("<<ENDBOLD>>", "")}</strong>;
+            }
+            return part;
+          })}
+        </p>
+      );
+    }
+  }
+  flushList();
+  return elements;
+}
+
+function MessageBubble({ msg, isStreaming }: { msg: { role: string; content: string }; isStreaming?: boolean }) {
+  const parsed = parseIntentBlocks(msg.content);
+
   return (
-    <div className={cn("flex gap-4 mb-6", msg.role === 'user' ? "flex-row-reverse" : "")}>
+    <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-4", msg.role === "user" ? "flex-row-reverse" : "")}>
       <div className={cn(
-        "w-8 h-8 flex items-center justify-center shrink-0 border border-border bg-secondary",
-        msg.role === 'assistant' 
-          ? "text-foreground" 
-          : "bg-black text-white"
+        "w-7 h-7 flex items-center justify-center shrink-0 border border-border",
+        msg.role === "assistant" ? "bg-secondary text-foreground" : "bg-foreground text-background"
       )}>
-        {msg.role === 'assistant' ? <Bot className="w-5 h-5" /> : <span className="font-bold text-xs font-serif">YOU</span>}
+        {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <span className="text-[9px] font-mono font-bold">YOU</span>}
       </div>
-      
-      <div className={cn("flex-1 max-w-[80%]", msg.role === 'user' ? "text-right" : "")}>
-        {msg.thinking && (
-           <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground mb-2 bg-secondary py-1 px-2 border border-border w-fit">
-              <Cpu className="w-3 h-3 animate-spin" />
-              <span>{msg.thinking}</span>
-           </div>
-        )}
-        
-        {msg.role === 'user' ? (
-           <div className="bg-secondary border border-border text-sm p-3 inline-block text-left text-foreground font-serif">
-              {msg.content}
-           </div>
+
+      <div className={cn("flex-1 max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
+        {msg.role === "user" ? (
+          <div className="bg-secondary border border-border text-xs p-3 inline-block text-left text-foreground">
+            {msg.content}
+          </div>
         ) : (
-           <div className="space-y-3">
-              <p className="text-sm text-foreground font-serif leading-relaxed">{msg.content}</p>
-              {msg.sections?.map((section: any, i: number) => (
-                 <div key={i} className="bg-background border border-border p-3">
-                    <h4 className="text-xs font-bold text-foreground mb-1 uppercase tracking-wide flex items-center gap-2 font-mono">
-                       <div className="w-1 h-3 bg-black" />
-                       {section.title}
-                    </h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed font-serif">{section.content}</p>
-                 </div>
-              ))}
-              
-              <div className="flex gap-2 mt-2">
-                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-background hover:bg-secondary border border-border text-xs text-foreground transition-colors font-mono uppercase" onClick={() => { toast({ title: "Raw Source Data", description: "View the underlying LCR data feeds, model inputs, and confidence intervals used in this analysis." }); }}>
-                    <FileJson className="w-3 h-3" /> View Raw Source
-                 </button>
-                 <button className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-black/80 border border-black text-xs text-white transition-colors font-mono uppercase" onClick={() => { toast({ title: "Execute Trade", description: "Direct trade execution from Scout AI requires a connected wallet and active market position." }); }}>
-                    <TerminalIcon className="w-3 h-3" /> Execute Trade
-                 </button>
-              </div>
-           </div>
+          <div className="space-y-0.5">
+            {parsed.map((part, i) =>
+              part.type === "intent" ? (
+                <IntentCard key={i} data={part.data} />
+              ) : (
+                <div key={i}>{renderMarkdown(part.content)}</div>
+              )
+            )}
+            {isStreaming && (
+              <span className="inline-block w-2 h-4 bg-foreground animate-pulse ml-0.5" />
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -174,107 +197,289 @@ function Message({ msg }: { msg: any }) {
 }
 
 export default function Scout() {
-  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeId, setActiveId] = useState<number | null>(null);
   const [input, setInput] = useState("");
-  const [activeConversation, setActiveConversation] = useState(1);
+  const [streamingContent, setStreamingContent] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string }>>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const { data: conversations = [] } = useQuery<Conversation[]>({
+    queryKey: ["/api/scout/conversations"],
+  });
+
+  const { data: activeConv } = useQuery<{ messages: ChatMsg[] }>({
+    queryKey: ["/api/scout/conversations", activeId],
+    queryFn: async () => {
+      if (!activeId) return { messages: [] };
+      const res = await fetch(`/api/scout/conversations/${activeId}`);
+      return res.json();
+    },
+    enabled: !!activeId,
+  });
+
+  useEffect(() => {
+    if (activeConv?.messages) {
+      setLocalMessages(activeConv.messages.map(m => ({ role: m.role, content: m.content })));
+    }
+  }, [activeConv]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [localMessages, streamingContent]);
+
+  const createConvMutation = useMutation({
+    mutationFn: async (title: string) => {
+      const res = await apiRequest("POST", "/api/scout/conversations", { title });
+      return res.json();
+    },
+    onSuccess: (data: Conversation) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
+      setActiveId(data.id);
+      setLocalMessages([]);
+    },
+  });
+
+  const deleteConvMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/scout/conversations/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
+      if (activeId) setActiveId(null);
+      setLocalMessages([]);
+    },
+  });
+
+  const sendMessage = useCallback(async (content: string) => {
+    if (!content.trim() || isStreaming) return;
+
+    let convId = activeId;
+    if (!convId) {
+      const conv = await createConvMutation.mutateAsync(content.slice(0, 50));
+      convId = conv.id;
+    }
+
+    setLocalMessages(prev => [...prev, { role: "user", content }]);
+    setInput("");
+    setIsStreaming(true);
+    setStreamingContent("");
+
+    try {
+      const response = await fetch(`/api/scout/chat/${convId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No reader");
+
+      const decoder = new TextDecoder();
+      let fullText = "";
+      let buffer = "";
+      let receivedDone = false;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          if (fullText && !receivedDone) {
+            setLocalMessages(prev => [...prev, { role: "assistant", content: fullText }]);
+            setStreamingContent("");
+            setIsStreaming(false);
+            queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
+          }
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const json = JSON.parse(line.slice(6));
+            if (json.type === "chunk") {
+              fullText += json.text;
+              setStreamingContent(fullText);
+            } else if (json.type === "done") {
+              receivedDone = true;
+              setLocalMessages(prev => [...prev, { role: "assistant", content: json.text }]);
+              setStreamingContent("");
+              setIsStreaming(false);
+              queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
+              queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations", convId] });
+            } else if (json.type === "error") {
+              receivedDone = true;
+              setLocalMessages(prev => [...prev, { role: "assistant", content: `Error: ${json.text}` }]);
+              setStreamingContent("");
+              setIsStreaming(false);
+            }
+          } catch {}
+        }
+      }
+    } catch (error: any) {
+      setLocalMessages(prev => [...prev, { role: "assistant", content: `Connection error: ${error.message}` }]);
+      setIsStreaming(false);
+      setStreamingContent("");
+    }
+  }, [activeId, isStreaming, createConvMutation, queryClient]);
+
+  const quickPrompts = [
+    "Who are the best differentials under 10% ownership?",
+    "Compare Salah vs Palmer for the next 3 gameweeks",
+    "Which prediction markets have the most edge right now?",
+    "Build me a wildcard team for the next 5 GWs",
+  ];
 
   return (
     <TerminalLayout>
-      <div className="flex h-full overflow-hidden bg-background font-sans">
-        
-        {/* Left Sidebar: History */}
-        <div className="w-64 border-r border-border bg-background flex flex-col shrink-0">
-           <div className="p-3 border-b border-border flex items-center justify-between bg-secondary/30">
-              <span className="text-xs font-bold text-foreground uppercase tracking-wider font-mono">Scout History</span>
-              <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={() => { toast({ title: "Search History", description: "Search through past Scout AI conversations and saved analyses." }); }}>
-                 <Search className="w-3 h-3" />
-              </Button>
-           </div>
-           <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {CONVERSATION_HISTORY.map((item) => (
-                 <button key={item.id} onClick={() => setActiveConversation(item.id)} className={cn("w-full text-left p-2 group transition-colors border", activeConversation === item.id ? "bg-secondary/30 border-border" : "hover:bg-secondary border-transparent hover:border-border")}>
-                    <div className="text-xs font-medium text-foreground group-hover:underline truncate font-serif">{item.title}</div>
-                    <div className="text-[10px] text-muted-foreground font-mono">{item.date}</div>
-                 </button>
-              ))}
-           </div>
-           <div className="p-3 border-t border-border bg-secondary/10">
-              <Button variant="outline" className="w-full justify-start gap-2 border-border hover:bg-secondary text-xs h-8 font-mono uppercase" onClick={() => { toast({ title: "Connect Data Source", description: "Connect external data feeds such as Opta, StatsBomb, or custom CSV sources to enhance Scout AI analysis." }); }}>
-                 <Database className="w-3 h-3" /> Connect Data Source
-              </Button>
-           </div>
+      <div className="flex h-full overflow-hidden bg-background">
+        <div className="w-56 border-r border-border flex flex-col shrink-0">
+          <div className="p-3 border-b border-border flex items-center justify-between">
+            <span className="text-[10px] font-mono font-bold text-foreground uppercase tracking-wider">History</span>
+            <Button
+              data-testid="button-new-chat"
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6 text-muted-foreground hover:text-foreground"
+              onClick={() => { setActiveId(null); setLocalMessages([]); }}
+            >
+              <Plus className="w-3 h-3" />
+            </Button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+            {conversations.map((conv) => (
+              <div
+                key={conv.id}
+                data-testid={`conversation-item-${conv.id}`}
+                className={cn(
+                  "group flex items-center justify-between p-2 cursor-pointer border transition-colors",
+                  activeId === conv.id
+                    ? "bg-secondary/50 border-border"
+                    : "border-transparent hover:bg-secondary/30 hover:border-border"
+                )}
+                onClick={() => { setActiveId(conv.id); setStreamingContent(""); }}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="text-[11px] text-foreground truncate">{conv.title}</div>
+                  <div className="text-[9px] text-muted-foreground font-mono">
+                    {new Date(conv.createdAt).toLocaleDateString()}
+                  </div>
+                </div>
+                <button
+                  data-testid={`button-delete-conversation-${conv.id}`}
+                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-500 transition-all"
+                  onClick={(e) => { e.stopPropagation(); deleteConvMutation.mutate(conv.id); }}
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+            {conversations.length === 0 && (
+              <div className="text-[10px] text-muted-foreground text-center py-8 font-mono">
+                No conversations yet
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Center: Chat Interface */}
-        <div className="flex-1 flex flex-col min-w-0 bg-background">
-           <div className="h-12 border-b border-border flex items-center px-4 justify-between bg-background">
-              <div className="flex items-center gap-2">
-                 <Radar className="w-4 h-4 text-foreground" />
-                 <span className="font-bold text-sm text-foreground font-serif">Scout AI</span>
-                 <span className="bg-secondary text-foreground px-1.5 py-0.5 text-[9px] border border-border font-mono">v2.1 ONLINE</span>
-              </div>
-              <div className="flex items-center gap-4 text-[10px] text-muted-foreground font-mono">
-                 <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-foreground" /> LOW LATENCY</span>
-                 <span className="flex items-center gap-1"><Lock className="w-3 h-3 text-foreground" /> SECURE ENCLAVE</span>
-              </div>
-           </div>
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="h-10 border-b border-border flex items-center px-4 justify-between">
+            <div className="flex items-center gap-2">
+              <Radar className="w-4 h-4 text-foreground" />
+              <span className="font-bold text-sm text-foreground">Scout AI</span>
+              <span className="text-[9px] font-mono text-muted-foreground border border-border px-1.5 py-0.5">CLAUDE</span>
+            </div>
+            <div className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              LIVE DATA
+            </div>
+          </div>
 
-           <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-secondary/5">
-              {MESSAGES.map(msg => (
-                 <Message key={msg.id} msg={msg} />
-              ))}
-              <div ref={messagesEndRef} />
-           </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            {localMessages.length === 0 && !isStreaming && (
+              <div className="flex flex-col items-center justify-center h-full max-w-lg mx-auto">
+                <div className="w-12 h-12 border border-border flex items-center justify-center mb-4 bg-secondary">
+                  <Bot className="w-6 h-6 text-foreground" />
+                </div>
+                <h2 className="text-sm font-bold text-foreground mb-1">Scout AI Terminal</h2>
+                <p className="text-[11px] text-muted-foreground text-center mb-6 font-mono leading-relaxed">
+                  FPL analysis + prediction market intelligence. Ask about players, fixtures, markets, or express trading intent.
+                </p>
+                <div className="grid grid-cols-2 gap-2 w-full">
+                  {quickPrompts.map((prompt, i) => (
+                    <button
+                      key={i}
+                      data-testid={`quick-prompt-${i}`}
+                      className="text-left p-2.5 border border-border hover:bg-secondary/50 transition-colors text-[10px] text-muted-foreground hover:text-foreground"
+                      onClick={() => sendMessage(prompt)}
+                    >
+                      <MessageSquare className="w-3 h-3 mb-1 text-foreground" />
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-           <div className="p-4 border-t border-border bg-background">
-              <div className="relative max-w-4xl mx-auto">
-                 <input 
-                    className="w-full bg-background border border-border rounded-none py-3 pl-4 pr-12 text-sm text-foreground outline-none focus:border-black transition-colors font-serif placeholder:text-muted-foreground/50"
-                    placeholder="Ask Scout about markets, players, or strategies..."
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && setInput('')}
-                 />
-                 <button className="absolute right-2 top-2 p-1.5 bg-secondary hover:bg-black hover:text-white text-foreground transition-colors border border-transparent hover:border-black" onClick={() => { if (input.trim()) { toast({ title: "Message Sent", description: "Scout AI is processing your query..." }); setInput(''); } }}>
-                    <Send className="w-4 h-4" />
-                 </button>
+            {localMessages.map((msg, i) => (
+              <MessageBubble key={i} msg={msg} />
+            ))}
+
+            {isStreaming && streamingContent && (
+              <MessageBubble msg={{ role: "assistant", content: streamingContent }} isStreaming />
+            )}
+
+            {isStreaming && !streamingContent && (
+              <div className="flex gap-3 mb-4">
+                <div className="w-7 h-7 flex items-center justify-center shrink-0 border border-border bg-secondary">
+                  <Bot className="w-4 h-4 text-foreground" />
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Analyzing data...
+                </div>
               </div>
-              <div className="text-[10px] text-center text-muted-foreground mt-2 font-mono">
-                 AI-generated insights may be inaccurate. Verify with official LCR data feeds.
-              </div>
-           </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="p-3 border-t border-border">
+            <div className="relative max-w-3xl mx-auto">
+              <input
+                ref={inputRef}
+                data-testid="input-chat-message"
+                className="w-full bg-background border border-border py-2.5 pl-4 pr-10 text-xs text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
+                placeholder="Ask about players, markets, or express a trading intent..."
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+                disabled={isStreaming}
+              />
+              <button
+                data-testid="button-send-message"
+                className={cn(
+                  "absolute right-1.5 top-1.5 p-1.5 transition-colors border",
+                  input.trim() && !isStreaming
+                    ? "bg-foreground text-background border-foreground hover:opacity-80"
+                    : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
+                )}
+                onClick={() => sendMessage(input)}
+                disabled={!input.trim() || isStreaming}
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="text-[9px] text-center text-muted-foreground mt-1.5 font-mono">
+              Powered by live FPL data + Polymarket odds. AI analysis may be inaccurate.
+            </div>
+          </div>
         </div>
-
-        {/* Right Sidebar: LCR Data Feed */}
-        <div className="w-72 border-l border-border bg-background flex flex-col shrink-0">
-           <div className="h-12 border-b border-border flex items-center px-3 justify-between bg-secondary/30">
-              <div className="flex items-center gap-2">
-                 <Activity className="w-4 h-4 text-foreground" />
-                 <span className="font-bold text-xs text-foreground uppercase tracking-wider font-mono">LCR Feed</span>
-              </div>
-              <div className="flex items-center gap-1">
-                 <div className="w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
-                 <span className="text-[9px] text-foreground font-mono">LIVE</span>
-              </div>
-           </div>
-           
-           <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
-              <div className="text-[10px] font-mono text-muted-foreground mb-2 uppercase tracking-widest border-b border-border pb-1">Active Context</div>
-              {LCR_CONTEXT.map(item => (
-                 <ContextCard key={item.id} data={item} />
-              ))}
-
-              <div className="mt-6 text-[10px] font-mono text-muted-foreground mb-2 uppercase tracking-widest border-b border-border pb-1">System Logs</div>
-              <div className="font-mono text-[9px] space-y-1 text-muted-foreground bg-secondary/30 p-2 border border-border">
-                 <div>[11:04:23] Ingesting Opta V3 feed...</div>
-                 <div>[11:04:24] Calculating volatility index...</div>
-                 <div>[11:04:25] <span className="text-foreground font-bold">New signal detected: SHORT MCI</span></div>
-                 <div>[11:04:26] Cache invalidated: user_62</div>
-              </div>
-           </div>
-        </div>
-
       </div>
     </TerminalLayout>
   );

@@ -172,5 +172,76 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/scout/conversations", async (_req, res) => {
+    try {
+      const convs = await getAllConversations();
+      res.json(convs);
+    } catch (error: any) {
+      res.status(500).json({ message: "Failed to fetch conversations" });
+    }
+  });
+
+  app.get("/api/scout/conversations/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id as string);
+      const conv = await getConversation(id);
+      if (!conv) return res.status(404).json({ message: "Not found" });
+      const msgs = await getConversationMessages(id);
+      res.json({ ...conv, messages: msgs });
+    } catch (error: any) {
+      res.status(500).json({ message: "Failed to fetch conversation" });
+    }
+  });
+
+  app.post("/api/scout/conversations", async (req, res) => {
+    try {
+      const { title } = req.body;
+      const conv = await createConversation(title || "New Chat");
+      res.status(201).json(conv);
+    } catch (error: any) {
+      res.status(500).json({ message: "Failed to create conversation" });
+    }
+  });
+
+  app.delete("/api/scout/conversations/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id as string);
+      await deleteConversation(id);
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(500).json({ message: "Failed to delete conversation" });
+    }
+  });
+
+  app.post("/api/scout/chat/:id", async (req, res) => {
+    try {
+      const conversationId = parseInt(req.params.id as string);
+      const { content } = req.body;
+      if (!content?.trim()) return res.status(400).json({ message: "Content required" });
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      await streamScoutResponse(
+        conversationId,
+        content,
+        (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
+        (fullText) => {
+          res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
+          res.end();
+        },
+        (error) => {
+          res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
+          res.end();
+        }
+      );
+    } catch (error: any) {
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Failed to process chat" });
+      }
+    }
+  });
+
   return httpServer;
 }
