@@ -309,6 +309,23 @@ function TradeTicket() {
   );
 }
 
+// --- TEAM NAME → TEAM CODE MAPPING ---
+const TEAM_CODE_MAP: Record<string, string[]> = {
+   "Arsenal": ["ARS"], "Man City": ["MCI"], "Man United": ["MUN"], "Liverpool": ["LIV"],
+   "Chelsea": ["CHE"], "Tottenham": ["TOT"], "Newcastle": ["NEW"], "Barcelona": ["BAR", "BCA"],
+   "Real Madrid": ["RMA", "REA"], "Bayern Munich": ["BAY"], "PSG": ["PSG"], "Inter": ["INT"],
+   "AC Milan": ["ACM", "MIL"], "Juventus": ["JUV"], "Napoli": ["NAP"], "Roma": ["ROM"],
+   "Dortmund": ["DOR", "BVB"], "Atletico Madrid": ["ATM"], "Hoffenheim": ["HOF"], "Como": ["COM"],
+   "England": ["ENG"], "France": ["FRA"], "Brazil": ["BRA"], "Argentina": ["ARG"],
+   "Spain": ["ESP", "SPA"], "Germany": ["GER"], "Portugal": ["POR"], "Netherlands": ["NED"],
+   "Italy": ["ITA"], "Belgium": ["BEL"], "USA": ["USA"], "Japan": ["JPN"],
+   "Colombia": ["COL"], "Morocco": ["MAR", "MOR"], "Norway": ["NOR"],
+};
+
+function getTeamCodes(name: string): string[] {
+   return TEAM_CODE_MAP[name] || [name.substring(0, 3).toUpperCase()];
+}
+
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
@@ -317,17 +334,23 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const [searchTerm, setSearchTerm] = useState('');
    const [nameFilter, setNameFilter] = useState<string | null>(null);
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
+   const { data: fixtures = [] } = useQuery<any[]>({ queryKey: ["/api/fixtures"] });
+   const { data: players = [] } = useQuery<any[]>({ queryKey: ["/api/players"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
    const activeCount = markets.filter((m: any) => m.status === 'active').length;
 
+   const teamCodes = nameFilter ? getTeamCodes(nameFilter) : [];
+   const relatedMarkets = nameFilter ? markets.filter((m: any) => m.name === nameFilter) : [];
+   const relatedFixtures = nameFilter ? fixtures.filter((f: any) => teamCodes.includes(f.home_team) || teamCodes.includes(f.away_team)) : [];
+   const relatedPlayers = nameFilter ? players.filter((p: any) => teamCodes.includes(p.team)) : [];
+
    const getTreemapData = () => {
       const filtered = markets
         .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
-        .filter((m: any) => !nameFilter || m.name === nameFilter)
         .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .map((m: any, idx: number) => ({
-          name: nameFilter ? (m.event_title || m.name).trim() : m.name,
+          name: m.name,
           size: m.volume || 1,
           color: getColorFromChangePct(m.change_pct || "+0%"),
           change: m.change_pct,
@@ -341,19 +364,10 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
    const handleTreemapClick = (e: any) => {
       if (!e || !e.id) return;
-      if (nameFilter) {
-         onSelectMarket(e.id);
-      } else {
-         const clickedMarket = markets.find((m: any) => m.id === e.id);
-         if (clickedMarket?.name) {
-            const relatedCount = markets.filter((m: any) => m.name === clickedMarket.name).length;
-            if (relatedCount > 1) {
-               setActiveCategory('all');
-               setNameFilter(clickedMarket.name);
-            } else {
-               onSelectMarket(e.id);
-            }
-         }
+      const clickedMarket = markets.find((m: any) => m.id === e.id);
+      if (clickedMarket?.name) {
+         setActiveCategory('all');
+         setNameFilter(clickedMarket.name);
       }
    };
 
@@ -393,7 +407,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
          </div>
 
          {/* Main Content Area */}
-         <div className="flex-1 overflow-hidden p-6 flex flex-col">
+         <div className="flex-1 overflow-auto p-6 flex flex-col">
             
             {/* View Filters */}
             <div className="flex gap-3 mb-6 shrink-0 border-b border-border pb-4 flex-wrap">
@@ -404,7 +418,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      onClick={() => { setActiveCategory(tab.category); setNameFilter(null); }}
                      className={cn(
                         "text-sm font-bold font-serif px-5 py-2.5 transition-all border uppercase tracking-wider",
-                        activeCategory === tab.category 
+                        activeCategory === tab.category && !nameFilter
                            ? "bg-black text-white border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] translate-x-[-1px] translate-y-[-1px]" 
                            : "bg-white text-black border-black hover:bg-black hover:text-white"
                      )}
@@ -414,59 +428,179 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                ))}
             </div>
 
-            {/* Name Filter Breadcrumb */}
-            {nameFilter && (
-               <div className="flex items-center gap-3 mb-3 shrink-0">
-                  <button 
-                     data-testid="button-clear-name-filter"
-                     onClick={() => setNameFilter(null)}
-                     className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
-                  >
-                     <ArrowLeft className="w-3 h-3" /> All Markets
-                  </button>
-                  <span className="text-xs font-serif font-bold text-foreground">{nameFilter}</span>
-                  <span className="text-[10px] text-muted-foreground font-mono">
-                     ({markets.filter((m: any) => m.name === nameFilter).length} markets across competitions) — Click to view details
-                  </span>
+            {nameFilter ? (
+               /* ===== TEAM HUB VIEW ===== */
+               <div className="flex flex-col gap-6">
+                  {/* Back + Team Header */}
+                  <div className="flex items-center gap-4">
+                     <button 
+                        data-testid="button-clear-name-filter"
+                        onClick={() => setNameFilter(null)}
+                        className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
+                     >
+                        <ArrowLeft className="w-3 h-3" /> All Markets
+                     </button>
+                     <div>
+                        <h2 className="text-2xl font-bold font-serif text-foreground">{nameFilter}</h2>
+                        <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
+                           {relatedMarkets.length} market{relatedMarkets.length !== 1 ? 's' : ''} · {relatedFixtures.length} fixture{relatedFixtures.length !== 1 ? 's' : ''} · {relatedPlayers.length} player{relatedPlayers.length !== 1 ? 's' : ''}
+                        </span>
+                     </div>
+                  </div>
+
+                  {/* Prediction Markets Section */}
+                  <div>
+                     <h3 className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
+                        <TrendingUp className="w-3.5 h-3.5" /> Prediction Markets
+                     </h3>
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {relatedMarkets.map((m: any) => (
+                           <button
+                              key={m.id}
+                              data-testid={`card-market-${m.id}`}
+                              onClick={() => onSelectMarket(m.id)}
+                              className="border border-border bg-background hover:bg-secondary/50 p-4 text-left transition-all hover:border-foreground/30 group"
+                           >
+                              <div className="flex items-start justify-between mb-3">
+                                 <span className="text-xs font-mono uppercase text-muted-foreground tracking-wider">{(m.event_title || '').trim()}</span>
+                                 <span className={cn("text-xs font-mono font-bold", parseFloat((m.change_pct || '+0%').replace('%','')) >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                                    {m.change_pct || '+0%'}
+                                 </span>
+                              </div>
+                              <div className="flex items-end justify-between">
+                                 <div>
+                                    <div className="text-lg font-serif font-bold text-foreground group-hover:underline">{m.name}</div>
+                                    <div className="text-[10px] font-mono text-muted-foreground mt-1">Vol: {formatVolumeDisplay(m.volume || 0)}</div>
+                                 </div>
+                                 <div className="text-right">
+                                    <div className="text-2xl font-mono font-bold text-foreground">{m.yes_price}¢</div>
+                                    <div className="text-[10px] font-mono text-muted-foreground">YES</div>
+                                 </div>
+                              </div>
+                              <div className="mt-3 h-1.5 bg-secondary w-full">
+                                 <div className="h-full bg-emerald-500 transition-all" style={{ width: `${m.yes_price || 50}%` }} />
+                              </div>
+                           </button>
+                        ))}
+                        {relatedMarkets.length === 0 && (
+                           <div className="col-span-full text-sm text-muted-foreground font-mono py-4">No prediction markets found for {nameFilter}.</div>
+                        )}
+                     </div>
+                  </div>
+
+                  {/* Fixtures Section */}
+                  {relatedFixtures.length > 0 && (
+                     <div>
+                        <h3 className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
+                           <Calendar className="w-3.5 h-3.5" /> Upcoming Fixtures
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                           {relatedFixtures.map((f: any) => {
+                              const isHome = teamCodes.includes(f.home_team);
+                              return (
+                                 <div key={f.id} data-testid={`card-fixture-${f.id}`} className="border border-border bg-background p-4">
+                                    <div className="flex items-center justify-between mb-2">
+                                       <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider">Gameweek {f.gameweek}</span>
+                                       <span className={cn("text-[10px] font-mono px-2 py-0.5 border", isHome ? "border-emerald-500/30 text-emerald-600 bg-emerald-50" : "border-blue-500/30 text-blue-600 bg-blue-50")}>
+                                          {isHome ? 'HOME' : 'AWAY'}
+                                       </span>
+                                    </div>
+                                    <div className="flex items-center justify-center gap-4 py-2">
+                                       <span className={cn("text-sm font-serif font-bold", teamCodes.includes(f.home_team) ? "text-foreground" : "text-muted-foreground")}>{f.home_team}</span>
+                                       <span className="text-xs font-mono text-muted-foreground">vs</span>
+                                       <span className={cn("text-sm font-serif font-bold", teamCodes.includes(f.away_team) ? "text-foreground" : "text-muted-foreground")}>{f.away_team}</span>
+                                    </div>
+                                    <div className="flex items-center justify-between mt-2">
+                                       <span className="text-[10px] font-mono text-muted-foreground">
+                                          Difficulty: <span className={cn("font-bold", (isHome ? f.home_difficulty : f.away_difficulty) <= 2 ? "text-emerald-600" : (isHome ? f.home_difficulty : f.away_difficulty) >= 4 ? "text-rose-600" : "text-amber-600")}>{isHome ? f.home_difficulty : f.away_difficulty}/5</span>
+                                       </span>
+                                       <span className="text-[10px] font-mono text-muted-foreground">{new Date(f.kickoff_time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                                    </div>
+                                 </div>
+                              );
+                           })}
+                        </div>
+                     </div>
+                  )}
+
+                  {/* Players Section */}
+                  {relatedPlayers.length > 0 && (
+                     <div>
+                        <h3 className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
+                           <Activity className="w-3.5 h-3.5" /> Squad
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                           {relatedPlayers.map((p: any) => (
+                              <div key={p.id} data-testid={`card-player-${p.id}`} className="border border-border bg-background p-4">
+                                 <div className="flex items-start justify-between mb-2">
+                                    <div>
+                                       <div className="text-sm font-serif font-bold text-foreground">{p.name}</div>
+                                       <div className="text-[10px] font-mono text-muted-foreground uppercase">{p.position} · £{p.price}m</div>
+                                    </div>
+                                    <span className="text-[10px] font-mono px-2 py-0.5 border border-border bg-secondary text-foreground">Form {p.form}</span>
+                                 </div>
+                                 <div className="grid grid-cols-3 gap-2 mt-3">
+                                    <div className="text-center">
+                                       <div className="text-sm font-mono font-bold text-foreground">{p.total_points}</div>
+                                       <div className="text-[9px] font-mono text-muted-foreground uppercase">Pts</div>
+                                    </div>
+                                    <div className="text-center">
+                                       <div className="text-sm font-mono font-bold text-foreground">{p.goals}</div>
+                                       <div className="text-[9px] font-mono text-muted-foreground uppercase">Goals</div>
+                                    </div>
+                                    <div className="text-center">
+                                       <div className="text-sm font-mono font-bold text-foreground">{p.assists}</div>
+                                       <div className="text-[9px] font-mono text-muted-foreground uppercase">Assists</div>
+                                    </div>
+                                 </div>
+                                 <div className="flex justify-between mt-3 pt-2 border-t border-border">
+                                    <span className="text-[10px] font-mono text-muted-foreground">xG: {p.xG}</span>
+                                    <span className="text-[10px] font-mono text-muted-foreground">Own: {p.ownership_pct}%</span>
+                                 </div>
+                              </div>
+                           ))}
+                        </div>
+                     </div>
+                  )}
+               </div>
+            ) : (
+               /* ===== TREEMAP VIEW ===== */
+               <div className="flex-1 border border-border bg-background relative min-h-[400px]">
+                  {/* Legend Overlay */}
+                  <div className="absolute top-4 right-4 z-10 flex gap-2">
+                     <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
+                        <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                        <span className="text-black font-medium tracking-tight">Bullish Volume</span>
+                     </div>
+                     <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
+                        <div className="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
+                        <span className="text-black font-medium tracking-tight">Bearish Volume</span>
+                     </div>
+                  </div>
+
+                  {isLoading ? (
+                     <div className="flex items-center justify-center h-full">
+                        <div className="text-muted-foreground font-mono text-sm animate-pulse">Loading live markets from Polymarket...</div>
+                     </div>
+                  ) : getTreemapData()[0].children.length === 0 ? (
+                     <div className="flex items-center justify-center h-full">
+                        <div className="text-muted-foreground font-mono text-sm">No markets found for this category</div>
+                     </div>
+                  ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                     <Treemap
+                        data={getTreemapData()}
+                        dataKey="size"
+                        stroke="#fff"
+                        fill="#e0eeff"
+                        content={<CustomizedContent />}
+                        onClick={handleTreemapClick}
+                        isAnimationActive={false}
+                     />
+                  </ResponsiveContainer>
+                  )}
                </div>
             )}
-
-            {/* Treemap Visualization */}
-            <div className="flex-1 border border-border bg-background relative min-h-0">
-               {/* Legend Overlay */}
-               <div className="absolute top-4 right-4 z-10 flex gap-2">
-                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
-                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                     <span className="text-black font-medium tracking-tight">Bullish Volume</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
-                     <div className="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
-                     <span className="text-black font-medium tracking-tight">Bearish Volume</span>
-                  </div>
-               </div>
-
-               {isLoading ? (
-                  <div className="flex items-center justify-center h-full">
-                     <div className="text-muted-foreground font-mono text-sm animate-pulse">Loading live markets from Polymarket...</div>
-                  </div>
-               ) : getTreemapData()[0].children.length === 0 ? (
-                  <div className="flex items-center justify-center h-full">
-                     <div className="text-muted-foreground font-mono text-sm">No markets found for this category</div>
-                  </div>
-               ) : (
-               <ResponsiveContainer width="100%" height="100%">
-                  <Treemap
-                     data={getTreemapData()}
-                     dataKey="size"
-                     stroke="#fff"
-                     fill="#e0eeff"
-                     content={<CustomizedContent />}
-                     onClick={handleTreemapClick}
-                     isAnimationActive={false}
-                  />
-               </ResponsiveContainer>
-               )}
-            </div>
          </div>
       </div>
    );
