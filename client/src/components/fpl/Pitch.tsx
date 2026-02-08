@@ -21,6 +21,7 @@ interface PickPlayer {
   price_change: number;
   minutes?: number;
   has_played?: boolean;
+  fixture_finished?: boolean;
   bonus?: number;
 }
 

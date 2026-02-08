@@ -24,7 +24,7 @@ function computeAutoSubs(starters: any[], bench: any[]): Set<number> {
   const startersMut = starters.map(s => ({ ...s }));
   const benchMut = bench.map(b => ({ ...b }));
 
-  const didntPlay = startersMut.filter(s => s.has_played && s.minutes === 0);
+  const didntPlay = startersMut.filter(s => s.fixture_finished && s.minutes === 0);
   if (didntPlay.length === 0) return comingOn;
 
   const posMap: Record<string, string> = { GKP: "GKP", DEF: "DEF", MID: "MID", FWD: "FWD" };
@@ -34,7 +34,7 @@ function computeAutoSubs(starters: any[], bench: any[]): Set<number> {
     return counts;
   };
 
-  const activeStarters = startersMut.filter(s => !(s.has_played && s.minutes === 0));
+  const activeStarters = startersMut.filter(s => !(s.fixture_finished && s.minutes === 0));
   const usedBench = new Set<number>();
 
   for (const missing of didntPlay) {
@@ -281,17 +281,17 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   const gwAutoSubPoints = gwBench.filter((p: any) => gwAutoSubs.has(p.element)).reduce((sum: number, p: any) => sum + (p.event_points || 0), 0);
   const gwTotalBonus = gwStarters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
   const gwTransferCost = teamData?.gw_history?.event_transfers_cost || 0;
-  const gwCurrentLiveScore = gwLivePoints + gwAutoSubPoints - gwTransferCost;
+  const gwCurrentLiveScore = gwLivePoints - gwTransferCost;
   const gwAvgPts = gwPlayersPlayed > 0 ? gwLivePoints / gwPlayersPlayed : 4;
   const gwEstRemaining = gwPlayersLeft > 0 ? Math.round(gwAvgPts * gwPlayersLeft) : 0;
-  const gwEstFinal = gwCurrentLiveScore + gwEstRemaining;
+  const gwEstFinal = gwCurrentLiveScore + gwAutoSubPoints + gwEstRemaining;
 
   const gwStatusRows = [
     { label: "Players Played", value: `${gwPlayersPlayed} / ${gwStarters.length}`, sub: gwPlayersLeft > 0 ? `${gwPlayersLeft} yet to play` : "all played", highlight: gwPlayersPlayed === gwStarters.length },
     { label: "Live GW Score", value: gwCurrentLiveScore.toString(), sub: gwTransferCost > 0 ? `incl. −${gwTransferCost} hit` : undefined, highlight: true },
     { label: "Bonus (confirmed)", value: `+${gwTotalBonus}`, sub: gwTotalBonus === 0 ? "awarded after match" : "included in score", highlight: gwTotalBonus > 0 },
     ...(gwAutoSubs.size > 0 ? [{ label: "Auto-Sub Points", value: `+${gwAutoSubPoints}`, sub: `${gwAutoSubs.size} sub${gwAutoSubs.size > 1 ? 's' : ''} coming on`, highlight: true }] : []),
-    ...(gwPlayersLeft > 0 ? [{ label: "Est. Final Score", value: `~${gwEstFinal}`, sub: `+${gwEstRemaining} est. from ${gwPlayersLeft} remaining`, highlight: true }] : []),
+    ...(gwPlayersLeft > 0 || gwAutoSubs.size > 0 ? [{ label: "Est. Final Score", value: `~${gwEstFinal}`, sub: gwPlayersLeft > 0 ? `+${gwAutoSubPoints > 0 ? gwAutoSubPoints + ' subs, ' : ''}${gwEstRemaining} est. from ${gwPlayersLeft} remaining` : undefined, highlight: true }] : []),
   ];
 
   return (
