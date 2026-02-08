@@ -16,7 +16,7 @@ import {
   Activity
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Bar, ComposedChart, ReferenceLine } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine } from "recharts";
 
 // --- MOCK DATA ---
 
@@ -46,26 +46,22 @@ const ORDER_BOOK_ASKS = [
   { price: 69.5, shares: 20000, total: 126000.0 },
 ];
 
-// Mocking candles with open/close/high/low structure for a custom shape or just using bars for simplicity
-const CHART_DATA = Array.from({ length: 60 }, (_, i) => {
-  const base = 68.0 + Math.sin(i/5) * 0.5 + (i/20) * 0.1;
-  const open = base + (Math.random() - 0.5) * 0.4;
-  const close = base + (Math.random() - 0.5) * 0.4;
-  const high = Math.max(open, close) + Math.random() * 0.2;
-  const low = Math.min(open, close) - Math.random() * 0.2;
+// Simple line chart data for Yes/No odds
+const CHART_DATA = Array.from({ length: 100 }, (_, i) => {
+  // Create a somewhat realistic trend
+  const trend = Math.sin(i / 15) * 5 + (i / 10); 
+  const noise = (Math.random() - 0.5) * 2;
+  
+  let yesPrice = 65 + trend + noise;
+  // Clamp between 1 and 99
+  yesPrice = Math.max(1, Math.min(99, yesPrice));
+  
+  const noPrice = 100 - yesPrice;
+
   return {
     time: i,
-    open,
-    close,
-    high,
-    low,
-    volume: Math.random() * 5000,
-    // Helper for coloring
-    isUp: close > open,
-    // For bar chart representation (body)
-    bodyTop: Math.max(open, close),
-    bodyBottom: Math.min(open, close),
-    bodySize: Math.abs(close - open) || 0.05
+    yesPrice,
+    noPrice
   };
 });
 
@@ -78,29 +74,6 @@ const RECENT_TRADES = [
 ];
 
 // --- COMPONENTS ---
-
-// Custom Candle Shape
-const Candle = (props: any) => {
-  const { x, y, width, height, payload } = props;
-  const isUp = payload.isUp;
-  const color = isUp ? "#10b981" : "#ef4444"; // Green : Red
-  
-  // Wick coordinates (mocking based on body height for simplicity in this constrained environment)
-  // In a real implementation, we'd map high/low properly. 
-  // Here we'll just draw a line through the center.
-  const wickTop = y - height * 0.3;
-  const wickBottom = y + height * 1.3;
-  const center = x + width / 2;
-
-  return (
-    <g>
-      {/* Wick */}
-      <line x1={center} y1={wickTop} x2={center} y2={wickBottom} stroke={color} strokeWidth={1} />
-      {/* Body */}
-      <rect x={x} y={y} width={width} height={height} fill={color} stroke="none" />
-    </g>
-  );
-};
 
 function OrderBook() {
   return (
@@ -331,28 +304,51 @@ export default function Markets() {
                     </div>
 
                     <ResponsiveContainer width="100%" height="100%">
-                       <ComposedChart data={CHART_DATA}>
+                       <LineChart data={CHART_DATA}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
                           <XAxis dataKey="time" hide />
                           <YAxis 
-                             domain={['dataMin - 1', 'dataMax + 1']} 
+                             domain={[0, 100]} 
                              orientation="right" 
                              tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))'}} 
                              axisLine={false} 
                              tickLine={false}
                              width={45}
+                             tickFormatter={(value) => `${value}¢`}
                           />
-                          {/* Volume Bars - Subtler */}
-                          <Bar dataKey="volume" fill="hsl(var(--secondary))" yAxisId={0} barSize={4} radius={[2, 2, 0, 0]} opacity={0.5} />
+                          <Tooltip 
+                             contentStyle={{
+                                background: 'hsl(var(--card))', 
+                                border: '1px solid hsl(var(--border))', 
+                                borderRadius: '4px',
+                                fontSize: '11px',
+                                fontFamily: 'var(--font-mono)'
+                             }}
+                             labelStyle={{ display: 'none' }}
+                          />
                           
-                          <Area 
-                             type="stepAfter" 
-                             dataKey="close" 
+                          {/* YES Line (Green) */}
+                          <Line 
+                             type="monotone" 
+                             dataKey="yesPrice" 
                              stroke="hsl(var(--primary))" 
-                             strokeWidth={2}
-                             fill="transparent" 
+                             strokeWidth={2} 
+                             dot={false}
+                             name="Yes"
                           />
-                       </ComposedChart>
+                          
+                          {/* NO Line (Red/Grey) */}
+                          <Line 
+                             type="monotone" 
+                             dataKey="noPrice" 
+                             stroke="hsl(var(--muted-foreground))" 
+                             strokeWidth={2} 
+                             strokeDasharray="4 4"
+                             dot={false}
+                             name="No"
+                             opacity={0.5}
+                          />
+                       </LineChart>
                     </ResponsiveContainer>
                  </div>
               </div>
@@ -434,4 +430,3 @@ export default function Markets() {
     </TerminalLayout>
   );
 }
-
