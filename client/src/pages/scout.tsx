@@ -82,8 +82,8 @@ const MESSAGES = [
     thinking: "Accessing player_stats_v2... correlates with historical_pep_roulette... scanning market_depth...",
     sections: [
       { title: "Risk Assessment", content: "High rotation risk detected. Pep Guardiola cited 'fatigue' in the press conference 2 hours ago. Market implies a 75% start probability, down from 90% yesterday." },
-      { title: "Market Opportunity", content: "The 'Haaland Goal' market is trading at 62¢. My model prices this at 55¢ given the rotation risk. This suggests the market is currently overpriced." },
-      { title: "Strategy", content: "Consider opening a SHORT position or hedging with Alvarez Anytime Goal (trading at 35¢)." }
+      { title: "Market Opportunity", content: "The 'Haaland Goal' market is trading at 62%. My model prices this at 55% given the rotation risk. This suggests the market is currently overpriced." },
+      { title: "Strategy", content: "Consider opening a SHORT position or hedging with Alvarez Anytime Goal (trading at 35%)." }
     ]
   }
 ];

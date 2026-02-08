@@ -30,26 +30,27 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianG
 function generateChartData(currentPrice: number) {
   const points = 100;
   const data = [];
-  let price = Math.max(5, Math.min(95, currentPrice - 10 + Math.random() * 5));
+  let price = Math.max(5, Math.min(95, currentPrice + (Math.random() - 0.5) * 15));
   
   for (let i = 0; i < points; i++) {
-    const progress = i / points;
-    const targetDrift = (currentPrice - price) * 0.03;
-    const noise = (Math.random() - 0.5) * 3;
-    const momentum = Math.sin(i / 12) * 2;
+    const targetDrift = (currentPrice - price) * 0.05;
+    const noise = (Math.random() - 0.5) * 2;
+    const momentum = Math.sin(i / 15) * 1.5;
     
     price = price + targetDrift + noise + momentum;
     price = Math.max(1, Math.min(99, price));
     
+    if (i >= points - 5) {
+      const blend = (i - (points - 5)) / 4;
+      price = price * (1 - blend) + currentPrice * blend;
+    }
+    
     data.push({
       time: i,
-      yesPrice: parseFloat(price.toFixed(1)),
-      noPrice: parseFloat((100 - price).toFixed(1)),
+      price: parseFloat(price.toFixed(1)),
     });
   }
   
-  data[points - 1].yesPrice = currentPrice;
-  data[points - 1].noPrice = 100 - currentPrice;
   return data;
 }
 
@@ -393,7 +394,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                   <h1 className="text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                     <span>Live Soccer Odds from Polymarket</span>
+                     <span>Live Soccer Markets from Polymarket</span>
                      <span className="text-foreground">•</span>
                      <span>Total Volume: {formatVolumeDisplay(totalVolume)}</span>
                      <span className="text-foreground">•</span>
@@ -493,6 +494,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
    const { toast } = useToast();
    const [timeframe, setTimeframe] = useState("4H");
+   const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
    const [bottomTab, setBottomTab] = useState("Description");
    const { data: market } = useQuery<any>({
      queryKey: ["/api/markets/" + marketId],
@@ -501,13 +503,16 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
 
    const chartData = React.useMemo(() => {
      if (!market) return [];
-     return generateChartData(market.yes_price || 50);
-   }, [market?.id, market?.yes_price]);
+     const basePrice = chartMode === "YES" ? (market.yes_price || 50) : (market.no_price || 50);
+     return generateChartData(basePrice);
+   }, [market?.id, market?.yes_price, chartMode]);
 
-   const currentPrice = market?.yes_price || 0;
+   const yesPrice = market?.yes_price || 0;
+   const noPrice = market?.no_price || 0;
+   const currentPrice = chartMode === "YES" ? yesPrice : noPrice;
    const changePct = market?.change_pct || "+0%";
    const changeVal = parseFloat(changePct.replace('%', '')) || 0;
-   const isPositive = changeVal >= 0;
+   const isPositive = chartMode === "YES" ? changeVal >= 0 : changeVal <= 0;
 
    return (
       <div className="flex flex-col h-full bg-background text-foreground font-mono overflow-hidden transition-colors duration-300">
@@ -531,8 +536,8 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                  <div className="text-xs text-muted-foreground mt-0.5 font-mono">{market?.event_title || "Loading..."}</div>
               </div>
               <div className="flex gap-1 ml-4 h-7">
-                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}¢` : "--"}</button>
-                 <button className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 px-3 text-xs font-medium border border-rose-500/20 transition-colors font-mono">NO {market ? `${market.no_price}¢` : "--"}</button>
+                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}%` : "--"}</button>
+                 <button className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 px-3 text-xs font-medium border border-rose-500/20 transition-colors font-mono">NO {market ? `${market.no_price}%` : "--"}</button>
               </div>
            </div>
 
@@ -586,6 +591,19 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                        ))}
                     </div>
                     <div className="w-px h-4 bg-border" />
+                    <div className="flex items-center bg-background p-0.5 border border-border">
+                       <button 
+                          data-testid="button-chart-yes"
+                          onClick={() => setChartMode("YES")}
+                          className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", chartMode === "YES" ? "bg-emerald-500/20 text-emerald-600 border border-emerald-500/30" : "text-muted-foreground hover:text-foreground border border-transparent")}
+                       >YES</button>
+                       <button 
+                          data-testid="button-chart-no"
+                          onClick={() => setChartMode("NO")}
+                          className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", chartMode === "NO" ? "bg-rose-500/20 text-rose-500 border border-rose-500/30" : "text-muted-foreground hover:text-foreground border border-transparent")}
+                       >NO</button>
+                    </div>
+                    <div className="w-px h-4 bg-border" />
                     <div className="flex items-center gap-1">
                        <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium transition-colors font-mono uppercase" onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
                           <Activity className="w-3.5 h-3.5" />
@@ -598,10 +616,10 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                     {/* Price Info Overlay */}
                     <div className="absolute top-4 left-4 z-10">
                        <div className="flex items-baseline gap-3">
-                          <span className="text-3xl font-medium text-foreground tabular-nums tracking-tight font-serif">{currentPrice}¢</span>
+                          <span className="text-3xl font-medium text-foreground tabular-nums tracking-tight font-serif">{currentPrice}%</span>
                           <span className={cn("text-sm font-medium tabular-nums font-mono", isPositive ? "text-emerald-600" : "text-rose-600")}>{changePct}</span>
                        </div>
-                       <div className="text-xs text-muted-foreground mt-1 font-mono">Yes Price (Polymarket)</div>
+                       <div className="text-xs text-muted-foreground mt-1 font-mono">{chartMode} Price (Polymarket)</div>
                     </div>
 
                     {chartData.length > 0 ? (
@@ -616,7 +634,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                              axisLine={false} 
                              tickLine={false}
                              width={45}
-                             tickFormatter={(value) => `${value}¢`}
+                             tickFormatter={(value) => `${value}%`}
                           />
                           <Tooltip 
                              contentStyle={{
@@ -627,27 +645,16 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                                 fontFamily: 'var(--font-mono)'
                              }}
                              labelStyle={{ display: 'none' }}
-                             formatter={(value: number, name: string) => [`${value}¢`, name]}
+                             formatter={(value: number, name: string) => [`${value}%`, name]}
                           />
                           
                           <Line 
                              type="monotone" 
-                             dataKey="yesPrice" 
-                             stroke="hsl(var(--foreground))" 
+                             dataKey="price" 
+                             stroke={chartMode === "YES" ? "#10b981" : "#f43f5e"}
                              strokeWidth={1.5} 
                              dot={false}
-                             name="Yes"
-                          />
-                          
-                          <Line 
-                             type="monotone" 
-                             dataKey="noPrice" 
-                             stroke="hsl(var(--muted-foreground))" 
-                             strokeWidth={1.5} 
-                             strokeDasharray="4 4" 
-                             dot={false}
-                             name="No"
-                             opacity={0.5}
+                             name={chartMode === "YES" ? "Yes" : "No"}
                           />
                        </LineChart>
                     </ResponsiveContainer>
