@@ -79,8 +79,8 @@ export default function Vaults() {
            <div className="flex items-center gap-2">
               <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => {
                     if (!standings.length) return;
-                    const headers = ["Rank","Team","Manager","GW Pts","Total Pts","Win Prob %"];
-                    const rows = standings.map((r: any) => [r.rank, r.entry_name, r.player_name, r.event_total, r.total, lastGWProbs[r.entry_name] || 0].join(","));
+                    const headers = ["Rank","Team","Manager","GW Pts","Total Pts","Hits","GW Transfers","Win Prob %"];
+                    const rows = standings.map((r: any) => [r.rank, r.entry_name, r.player_name, r.event_total, r.total, r.total_hits, r.gw_transfers, lastGWProbs[r.entry_name] || 0].join(","));
                     const csv = [headers.join(","), ...rows].join("\n");
                     const blob = new Blob([csv], { type: "text/csv" });
                     const url = URL.createObjectURL(blob);
@@ -247,12 +247,14 @@ export default function Vaults() {
                  )}
                  {detailTab === "Overview" && !isLoading && standings.length > 0 && (
                     <div className="w-full">
-                       <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 60px 72px 72px 100px' }}>
+                       <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 56px 48px 100px' }}>
                           <div className="h-6 flex items-center justify-center border-r border-border">#</div>
                           <div className="h-6 flex items-center px-3 border-r border-border">Team / Manager</div>
                           <div className="h-6 flex items-center justify-end px-3 border-r border-border">GW</div>
                           <div className="h-6 flex items-center justify-end px-3 border-r border-border">Total</div>
                           <div className="h-6 flex items-center justify-end px-3 border-r border-border">Gap</div>
+                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">Hits</div>
+                          <div className="h-6 flex items-center justify-end px-3 border-r border-border">TF</div>
                           <div className="h-6 flex items-center justify-end px-3">Win Prob</div>
                        </div>
                        {standings.map((row: any, i: number) => {
@@ -260,7 +262,7 @@ export default function Vaults() {
                           const winProb = lastGWProbs[row.entry_name] || 0;
                           const maxProb = Math.max(...Object.values(lastGWProbs).map((v: any) => Number(v) || 0), 1);
                           return (
-                             <div key={row.entry} data-testid={`row-league-${row.rank}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '48px 1fr 60px 72px 72px 100px' }}>
+                             <div key={row.entry} data-testid={`row-league-${row.rank}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '48px 1fr 56px 72px 64px 56px 48px 100px' }}>
                                 <div className="flex items-center justify-center px-1 py-1.5 border-r border-border">
                                    <span className={cn("font-bold tabular-nums", row.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{row.rank}</span>
                                 </div>
@@ -271,6 +273,8 @@ export default function Vaults() {
                                 <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums">{row.event_total}</div>
                                 <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums font-bold text-foreground">{row.total}</div>
                                 <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</div>
+                                <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", row.total_hits > 0 ? "text-rose-500" : "text-muted-foreground")}>{row.total_hits > 0 ? `-${row.total_hits}` : "0"}</div>
+                                <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground">{row.gw_transfers}</div>
                                 <div className="flex items-center justify-end px-3 py-1.5 gap-2">
                                    <div className="w-8 h-1 bg-secondary/20 overflow-hidden shrink-0">
                                       <div className="h-full" style={{ width: `${(winProb / maxProb) * 100}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
