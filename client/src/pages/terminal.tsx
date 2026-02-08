@@ -17,6 +17,59 @@ import { useToast } from "@/hooks/use-toast";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
+function computeAutoSubs(starters: any[], bench: any[]): Set<number> {
+  const comingOn = new Set<number>();
+  if (!starters.length || !bench.length) return comingOn;
+
+  const startersMut = starters.map(s => ({ ...s }));
+  const benchMut = bench.map(b => ({ ...b }));
+
+  const didntPlay = startersMut.filter(s => s.has_played && s.minutes === 0);
+  if (didntPlay.length === 0) return comingOn;
+
+  const posMap: Record<string, string> = { GKP: "GKP", DEF: "DEF", MID: "MID", FWD: "FWD" };
+  const countPos = (players: any[]) => {
+    const counts: Record<string, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
+    players.forEach(p => { counts[posMap[p.element_type] || p.element_type] = (counts[posMap[p.element_type] || p.element_type] || 0) + 1; });
+    return counts;
+  };
+
+  const activeStarters = startersMut.filter(s => !(s.has_played && s.minutes === 0));
+  const usedBench = new Set<number>();
+
+  for (const missing of didntPlay) {
+    const missingPos = posMap[missing.element_type] || missing.element_type;
+
+    if (missingPos === "GKP") {
+      const gkSub = benchMut.find(b => (posMap[b.element_type] || b.element_type) === "GKP" && b.minutes > 0 && !usedBench.has(b.element));
+      if (gkSub) {
+        comingOn.add(gkSub.element);
+        usedBench.add(gkSub.element);
+        activeStarters.push(gkSub);
+      }
+      continue;
+    }
+
+    const benchOutfield = benchMut.filter(b => (posMap[b.element_type] || b.element_type) !== "GKP" && !usedBench.has(b.element));
+
+    for (const sub of benchOutfield) {
+      if (sub.minutes === 0 && sub.has_played) continue;
+      if (!sub.has_played) continue;
+
+      const testActive = [...activeStarters, sub];
+      const counts = countPos(testActive);
+      if (counts.DEF >= 3 && counts.MID >= 2 && counts.FWD >= 1) {
+        comingOn.add(sub.element);
+        usedBench.add(sub.element);
+        activeStarters.push(sub);
+        break;
+      }
+    }
+  }
+
+  return comingOn;
+}
+
 
 function TeamIdGate({ onLogin }: { onLogin: (id: number) => void }) {
   const [inputValue, setInputValue] = useState("");
@@ -232,6 +285,8 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   const bank = teamData?.gw_history?.bank ?? teamData?.entry?.bank ?? 0;
   const teamValue = teamData?.gw_history?.value ?? teamData?.entry?.team_value ?? 0;
 
+  const autoSubResults = computeAutoSubs(starters, bench);
+
   if (isLoading) {
     return (
       <TerminalLayout>
@@ -284,22 +339,54 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
                 <div className="mt-6 w-full max-w-3xl bg-background border border-border p-3 shadow-sm">
                    <div className="text-[10px] font-mono uppercase text-muted-foreground mb-2 flex justify-between border-b border-border pb-1">
                       <span>Substitutes</span>
-                      <span>Bank: {"\u00A3"}{bank.toFixed(1)}m</span>
+                      <div className="flex items-center gap-3">
+                        {autoSubResults.size > 0 && (
+                          <span className="text-emerald-400 font-bold flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+                            {autoSubResults.size} AUTO-SUB{autoSubResults.size > 1 ? 'S' : ''}
+                          </span>
+                        )}
+                        <span>Bank: {"\u00A3"}{bank.toFixed(1)}m</span>
+                      </div>
                    </div>
                    <div className="flex justify-between gap-2 pt-1">
-                      {bench.length > 0 ? bench.map((p: any) => (
-                         <div key={p.element} className="flex-1 flex items-center gap-2 bg-background border border-border px-2 py-2 opacity-60 hover:opacity-100 transition-opacity cursor-pointer hover:border-foreground group hover:shadow-sm">
-                            <div className="w-6 h-6 bg-secondary flex items-center justify-center text-[10px] font-bold font-mono group-hover:bg-foreground group-hover:text-background transition-colors border border-border">
-                               {p.element_type === "GKP" ? "GK" : p.element_type}
-                            </div>
-                            <div className="flex flex-col overflow-hidden">
-                               <span className="text-xs font-bold leading-none truncate font-serif">{p.name}</span>
-                               <span className="text-[10px] font-mono text-muted-foreground uppercase">{p.team_short}</span>
-                            </div>
-                         </div>
-                      )) : [1,2,3,4].map(i => (
+                      {bench.length > 0 ? bench.map((p: any) => {
+                         const isComingOn = autoSubResults.has(p.element);
+                         return (
+                           <div key={p.element} className={cn(
+                             "flex-1 flex items-center gap-2 px-2 py-2 transition-all cursor-pointer group hover:shadow-sm relative",
+                             isComingOn
+                               ? "bg-emerald-500/10 border-2 border-emerald-500 opacity-100 shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                               : "bg-background border border-border opacity-60 hover:opacity-100 hover:border-foreground"
+                           )}>
+                              {isComingOn && (
+                                <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-emerald-500 text-black text-[7px] font-bold font-mono px-1.5 py-0.5 uppercase tracking-wider">
+                                  Coming On
+                                </div>
+                              )}
+                              <div className={cn(
+                                "w-6 h-6 flex items-center justify-center text-[10px] font-bold font-mono transition-colors border",
+                                isComingOn
+                                  ? "bg-emerald-500 text-black border-emerald-500"
+                                  : "bg-secondary border-border group-hover:bg-foreground group-hover:text-background"
+                              )}>
+                                 {p.element_type === "GKP" ? "GK" : p.element_type}
+                              </div>
+                              <div className="flex flex-col overflow-hidden flex-1">
+                                 <span className={cn("text-xs font-bold leading-none truncate font-serif", isComingOn && "text-emerald-400")}>{p.name}</span>
+                                 <span className="text-[10px] font-mono text-muted-foreground uppercase">{p.team_short}</span>
+                              </div>
+                              {isComingOn && (
+                                <div className="flex flex-col items-end">
+                                  <span className="text-sm font-bold font-mono text-emerald-400">{p.event_points}</span>
+                                  <span className="text-[8px] font-mono text-emerald-400/70 uppercase">pts</span>
+                                </div>
+                              )}
+                           </div>
+                         );
+                      }) : [1,2,3,4].map(i => (
                          <div key={i} className="flex-1 flex items-center gap-2 bg-background border border-border px-2 py-2 opacity-40">
-                            <div className="w-6 h-6 bg-secondary flex items-center justify-center text-[10px] font-bold font-mono border border-border">—</div>
+                            <div className="w-6 h-6 bg-secondary flex items-center justify-center text-[10px] font-bold font-mono border border-border">---</div>
                             <span className="text-xs text-muted-foreground font-mono">Empty</span>
                          </div>
                       ))}
