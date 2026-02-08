@@ -347,53 +347,48 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
                       <span>Substitutes</span>
                       <div className="flex items-center gap-3">
                         {autoSubResults.size > 0 && (
-                          <span className="text-emerald-400 font-bold flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                            {autoSubResults.size} AUTO-SUB{autoSubResults.size > 1 ? 'S' : ''}
+                          <span className="text-emerald-400/70 flex items-center gap-1">
+                            <span className="w-1 h-1 bg-emerald-400/70 rounded-full" />
+                            {autoSubResults.size} auto-sub{autoSubResults.size > 1 ? 's' : ''}
                           </span>
                         )}
                         <span>Bank: {"\u00A3"}{bank.toFixed(1)}m</span>
                       </div>
                    </div>
-                   <div className="flex justify-between gap-2 pt-1">
+                   <div className="flex justify-between gap-1.5 pt-1">
                       {bench.length > 0 ? bench.map((p: any) => {
                          const isComingOn = autoSubResults.has(p.element);
                          return (
                            <div key={p.element} className={cn(
-                             "flex-1 flex items-center gap-2 px-2 py-2 transition-all cursor-pointer group hover:shadow-sm relative",
+                             "flex-1 flex items-center gap-1.5 px-2 py-1.5 transition-all cursor-pointer group relative border",
                              isComingOn
-                               ? "bg-emerald-500/10 border-2 border-emerald-500 opacity-100 shadow-[0_0_12px_rgba(16,185,129,0.15)]"
-                               : "bg-background border border-border opacity-60 hover:opacity-100 hover:border-foreground"
+                               ? "bg-background border-emerald-500/40"
+                               : "bg-background border-border/50 opacity-50 hover:opacity-80"
                            )}>
                               {isComingOn && (
-                                <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-emerald-500 text-black text-[7px] font-bold font-mono px-1.5 py-0.5 uppercase tracking-wider">
-                                  Coming On
+                                <div className="absolute -top-2 left-1 text-[7px] font-mono text-emerald-400/80 uppercase tracking-wider bg-background px-1">
+                                  sub
                                 </div>
                               )}
                               <div className={cn(
-                                "w-6 h-6 flex items-center justify-center text-[10px] font-bold font-mono transition-colors border",
-                                isComingOn
-                                  ? "bg-emerald-500 text-black border-emerald-500"
-                                  : "bg-secondary border-border group-hover:bg-foreground group-hover:text-background"
+                                "text-[9px] font-mono shrink-0",
+                                isComingOn ? "text-emerald-400/70" : "text-muted-foreground/50"
                               )}>
                                  {p.element_type === "GKP" ? "GK" : p.element_type}
                               </div>
                               <div className="flex flex-col overflow-hidden flex-1">
-                                 <span className={cn("text-xs font-bold leading-none truncate font-serif", isComingOn && "text-emerald-400")}>{p.name}</span>
-                                 <span className="text-[10px] font-mono text-muted-foreground uppercase">{p.team_short}</span>
+                                 <span className={cn("text-[10px] font-bold leading-none truncate font-mono", isComingOn ? "text-foreground" : "text-muted-foreground")}>{p.name}</span>
+                                 <span className="text-[8px] font-mono text-muted-foreground/40 uppercase">{p.team_short}</span>
                               </div>
                               {isComingOn && (
-                                <div className="flex flex-col items-end">
-                                  <span className="text-sm font-bold font-mono text-emerald-400">{p.event_points}</span>
-                                  <span className="text-[8px] font-mono text-emerald-400/70 uppercase">pts</span>
-                                </div>
+                                <span className="text-[10px] font-bold font-mono text-emerald-400/80 tabular-nums">{p.event_points}</span>
                               )}
                            </div>
                          );
                       }) : [1,2,3,4].map(i => (
-                         <div key={i} className="flex-1 flex items-center gap-2 bg-background border border-border px-2 py-2 opacity-40">
-                            <div className="w-6 h-6 bg-secondary flex items-center justify-center text-[10px] font-bold font-mono border border-border">---</div>
-                            <span className="text-xs text-muted-foreground font-mono">Empty</span>
+                         <div key={i} className="flex-1 flex items-center gap-1.5 bg-background border border-border/30 px-2 py-1.5 opacity-30">
+                            <div className="text-[9px] font-mono text-muted-foreground/40">---</div>
+                            <span className="text-[10px] text-muted-foreground/40 font-mono">Empty</span>
                          </div>
                       ))}
                    </div>
