@@ -1,362 +1,321 @@
 import React, { useState } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
-  Play, 
-  Settings, 
-  RefreshCw, 
-  TrendingUp, 
-  Users, 
-  ArrowRight, 
-  BarChart2, 
   Activity,
   Calculator,
-  ChevronRight,
-  UserPlus,
-  ArrowLeftRight
+  ChevronDown,
+  ChevronUp,
+  Filter,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
-// --- MOCK DATA ---
+interface SimFixture {
+  id: number;
+  gameweek: number;
+  home_team: string;
+  away_team: string;
+  home_short: string;
+  away_short: string;
+  kickoff_time: string;
+  home_win_pct: number;
+  draw_pct: number;
+  away_win_pct: number;
+  predicted_home_goals: number;
+  predicted_away_goals: number;
+  predicted_score: string;
+  confidence: string;
+  finished: boolean;
+  actual_score: string | null;
+}
 
-const FIXTURE_SIMS = [
-  { 
-    id: 1, 
-    home: "MCI", 
-    away: "BRE", 
-    homeWin: 82, 
-    draw: 12, 
-    awayWin: 6, 
-    score: "3-0", 
-    confidence: "High",
-    xG: { home: 2.8, away: 0.4 }
-  },
-  { 
-    id: 2, 
-    home: "LIV", 
-    away: "MUN", 
-    homeWin: 55, 
-    draw: 25, 
-    awayWin: 20, 
-    score: "2-1", 
-    confidence: "Med",
-    xG: { home: 1.9, away: 1.2 }
-  },
-  { 
-    id: 3, 
-    home: "ARS", 
-    away: "EVE", 
-    homeWin: 78, 
-    draw: 15, 
-    awayWin: 7, 
-    score: "2-0", 
-    confidence: "High",
-    xG: { home: 2.1, away: 0.3 }
-  },
-];
+interface PlayerProjection {
+  id: number;
+  name: string;
+  team: string;
+  team_short: string;
+  position: string;
+  price: number;
+  form: number;
+  ownership_pct: number;
+  xG: number;
+  xA: number;
+  xGI: number;
+  ppg: number;
+  minutes: number;
+  starts: number;
+  total_points: number;
+  projected_pts: number;
+  floor: number;
+  ceiling: number;
+  prob_return: number;
+  fixture_difficulty: number;
+  opponent: string;
+  availability: number;
+}
 
-const PLAYER_PROJECTIONS = [
-  { 
-    id: 1, 
-    name: "Haaland", 
-    team: "MCI", 
-    pts: 8.4, 
-    floor: 2, 
-    ceiling: 16, 
-    prob_return: 65, 
-    metric: "Rotation Risk Adjusted" 
-  },
-  { 
-    id: 2, 
-    name: "Salah", 
-    team: "LIV", 
-    pts: 7.1, 
-    floor: 3, 
-    ceiling: 13, 
-    prob_return: 58, 
-    metric: "Penalty Duty" 
-  },
-  { 
-    id: 3, 
-    name: "Saka", 
-    team: "ARS", 
-    pts: 6.8, 
-    floor: 3, 
-    ceiling: 11, 
-    prob_return: 52, 
-    metric: "vs Low Block" 
-  },
-  { 
-    id: 4, 
-    name: "Watkins", 
-    team: "AVL", 
-    pts: 5.2, 
-    floor: 2, 
-    ceiling: 9, 
-    prob_return: 41, 
-    metric: "Away Form" 
-  },
-];
+interface SimulationData {
+  gameweek: number;
+  fixtures: SimFixture[];
+  player_projections: PlayerProjection[];
+  gw_avg_projected: number;
+  timestamp: string;
+}
 
-const TRANSFER_SCENARIOS = [
-  {
-    id: 1,
-    out: "Solanke",
-    in: "Toney",
-    delta: "+4.2",
-    confidence: 72,
-    reason: "Toney has DGW25, Solanke faces MCI"
-  },
-  {
-    id: 2,
-    out: "Foden",
-    in: "De Bruyne",
-    delta: "-1.1",
-    confidence: 65,
-    reason: "KDB injury risk outweighs upside"
-  }
-];
-
-// --- COMPONENTS ---
-
-function FixtureCard({ fixture }: { fixture: typeof FIXTURE_SIMS[0] }) {
+function FixtureCard({ fixture }: { fixture: SimFixture }) {
+  const kickoff = new Date(fixture.kickoff_time);
+  const timeStr = kickoff.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  
   return (
-    <div className="bg-background border border-border p-3 hover:border-foreground transition-colors group">
+    <div className="bg-background border border-border p-3 hover:border-foreground/30 transition-colors group" data-testid={`fixture-card-${fixture.id}`}>
       <div className="flex justify-between items-center mb-2">
-        <div className="flex items-center gap-2 font-bold text-sm font-serif">
-          <span className="text-foreground group-hover:text-primary transition-colors">{fixture.home}</span>
-          <span className="text-muted-foreground text-xs font-mono">vs</span>
-          <span className="text-foreground group-hover:text-primary transition-colors">{fixture.away}</span>
+        <div className="flex items-center gap-2 font-bold text-sm font-mono">
+          <span className="text-foreground">{fixture.home_short}</span>
+          <span className="text-muted-foreground/40 text-xs">v</span>
+          <span className="text-foreground">{fixture.away_short}</span>
         </div>
-        <Badge variant="outline" className="text-[10px] h-4 font-mono text-muted-foreground border-border rounded-none">
-          GW25
+        <Badge variant="outline" className={cn(
+          "text-[8px] h-4 font-mono border rounded-none uppercase",
+          fixture.confidence === "High" ? "text-emerald-400/80 border-emerald-500/30"
+            : fixture.confidence === "Med" ? "text-amber-400/80 border-amber-500/30"
+            : "text-muted-foreground border-border"
+        )}>
+          {fixture.confidence}
         </Badge>
       </div>
       
-      <div className="flex h-2 w-full border border-border overflow-hidden mb-2">
-        <div className="bg-emerald-500 h-full" style={{ width: `${fixture.homeWin}%` }} />
-        <div className="bg-secondary h-full" style={{ width: `${fixture.draw}%` }} />
-        <div className="bg-rose-500 h-full" style={{ width: `${fixture.awayWin}%` }} />
+      <div className="flex h-1.5 w-full overflow-hidden mb-1.5">
+        <div className="bg-emerald-500/70 h-full transition-all" style={{ width: `${fixture.home_win_pct}%` }} />
+        <div className="bg-muted-foreground/20 h-full transition-all" style={{ width: `${fixture.draw_pct}%` }} />
+        <div className="bg-rose-500/70 h-full transition-all" style={{ width: `${fixture.away_win_pct}%` }} />
       </div>
       
-      <div className="flex justify-between text-[10px] text-muted-foreground font-mono mb-3 uppercase">
-        <span>{fixture.homeWin}%</span>
-        <span>{fixture.draw}%</span>
-        <span>{fixture.awayWin}%</span>
+      <div className="flex justify-between text-[9px] text-muted-foreground font-mono mb-2">
+        <span>{fixture.home_win_pct}%</span>
+        <span>{fixture.draw_pct}%</span>
+        <span>{fixture.away_win_pct}%</span>
       </div>
 
-      <div className="flex justify-between items-end border-t border-border pt-2">
-         <div className="text-[10px] text-muted-foreground font-mono uppercase">
-            Est. Score: <span className="text-foreground font-semibold font-sans">{fixture.score}</span>
-         </div>
-         <div className="text-[10px] font-mono">
-            xG: <span className="text-emerald-600">{fixture.xG.home}</span> - <span className="text-rose-600">{fixture.xG.away}</span>
-         </div>
+      <div className="flex justify-between items-end border-t border-border/30 pt-1.5">
+        <div className="text-[9px] text-muted-foreground font-mono">
+          xG <span className="text-foreground/70">{fixture.predicted_home_goals}</span>
+          <span className="text-muted-foreground/30 mx-1">-</span>
+          <span className="text-foreground/70">{fixture.predicted_away_goals}</span>
+        </div>
+        <div className="text-[8px] font-mono text-muted-foreground/50">
+          {fixture.finished ? (
+            <span className="text-foreground/60">FT {fixture.actual_score}</span>
+          ) : timeStr}
+        </div>
       </div>
     </div>
   );
 }
 
-function PlayerSimRow({ player }: { player: typeof PLAYER_PROJECTIONS[0] }) {
+type SortField = "projected_pts" | "form" | "xGI" | "ownership_pct" | "price" | "prob_return";
+
+function PlayerTable({ players }: { players: PlayerProjection[] }) {
+  const [sortBy, setSortBy] = useState<SortField>("projected_pts");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [posFilter, setPosFilter] = useState<string>("ALL");
+
+  const toggleSort = (field: SortField) => {
+    if (sortBy === field) {
+      setSortDir(d => d === "desc" ? "asc" : "desc");
+    } else {
+      setSortBy(field);
+      setSortDir("desc");
+    }
+  };
+
+  const filtered = posFilter === "ALL" ? players : players.filter(p => p.position === posFilter);
+  const sorted = [...filtered].sort((a, b) => {
+    const av = a[sortBy];
+    const bv = b[sortBy];
+    return sortDir === "desc" ? bv - av : av - bv;
+  });
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortBy !== field) return null;
+    return sortDir === "desc" 
+      ? <ChevronDown className="w-2.5 h-2.5 inline ml-0.5" /> 
+      : <ChevronUp className="w-2.5 h-2.5 inline ml-0.5" />;
+  };
+
   return (
-    <div className="flex items-center justify-between py-2 border-b border-border last:border-0 hover:bg-secondary/10 px-2 group transition-colors">
-      <div className="w-32">
-        <div className="text-xs font-semibold text-foreground font-serif">{player.name}</div>
-        <div className="text-[10px] text-muted-foreground font-mono uppercase">{player.team} • {player.metric}</div>
-      </div>
-      
-      <div className="flex-1 px-4">
-        {/* Distribution Bar Visual */}
-        <div className="relative h-6 w-full flex items-center">
-          <div className="absolute left-0 right-0 h-1 bg-secondary rounded-none overflow-hidden border border-border">
-             {/* Simple visual representation of distribution range */}
-             <div 
-               className="h-full bg-foreground/20 absolute" 
-               style={{ 
-                 left: `${(player.floor / 20) * 100}%`, 
-                 right: `${100 - (player.ceiling / 20) * 100}%` 
-               }} 
-             />
-             <div 
-               className="h-2 w-2 bg-foreground rounded-none absolute top-1/2 -translate-y-1/2 border border-background rotate-45"
-               style={{ left: `${(player.pts / 20) * 100}%` }}
-             />
-          </div>
-        </div>
-        <div className="flex justify-between text-[9px] text-muted-foreground font-mono mt-1 uppercase">
-           <span>Floor: {player.floor}</span>
-           <span>Ceiling: {player.ceiling}</span>
-        </div>
+    <div className="flex flex-col h-full">
+      <div className="flex gap-1 px-3 py-2 border-b border-border">
+        {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
+          <button
+            key={pos}
+            data-testid={`filter-position-${pos}`}
+            className={cn(
+              "text-[9px] font-mono px-2 py-0.5 border transition-colors uppercase",
+              posFilter === pos
+                ? "border-foreground/30 text-foreground bg-secondary/50"
+                : "border-transparent text-muted-foreground/50 hover:text-muted-foreground"
+            )}
+            onClick={() => setPosFilter(pos)}
+          >
+            {pos}
+          </button>
+        ))}
       </div>
 
-      <div className="w-16 text-right">
-        <div className="text-sm font-bold text-foreground font-mono">{player.pts}</div>
-        <div className="text-[9px] text-muted-foreground font-mono uppercase">{player.prob_return}% Return</div>
+      <div className="overflow-y-auto flex-1 custom-scrollbar">
+        <table className="w-full text-[10px] font-mono">
+          <thead className="sticky top-0 bg-background z-10">
+            <tr className="border-b border-border text-muted-foreground/60 uppercase">
+              <th className="text-left py-1.5 px-2 font-normal w-[140px]">Player</th>
+              <th className="text-center py-1.5 px-1 font-normal w-10">Opp</th>
+              <th className="text-center py-1.5 px-1 font-normal w-8 cursor-pointer hover:text-foreground" onClick={() => toggleSort("form")}>
+                Frm<SortIcon field="form" />
+              </th>
+              <th className="text-center py-1.5 px-1 font-normal w-10 cursor-pointer hover:text-foreground" onClick={() => toggleSort("xGI")}>
+                xGI<SortIcon field="xGI" />
+              </th>
+              <th className="text-center py-1.5 px-1 font-normal w-10 cursor-pointer hover:text-foreground" onClick={() => toggleSort("ownership_pct")}>
+                Own%<SortIcon field="ownership_pct" />
+              </th>
+              <th className="text-center py-1.5 px-1 font-normal w-12">Range</th>
+              <th className="text-center py-1.5 px-1 font-normal w-10 cursor-pointer hover:text-foreground" onClick={() => toggleSort("prob_return")}>
+                Ret%<SortIcon field="prob_return" />
+              </th>
+              <th className="text-right py-1.5 px-2 font-normal w-12 cursor-pointer hover:text-foreground" onClick={() => toggleSort("projected_pts")}>
+                Proj<SortIcon field="projected_pts" />
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((p, i) => (
+              <tr key={p.id} className="border-b border-border/20 hover:bg-secondary/20 transition-colors" data-testid={`player-projection-${p.id}`}>
+                <td className="py-1.5 px-2">
+                  <div className="flex flex-col">
+                    <span className="text-foreground font-bold text-[10px] truncate">{p.name}</span>
+                    <span className="text-muted-foreground/40 text-[8px]">{p.team_short} · {p.position} · £{p.price.toFixed(1)}</span>
+                  </div>
+                </td>
+                <td className="text-center py-1.5 px-1">
+                  <span className={cn(
+                    "text-[9px]",
+                    p.fixture_difficulty <= 2 ? "text-emerald-400/80" : p.fixture_difficulty >= 4 ? "text-rose-400/80" : "text-foreground/60"
+                  )}>
+                    {p.opponent}
+                  </span>
+                </td>
+                <td className="text-center py-1.5 px-1">
+                  <span className={cn(
+                    p.form >= 6 ? "text-emerald-400/80" : p.form >= 4 ? "text-foreground/70" : "text-muted-foreground/50"
+                  )}>{p.form.toFixed(1)}</span>
+                </td>
+                <td className="text-center py-1.5 px-1 text-foreground/60">{p.xGI.toFixed(1)}</td>
+                <td className="text-center py-1.5 px-1 text-muted-foreground/50">{p.ownership_pct.toFixed(0)}%</td>
+                <td className="text-center py-1.5 px-1">
+                  <span className="text-muted-foreground/40">{p.floor}</span>
+                  <span className="text-muted-foreground/20 mx-0.5">-</span>
+                  <span className="text-muted-foreground/60">{p.ceiling}</span>
+                </td>
+                <td className="text-center py-1.5 px-1">
+                  <span className={cn(
+                    p.prob_return >= 60 ? "text-emerald-400/80" : p.prob_return >= 40 ? "text-amber-400/70" : "text-muted-foreground/50"
+                  )}>{p.prob_return}%</span>
+                </td>
+                <td className="text-right py-1.5 px-2">
+                  <span className={cn(
+                    "font-bold",
+                    p.projected_pts >= 6 ? "text-emerald-400" : p.projected_pts >= 4 ? "text-foreground" : "text-muted-foreground/60"
+                  )}>{p.projected_pts.toFixed(1)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
 }
 
 export default function Simulations() {
-  const { toast } = useToast();
-  const [simState, setSimState] = useState<"IDLE" | "RUNNING" | "COMPLETE">("COMPLETE");
-  const [iterations, setIterations] = useState(10000);
+  const { data, isLoading, error } = useQuery<SimulationData>({
+    queryKey: ["/api/simulations"],
+  });
 
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
-        {/* Header */}
         <div className="h-12 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
-           <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-secondary border border-border">
-                 <Calculator className="w-4 h-4 text-foreground" />
+          <div className="flex items-center gap-3">
+            <div className="p-1.5 bg-secondary border border-border">
+              <Calculator className="w-4 h-4 text-foreground" />
+            </div>
+            <div>
+              <h1 className="text-sm font-semibold text-foreground font-mono uppercase tracking-wider">GW Simulator</h1>
+              <p className="text-[9px] text-muted-foreground font-mono uppercase">
+                {data ? `GW${data.gameweek} · Poisson Model · ${data.player_projections.length} players` : "Loading..."}
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            {data && (
+              <div className="flex items-center gap-2 bg-secondary/30 border border-border px-3 py-1">
+                <span className="text-[9px] text-muted-foreground font-mono uppercase">Top 15 Avg:</span>
+                <span className="text-sm font-mono font-bold text-foreground tabular-nums">{data.gw_avg_projected}</span>
+                <span className="text-[9px] text-muted-foreground font-mono">pts</span>
               </div>
-              <div>
-                 <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">Monte Carlo Engine</h1>
-                 <p className="text-[10px] text-muted-foreground font-mono uppercase">Probabilistic Forecasting & Scenario Planning</p>
-              </div>
-           </div>
-           
-           <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-background border border-border px-2 py-1">
-                 <span className="text-[10px] text-muted-foreground font-mono uppercase">Iterations:</span>
-                 <select 
-                    className="bg-transparent text-xs font-mono font-bold outline-none text-foreground uppercase"
-                    value={iterations}
-                    onChange={(e) => setIterations(Number(e.target.value))}
-                 >
-                    <option value={1000}>1,000</option>
-                    <option value={10000}>10,000</option>
-                    <option value={100000}>100,000</option>
-                 </select>
-              </div>
-              <Button 
-                size="sm" 
-                className={cn(
-                  "h-8 gap-2 font-mono text-xs uppercase rounded-none border border-transparent",
-                  simState === "RUNNING" ? "bg-secondary text-muted-foreground" : "bg-foreground text-background hover:bg-foreground/90"
-                )}
-                onClick={() => {
-                  setSimState("RUNNING");
-                  setTimeout(() => setSimState("COMPLETE"), 2000);
-                }}
-              >
-                {simState === "RUNNING" ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Play className="w-3.5 h-3.5" />
-                )}
-                {simState === "RUNNING" ? "Simulating..." : "Run Sim"}
-              </Button>
-           </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-1 overflow-hidden">
-           
-           {/* Left: Fixture Probability */}
-           <div className="w-72 border-r border-border bg-background flex flex-col shrink-0">
-              <div className="p-4 border-b border-border flex justify-between items-center bg-secondary/10">
-                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 font-mono">
-                    <Activity className="w-3.5 h-3.5" /> Match Outcomes
-                 </h3>
-                 <Badge variant="secondary" className="text-[9px] font-mono rounded-none border border-border">GW25</Badge>
+        {isLoading ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-5 h-5 border border-foreground/30 border-t-foreground animate-spin" />
+              <span className="text-[10px] font-mono text-muted-foreground uppercase">Running simulations...</span>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="flex-1 flex items-center justify-center">
+            <span className="text-[10px] font-mono text-red-400">Failed to load simulation data</span>
+          </div>
+        ) : data ? (
+          <div className="flex flex-1 overflow-hidden">
+            
+            <div className="w-64 border-r border-border bg-background flex flex-col shrink-0">
+              <div className="p-3 border-b border-border flex justify-between items-center">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
+                  <Activity className="w-3 h-3" /> Match Probabilities
+                </h3>
+                <span className="text-[8px] font-mono text-muted-foreground/50">GW{data.gameweek}</span>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
-                 {FIXTURE_SIMS.map(fixture => (
-                    <FixtureCard key={fixture.id} fixture={fixture} />
-                 ))}
-                 <div className="p-3 border border-dashed border-border text-center hover:bg-secondary/10 cursor-pointer transition-colors" onClick={() => { toast({ title: "All Fixtures", description: "Full fixture simulation view with detailed match-by-match breakdowns and player-level projections is planned for a future release." }); }}>
-                    <span className="text-[10px] text-muted-foreground font-mono uppercase">View all 10 fixtures</span>
-                 </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+                {data.fixtures.map(fixture => (
+                  <FixtureCard key={fixture.id} fixture={fixture} />
+                ))}
+                {data.fixtures.length === 0 && (
+                  <div className="text-center py-8">
+                    <span className="text-[10px] font-mono text-muted-foreground/50">No fixtures for this gameweek</span>
+                  </div>
+                )}
               </div>
-           </div>
+            </div>
 
-           {/* Center: Player Projections */}
-           <div className="flex-1 flex flex-col min-w-0 bg-background border-r border-border">
-              <div className="h-10 border-b border-border flex items-center justify-between px-4 bg-secondary/10">
-                 <div className="flex items-center gap-2">
-                    <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-xs font-bold text-foreground font-mono uppercase tracking-wider">Player Performance Distribution</span>
-                 </div>
-                 <div className="flex gap-2">
-                     <span className="text-[10px] text-muted-foreground font-mono uppercase">Model: Ensemble v4.2</span>
-                     <span className="text-[10px] text-muted-foreground font-mono">|</span>
-                     <span className="text-[10px] text-emerald-600 font-mono uppercase">Calibrated</span>
-                 </div>
+            <div className="flex-1 flex flex-col min-w-0 bg-background">
+              <div className="h-9 border-b border-border flex items-center justify-between px-3">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-3 h-3 text-muted-foreground/50" />
+                  <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Player Projections</span>
+                </div>
+                <span className="text-[8px] font-mono text-muted-foreground/40">xG + Form + Fixture Difficulty</span>
               </div>
               
-              <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
-                 <div className="bg-background border border-border">
-                    <div className="grid grid-cols-1 divide-y divide-border">
-                       {PLAYER_PROJECTIONS.map(player => (
-                          <PlayerSimRow key={player.id} player={player} />
-                       ))}
-                       {/* Duplicates for demo */}
-                       {PLAYER_PROJECTIONS.map(player => (
-                          <PlayerSimRow key={`dup-${player.id}`} player={{...player, id: player.id + 10, pts: player.pts - 1}} />
-                       ))}
-                    </div>
-                 </div>
-              </div>
-           </div>
+              <PlayerTable players={data.player_projections} />
+            </div>
 
-           {/* Right: Transfer Simulator */}
-           <div className="w-80 bg-background flex flex-col shrink-0">
-              <div className="p-4 border-b border-border bg-emerald-500/5">
-                 <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-2 font-mono">
-                    <ArrowLeftRight className="w-3.5 h-3.5" /> Transfer Planner
-                 </h3>
-              </div>
-              
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-                 <div className="bg-background border border-border p-3 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="text-[10px] font-bold text-muted-foreground uppercase mb-2 font-mono">Current Projection</div>
-                    <div className="flex justify-between items-baseline mb-1">
-                       <span className="text-2xl font-serif font-medium text-foreground">62.4</span>
-                       <span className="text-xs text-muted-foreground font-mono uppercase">pts</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-secondary rounded-none overflow-hidden border border-border">
-                       <div className="h-full bg-foreground w-[65%]" />
-                    </div>
-                 </div>
-
-                 <div>
-                    <div className="flex justify-between items-center mb-2">
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase font-mono">Scenario A</span>
-                       <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-600 bg-emerald-500/10 rounded-none font-mono uppercase">Recommended</Badge>
-                    </div>
-                    
-                    {TRANSFER_SCENARIOS.map(scenario => (
-                       <div key={scenario.id} className="bg-background border border-border p-3 mb-2 last:mb-0 hover:border-foreground cursor-pointer transition-colors group">
-                          <div className="flex items-center justify-between mb-2">
-                             <div className="flex items-center gap-2">
-                                <div className="text-xs font-serif text-rose-600 line-through decoration-rose-500/50">{scenario.out}</div>
-                                <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                                <div className="text-xs font-serif text-emerald-600 font-bold">{scenario.in}</div>
-                             </div>
-                             <span className={cn(
-                                "text-xs font-mono font-bold",
-                                scenario.delta.startsWith('+') ? "text-emerald-600" : "text-rose-600"
-                             )}>{scenario.delta} pts</span>
-                          </div>
-                          <p className="text-[10px] text-muted-foreground leading-tight group-hover:text-foreground transition-colors font-mono">
-                             {scenario.reason}
-                          </p>
-                       </div>
-                    ))}
-                 </div>
-
-                 <Button variant="outline" className="w-full border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground text-xs h-9 rounded-none font-mono uppercase" onClick={() => { toast({ title: "Add Transfer Scenario", description: "Build custom transfer scenarios with multi-week point projections and budget impact analysis." }); }}>
-                    <UserPlus className="w-3.5 h-3.5 mr-2" />
-                    Add Transfer Scenario
-                 </Button>
-              </div>
-           </div>
-
-        </div>
+          </div>
+        ) : null}
       </div>
     </TerminalLayout>
   );

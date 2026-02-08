@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam } from "./fpl";
+import { fetchSimulations } from "./simulations";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -69,6 +70,16 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[markets] Error fetching price history:", error.message);
       res.status(500).json({ message: "Failed to fetch price history" });
+    }
+  });
+
+  app.get("/api/simulations", async (_req, res) => {
+    try {
+      const data = await fetchSimulations();
+      res.json(data);
+    } catch (error: any) {
+      console.error("[simulations] Error:", error.message);
+      res.status(500).json({ message: "Failed to run simulations" });
     }
   });
 
