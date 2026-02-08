@@ -39,20 +39,20 @@ const NEWS_ITEMS = [
 
 export function IntelligenceFeed() {
   return (
-    <div className="flex flex-col h-full bg-black border-r border-border font-mono text-xs w-full max-w-md">
+    <div className="flex flex-col h-full bg-background border-r border-border font-mono text-xs w-full max-w-md transition-colors duration-300">
       {/* Terminal Header */}
-      <div className="bg-[#1a1a1a] px-3 py-1 border-b border-[#333] flex justify-between items-center shrink-0">
-        <span className="text-[#d4d4d4] font-bold uppercase tracking-wider">INTELLIGENCE_FEED</span>
-        <span className="text-[#666]">LIVE</span>
+      <div className="bg-secondary/30 px-3 py-1 border-b border-border flex justify-between items-center shrink-0">
+        <span className="text-muted-foreground font-bold uppercase tracking-wider">INTELLIGENCE_FEED</span>
+        <span className="text-emerald-500">LIVE</span>
       </div>
 
-      <ScrollArea className="flex-1 bg-black p-3">
+      <ScrollArea className="flex-1 bg-background p-3">
         <div className="space-y-6">
           {NEWS_ITEMS.map((item) => (
             <div key={item.id} className="group">
               <div className="flex items-baseline gap-2 mb-1">
                 <span className={cn(
-                  "font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black",
+                  "font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent",
                   item.type === 'Podcast' ? "bg-[#ff9f43]" :
                   item.type === 'Injury' ? "bg-[#ff6b6b]" :
                   item.type === 'Research' ? "bg-[#54a0ff]" :
@@ -60,22 +60,22 @@ export function IntelligenceFeed() {
                 )}>
                   {item.source}
                 </span>
-                <span className="text-[#ff9f43] font-bold">[{item.type}]</span>
-                <span className="text-[#e0e0e0] font-bold">{item.title}</span>
+                <span className="text-foreground/80 font-bold">[{item.type}]</span>
+                <span className="text-foreground font-bold font-serif">{item.title}</span>
               </div>
               
-              <p className="text-[#a5b1c2] leading-relaxed pl-1 border-l border-[#333] ml-1 mb-2">
+              <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border ml-1 mb-2 font-serif">
                 {item.content}
               </p>
               
-              <div className="text-[#57606f] text-[10px] text-right border-b border-[#222] pb-2">
+              <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
                 {item.time} • GMT
               </div>
             </div>
           ))}
           
           <div className="text-center py-4">
-             <span className="text-[#333] text-[10px] animate-pulse">-- END OF STREAM --</span>
+             <span className="text-muted-foreground text-[10px] animate-pulse">-- END OF STREAM --</span>
           </div>
         </div>
       </ScrollArea>

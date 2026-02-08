@@ -90,6 +90,48 @@
   --sidebar-ring: 0 0% 0%;
 }
 
+.dark {
+  /* Professional Financial Dark Mode */
+  --background: 240 10% 4%;    /* #09090b - Zinc 950 base */
+  --foreground: 0 0% 95%;      
+
+  --card: 240 10% 6%;          /* Slightly lighter than bg */
+  --card-foreground: 0 0% 95%;
+
+  --popover: 240 10% 6%;
+  --popover-foreground: 0 0% 95%;
+
+  --primary: 158 82% 40%;      /* #10b981 - Emerald 500 */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 4% 16%;     /* Zinc 800 */
+  --secondary-foreground: 0 0% 90%;
+
+  --muted: 240 4% 16%;
+  --muted-foreground: 240 5% 65%; /* #a1a1aa */
+
+  --accent: 215 100% 50%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 240 4% 16%;        /* #27272a - Zinc 800 (Softer borders) */
+  --input: 240 4% 16%;
+  --ring: 158 82% 40%;
+
+  --radius: 0px;
+
+  --sidebar: 240 10% 4%;
+  --sidebar-foreground: 240 5% 65%;
+  --sidebar-primary: 158 82% 40%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 240 4% 16%;
+  --sidebar-accent-foreground: 0 0% 95%;
+  --sidebar-border: 240 4% 16%;
+  --sidebar-ring: 158 82% 40%;
+}
+
 @layer base {
   body {
     @apply bg-background text-foreground font-sans antialiased;

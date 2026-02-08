@@ -74,29 +74,29 @@ const RECENT_TRADES = [
 
 function OrderBook() {
   return (
-    <div className="flex flex-col h-full bg-card/20 border-b border-border w-full shrink-0 font-sans text-[10px]">
+    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-sans text-[10px]">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-        <span className="text-muted-foreground font-semibold">Order Book (Yes)</span>
-        <div className="flex items-center gap-1 bg-secondary px-2 py-0.5 rounded text-[10px] text-foreground cursor-pointer hover:bg-secondary/80">
+        <span className="text-muted-foreground font-semibold font-mono uppercase tracking-wider">Order Book (Yes)</span>
+        <div className="flex items-center gap-1 bg-secondary/50 px-2 py-0.5 border border-border text-[10px] text-foreground cursor-pointer hover:bg-secondary transition-colors">
            0.1¢ <ChevronDown className="w-3 h-3" />
         </div>
       </div>
       
       {/* Visual Depth Indicators */}
       <div className="flex px-3 py-2 gap-1 mb-1">
-         <div className="h-1 flex-1 bg-secondary rounded-full overflow-hidden">
+         <div className="h-1 flex-1 bg-secondary rounded-none overflow-hidden border border-border">
             <div className="h-full bg-emerald-500 w-[36%]" />
          </div>
-         <div className="h-1 flex-1 bg-secondary rounded-full overflow-hidden flex justify-end">
+         <div className="h-1 flex-1 bg-secondary rounded-none overflow-hidden flex justify-end border border-border">
             <div className="h-full bg-rose-500 w-[64%]" />
          </div>
       </div>
-      <div className="flex justify-between px-3 text-[9px] text-muted-foreground font-medium mb-2">
+      <div className="flex justify-between px-3 text-[9px] text-muted-foreground font-medium mb-2 font-mono">
          <span>B 36%</span>
          <span>64% S</span>
       </div>
 
-      <div className="grid grid-cols-3 px-3 pb-1 text-muted-foreground/70 text-[9px] font-medium">
+      <div className="grid grid-cols-3 px-3 pb-1 text-muted-foreground/70 text-[9px] font-medium font-mono uppercase">
         <span>Price (¢)</span>
         <span className="text-right">Shares</span>
         <span className="text-right">Total (USD)</span>
@@ -114,9 +114,9 @@ function OrderBook() {
       </div>
 
       {/* SPREAD */}
-      <div className="py-1.5 border-y border-border bg-card/50 flex justify-between px-3 items-center">
-        <span className="text-muted-foreground font-medium text-[10px]">Spread</span>
-        <div className="flex gap-4 tabular-nums text-[10px]">
+      <div className="py-1.5 border-y border-border bg-secondary/10 flex justify-between px-3 items-center">
+        <span className="text-muted-foreground font-medium text-[10px] font-mono uppercase">Spread</span>
+        <div className="flex gap-4 tabular-nums text-[10px] font-mono">
            <span className="text-foreground font-medium">0.2¢</span>
            <span className="text-muted-foreground">0.294%</span>
         </div>
@@ -143,27 +143,27 @@ function TradeTicket() {
     <div className="flex-1 bg-background flex flex-col h-full font-sans border-l border-border shrink-0">
       {/* Top Tabs */}
       <div className="grid grid-cols-2 border-b border-border">
-         <button className="py-3 text-xs font-semibold text-foreground bg-secondary/30 border-t-2 border-primary">Buy [Y]</button>
-         <button className="py-3 text-xs font-medium text-muted-foreground hover:text-foreground border-t-2 border-transparent transition-colors">Sell [Y]</button>
+         <button className="py-3 text-xs font-semibold text-foreground bg-secondary/30 border-t-2 border-foreground font-mono uppercase">Buy [Y]</button>
+         <button className="py-3 text-xs font-medium text-muted-foreground hover:text-foreground border-t-2 border-transparent transition-colors font-mono uppercase">Sell [Y]</button>
       </div>
 
       <div className="p-4 flex flex-col h-full overflow-y-auto">
          {/* Order Type Tabs */}
          <div className="flex gap-6 border-b border-border pb-2 mb-4">
-            <button className="text-xs font-semibold text-foreground pb-2 -mb-2.5 border-b-2 border-primary">Market</button>
-            <button className="text-xs font-medium text-muted-foreground hover:text-foreground pb-2 -mb-2.5 transition-colors">Limit</button>
-            <button className="text-xs font-medium text-muted-foreground hover:text-foreground pb-2 -mb-2.5 flex items-center gap-1 transition-colors">Pro <ChevronDown className="w-3 h-3"/></button>
+            <button className="text-xs font-semibold text-foreground pb-2 -mb-2.5 border-b-2 border-foreground font-mono uppercase">Market</button>
+            <button className="text-xs font-medium text-muted-foreground hover:text-foreground pb-2 -mb-2.5 transition-colors font-mono uppercase">Limit</button>
+            <button className="text-xs font-medium text-muted-foreground hover:text-foreground pb-2 -mb-2.5 flex items-center gap-1 transition-colors font-mono uppercase">Pro <ChevronDown className="w-3 h-3"/></button>
          </div>
 
          {/* Inputs */}
          <div className="space-y-4">
             <div className="space-y-1.5">
-               <div className="flex justify-between text-[11px] text-muted-foreground font-medium">
+               <div className="flex justify-between text-[11px] text-muted-foreground font-medium font-mono uppercase">
                   <span>Shares</span>
                   <span>Bal: <span className="text-foreground">$2,450.20</span></span>
                </div>
-               <div className="bg-secondary/30 border border-border rounded-md px-3 py-2.5 flex justify-between items-center hover:border-primary/50 transition-colors cursor-text group">
-                  <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">-- Yes</span>
+               <div className="bg-background border border-border px-3 py-2.5 flex justify-between items-center hover:border-foreground transition-colors cursor-text group">
+                  <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors font-mono">-- Yes</span>
                   <span className="text-sm text-foreground font-mono">$0</span>
                </div>
             </div>
@@ -171,7 +171,7 @@ function TradeTicket() {
             {/* Quick Amount Buttons */}
             <div className="grid grid-cols-4 gap-2">
                {["+$10", "+$50", "+$200", "+$1000"].map(amt => (
-                  <button key={amt} className="bg-secondary/50 hover:bg-secondary border border-border rounded-[3px] py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors">
+                  <button key={amt} className="bg-background hover:bg-secondary border border-border py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors font-mono">
                      {amt}
                   </button>
                ))}
@@ -179,16 +179,16 @@ function TradeTicket() {
 
             {/* Leverage Slider */}
             <div className="pt-2">
-               <div className="h-1 bg-secondary rounded-full relative mb-6 mt-2">
-                  <div className="absolute w-2.5 h-2.5 bg-foreground rounded-full -top-0.5 shadow-sm cursor-pointer border border-muted hover:scale-110 transition-transform"></div>
-                  <span className="absolute right-0 -top-5 text-[10px] text-muted-foreground font-medium">0%</span>
+               <div className="h-px bg-border relative mb-6 mt-2">
+                  <div className="absolute w-2 h-2 bg-foreground rounded-none -top-1 shadow-sm cursor-pointer border border-foreground hover:scale-110 transition-transform"></div>
+                  <span className="absolute right-0 -top-5 text-[10px] text-muted-foreground font-medium font-mono">0%</span>
                </div>
             </div>
             
             {/* Advanced Options */}
             <div className="flex justify-between items-center py-2 border-t border-border">
-               <span className="text-[11px] text-muted-foreground font-medium">Take Profit / Stop Loss</span>
-               <button className="text-[10px] bg-secondary hover:bg-secondary/80 px-2 py-1 rounded-[3px] text-foreground border border-border transition-colors font-medium">+ Add</button>
+               <span className="text-[11px] text-muted-foreground font-medium font-mono uppercase">Take Profit / Stop Loss</span>
+               <button className="text-[10px] bg-secondary hover:bg-secondary/80 px-2 py-1 text-foreground border border-border transition-colors font-mono uppercase">+ Add</button>
             </div>
          </div>
 
@@ -196,20 +196,20 @@ function TradeTicket() {
          <div className="mt-auto space-y-3 pt-4">
             <div className="space-y-2">
                <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-muted-foreground">Est. Payout</span>
-                  <span className="text-[11px] text-emerald-500 font-mono font-medium">--</span>
+                  <span className="text-[11px] text-muted-foreground font-mono uppercase">Est. Payout</span>
+                  <span className="text-[11px] text-emerald-600 font-mono font-medium">--</span>
                </div>
                <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-muted-foreground">Total Cost</span>
+                  <span className="text-[11px] text-muted-foreground font-mono uppercase">Total Cost</span>
                   <span className="text-[11px] text-foreground font-mono font-medium">--</span>
                </div>
             </div>
 
-            <Button className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-sm text-sm mt-2">
+            <Button className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-none text-sm mt-2 font-mono uppercase">
                Place Order
             </Button>
             
-            <p className="text-[9px] text-center text-muted-foreground mt-2">
+            <p className="text-[9px] text-center text-muted-foreground mt-2 font-mono">
                By trading, you agree to our <span className="underline cursor-pointer hover:text-foreground">Terms</span> & <span className="underline cursor-pointer hover:text-foreground">Privacy</span>
             </p>
          </div>
@@ -221,38 +221,38 @@ function TradeTicket() {
 export default function Markets() {
   return (
     <TerminalLayout>
-      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
+      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
         {/* Top Header Bar */}
-        <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
+        <div className="h-12 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
            <div className="flex items-center gap-4">
-              <div className="w-8 h-8 rounded-full bg-secondary/50 flex items-center justify-center border border-border">
-                 <img src="https://upload.wikimedia.org/wikipedia/en/8/8e/Seattle_Seahawks_logo.svg" className="w-5 h-5 opacity-90" alt="logo" />
+              <div className="w-8 h-8 bg-secondary/50 flex items-center justify-center border border-border">
+                 <img src="https://upload.wikimedia.org/wikipedia/en/8/8e/Seattle_Seahawks_logo.svg" className="w-5 h-5 opacity-90 grayscale" alt="logo" />
               </div>
               <div>
                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-foreground">Seattle vs San Francisco</span>
-                    <span className="bg-secondary px-1.5 py-0.5 rounded text-[10px] text-muted-foreground border border-border">M</span>
+                    <span className="font-medium text-sm text-foreground font-serif">Seattle vs San Francisco</span>
+                    <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono">M</span>
                  </div>
-                 <div className="text-xs text-muted-foreground mt-0.5">NFL • Super Bowl LIX Winner</div>
+                 <div className="text-xs text-muted-foreground mt-0.5 font-mono">NFL • Super Bowl LIX Winner</div>
               </div>
-              <div className="flex gap-1 ml-4 h-8">
-                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 px-3 rounded-l-sm text-xs font-semibold border border-emerald-500/20 transition-colors">YES 68.2¢</button>
-                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 rounded-r-sm text-xs font-medium border border-border border-l-0 transition-colors">NO 32.0¢</button>
+              <div className="flex gap-1 ml-4 h-7">
+                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES 68.2¢</button>
+                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 text-xs font-medium border border-border border-l-0 transition-colors font-mono">NO 32.0¢</button>
               </div>
            </div>
 
-           <div className="flex items-center gap-8 text-[11px] text-muted-foreground">
+           <div className="flex items-center gap-8 text-[11px] text-muted-foreground font-mono">
               <div className="flex flex-col">
-                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">Expires</span>
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Expires</span>
                  <span className="text-foreground font-medium tabular-nums">18h 24m</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">24h Vol</span>
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">24h Vol</span>
                  <span className="text-foreground font-medium tabular-nums">$1.1M</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">Open Interest</span>
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Open Interest</span>
                  <span className="text-foreground font-medium tabular-nums">$2.4M</span>
               </div>
            </div>
@@ -260,10 +260,10 @@ export default function Markets() {
            <div className="flex items-center gap-2">
               <div className="relative">
                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
-                 <input className="bg-secondary/50 border border-border rounded-md py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" placeholder="Search markets" />
+                 <input className="bg-background border border-border py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground font-mono" placeholder="Search markets" />
               </div>
               <div className="flex gap-1 border-l border-border pl-2 ml-2">
-                 <button className="p-1.5 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
+                 <button className="p-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
               </div>
            </div>
         </div>
@@ -276,14 +276,14 @@ export default function Markets() {
               <div className="flex-[3] border-b border-border relative bg-background flex flex-col">
                  {/* Chart Toolbar */}
                  <div className="h-10 border-b border-border flex items-center px-4 gap-4 bg-background">
-                    <div className="flex items-center bg-secondary/30 rounded-md p-0.5 border border-border">
+                    <div className="flex items-center bg-background p-0.5 border border-border">
                        {["1H", "4H", "1D", "1W"].map((tf, i) => (
-                          <button key={tf} className={cn("px-3 py-1 rounded-[3px] text-[11px] font-medium transition-all", i === 1 ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{tf}</button>
+                          <button key={tf} className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", i === 1 ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{tf}</button>
                        ))}
                     </div>
                     <div className="w-px h-4 bg-border" />
                     <div className="flex items-center gap-1">
-                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground text-xs font-medium transition-colors">
+                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium transition-colors font-mono uppercase">
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
                        </button>
@@ -294,10 +294,10 @@ export default function Markets() {
                     {/* Price Info Overlay */}
                     <div className="absolute top-4 left-4 z-10">
                        <div className="flex items-baseline gap-3">
-                          <span className="text-3xl font-semibold text-foreground tabular-nums tracking-tight">68.2¢</span>
-                          <span className="text-sm font-medium text-emerald-500 tabular-nums">+0.1 (+0.15%)</span>
+                          <span className="text-3xl font-medium text-foreground tabular-nums tracking-tight font-serif">68.2¢</span>
+                          <span className="text-sm font-medium text-emerald-600 tabular-nums font-mono">+0.1 (+0.15%)</span>
                        </div>
-                       <div className="text-xs text-muted-foreground mt-1">Global Market Price (GMP)</div>
+                       <div className="text-xs text-muted-foreground mt-1 font-mono">Global Market Price (GMP)</div>
                     </div>
 
                     <ResponsiveContainer width="100%" height="100%">
@@ -307,7 +307,7 @@ export default function Markets() {
                           <YAxis 
                              domain={[0, 100]} 
                              orientation="right" 
-                             tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))'}} 
+                             tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)'}} 
                              axisLine={false} 
                              tickLine={false}
                              width={45}
@@ -315,9 +315,9 @@ export default function Markets() {
                           />
                           <Tooltip 
                              contentStyle={{
-                                background: 'hsl(var(--card))', 
+                                background: 'hsl(var(--background))', 
                                 border: '1px solid hsl(var(--border))', 
-                                borderRadius: '4px',
+                                borderRadius: '0px',
                                 fontSize: '11px',
                                 fontFamily: 'var(--font-mono)'
                              }}
@@ -328,8 +328,8 @@ export default function Markets() {
                           <Line 
                              type="monotone" 
                              dataKey="yesPrice" 
-                             stroke="hsl(var(--primary))" 
-                             strokeWidth={2} 
+                             stroke="hsl(var(--foreground))" 
+                             strokeWidth={1.5} 
                              dot={false}
                              name="Yes"
                           />
@@ -339,7 +339,7 @@ export default function Markets() {
                              type="monotone" 
                              dataKey="noPrice" 
                              stroke="hsl(var(--muted-foreground))" 
-                             strokeWidth={2} 
+                             strokeWidth={1.5} 
                              strokeDasharray="4 4"
                              dot={false}
                              name="No"
@@ -356,8 +356,8 @@ export default function Markets() {
                  <div className="flex border-b border-border px-4 gap-6">
                     {["Positions", "Active Orders", "Trade History", "Fills"].map((tab, i) => (
                        <button key={tab} className={cn(
-                          "py-3 text-xs font-medium transition-colors border-b-2",
-                          i === 2 ? "text-foreground border-primary" : "text-muted-foreground border-transparent hover:text-foreground"
+                          "py-3 text-xs font-medium transition-colors border-b-2 font-mono uppercase tracking-wide",
+                          i === 2 ? "text-foreground border-foreground" : "text-muted-foreground border-transparent hover:text-foreground"
                        )}>
                           {tab}
                        </button>
@@ -365,8 +365,8 @@ export default function Markets() {
                  </div>
                  
                  {/* Toolbar */}
-                 <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/20">
-                    <div className="flex gap-6 text-xs text-muted-foreground">
+                 <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-secondary/10">
+                    <div className="flex gap-6 text-xs text-muted-foreground font-mono">
                        <span>Total Volume: <span className="text-foreground font-medium tabular-nums">113.5K</span></span>
                        <span>Avg Size: <span className="text-foreground font-medium tabular-nums">$54</span></span>
                     </div>
@@ -375,27 +375,27 @@ export default function Markets() {
                  {/* Table */}
                  <div className="flex-1 overflow-auto">
                     <table className="w-full text-left">
-                       <thead className="text-xs text-muted-foreground bg-muted/20 sticky top-0 z-10">
+                       <thead className="text-xs text-muted-foreground bg-secondary/20 sticky top-0 z-10 font-mono uppercase">
                           <tr>
-                             <th className="font-medium pl-4">Outcome</th>
-                             <th className="font-medium">Type</th>
-                             <th className="font-medium">Price</th>
-                             <th className="font-medium">Amount</th>
-                             <th className="font-medium">Total</th>
-                             <th className="font-medium">Time</th>
+                             <th className="font-medium pl-4 border-r border-border">Outcome</th>
+                             <th className="font-medium border-r border-border">Type</th>
+                             <th className="font-medium border-r border-border">Price</th>
+                             <th className="font-medium border-r border-border">Amount</th>
+                             <th className="font-medium border-r border-border">Total</th>
+                             <th className="font-medium border-r border-border">Time</th>
                              <th className="font-medium text-right pr-4">Trader</th>
                           </tr>
                        </thead>
-                       <tbody className="text-xs">
+                       <tbody className="text-xs font-mono">
                           {RECENT_TRADES.map((trade, i) => (
-                             <tr key={i} className="hover:bg-muted/30 border-border/50">
-                                <td className="pl-4 font-medium text-foreground">{trade.outcome}</td>
-                                <td className={cn("font-medium", trade.type === 'BUY' ? "text-emerald-500" : "text-rose-500")}>{trade.type}</td>
-                                <td className="tabular-nums text-foreground">{trade.price}</td>
-                                <td className="tabular-nums text-muted-foreground">{trade.amount}</td>
-                                <td className="tabular-nums text-foreground">{trade.total}</td>
-                                <td className="text-muted-foreground">{trade.age}</td>
-                                <td className="text-right pr-4 text-primary hover:underline cursor-pointer font-mono text-[10px]">{trade.trader}</td>
+                             <tr key={i} className="hover:bg-secondary/10 border-border/50">
+                                <td className="pl-4 font-medium text-foreground border-r border-border">{trade.outcome}</td>
+                                <td className={cn("font-medium border-r border-border", trade.type === 'BUY' ? "text-emerald-600" : "text-rose-600")}>{trade.type}</td>
+                                <td className="tabular-nums text-foreground border-r border-border">{trade.price}</td>
+                                <td className="tabular-nums text-muted-foreground border-r border-border">{trade.amount}</td>
+                                <td className="tabular-nums text-foreground border-r border-border">{trade.total}</td>
+                                <td className="text-muted-foreground border-r border-border">{trade.age}</td>
+                                <td className="text-right pr-4 text-foreground hover:underline cursor-pointer font-mono text-[10px]">{trade.trader}</td>
                              </tr>
                           ))}
                        </tbody>
@@ -405,17 +405,17 @@ export default function Markets() {
            </div>
 
            {/* Right Section (Order Book + Ticket) */}
-           <div className="flex shrink-0 border-l border-border w-[320px] bg-card/30">
+           <div className="flex shrink-0 border-l border-border w-[320px] bg-background">
                <OrderBook />
                <TradeTicket />
            </div>
         </div>
         
         {/* Status Bar */}
-        <div className="h-7 border-t border-border bg-background flex items-center justify-between px-4 text-[10px] text-muted-foreground select-none">
+        <div className="h-7 border-t border-border bg-background flex items-center justify-between px-4 text-[10px] text-muted-foreground select-none font-mono">
            <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-              <span className="font-medium text-emerald-500">Operational</span>
+              <span className="font-medium text-emerald-600">Operational</span>
            </div>
            <div className="flex items-center gap-4 tabular-nums">
               <span>Gas: 12 Gwei</span>

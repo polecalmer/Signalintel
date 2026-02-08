@@ -53,45 +53,45 @@ const PERFORMANCE_MATRIX = [
 export default function Vaults() {
   return (
     <TerminalLayout>
-      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
+      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
         {/* Institutional Header */}
-        <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
+        <div className="h-12 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
            <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-primary/10 rounded-sm border border-primary/20">
-                 <Trophy className="w-4 h-4 text-primary" />
+              <div className="p-1.5 bg-secondary border border-border">
+                 <Trophy className="w-4 h-4 text-foreground" />
               </div>
               <div>
-                 <h1 className="text-sm font-semibold text-foreground">Mini-League Dashboard</h1>
-                 <p className="text-[10px] text-muted-foreground font-mono">Active Competitions & Standings</p>
+                 <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">Mini-League Dashboard</h1>
+                 <p className="text-[10px] text-muted-foreground font-mono uppercase">Active Competitions & Standings</p>
               </div>
            </div>
            
            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-secondary/30 border border-border rounded-sm p-0.5">
-                 <button className="p-1.5 hover:bg-secondary rounded-sm text-foreground transition-colors"><List className="w-3.5 h-3.5" /></button>
-                 <button className="p-1.5 hover:bg-secondary rounded-sm text-muted-foreground transition-colors"><Grid className="w-3.5 h-3.5" /></button>
+              <div className="flex items-center bg-background border border-border p-0.5">
+                 <button className="p-1.5 hover:bg-secondary rounded-none text-foreground transition-colors"><List className="w-3.5 h-3.5" /></button>
+                 <button className="p-1.5 hover:bg-secondary rounded-none text-muted-foreground transition-colors"><Grid className="w-3.5 h-3.5" /></button>
               </div>
               <div className="h-6 w-px bg-border mx-1" />
-              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground">
+              <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none">
                  <Download className="w-3 h-3 mr-2" /> Export
               </Button>
-              <Button className="h-7 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/50 shadow-sm">
+              <Button className="h-7 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 border border-transparent shadow-sm font-mono uppercase rounded-none">
                  + Join League
               </Button>
            </div>
         </div>
 
         {/* KPI Strip */}
-        <div className="grid grid-cols-4 border-b border-border bg-card/20 divide-x divide-border shrink-0">
+        <div className="grid grid-cols-4 border-b border-border bg-secondary/10 divide-x divide-border shrink-0">
            {PORTFOLIO_SUMMARY.map((stat, i) => (
               <div key={i} className="p-4 flex flex-col gap-1">
-                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{stat.label}</span>
+                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium font-mono">{stat.label}</span>
                  <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-mono font-semibold text-foreground tracking-tight">{stat.value}</span>
+                    <span className="text-xl font-serif font-medium text-foreground tracking-tight">{stat.value}</span>
                     <span className={cn(
                        "text-[10px] font-mono",
-                       stat.trend === 'up' ? "text-emerald-500" : stat.trend === 'down' ? "text-rose-500" : "text-muted-foreground"
+                       stat.trend === 'up' ? "text-emerald-600" : stat.trend === 'down' ? "text-rose-600" : "text-muted-foreground"
                     )}>{stat.change}</span>
                  </div>
               </div>
@@ -103,38 +103,38 @@ export default function Vaults() {
            
            {/* Left: Vault List (Portfolio View) */}
            <div className="w-80 border-r border-border bg-background flex flex-col shrink-0">
-              <div className="p-3 border-b border-border flex justify-between items-center bg-muted/10">
-                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">My Leagues</span>
+              <div className="p-3 border-b border-border flex justify-between items-center bg-secondary/10">
+                 <span className="text-xs font-bold text-muted-foreground uppercase tracking-wide font-mono">My Leagues</span>
                  <Filter className="w-3 h-3 text-muted-foreground cursor-pointer hover:text-foreground" />
               </div>
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto custom-scrollbar">
                  {VAULTS.map((vault) => (
                     <div key={vault.id} className={cn(
-                       "p-4 border-b border-border hover:bg-muted/20 cursor-pointer transition-colors group relative",
-                       vault.id === 1 ? "bg-muted/10" : ""
+                       "p-4 border-b border-border hover:bg-secondary/10 cursor-pointer transition-colors group relative",
+                       vault.id === 1 ? "bg-secondary/5" : ""
                     )}>
-                       {vault.id === 1 && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary" />}
+                       {vault.id === 1 && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-foreground" />}
                        <div className="flex justify-between items-start mb-2">
-                          <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{vault.name}</h3>
-                          <Badge variant="outline" className="text-[9px] h-4 px-1 rounded-[2px] border-emerald-500/20 text-emerald-500 bg-emerald-500/5 font-mono">LIVE</Badge>
+                          <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors font-serif">{vault.name}</h3>
+                          <Badge variant="outline" className="text-[9px] h-4 px-1 rounded-none border-emerald-500/20 text-emerald-600 bg-emerald-500/5 font-mono">LIVE</Badge>
                        </div>
                        
                        <div className="grid grid-cols-2 gap-y-2 gap-x-4">
                           <div className="flex flex-col">
-                             <span className="text-[9px] text-muted-foreground uppercase">Prize Pool</span>
+                             <span className="text-[9px] text-muted-foreground uppercase font-mono">Prize Pool</span>
                              <span className="text-xs font-mono font-medium text-foreground">{vault.pool}</span>
                           </div>
                           <div className="flex flex-col text-right">
-                             <span className="text-[9px] text-muted-foreground uppercase">Entry</span>
+                             <span className="text-[9px] text-muted-foreground uppercase font-mono">Entry</span>
                              <span className="text-xs font-mono font-medium text-foreground">{vault.entry}</span>
                           </div>
                           <div className="flex flex-col">
-                             <span className="text-[9px] text-muted-foreground uppercase">Rank</span>
+                             <span className="text-[9px] text-muted-foreground uppercase font-mono">Rank</span>
                              <span className="text-xs font-mono font-medium text-foreground">#{vault.rank}<span className="text-muted-foreground text-[9px]">/{vault.plyrs}</span></span>
                           </div>
                           <div className="flex flex-col text-right">
-                             <span className="text-[9px] text-muted-foreground uppercase">Win Prob</span>
-                             <span className={cn("text-xs font-mono font-medium", vault.win_prob.startsWith('+') || parseFloat(vault.win_prob) > 10 ? "text-emerald-500" : "text-muted-foreground")}>{vault.win_prob}</span>
+                             <span className="text-[9px] text-muted-foreground uppercase font-mono">Win Prob</span>
+                             <span className={cn("text-xs font-mono font-medium", vault.win_prob.startsWith('+') || parseFloat(vault.win_prob) > 10 ? "text-emerald-600" : "text-muted-foreground")}>{vault.win_prob}</span>
                           </div>
                        </div>
                     </div>
@@ -143,58 +143,58 @@ export default function Vaults() {
            </div>
 
            {/* Right: Detailed Analysis */}
-           <div className="flex-1 flex flex-col bg-card/10 min-w-0">
+           <div className="flex-1 flex flex-col bg-background min-w-0">
               {/* Toolbar */}
               <div className="h-10 border-b border-border flex items-center justify-between px-4 bg-background">
                  <div className="flex items-center gap-4">
-                    <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-foreground flex items-center gap-2 font-serif uppercase tracking-wider">
                        Bespoke Invitational 
-                       <span className="text-[10px] font-normal text-muted-foreground font-mono px-1.5 py-0.5 bg-secondary rounded-sm">ID: 8829-X</span>
+                       <span className="text-[10px] font-normal text-muted-foreground font-mono px-1.5 py-0.5 bg-secondary border border-border">ID: 8829-X</span>
                     </h2>
                     <div className="h-4 w-px bg-border" />
-                    <div className="flex gap-4 text-xs">
+                    <div className="flex gap-4 text-xs font-mono">
                        <span className="text-muted-foreground">Manager: <span className="text-foreground">Multiple</span></span>
                        <span className="text-muted-foreground">Inception: <span className="text-foreground">Aug 2025</span></span>
                     </div>
                  </div>
                  <div className="flex items-center gap-1">
-                     <button className="px-2 py-1 text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 rounded-sm">Overview</button>
-                     <button className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-sm transition-colors">Holdings</button>
-                     <button className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-sm transition-colors">Analytics</button>
+                     <button className="px-2 py-1 text-[10px] font-medium bg-foreground text-background border border-foreground rounded-none font-mono uppercase">Overview</button>
+                     <button className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-none transition-colors font-mono uppercase">Holdings</button>
+                     <button className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-none transition-colors font-mono uppercase">Analytics</button>
                  </div>
               </div>
 
               {/* Data Table */}
-              <div className="flex-1 overflow-auto">
+              <div className="flex-1 overflow-auto custom-scrollbar">
                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-muted/10 sticky top-0 z-10 text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                    <thead className="bg-secondary/10 sticky top-0 z-10 text-[10px] text-muted-foreground font-medium uppercase tracking-wider font-mono">
                        <tr>
-                          <th className="h-9 px-4 border-b border-border font-medium">Rank</th>
-                          <th className="h-9 px-4 border-b border-border font-medium">Portfolio / Manager</th>
-                          <th className="h-9 px-4 border-b border-border text-right font-medium">GW Pts</th>
-                          <th className="h-9 px-4 border-b border-border text-right font-medium">Total Pts</th>
-                          <th className="h-9 px-4 border-b border-border text-right font-medium">Delta</th>
-                          <th className="h-9 px-4 border-b border-border text-right font-medium">Alpha</th>
+                          <th className="h-9 px-4 border-b border-border font-medium border-r border-border">Rank</th>
+                          <th className="h-9 px-4 border-b border-border font-medium border-r border-border">Portfolio / Manager</th>
+                          <th className="h-9 px-4 border-b border-border text-right font-medium border-r border-border">GW Pts</th>
+                          <th className="h-9 px-4 border-b border-border text-right font-medium border-r border-border">Total Pts</th>
+                          <th className="h-9 px-4 border-b border-border text-right font-medium border-r border-border">Delta</th>
+                          <th className="h-9 px-4 border-b border-border text-right font-medium border-r border-border">Alpha</th>
                           <th className="h-9 px-4 border-b border-border text-right font-medium">Valuation</th>
                        </tr>
                     </thead>
                     <tbody className="text-xs font-mono">
                        {PERFORMANCE_MATRIX.map((row, i) => (
                           <tr key={row.rank} className={cn(
-                             "border-b border-border/50 hover:bg-muted/30 transition-colors group",
-                             i === 2 ? "bg-primary/5 border-l-2 border-l-primary" : ""
+                             "border-b border-border hover:bg-secondary/5 transition-colors group",
+                             i === 2 ? "bg-secondary/10 border-l-2 border-l-foreground" : ""
                           )}>
-                             <td className="px-4 py-2 text-center w-12 text-muted-foreground group-hover:text-foreground">{row.rank}</td>
-                             <td className="px-4 py-2">
+                             <td className="px-4 py-2 text-center w-12 text-muted-foreground group-hover:text-foreground border-r border-border">{row.rank}</td>
+                             <td className="px-4 py-2 border-r border-border">
                                 <div className="flex flex-col">
-                                   <span className="font-semibold text-foreground font-sans">{row.name}</span>
-                                   <span className="text-[10px] text-muted-foreground">{row.manager}</span>
+                                   <span className="font-semibold text-foreground font-serif">{row.name}</span>
+                                   <span className="text-[10px] text-muted-foreground font-mono uppercase">{row.manager}</span>
                                 </div>
                              </td>
-                             <td className="px-4 py-2 text-right">{row.gw}</td>
-                             <td className="px-4 py-2 text-right font-bold text-foreground">{row.total}</td>
-                             <td className={cn("px-4 py-2 text-right", row.delta.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{row.delta}</td>
-                             <td className={cn("px-4 py-2 text-right", row.alpha.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{row.alpha}</td>
+                             <td className="px-4 py-2 text-right border-r border-border">{row.gw}</td>
+                             <td className="px-4 py-2 text-right font-bold text-foreground border-r border-border">{row.total}</td>
+                             <td className={cn("px-4 py-2 text-right border-r border-border", row.delta.startsWith('+') ? "text-emerald-600" : "text-rose-600")}>{row.delta}</td>
+                             <td className={cn("px-4 py-2 text-right border-r border-border", row.alpha.startsWith('+') ? "text-emerald-600" : "text-rose-600")}>{row.alpha}</td>
                              <td className="px-4 py-2 text-right text-muted-foreground">{row.value}</td>
                           </tr>
                        ))}
@@ -204,44 +204,44 @@ export default function Vaults() {
 
               {/* Bottom Analytics Strip */}
               <div className="h-32 border-t border-border bg-background p-4 grid grid-cols-3 gap-6">
-                 <div className="border border-border rounded-sm p-3 bg-card/20 relative overflow-hidden">
-                    <h4 className="text-[10px] uppercase text-muted-foreground font-bold mb-2">Alpha Generation</h4>
+                 <div className="border border-border p-3 bg-background relative overflow-hidden">
+                    <h4 className="text-[10px] uppercase text-muted-foreground font-bold mb-2 font-mono">Alpha Generation</h4>
                     <div className="flex items-end gap-1 h-12">
                        {[40, 65, 30, 80, 55, 90, 45, 60, 75, 50].map((h, i) => (
-                          <div key={i} className="flex-1 bg-primary/20 hover:bg-primary/50 transition-colors rounded-t-[1px]" style={{ height: `${h}%` }} />
+                          <div key={i} className="flex-1 bg-foreground/20 hover:bg-foreground/50 transition-colors" style={{ height: `${h}%` }} />
                        ))}
                     </div>
                  </div>
-                 <div className="border border-border rounded-sm p-3 bg-card/20">
-                    <h4 className="text-[10px] uppercase text-muted-foreground font-bold mb-2">Top Allocation</h4>
+                 <div className="border border-border p-3 bg-background">
+                    <h4 className="text-[10px] uppercase text-muted-foreground font-bold mb-2 font-mono">Top Allocation</h4>
                     <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center gap-2">
-                           <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xs">H</div>
+                           <div className="w-8 h-8 bg-blue-500/10 flex items-center justify-center text-blue-600 font-bold text-xs border border-blue-500/20">H</div>
                            <div>
-                              <div className="text-xs font-bold text-foreground">Haaland</div>
-                              <div className="text-[10px] text-muted-foreground">FWD • MCI</div>
+                              <div className="text-xs font-bold text-foreground font-serif">Haaland</div>
+                              <div className="text-[10px] text-muted-foreground font-mono uppercase">FWD • MCI</div>
                            </div>
                         </div>
                         <div className="text-right">
                            <div className="text-xs font-mono font-bold text-foreground">82%</div>
-                           <div className="text-[10px] text-muted-foreground">Ownership</div>
+                           <div className="text-[10px] text-muted-foreground font-mono uppercase">Ownership</div>
                         </div>
                     </div>
                  </div>
-                 <div className="border border-border rounded-sm p-3 bg-card/20">
-                    <h4 className="text-[10px] uppercase text-muted-foreground font-bold mb-2">Risk Metrics</h4>
+                 <div className="border border-border p-3 bg-background">
+                    <h4 className="text-[10px] uppercase text-muted-foreground font-bold mb-2 font-mono">Risk Metrics</h4>
                     <div className="space-y-1.5 mt-1">
-                       <div className="flex justify-between text-[10px] font-mono">
+                       <div className="flex justify-between text-[10px] font-mono uppercase">
                           <span className="text-muted-foreground">Sharpe Ratio</span>
                           <span className="text-foreground">1.84</span>
                        </div>
-                       <div className="flex justify-between text-[10px] font-mono">
+                       <div className="flex justify-between text-[10px] font-mono uppercase">
                           <span className="text-muted-foreground">Beta</span>
                           <span className="text-foreground">0.92</span>
                        </div>
-                       <div className="flex justify-between text-[10px] font-mono">
+                       <div className="flex justify-between text-[10px] font-mono uppercase">
                           <span className="text-muted-foreground">Volatility</span>
-                          <span className="text-emerald-500">Low</span>
+                          <span className="text-emerald-600">Low</span>
                        </div>
                     </div>
                  </div>

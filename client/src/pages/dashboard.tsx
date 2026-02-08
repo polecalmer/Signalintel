@@ -48,10 +48,10 @@ const TRANSACTIONS = [
 
 function StatCard({ label, value, sub }: { label: string, value: string, sub?: React.ReactNode }) {
   return (
-    <div className="bg-card/30 border border-border p-4 rounded-sm flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{label}</span>
-      <span className="text-2xl font-mono font-medium text-foreground tracking-tight">{value}</span>
-      {sub && <div className="text-xs text-muted-foreground mt-1">{sub}</div>}
+    <div className="bg-background border border-border p-4 flex flex-col gap-1 hover:bg-secondary/5 transition-colors">
+      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium font-mono">{label}</span>
+      <span className="text-2xl font-serif font-medium text-foreground tracking-tight">{value}</span>
+      {sub && <div className="text-xs text-muted-foreground mt-1 font-mono">{sub}</div>}
     </div>
   );
 }
@@ -59,21 +59,21 @@ function StatCard({ label, value, sub }: { label: string, value: string, sub?: R
 export default function Portfolio() {
   return (
     <TerminalLayout>
-      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
+      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
         {/* Header */}
-        <div className="h-14 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
+        <div className="h-12 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
            <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-secondary rounded-sm border border-border">
+              <div className="p-1.5 bg-secondary border border-border">
                  <Wallet className="w-4 h-4 text-foreground" />
               </div>
-              <h1 className="text-sm font-semibold text-foreground">Portfolio Overview</h1>
+              <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">Portfolio Overview</h1>
            </div>
            <div className="flex gap-2">
-              <Button variant="outline" className="h-8 text-xs font-medium border-border hover:bg-secondary">
+              <Button variant="outline" className="h-8 text-xs font-medium border-border hover:bg-secondary rounded-none font-mono uppercase">
                  <Download className="w-3 h-3 mr-2" /> Statements
               </Button>
-              <Button className="h-8 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button className="h-8 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 rounded-none font-mono uppercase">
                  Deposit Funds
               </Button>
            </div>
@@ -110,14 +110,14 @@ export default function Portfolio() {
            <div className="grid grid-cols-3 gap-6 mb-6 h-80">
               
               {/* Equity Curve (2/3 width) */}
-              <div className="col-span-2 bg-card/20 border border-border rounded-sm p-4 flex flex-col">
+              <div className="col-span-2 bg-background border border-border p-4 flex flex-col">
                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Performance History</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">Performance History</h3>
                     <div className="flex gap-2">
                        {["1W", "1M", "3M", "YTD", "ALL"].map((tf, i) => (
                           <button key={tf} className={cn(
-                             "px-2 py-0.5 text-[10px] font-medium rounded-sm transition-colors",
-                             i === 1 ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                             "px-2 py-0.5 text-[10px] font-medium transition-colors font-mono border border-transparent hover:border-border",
+                             i === 1 ? "bg-secondary text-foreground border-border" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                           )}>{tf}</button>
                        ))}
                     </div>
@@ -127,30 +127,36 @@ export default function Portfolio() {
                        <AreaChart data={PORTFOLIO_HISTORY}>
                           <defs>
                              <linearGradient id="equityGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.2}/>
-                                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                <stop offset="5%" stopColor="hsl(var(--foreground))" stopOpacity={0.1}/>
+                                <stop offset="95%" stopColor="hsl(var(--foreground))" stopOpacity={0}/>
                              </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.5} />
                           <XAxis dataKey="date" hide />
                           <YAxis 
                              orientation="right" 
-                             tick={{fontSize: 10, fill: 'hsl(var(--muted-foreground))'}} 
+                             tick={{fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)'}} 
                              axisLine={false} 
                              tickLine={false}
                              domain={['dataMin', 'dataMax']}
                              tickFormatter={(val) => `$${(val/1000).toFixed(1)}k`}
                           />
                           <Tooltip 
-                             contentStyle={{background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', fontSize: '12px'}} 
+                             contentStyle={{
+                                background: 'hsl(var(--background))', 
+                                border: '1px solid hsl(var(--border))', 
+                                fontSize: '12px',
+                                fontFamily: 'var(--font-mono)',
+                                borderRadius: '0px'
+                             }} 
                              formatter={(value: number) => [`$${value.toFixed(2)}`, 'Value']}
                              labelStyle={{display: 'none'}}
                           />
                           <Area 
                              type="monotone" 
                              dataKey="value" 
-                             stroke="hsl(var(--primary))" 
-                             strokeWidth={2} 
+                             stroke="hsl(var(--foreground))" 
+                             strokeWidth={1.5} 
                              fill="url(#equityGradient)" 
                           />
                        </AreaChart>
@@ -159,8 +165,8 @@ export default function Portfolio() {
               </div>
 
               {/* Asset Allocation (1/3 width) */}
-              <div className="bg-card/20 border border-border rounded-sm p-4 flex flex-col">
-                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Asset Allocation</h3>
+              <div className="bg-background border border-border p-4 flex flex-col">
+                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 font-mono">Asset Allocation</h3>
                  <div className="flex-1 min-h-0 relative">
                     <ResponsiveContainer width="100%" height="100%">
                        <RechartsPieChart>
@@ -170,7 +176,7 @@ export default function Portfolio() {
                              cy="50%"
                              innerRadius={60}
                              outerRadius={80}
-                             paddingAngle={5}
+                             paddingAngle={2}
                              dataKey="value"
                              stroke="none"
                           >
@@ -179,24 +185,24 @@ export default function Portfolio() {
                              ))}
                           </Pie>
                           <Tooltip 
-                             contentStyle={{background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', fontSize: '12px'}} 
+                             contentStyle={{background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', fontSize: '12px', borderRadius: '0px'}} 
                           />
                        </RechartsPieChart>
                     </ResponsiveContainer>
                     {/* Center Text */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                        <span className="text-2xl font-mono font-bold text-foreground">75%</span>
-                       <span className="text-[10px] text-muted-foreground uppercase">Deployed</span>
+                       <span className="text-[10px] text-muted-foreground uppercase font-mono">Deployed</span>
                     </div>
                  </div>
                  <div className="space-y-2 mt-4">
                     {ALLOCATION_DATA.map((item) => (
-                       <div key={item.name} className="flex justify-between items-center text-xs">
+                       <div key={item.name} className="flex justify-between items-center text-xs font-mono">
                           <div className="flex items-center gap-2">
-                             <div className="w-2 h-2 rounded-full" style={{ background: item.color }} />
+                             <div className="w-2 h-2" style={{ background: item.color }} />
                              <span className="text-muted-foreground">{item.name}</span>
                           </div>
-                          <span className="font-mono font-medium text-foreground">{item.value}%</span>
+                          <span className="font-medium text-foreground">{item.value}%</span>
                        </div>
                     ))}
                  </div>
@@ -205,38 +211,38 @@ export default function Portfolio() {
            </div>
 
            {/* Active Positions Table */}
-           <div className="border border-border rounded-sm overflow-hidden mb-6">
-              <div className="h-10 border-b border-border bg-card/20 flex items-center justify-between px-4">
-                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Active Positions</h3>
-                 <Button variant="ghost" size="sm" className="h-6 text-[10px] text-muted-foreground">View All</Button>
+           <div className="border border-border overflow-hidden mb-6">
+              <div className="h-10 border-b border-border bg-secondary/10 flex items-center justify-between px-4">
+                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">Active Positions</h3>
+                 <Button variant="ghost" size="sm" className="h-6 text-[10px] text-muted-foreground hover:text-foreground font-mono uppercase">View All</Button>
               </div>
               <table className="w-full text-left">
-                 <thead className="bg-muted/10 text-[10px] uppercase text-muted-foreground font-medium">
+                 <thead className="bg-secondary/20 text-[10px] uppercase text-muted-foreground font-medium font-mono">
                     <tr>
-                       <th className="px-4 py-2">Asset</th>
-                       <th className="px-4 py-2">Type</th>
-                       <th className="px-4 py-2 text-right">Entry</th>
-                       <th className="px-4 py-2 text-right">Current Value</th>
-                       <th className="px-4 py-2 text-right">PnL</th>
-                       <th className="px-4 py-2 text-right">ROI</th>
+                       <th className="px-4 py-2 border-r border-border">Asset</th>
+                       <th className="px-4 py-2 border-r border-border">Type</th>
+                       <th className="px-4 py-2 text-right border-r border-border">Entry</th>
+                       <th className="px-4 py-2 text-right border-r border-border">Current Value</th>
+                       <th className="px-4 py-2 text-right border-r border-border">PnL</th>
+                       <th className="px-4 py-2 text-right border-r border-border">ROI</th>
                        <th className="px-4 py-2 text-right">Status</th>
                     </tr>
                  </thead>
                  <tbody className="text-xs font-mono">
                     {ACTIVE_POSITIONS.map((pos) => (
-                       <tr key={pos.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                          <td className="px-4 py-3 font-semibold text-foreground font-sans">{pos.name}</td>
-                          <td className="px-4 py-3">
+                       <tr key={pos.id} className="border-b border-border hover:bg-secondary/5 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-foreground font-serif border-r border-border">{pos.name}</td>
+                          <td className="px-4 py-3 border-r border-border">
                              <span className={cn(
-                                "text-[9px] px-1.5 py-0.5 rounded-sm border font-sans",
-                                pos.type === "VAULT" ? "bg-primary/10 text-primary border-primary/20" : "bg-accent/10 text-accent border-accent/20"
+                                "text-[9px] px-1.5 py-0.5 border font-mono uppercase",
+                                pos.type === "VAULT" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-blue-500/10 text-blue-600 border-blue-500/20"
                              )}>{pos.type}</span>
                           </td>
-                          <td className="px-4 py-3 text-right text-muted-foreground">{pos.entry}</td>
-                          <td className="px-4 py-3 text-right text-foreground font-medium">{pos.current}</td>
-                          <td className={cn("px-4 py-3 text-right font-medium", pos.pnl.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{pos.pnl}</td>
-                          <td className={cn("px-4 py-3 text-right font-medium", pos.roi.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{pos.roi}</td>
-                          <td className="px-4 py-3 text-right text-muted-foreground font-sans">{pos.status}</td>
+                          <td className="px-4 py-3 text-right text-muted-foreground border-r border-border">{pos.entry}</td>
+                          <td className="px-4 py-3 text-right text-foreground font-medium border-r border-border">{pos.current}</td>
+                          <td className={cn("px-4 py-3 text-right font-medium border-r border-border", pos.pnl.startsWith('+') ? "text-emerald-600" : "text-rose-600")}>{pos.pnl}</td>
+                          <td className={cn("px-4 py-3 text-right font-medium border-r border-border", pos.roi.startsWith('+') ? "text-emerald-600" : "text-rose-600")}>{pos.roi}</td>
+                          <td className="px-4 py-3 text-right text-muted-foreground font-mono uppercase">{pos.status}</td>
                        </tr>
                     ))}
                  </tbody>
@@ -244,26 +250,26 @@ export default function Portfolio() {
            </div>
 
            {/* Recent Transactions */}
-           <div className="border border-border rounded-sm overflow-hidden">
-              <div className="h-10 border-b border-border bg-card/20 flex items-center justify-between px-4">
-                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Recent Transactions</h3>
+           <div className="border border-border overflow-hidden">
+              <div className="h-10 border-b border-border bg-secondary/10 flex items-center justify-between px-4">
+                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">Recent Transactions</h3>
               </div>
               <table className="w-full text-left">
-                 <thead className="bg-muted/10 text-[10px] uppercase text-muted-foreground font-medium">
+                 <thead className="bg-secondary/20 text-[10px] uppercase text-muted-foreground font-medium font-mono">
                     <tr>
-                       <th className="px-4 py-2">Type</th>
-                       <th className="px-4 py-2">Date</th>
-                       <th className="px-4 py-2 text-right">Amount</th>
+                       <th className="px-4 py-2 border-r border-border">Type</th>
+                       <th className="px-4 py-2 border-r border-border">Date</th>
+                       <th className="px-4 py-2 text-right border-r border-border">Amount</th>
                        <th className="px-4 py-2 text-right">Status</th>
                     </tr>
                  </thead>
                  <tbody className="text-xs font-mono">
                     {TRANSACTIONS.map((tx) => (
-                       <tr key={tx.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                          <td className="px-4 py-2 font-medium text-foreground font-sans">{tx.type}</td>
-                          <td className="px-4 py-2 text-muted-foreground">{tx.date}</td>
-                          <td className={cn("px-4 py-2 text-right font-medium", tx.amount.startsWith('+') ? "text-emerald-500" : "text-foreground")}>{tx.amount}</td>
-                          <td className="px-4 py-2 text-right text-muted-foreground font-sans">{tx.status}</td>
+                       <tr key={tx.id} className="border-b border-border hover:bg-secondary/5 transition-colors">
+                          <td className="px-4 py-2 font-medium text-foreground font-serif border-r border-border">{tx.type}</td>
+                          <td className="px-4 py-2 text-muted-foreground border-r border-border">{tx.date}</td>
+                          <td className={cn("px-4 py-2 text-right font-medium border-r border-border", tx.amount.startsWith('+') ? "text-emerald-600" : "text-foreground")}>{tx.amount}</td>
+                          <td className="px-4 py-2 text-right text-muted-foreground font-mono uppercase">{tx.status}</td>
                        </tr>
                     ))}
                  </tbody>

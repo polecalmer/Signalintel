@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   LayoutDashboard, 
@@ -17,7 +17,9 @@ import {
   Radar,
   FileText,
   Calculator,
-  Database
+  Database,
+  Moon,
+  Sun
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -34,7 +36,7 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed }: NavItemProps) =
   <Link href={href} className={cn(
       "flex items-center gap-3 px-4 py-3 transition-all duration-150 group cursor-pointer border-b border-transparent mx-0 rounded-none",
       active 
-        ? "bg-secondary text-foreground border-b-black font-bold" 
+        ? "bg-secondary text-foreground border-b-foreground font-bold" 
         : "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
       collapsed && "justify-center px-2"
     )}>
@@ -46,32 +48,47 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed }: NavItemProps) =
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDark]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20 flex flex-col h-screen overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground font-serif selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
       
       {/* Wireframe Header (Screenshot Aesthetic) */}
-      <header className="h-12 bg-background border-b border-black flex items-center justify-between px-4 shrink-0 z-50">
+      <header className="h-12 bg-background border-b border-border flex items-center justify-between px-4 shrink-0 z-50 transition-colors duration-300">
          <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-               <div className="w-6 h-6 border border-black flex items-center justify-center">
-                  <div className="w-4 h-4 bg-black transform rotate-45" />
+               <div className="w-6 h-6 border border-foreground flex items-center justify-center">
+                  <div className="w-4 h-4 bg-foreground transform rotate-45" />
                </div>
                <span className="font-serif font-medium text-lg tracking-tight text-foreground">Bespoke Markets</span>
-               <span className="text-[10px] uppercase border border-black px-1 font-mono">Beta</span>
+               <span className="text-[10px] uppercase border border-foreground px-1 font-mono text-foreground">Beta</span>
             </div>
          </div>
 
          <div className="flex items-center gap-4">
-             <div className="h-6 w-px bg-black" />
-             <Menu className="w-5 h-5 cursor-pointer" />
+             <button 
+               onClick={() => setIsDark(!isDark)}
+               className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
+             >
+               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+             </button>
+             <div className="h-6 w-px bg-foreground" />
+             <Menu className="w-5 h-5 cursor-pointer text-foreground" />
          </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
         {/* Wireframe Sidebar */}
         <aside className={cn(
-          "bg-background border-r border-black flex flex-col transition-all duration-300",
+          "bg-background border-r border-border flex flex-col transition-all duration-300",
           sidebarCollapsed ? "w-14" : "w-52"
         )}>
           <div className="flex-1 py-4 space-y-0">
@@ -87,7 +104,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
           <button 
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="h-10 border-t border-black flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
+            className="h-10 border-t border-border flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
           >
             <ChevronRight className={cn("w-4 h-4 transition-transform", sidebarCollapsed ? "" : "rotate-180")} />
           </button>
