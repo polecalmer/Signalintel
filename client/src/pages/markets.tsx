@@ -14,19 +14,12 @@ import {
   Share2,
   Edit2,
   Activity,
-  LayoutGrid,
-  List,
-  Map,
   ArrowLeft
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine } from "recharts";
 
 // --- MOCK DATA ---
-
-const MARKETS = [
-  { id: 1, event: "MCI vs BRE", outcome: "Haaland Goal", price: 0.62, change: "+4.5%", vol: "$1.2M", liquidity: "High" },
-];
 
 const ORDER_BOOK_BIDS = [
   { price: 68.0, shares: 28508, total: 19385.9 },
@@ -77,57 +70,7 @@ const RECENT_TRADES = [
   { outcome: "NO", type: "BUY", price: "32.0¢", amount: 1000, total: "$320.00", age: "5m", trader: "0xabc...123" },
 ];
 
-// --- HEATMAP DATA ---
-
-const TREEMAP_DATA = [
-  {
-    name: "Soccer",
-    children: [
-      { name: "Soccer Champion", size: 1400000000, formatted: "$1.4B" },
-      { name: "UCL Champion", size: 1200000000, formatted: "$1.2B" },
-      { name: "Soccer Spread", size: 1100000000, formatted: "$1.1B" },
-      { name: "Soccer Game", size: 612800000, formatted: "$612.8M" },
-      { name: "Soccer Total Goals", size: 154400000, formatted: "$154.4M" },
-      { name: "Soccer Event", size: 139300000, formatted: "$139.3M" },
-      { name: "Ballon d'Or", size: 68800000, formatted: "$68.8M" },
-      { name: "Soccer Tournament", size: 29800000, formatted: "$29.8M" },
-      { name: "Soccer Standings", size: 15000000, formatted: "$15.0M" },
-      { name: "Soccer Player", size: 12000000, formatted: "$12.0M" },
-      { name: "Soccer Specials", size: 8000000, formatted: "$8.0M" },
-    ]
-  }
-];
-
 // --- COMPONENTS ---
-
-const CustomTreemapContent = (props: any) => {
-  const { root, depth, x, y, width, height, index, payload, colors, name, formatted } = props;
-
-  return (
-    <g>
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        style={{
-          fill: '#ecfdf5', // emerald-50
-          stroke: '#10b981', // emerald-500
-          strokeWidth: 1,
-          strokeOpacity: 0.3,
-        }}
-      />
-      {width > 50 && height > 30 && (
-        <foreignObject x={x + 4} y={y + 4} width={width - 8} height={height - 8}>
-           <div className="flex flex-col h-full overflow-hidden">
-             <span className="text-[10px] font-bold text-foreground truncate w-full">{name}</span>
-             <span className="text-[9px] font-mono text-muted-foreground truncate w-full">{formatted}</span>
-           </div>
-        </foreignObject>
-      )}
-    </g>
-  );
-};
 
 function OrderBook() {
   return (
@@ -275,315 +218,211 @@ function TradeTicket() {
   );
 }
 
-function MarketDetailView({ onBack }: { onBack: () => void }) {
-  return (
-    <>
-      {/* Top Header Bar */}
-      <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
-         <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={onBack} className="mr-2 h-8 w-8">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="w-8 h-8 rounded-full bg-secondary/50 flex items-center justify-center border border-border">
-               <img src="https://upload.wikimedia.org/wikipedia/en/8/8e/Seattle_Seahawks_logo.svg" className="w-5 h-5 opacity-90" alt="logo" />
-            </div>
-            <div>
-               <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-foreground">Seattle vs San Francisco</span>
-                  <span className="bg-secondary px-1.5 py-0.5 rounded text-[10px] text-muted-foreground border border-border">M</span>
-               </div>
-               <div className="text-xs text-muted-foreground mt-0.5">NFL • Super Bowl LIX Winner</div>
-            </div>
-            <div className="flex gap-1 ml-4 h-8">
-               <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 px-3 rounded-l-sm text-xs font-semibold border border-emerald-500/20 transition-colors">YES 68.2¢</button>
-               <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 rounded-r-sm text-xs font-medium border border-border border-l-0 transition-colors">NO 32.0¢</button>
-            </div>
-         </div>
-
-         <div className="flex items-center gap-8 text-[11px] text-muted-foreground">
-            <div className="flex flex-col">
-               <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">Expires</span>
-               <span className="text-foreground font-medium tabular-nums">18h 24m</span>
-            </div>
-            <div className="flex flex-col">
-               <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">24h Vol</span>
-               <span className="text-foreground font-medium tabular-nums">$1.1M</span>
-            </div>
-            <div className="flex flex-col">
-               <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">Open Interest</span>
-               <span className="text-foreground font-medium tabular-nums">$2.4M</span>
-            </div>
-         </div>
-
-         <div className="flex items-center gap-2">
-            <div className="relative">
-               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
-               <input className="bg-secondary/50 border border-border rounded-md py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" placeholder="Search markets" />
-            </div>
-            <div className="flex gap-1 border-l border-border pl-2 ml-2">
-               <button className="p-1.5 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
-            </div>
-         </div>
-      </div>
-
-      {/* Main Workspace */}
-      <div className="flex flex-1 min-h-0">
-         {/* Left Section (Chart + Bottom Panel) */}
-         <div className="flex flex-col flex-1 min-w-0">
-            {/* Chart Section */}
-            <div className="flex-[3] border-b border-border relative bg-background flex flex-col">
-               {/* Chart Toolbar */}
-               <div className="h-10 border-b border-border flex items-center px-4 gap-4 bg-background">
-                  <div className="flex items-center bg-secondary/30 rounded-md p-0.5 border border-border">
-                     {["1H", "4H", "1D", "1W"].map((tf, i) => (
-                        <button key={tf} className={cn("px-3 py-1 rounded-[3px] text-[11px] font-medium transition-all", i === 1 ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{tf}</button>
-                     ))}
-                  </div>
-                  <div className="w-px h-4 bg-border" />
-                  <div className="flex items-center gap-1">
-                     <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground text-xs font-medium transition-colors">
-                        <Activity className="w-3.5 h-3.5" />
-                        <span>Indicators</span>
-                     </button>
-                  </div>
-               </div>
-
-               <div className="flex-1 relative p-2">
-                  {/* Price Info Overlay */}
-                  <div className="absolute top-4 left-4 z-10">
-                     <div className="flex items-baseline gap-3">
-                        <span className="text-3xl font-semibold text-foreground tabular-nums tracking-tight">68.2¢</span>
-                        <span className="text-sm font-medium text-emerald-500 tabular-nums">+0.1 (+0.15%)</span>
-                     </div>
-                     <div className="text-xs text-muted-foreground mt-1">Global Market Price (GMP)</div>
-                  </div>
-
-                  <ResponsiveContainer width="100%" height="100%">
-                     <LineChart data={CHART_DATA}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
-                        <XAxis dataKey="time" hide />
-                        <YAxis 
-                           domain={[0, 100]} 
-                           orientation="right" 
-                           tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))'}} 
-                           axisLine={false} 
-                           tickLine={false}
-                           width={45}
-                           tickFormatter={(value) => `${value}¢`}
-                        />
-                        <Tooltip 
-                           contentStyle={{
-                              background: 'hsl(var(--card))', 
-                              border: '1px solid hsl(var(--border))', 
-                              borderRadius: '4px',
-                              fontSize: '11px',
-                              fontFamily: 'var(--font-mono)'
-                           }}
-                           labelStyle={{ display: 'none' }}
-                        />
-                        
-                        {/* YES Line (Green) */}
-                        <Line 
-                           type="monotone" 
-                           dataKey="yesPrice" 
-                           stroke="hsl(var(--primary))" 
-                           strokeWidth={2} 
-                           dot={false}
-                           name="Yes"
-                        />
-                        
-                        {/* NO Line (Red/Grey) */}
-                        <Line 
-                           type="monotone" 
-                           dataKey="noPrice" 
-                           stroke="hsl(var(--muted-foreground))" 
-                           strokeWidth={2} 
-                           strokeDasharray="4 4"
-                           dot={false}
-                           name="No"
-                           opacity={0.5}
-                        />
-                     </LineChart>
-                  </ResponsiveContainer>
-               </div>
-            </div>
-
-            {/* Bottom Panel (Trades) */}
-            <div className="flex-[2] bg-background flex flex-col min-h-0">
-               {/* Tabs */}
-               <div className="flex border-b border-border px-4 gap-6">
-                  {["Positions", "Active Orders", "Trade History", "Fills"].map((tab, i) => (
-                     <button key={tab} className={cn(
-                        "py-3 text-xs font-medium transition-colors border-b-2",
-                        i === 2 ? "text-foreground border-primary" : "text-muted-foreground border-transparent hover:text-foreground"
-                     )}>
-                        {tab}
-                     </button>
-                  ))}
-               </div>
-               
-               {/* Toolbar */}
-               <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/20">
-                  <div className="flex gap-6 text-xs text-muted-foreground">
-                     <span>Total Volume: <span className="text-foreground font-medium tabular-nums">113.5K</span></span>
-                     <span>Avg Size: <span className="text-foreground font-medium tabular-nums">$54</span></span>
-                  </div>
-               </div>
-
-               {/* Table */}
-               <div className="flex-1 overflow-auto">
-                  <table className="w-full text-left">
-                     <thead className="text-xs text-muted-foreground bg-muted/20 sticky top-0 z-10">
-                        <tr>
-                           <th className="font-medium pl-4">Outcome</th>
-                           <th className="font-medium">Type</th>
-                           <th className="font-medium">Price</th>
-                           <th className="font-medium">Amount</th>
-                           <th className="font-medium">Total</th>
-                           <th className="font-medium">Time</th>
-                           <th className="font-medium text-right pr-4">Trader</th>
-                        </tr>
-                     </thead>
-                     <tbody className="text-xs">
-                        {RECENT_TRADES.map((trade, i) => (
-                           <tr key={i} className="hover:bg-muted/30 border-border/50">
-                              <td className="pl-4 font-medium text-foreground">{trade.outcome}</td>
-                              <td className={cn("font-medium", trade.type === 'BUY' ? "text-emerald-500" : "text-rose-500")}>{trade.type}</td>
-                              <td className="tabular-nums text-foreground">{trade.price}</td>
-                              <td className="tabular-nums text-muted-foreground">{trade.amount}</td>
-                              <td className="tabular-nums text-foreground">{trade.total}</td>
-                              <td className="text-muted-foreground">{trade.age}</td>
-                              <td className="text-right pr-4 text-primary hover:underline cursor-pointer font-mono text-[10px]">{trade.trader}</td>
-                           </tr>
-                        ))}
-                     </tbody>
-                  </table>
-               </div>
-            </div>
-         </div>
-
-         {/* Right Section (Order Book + Ticket) */}
-         <div className="flex shrink-0 border-l border-border w-[320px] bg-card/30">
-             <OrderBook />
-             <TradeTicket />
-         </div>
-      </div>
-    </>
-  );
-}
-
-function MarketMapView({ onSelect }: { onSelect: () => void }) {
-  return (
-     <div className="flex flex-col h-full bg-background overflow-hidden">
-        {/* Header */}
-        <div className="h-16 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
-           <div>
-              <h1 className="text-lg font-serif font-medium text-foreground tracking-tight">
-                 Prediction Markets <span className="underline decoration-border underline-offset-4">Volume Distribution</span>
-                 <sup className="text-[10px] text-muted-foreground ml-1 font-mono">[Beta]</sup>
-              </h1>
-              <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                 <span className="hover:text-foreground cursor-pointer transition-colors">Polymarket Volume</span>
-                 <span>›</span>
-                 <span className="hover:text-foreground cursor-pointer transition-colors">Sports</span>
-                 <span>›</span>
-                 <span className="font-medium text-foreground">Soccer</span>
-              </div>
-           </div>
-
-           <div className="flex items-center gap-4">
-               <div className="flex items-center bg-secondary/50 rounded-sm p-0.5 border border-border">
-                  <button className="px-3 py-1 bg-background text-foreground shadow-sm rounded-[2px] text-xs font-medium">Volume</button>
-                  <button className="px-3 py-1 text-muted-foreground hover:text-foreground rounded-[2px] text-xs font-medium transition-colors">Open Interest</button>
-               </div>
-               
-               <div className="w-px h-6 bg-border" />
-               
-               <div className="flex items-center gap-2">
-                   <div className="relative">
-                       <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
-                       <input className="bg-secondary/30 border border-border rounded-sm py-1.5 pl-8 pr-3 text-xs w-48 focus:w-60 transition-all outline-none placeholder:text-muted-foreground" placeholder="Search..." />
-                   </div>
-                   <Button variant="outline" size="icon" className="h-8 w-8">
-                       <Share2 className="w-3.5 h-3.5 text-muted-foreground" />
-                   </Button>
-               </div>
-           </div>
-        </div>
-
-        {/* Toolbar */}
-        <div className="h-10 border-b border-border flex items-center justify-between px-6 bg-card/20 shrink-0">
-            <div className="flex items-center gap-2">
-               <div className="flex items-center bg-secondary/50 rounded-sm p-0.5 border border-border">
-                  <button className="px-3 py-1 text-muted-foreground hover:text-foreground rounded-[2px] text-[10px] font-medium transition-colors">All</button>
-                  <button className="px-3 py-1 text-muted-foreground hover:text-foreground rounded-[2px] text-[10px] font-medium transition-colors">Kalshi</button>
-                  <button className="px-3 py-1 bg-background text-foreground shadow-sm rounded-[2px] text-[10px] font-medium">Polymarket</button>
-                  <button className="px-3 py-1 text-muted-foreground hover:text-foreground rounded-[2px] text-[10px] font-medium transition-colors">Compare</button>
-               </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-               <div className="flex items-center bg-secondary/50 rounded-sm p-0.5 border border-border">
-                  {["Latest", "1w", "2w", "1m", "6m", "1y", "YTD", "All"].map((tf, i) => (
-                     <button key={tf} className={cn(
-                        "px-2 py-0.5 rounded-[1px] text-[10px] font-medium transition-colors",
-                        tf === "All" ? "bg-black text-white" : "text-muted-foreground hover:text-foreground"
-                     )}>{tf}</button>
-                  ))}
-               </div>
-            </div>
-        </div>
-
-        {/* Treemap Visualization */}
-        <div className="flex-1 p-6 overflow-hidden">
-           <div className="h-full w-full border border-border rounded-sm overflow-hidden bg-background relative" onClick={onSelect}>
-               {/* Label Overlay */}
-               <div className="absolute top-3 left-3 z-10 pointer-events-none">
-                  <div className="font-bold text-sm text-foreground">Soccer <span className="text-muted-foreground">$4.7B</span></div>
-               </div>
-               
-               <ResponsiveContainer width="100%" height="100%">
-                  <Treemap
-                    data={TREEMAP_DATA}
-                    dataKey="size"
-                    stroke="#fff"
-                    fill="#10b981"
-                    content={<CustomTreemapContent />}
-                  >
-                  </Treemap>
-               </ResponsiveContainer>
-           </div>
-        </div>
-     </div>
-  );
-}
-
 export default function Markets() {
-  const [viewMode, setViewMode] = useState<'map' | 'detail'>('map');
-
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
-        {viewMode === 'map' ? (
-           <MarketMapView onSelect={() => setViewMode('detail')} />
-        ) : (
-           <MarketDetailView onBack={() => setViewMode('map')} />
-        )}
-
-        {/* Global Footer Status Bar (Only visible in Map mode as Detail has its own) */}
-        {viewMode === 'map' && (
-           <div className="h-7 border-t border-border bg-background flex items-center justify-between px-4 text-[10px] text-muted-foreground select-none shrink-0">
-              <div className="flex items-center gap-2">
-                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-                 <span className="font-medium text-emerald-500">System Normal</span>
+        
+        {/* Top Header Bar */}
+        <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
+           <div className="flex items-center gap-4">
+              <div className="w-8 h-8 rounded-full bg-secondary/50 flex items-center justify-center border border-border">
+                 <img src="https://upload.wikimedia.org/wikipedia/en/8/8e/Seattle_Seahawks_logo.svg" className="w-5 h-5 opacity-90" alt="logo" />
               </div>
-              <div className="flex items-center gap-4 tabular-nums">
-                 <span>Gas: 12 Gwei</span>
-                 <span>ETH: $2,450.20</span>
-                 <span className="text-muted-foreground/50">v2.4.0</span>
+              <div>
+                 <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-foreground">Seattle vs San Francisco</span>
+                    <span className="bg-secondary px-1.5 py-0.5 rounded text-[10px] text-muted-foreground border border-border">M</span>
+                 </div>
+                 <div className="text-xs text-muted-foreground mt-0.5">NFL • Super Bowl LIX Winner</div>
+              </div>
+              <div className="flex gap-1 ml-4 h-8">
+                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 px-3 rounded-l-sm text-xs font-semibold border border-emerald-500/20 transition-colors">YES 68.2¢</button>
+                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 rounded-r-sm text-xs font-medium border border-border border-l-0 transition-colors">NO 32.0¢</button>
               </div>
            </div>
-        )}
+
+           <div className="flex items-center gap-8 text-[11px] text-muted-foreground">
+              <div className="flex flex-col">
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">Expires</span>
+                 <span className="text-foreground font-medium tabular-nums">18h 24m</span>
+              </div>
+              <div className="flex flex-col">
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">24h Vol</span>
+                 <span className="text-foreground font-medium tabular-nums">$1.1M</span>
+              </div>
+              <div className="flex flex-col">
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5">Open Interest</span>
+                 <span className="text-foreground font-medium tabular-nums">$2.4M</span>
+              </div>
+           </div>
+
+           <div className="flex items-center gap-2">
+              <div className="relative">
+                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
+                 <input className="bg-secondary/50 border border-border rounded-md py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" placeholder="Search markets" />
+              </div>
+              <div className="flex gap-1 border-l border-border pl-2 ml-2">
+                 <button className="p-1.5 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
+              </div>
+           </div>
+        </div>
+
+        {/* Main Workspace */}
+        <div className="flex flex-1 min-h-0">
+           {/* Left Section (Chart + Bottom Panel) */}
+           <div className="flex flex-col flex-1 min-w-0">
+              {/* Chart Section */}
+              <div className="flex-[3] border-b border-border relative bg-background flex flex-col">
+                 {/* Chart Toolbar */}
+                 <div className="h-10 border-b border-border flex items-center px-4 gap-4 bg-background">
+                    <div className="flex items-center bg-secondary/30 rounded-md p-0.5 border border-border">
+                       {["1H", "4H", "1D", "1W"].map((tf, i) => (
+                          <button key={tf} className={cn("px-3 py-1 rounded-[3px] text-[11px] font-medium transition-all", i === 1 ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{tf}</button>
+                       ))}
+                    </div>
+                    <div className="w-px h-4 bg-border" />
+                    <div className="flex items-center gap-1">
+                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground text-xs font-medium transition-colors">
+                          <Activity className="w-3.5 h-3.5" />
+                          <span>Indicators</span>
+                       </button>
+                    </div>
+                 </div>
+
+                 <div className="flex-1 relative p-2">
+                    {/* Price Info Overlay */}
+                    <div className="absolute top-4 left-4 z-10">
+                       <div className="flex items-baseline gap-3">
+                          <span className="text-3xl font-semibold text-foreground tabular-nums tracking-tight">68.2¢</span>
+                          <span className="text-sm font-medium text-emerald-500 tabular-nums">+0.1 (+0.15%)</span>
+                       </div>
+                       <div className="text-xs text-muted-foreground mt-1">Global Market Price (GMP)</div>
+                    </div>
+
+                    <ResponsiveContainer width="100%" height="100%">
+                       <LineChart data={CHART_DATA}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                          <XAxis dataKey="time" hide />
+                          <YAxis 
+                             domain={[0, 100]} 
+                             orientation="right" 
+                             tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))'}} 
+                             axisLine={false} 
+                             tickLine={false}
+                             width={45}
+                             tickFormatter={(value) => `${value}¢`}
+                          />
+                          <Tooltip 
+                             contentStyle={{
+                                background: 'hsl(var(--card))', 
+                                border: '1px solid hsl(var(--border))', 
+                                borderRadius: '4px',
+                                fontSize: '11px',
+                                fontFamily: 'var(--font-mono)'
+                             }}
+                             labelStyle={{ display: 'none' }}
+                          />
+                          
+                          {/* YES Line (Green) */}
+                          <Line 
+                             type="monotone" 
+                             dataKey="yesPrice" 
+                             stroke="hsl(var(--primary))" 
+                             strokeWidth={2} 
+                             dot={false}
+                             name="Yes"
+                          />
+                          
+                          {/* NO Line (Red/Grey) */}
+                          <Line 
+                             type="monotone" 
+                             dataKey="noPrice" 
+                             stroke="hsl(var(--muted-foreground))" 
+                             strokeWidth={2} 
+                             strokeDasharray="4 4"
+                             dot={false}
+                             name="No"
+                             opacity={0.5}
+                          />
+                       </LineChart>
+                    </ResponsiveContainer>
+                 </div>
+              </div>
+
+              {/* Bottom Panel (Trades) */}
+              <div className="flex-[2] bg-background flex flex-col min-h-0">
+                 {/* Tabs */}
+                 <div className="flex border-b border-border px-4 gap-6">
+                    {["Positions", "Active Orders", "Trade History", "Fills"].map((tab, i) => (
+                       <button key={tab} className={cn(
+                          "py-3 text-xs font-medium transition-colors border-b-2",
+                          i === 2 ? "text-foreground border-primary" : "text-muted-foreground border-transparent hover:text-foreground"
+                       )}>
+                          {tab}
+                       </button>
+                    ))}
+                 </div>
+                 
+                 {/* Toolbar */}
+                 <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/20">
+                    <div className="flex gap-6 text-xs text-muted-foreground">
+                       <span>Total Volume: <span className="text-foreground font-medium tabular-nums">113.5K</span></span>
+                       <span>Avg Size: <span className="text-foreground font-medium tabular-nums">$54</span></span>
+                    </div>
+                 </div>
+
+                 {/* Table */}
+                 <div className="flex-1 overflow-auto">
+                    <table className="w-full text-left">
+                       <thead className="text-xs text-muted-foreground bg-muted/20 sticky top-0 z-10">
+                          <tr>
+                             <th className="font-medium pl-4">Outcome</th>
+                             <th className="font-medium">Type</th>
+                             <th className="font-medium">Price</th>
+                             <th className="font-medium">Amount</th>
+                             <th className="font-medium">Total</th>
+                             <th className="font-medium">Time</th>
+                             <th className="font-medium text-right pr-4">Trader</th>
+                          </tr>
+                       </thead>
+                       <tbody className="text-xs">
+                          {RECENT_TRADES.map((trade, i) => (
+                             <tr key={i} className="hover:bg-muted/30 border-border/50">
+                                <td className="pl-4 font-medium text-foreground">{trade.outcome}</td>
+                                <td className={cn("font-medium", trade.type === 'BUY' ? "text-emerald-500" : "text-rose-500")}>{trade.type}</td>
+                                <td className="tabular-nums text-foreground">{trade.price}</td>
+                                <td className="tabular-nums text-muted-foreground">{trade.amount}</td>
+                                <td className="tabular-nums text-foreground">{trade.total}</td>
+                                <td className="text-muted-foreground">{trade.age}</td>
+                                <td className="text-right pr-4 text-primary hover:underline cursor-pointer font-mono text-[10px]">{trade.trader}</td>
+                             </tr>
+                          ))}
+                       </tbody>
+                    </table>
+                 </div>
+              </div>
+           </div>
+
+           {/* Right Section (Order Book + Ticket) */}
+           <div className="flex shrink-0 border-l border-border w-[320px] bg-card/30">
+               <OrderBook />
+               <TradeTicket />
+           </div>
+        </div>
+        
+        {/* Status Bar */}
+        <div className="h-7 border-t border-border bg-background flex items-center justify-between px-4 text-[10px] text-muted-foreground select-none">
+           <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+              <span className="font-medium text-emerald-500">Operational</span>
+           </div>
+           <div className="flex items-center gap-4 tabular-nums">
+              <span>Gas: 12 Gwei</span>
+              <span>ETH: $2,450.20</span>
+              <span className="text-muted-foreground/50">v2.4.0</span>
+           </div>
+        </div>
       </div>
     </TerminalLayout>
   );
