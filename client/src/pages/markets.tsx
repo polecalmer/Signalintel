@@ -74,7 +74,7 @@ const RECENT_TRADES = [
 
 function OrderBook() {
   return (
-    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-sans text-[10px]">
+    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-mono text-[10px]">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
         <span className="text-muted-foreground font-semibold font-mono uppercase tracking-wider">Order Book (Yes)</span>
         <div className="flex items-center gap-1 bg-secondary/50 px-2 py-0.5 border border-border text-[10px] text-foreground cursor-pointer hover:bg-secondary transition-colors">
@@ -140,7 +140,7 @@ function TradeTicket() {
   const [side, setSide] = useState<'yes' | 'no'>('yes');
   
   return (
-    <div className="flex-1 bg-background flex flex-col h-full font-sans border-l border-border shrink-0">
+    <div className="flex-1 bg-background flex flex-col h-full font-mono border-l border-border shrink-0">
       {/* Top Tabs */}
       <div className="grid grid-cols-2 border-b border-border">
          <button className="py-3 text-xs font-semibold text-foreground bg-secondary/30 border-t-2 border-foreground font-mono uppercase">Buy [Y]</button>
@@ -221,7 +221,7 @@ function TradeTicket() {
 export default function Markets() {
   return (
     <TerminalLayout>
-      <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
+      <div className="flex flex-col h-full bg-background text-foreground font-mono overflow-hidden transition-colors duration-300">
         
         {/* Top Header Bar */}
         <div className="h-12 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
