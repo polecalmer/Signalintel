@@ -110,7 +110,7 @@ const CustomizedContent = (props: any) => {
               </span>
               <div className="flex justify-between items-end">
                  <span className="text-[10px] font-mono text-slate-600 font-medium">
-                    {value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`}
+                    {value > 1 ? (value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`) : ''}
                  </span>
                  {props.yes_price != null && (
                     <span className="text-[10px] font-mono font-bold text-emerald-700">
