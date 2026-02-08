@@ -321,7 +321,13 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
    const activeCount = markets.filter((m: any) => m.status === 'active').length;
 
-   const relatedMarkets = nameFilter ? markets.filter((m: any) => m.name === nameFilter) : [];
+   const relatedMarkets = nameFilter ? markets.filter((m: any) => {
+      const nf = nameFilter.toLowerCase();
+      const name = (m.name || '').toLowerCase();
+      const eventTitle = (m.event_title || '').toLowerCase();
+      const desc = (m.description || '').toLowerCase();
+      return name === nf || name.includes(nf) || eventTitle.includes(nf) || desc.includes(nf);
+   }) : [];
 
    const getTreemapData = () => {
       const filtered = markets
@@ -341,16 +347,22 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    };
 
    const getDrilledTreemapData = () => {
-      const filtered = relatedMarkets.map((m: any, idx: number) => ({
-         name: (m.event_title || m.category || 'Market').trim(),
-         size: m.volume || 1,
-         color: getColorFromChangePct(m.change_pct || "+0%"),
-         change: m.change_pct,
-         id: m.id,
-         event_title: m.event_title,
-         yes_price: m.yes_price,
-         uniqueKey: `${m.id}-${idx}`,
-      }));
+      const filtered = relatedMarkets.map((m: any, idx: number) => {
+         const nameIsTeam = m.name?.toLowerCase() === nameFilter?.toLowerCase();
+         const displayName = nameIsTeam
+            ? (m.event_title || m.category || 'Market').trim()
+            : m.name;
+         return {
+            name: displayName,
+            size: m.volume || 1,
+            color: getColorFromChangePct(m.change_pct || "+0%"),
+            change: m.change_pct,
+            id: m.id,
+            event_title: m.event_title,
+            yes_price: m.yes_price,
+            uniqueKey: `${m.id}-${idx}`,
+         };
+      });
       return [{ name: nameFilter || 'filtered', children: filtered }];
    };
 
