@@ -14,6 +14,7 @@ import {
   BarChart2,
   List,
   AlertTriangle,
+  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell, Legend } from "recharts";
@@ -393,6 +394,48 @@ function LeagueDetailView({ league, onBack }: {
                     </div>
                   </div>
                 )}
+
+                {(() => {
+                  const chipNames: Record<string, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
+                  const chipKeys = ["wildcard", "freehit", "bboost", "3xc"];
+                  const allChips: Record<number, any[]> = leagueData?.chips || {};
+                  return (
+                    <div className="bg-background border border-border">
+                      <div className="px-4 py-2 border-b border-border flex items-center gap-2">
+                        <Zap className="w-3 h-3 text-muted-foreground" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Chip Usage</span>
+                      </div>
+                      <div className="grid bg-secondary/10 border-b border-border text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
+                        <div className="h-6 flex items-center px-3 border-r border-border">Team</div>
+                        {chipKeys.map(ck => (
+                          <div key={ck} className="h-6 flex items-center justify-center border-r border-border last:border-r-0">{chipNames[ck]}</div>
+                        ))}
+                      </div>
+                      {standings.map((s: any) => {
+                        const entryChips = allChips[s.entry] || [];
+                        return (
+                          <div key={s.entry} data-testid={`row-chip-${s.entry}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono last:border-b-0" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
+                            <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden">
+                              <span className="font-semibold text-foreground truncate">{s.entry_name}</span>
+                            </div>
+                            {chipKeys.map(ck => {
+                              const used = entryChips.find((c: any) => c.name === ck);
+                              return (
+                                <div key={ck} className="flex items-center justify-center py-1.5 border-r border-border last:border-r-0">
+                                  {used ? (
+                                    <span className="text-emerald-500 text-[10px]">GW{used.event}</span>
+                                  ) : (
+                                    <span className="text-muted-foreground/40">—</span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
             )}
             {detailTab === "Overview" && !isLoading && standings.length > 0 && (
