@@ -2,7 +2,8 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2 } from "lucide-react";
+import { Loader2, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { useLocation } from "wouter";
 
 const TYPE_COLORS: Record<string, string> = {
   "Deadline": "bg-[#ff6b6b]",
@@ -15,7 +16,71 @@ const TYPE_COLORS: Record<string, string> = {
   "Price Drop": "bg-[#f43f5e]",
   "Hot Streak": "bg-[#f59e0b]",
   "DGW Alert": "bg-[#8b5cf6]",
+  "Market": "bg-[#3b82f6]",
 };
+
+function MarketCard({ item }: { item: any }) {
+  const [, navigate] = useLocation();
+  const changePct = item.change_pct || "+0%";
+  const isUp = changePct.startsWith("+") && changePct !== "+0%" && changePct !== "+0.0%";
+  const isDown = changePct.startsWith("-");
+
+  return (
+    <div
+      data-testid={`feed-market-${item.id}`}
+      className="border border-border bg-secondary/5 hover:bg-secondary/15 transition-colors cursor-pointer group"
+      onClick={() => navigate("/markets")}
+    >
+      <div className="px-2.5 py-1.5 border-b border-border/50 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <span className="font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent bg-[#3b82f6] shrink-0">
+            POLYMARKET
+          </span>
+          <span className="text-foreground/80 font-bold text-xs">[Market]</span>
+        </div>
+        <span className="text-muted-foreground/60 text-[10px]">{item.time}</span>
+      </div>
+
+      <div className="px-2.5 py-2">
+        <div className="text-[11px] font-bold text-foreground font-serif leading-tight mb-2 group-hover:text-primary transition-colors">
+          {item.title}
+        </div>
+
+        <div className="flex items-center gap-3 mb-1.5">
+          <div className="flex items-center gap-1">
+            <span className="text-[9px] font-mono text-muted-foreground uppercase">Yes</span>
+            <span className="text-xs font-mono font-bold text-emerald-500 tabular-nums">{item.yes_price}¢</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="text-[9px] font-mono text-muted-foreground uppercase">No</span>
+            <span className="text-xs font-mono font-bold text-red-400 tabular-nums">{item.no_price}¢</span>
+          </div>
+          <div className="flex items-center gap-1 ml-auto">
+            {isUp ? (
+              <TrendingUp className="w-3 h-3 text-emerald-500" />
+            ) : isDown ? (
+              <TrendingDown className="w-3 h-3 text-red-400" />
+            ) : (
+              <Minus className="w-3 h-3 text-muted-foreground" />
+            )}
+            <span className={cn(
+              "text-[10px] font-mono font-bold tabular-nums",
+              isUp ? "text-emerald-500" : isDown ? "text-red-400" : "text-muted-foreground"
+            )}>
+              {changePct}
+            </span>
+          </div>
+        </div>
+
+        {item.volume > 0 && (
+          <div className="text-[9px] font-mono text-muted-foreground/60">
+            Vol: {item.volume >= 1_000_000 ? `$${(item.volume / 1_000_000).toFixed(1)}M` : item.volume >= 1_000 ? `$${(item.volume / 1_000).toFixed(0)}K` : `$${item.volume}`}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function IntelligenceFeed() {
   const { data: items = [], isLoading } = useQuery<any[]>({
@@ -39,28 +104,34 @@ export function IntelligenceFeed() {
       {!isLoading && (
         <ScrollArea className="flex-1 bg-background p-3">
           <div className="space-y-6">
-            {items.map((item: any) => (
-              <div key={item.id} className="group" data-testid={`feed-item-${item.id}`}>
-                <div className="flex items-baseline gap-2 mb-1 flex-wrap">
-                  <span className={cn(
-                    "font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent shrink-0",
-                    TYPE_COLORS[item.type] || "bg-[#c8d6e5]"
-                  )}>
-                    {item.source}
-                  </span>
-                  <span className="text-foreground/80 font-bold">[{item.type}]</span>
-                  <span className="text-foreground font-bold font-serif">{item.title}</span>
-                </div>
+            {items.map((item: any) => {
+              if (item.type === "Market") {
+                return <MarketCard key={item.id} item={item} />;
+              }
 
-                <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border ml-1 mb-2 font-serif">
-                  {item.content}
-                </p>
+              return (
+                <div key={item.id} className="group" data-testid={`feed-item-${item.id}`}>
+                  <div className="flex items-baseline gap-2 mb-1 flex-wrap">
+                    <span className={cn(
+                      "font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent shrink-0",
+                      TYPE_COLORS[item.type] || "bg-[#c8d6e5]"
+                    )}>
+                      {item.source}
+                    </span>
+                    <span className="text-foreground/80 font-bold">[{item.type}]</span>
+                    <span className="text-foreground font-bold font-serif">{item.title}</span>
+                  </div>
 
-                <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
-                  {item.time} • GMT
+                  <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border ml-1 mb-2 font-serif">
+                    {item.content}
+                  </p>
+
+                  <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
+                    {item.time} • GMT
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             <div className="text-center py-4">
               <span className="text-muted-foreground text-[10px] animate-pulse">-- END OF STREAM --</span>

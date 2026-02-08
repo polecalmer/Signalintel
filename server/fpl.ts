@@ -1,3 +1,5 @@
+import { fetchPolymarketSports, type NormalizedMarket } from "./polymarket";
+
 const FPL_BASE = "https://fantasy.premierleague.com/api";
 
 interface FPLBootstrapPlayer {
@@ -601,6 +603,11 @@ export interface IntelFeedItem {
   content: string;
   time: string;
   priority: number;
+  market_id?: string;
+  yes_price?: number;
+  no_price?: number;
+  change_pct?: string;
+  volume?: number;
 }
 
 let intelCache: { data: IntelFeedItem[]; timestamp: number } | null = null;
@@ -825,10 +832,48 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
   } catch (e) {
   }
 
+  try {
+    const allMarkets = await fetchPolymarketSports();
+    const eplMarkets = allMarkets
+      .filter(m => m.category === "epl" && m.status === "active")
+      .slice(0, 6);
+
+    eplMarkets.forEach((m, i) => {
+      const changePct = m.change_pct;
+      const isUp = changePct.startsWith("+") && changePct !== "+0%" && changePct !== "+0.0%";
+      const isDown = changePct.startsWith("-");
+      const trendIcon = isUp ? "\u25B2" : isDown ? "\u25BC" : "\u25C6";
+      const trendLabel = isUp ? "rising" : isDown ? "falling" : "steady";
+
+      items.push({
+        id: `market-${m.id}`,
+        source: "Polymarket",
+        type: "Market",
+        title: m.name,
+        content: `YES ${m.yes_price}\u00A2 / NO ${m.no_price}\u00A2 ${trendIcon} ${changePct} (${trendLabel}). Vol: ${formatMarketVol(m.volume)}. ${m.event_title}.`,
+        time: "Live",
+        priority: 65 - i * 5,
+        market_id: m.id,
+        yes_price: m.yes_price,
+        no_price: m.no_price,
+        change_pct: m.change_pct,
+        volume: m.volume,
+      });
+    });
+  } catch (e) {
+    console.error("[fpl] Error adding market items to feed:", e);
+  }
+
   items.sort((a, b) => b.priority - a.priority);
 
   intelCache = { data: items, timestamp: Date.now() };
   return items;
+}
+
+function formatMarketVol(vol: number): string {
+  if (vol >= 1_000_000) return `$${(vol / 1_000_000).toFixed(1)}M`;
+  if (vol >= 1_000) return `$${(vol / 1_000).toFixed(0)}K`;
+  return `$${vol}`;
 }
 
 interface FPLEntryResponse {
