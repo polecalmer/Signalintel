@@ -75,27 +75,26 @@ const CustomizedContent = (props: any) => {
         y={y}
         width={width}
         height={height}
+        className="transition-colors fill-secondary/60 hover:fill-secondary stroke-border dark:fill-secondary/40 dark:hover:fill-secondary/70"
         style={{
-          fill: depth < 2 ? "transparent" : "#e0eeff",
-          stroke: "#fff",
-          strokeWidth: 2,
+          ...(depth < 2 ? { fill: "transparent" } : {}),
+          strokeWidth: 1.5,
           strokeOpacity: 1,
         }}
-        className="transition-colors hover:fill-[#c7dfff]"
       />
       
       {depth === 2 && width > 50 && height > 40 ? (
         <foreignObject x={x} y={y} width={width} height={height} style={{ pointerEvents: 'none' }}>
            <div className="w-full h-full p-3 flex flex-col justify-between select-none">
-              <span className="text-[11px] font-serif font-bold leading-tight text-slate-800 w-full tracking-wide break-words line-clamp-3">
+              <span className="text-[11px] font-serif font-bold leading-tight text-foreground w-full tracking-wide break-words line-clamp-3">
                  {props.displayName || name}
               </span>
               <div className="flex justify-between items-end">
-                 <span className="text-[10px] font-mono text-slate-600 font-medium">
+                 <span className="text-[10px] font-mono text-muted-foreground font-medium">
                     {value > 1 ? (value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`) : ''}
                  </span>
                  {props.yes_price != null && (
-                    <span className="text-[10px] font-mono font-bold text-emerald-700">
+                    <span className="text-[10px] font-mono font-bold text-emerald-500">
                        {props.yes_price}% YES
                     </span>
                  )}
@@ -489,8 +488,8 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                   <Treemap
                      data={nameFilter ? getDrilledTreemapData() : getTreemapData()}
                      dataKey="size"
-                     stroke="#fff"
-                     fill="#e0eeff"
+                     stroke="none"
+                     fill="none"
                      content={<CustomizedContent />}
                      onClick={nameFilter ? handleDrilledClick : handleTreemapClick}
                      isAnimationActive={false}
