@@ -26,8 +26,17 @@ The current implementation is a full-stack web application with a terminal-style
 - **Player Projections:** Weighted model combining form (30%), per-90 points rate (35%), xGI conversion (25%), and ppg (10%), adjusted for fixture difficulty, start likelihood, and opponent DEFCON
 - **3-GW Lookahead:** Projects points across the next 3 gameweeks, aggregating per-fixture projections. DGW teams get credit for each fixture. Shows fixture run-in tags with difficulty color coding
 - **Filters:** Players must have 3+ starts and 90+ minutes to appear in projections (prevents small-sample inflation)
+- **DGW-Aware Projections:** Next-GW `projected_pts` sums across all fixtures in a double gameweek (not just the first fixture)
 - **Caching:** 5-minute TTL server-side cache
 - **Endpoint:** `GET /api/simulations` returns fixtures_by_gw (3 GWs), defcon_ratings, and top 100 player projections with projected_3gw totals
+
+### Transfer Planner (Simulations Sub-tab)
+- **Sub-tabs:** Simulations page has "Projections" and "Transfer Planner" tabs in the header
+- **Top Targets Table:** Shows all players ranked by value metrics (V/GW = projected_pts/price, V/3G = projected_3gw/price), with position filter, max price filter, and sortable columns
+- **Differential Mode:** Toggle to filter players under 15% ownership, sorted by differential score (projected_3gw weighted by inverse ownership)
+- **Hit Simulator:** Right sidebar where users add transfer pairs (sell/buy), search players by name, see per-pair net GW and 3GW delta
+- **Impact Summary:** Shows Net GW Gain, Net 3GW Gain, Hit Cost (-4 per extra transfer beyond free transfers), and Break-even GW
+- **Free Transfers:** Adjustable 0-5 counter that reduces hit cost accordingly
 
 ### DGW Intelligence Alerts
 - **Detection:** Scans next 5 upcoming gameweeks for teams with 2+ fixtures (double gameweeks)
