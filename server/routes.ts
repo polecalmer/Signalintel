@@ -4,6 +4,14 @@ import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam } from "./fpl";
 import { fetchSimulations } from "./simulations";
+import {
+  getAllConversations,
+  getConversation,
+  getConversationMessages,
+  createConversation,
+  deleteConversation,
+  streamScoutResponse,
+} from "./scout";
 
 export async function registerRoutes(
   httpServer: Server,
