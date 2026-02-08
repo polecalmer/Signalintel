@@ -94,22 +94,22 @@ const CustomizedContent = (props: any) => {
         width={width}
         height={height}
         style={{
-          fill: depth < 2 ? "transparent" : "#1F1F1F", // Dark grey fill
+          fill: depth < 2 ? "transparent" : "#e0eeff",
           stroke: "#fff",
-          strokeWidth: 2, // Thicker white borders
+          strokeWidth: 2,
           strokeOpacity: 1,
         }}
-        className="transition-colors hover:fill-[#2a2a2a]"
+        className="transition-colors hover:fill-[#c7dfff]"
       />
       
       {depth === 2 && width > 50 && height > 40 ? (
         <foreignObject x={x} y={y} width={width} height={height} style={{ pointerEvents: 'none' }}>
            <div className="w-full h-full p-3 flex flex-col justify-between select-none">
-              <span className="text-[11px] font-serif font-bold leading-tight text-white drop-shadow-sm truncate w-full tracking-wide">
+              <span className="text-[11px] font-serif font-bold leading-tight text-slate-800 truncate w-full tracking-wide">
                  {name}
               </span>
               <div className="flex justify-between items-end">
-                 <span className="text-[10px] font-mono text-white/70 font-medium">
+                 <span className="text-[10px] font-mono text-slate-600 font-medium">
                     {value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`}
                  </span>
               </div>
@@ -414,7 +414,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      data={getTreemapData()}
                      dataKey="size"
                      stroke="#fff"
-                     fill="#333"
+                     fill="#e0eeff"
                      content={<CustomizedContent />}
                      onClick={(e: any) => {
                        if (e && e.id) {
