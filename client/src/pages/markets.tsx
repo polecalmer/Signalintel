@@ -57,19 +57,21 @@ function getColorFromChangePct(changePct: string): string {
   return redColors[Math.floor(Math.random() * redColors.length)];
 }
 
-const categoryToTab: Record<string, string> = {
-  match: "Matches",
-  league: "Leagues",
-  event: "Events",
-  player: "Players",
-};
+const CATEGORY_TABS = [
+  { label: "All", category: "all" },
+  { label: "Football", category: "football" },
+  { label: "Basketball", category: "basketball" },
+  { label: "NFL", category: "american_football" },
+  { label: "Hockey", category: "hockey" },
+  { label: "Combat", category: "combat" },
+  { label: "Motorsport", category: "motorsport" },
+];
 
-const tabToCategory: Record<string, string> = {
-  Matches: "match",
-  Leagues: "league",
-  Events: "event",
-  Players: "player",
-};
+function formatVolumeDisplay(vol: number): string {
+  if (vol >= 1_000_000) return `$${(vol / 1_000_000).toFixed(1)}M`;
+  if (vol >= 1_000) return `$${(vol / 1_000).toFixed(0)}K`;
+  return `$${vol.toFixed(0)}`;
+}
 
 // --- COMPONENTS ---
 
@@ -101,7 +103,7 @@ const CustomizedContent = (props: any) => {
               </span>
               <div className="flex justify-between items-end">
                  <span className="text-[10px] font-mono text-white/70 font-medium">
-                    {(value / 1000).toFixed(0)}k
+                    {value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`}
                  </span>
               </div>
            </div>
@@ -315,26 +317,27 @@ function TradeTicket() {
 
 // --- SUB-PAGES ---
 
-function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) => void }) {
-   const [view, setView] = useState<string>('Matches');
+function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
+   const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
-   const { data: markets = [] } = useQuery<any[]>({ queryKey: ["/api/markets"] });
+   const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
+
+   const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
+   const activeCount = markets.filter((m: any) => m.status === 'active').length;
 
    const getTreemapData = () => {
-      const category = tabToCategory[view] || "match";
       const filtered = markets
-        .filter((m: any) => m.category === category)
+        .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
         .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .map((m: any) => ({
           name: m.name,
-          size: m.volume,
-          color: getColorFromChangePct(m.change_pct),
+          size: m.volume || 1,
+          color: getColorFromChangePct(m.change_pct || "+0%"),
           change: m.change_pct,
+          id: m.id,
         }));
-      return [{ name: view, children: filtered }];
+      return [{ name: activeCategory, children: filtered }];
    };
-
-   const tabs = ['Matches', 'Leagues', 'Events', 'Players'];
 
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
@@ -344,9 +347,12 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) =>
                <div>
                   <h1 className="text-xl font-bold font-serif text-foreground">Markets</h1>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
-                     <span>Global Liquidity: $14.2M</span>
+                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                     <span>Live from Polymarket</span>
                      <span className="text-foreground">•</span>
-                     <span>Active Events: 42</span>
+                     <span>Total Volume: {formatVolumeDisplay(totalVolume)}</span>
+                     <span className="text-foreground">•</span>
+                     <span>Active Markets: {activeCount}</span>
                   </div>
                </div>
             </div>
@@ -372,19 +378,20 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) =>
          <div className="flex-1 overflow-hidden p-6 flex flex-col">
             
             {/* View Filters */}
-            <div className="flex gap-4 mb-6 shrink-0 border-b border-border pb-4">
-               {tabs.map((tab) => (
+            <div className="flex gap-3 mb-6 shrink-0 border-b border-border pb-4 flex-wrap">
+               {CATEGORY_TABS.map((tab) => (
                   <button 
-                     key={tab}
-                     onClick={() => setView(tab)}
+                     key={tab.category}
+                     data-testid={`button-category-${tab.category}`}
+                     onClick={() => setActiveCategory(tab.category)}
                      className={cn(
-                        "text-sm font-bold font-serif px-6 py-2.5 transition-all border uppercase tracking-wider",
-                        view === tab 
+                        "text-sm font-bold font-serif px-5 py-2.5 transition-all border uppercase tracking-wider",
+                        activeCategory === tab.category 
                            ? "bg-black text-white border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] translate-x-[-1px] translate-y-[-1px]" 
                            : "bg-white text-black border-black hover:bg-black hover:text-white"
                      )}
                   >
-                     {tab}
+                     {tab.label}
                   </button>
                ))}
             </div>
@@ -403,6 +410,15 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) =>
                   </div>
                </div>
 
+               {isLoading ? (
+                  <div className="flex items-center justify-center h-full">
+                     <div className="text-muted-foreground font-mono text-sm animate-pulse">Loading live markets from Polymarket...</div>
+                  </div>
+               ) : getTreemapData()[0].children.length === 0 ? (
+                  <div className="flex items-center justify-center h-full">
+                     <div className="text-muted-foreground font-mono text-sm">No markets found for this category</div>
+                  </div>
+               ) : (
                <ResponsiveContainer width="100%" height="100%">
                   <Treemap
                      data={getTreemapData()}
@@ -411,13 +427,14 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) =>
                      fill="#333"
                      content={<CustomizedContent />}
                      onClick={(e: any) => {
-                       if (e && e.name) {
-                         onSelectMarket(e.name);
+                       if (e && e.id) {
+                         onSelectMarket(e.id);
                        }
                      }}
                      isAnimationActive={false}
                   />
                </ResponsiveContainer>
+               )}
             </div>
          </div>
       </div>
@@ -445,34 +462,36 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               <button onClick={onBack} className="p-1 hover:bg-secondary border border-transparent hover:border-border transition-colors mr-2">
                  <ArrowLeft className="w-4 h-4 text-muted-foreground" />
               </button>
-              <div className="w-8 h-8 bg-secondary/50 flex items-center justify-center border border-border">
-                 <img src="https://upload.wikimedia.org/wikipedia/en/8/8e/Seattle_Seahawks_logo.svg" className="w-5 h-5 opacity-90 grayscale" alt="logo" />
+              {market?.icon && (
+              <div className="w-8 h-8 bg-secondary/50 flex items-center justify-center border border-border overflow-hidden">
+                 <img src={market.icon} className="w-5 h-5 object-contain" alt="market icon" />
               </div>
+              )}
               <div>
                  <div className="flex items-center gap-2">
                     <span className="font-medium text-sm text-foreground font-serif">{market?.name || "Loading..."}</span>
-                    <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono">M</span>
+                    <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono uppercase">{market?.category?.substring(0, 3) || "PM"}</span>
                  </div>
-                 <div className="text-xs text-muted-foreground mt-0.5 font-mono">NFL • Super Bowl LIX Winner</div>
+                 <div className="text-xs text-muted-foreground mt-0.5 font-mono">{market?.event_title || "Polymarket"} • {market?.subcategory?.split(', ').slice(0, 2).join(' • ') || ""}</div>
               </div>
               <div className="flex gap-1 ml-4 h-7">
-                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price.toFixed(1)}¢` : "--"}</button>
-                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 text-xs font-medium border border-border border-l-0 transition-colors font-mono">NO {market ? `${market.no_price.toFixed(1)}¢` : "--"}</button>
+                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}¢` : "--"}</button>
+                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 text-xs font-medium border border-border border-l-0 transition-colors font-mono">NO {market ? `${market.no_price}¢` : "--"}</button>
               </div>
            </div>
 
            <div className="flex items-center gap-8 text-[11px] text-muted-foreground font-mono">
               <div className="flex flex-col">
-                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Expires</span>
-                 <span className="text-foreground font-medium tabular-nums">18h 24m</span>
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">End Date</span>
+                 <span className="text-foreground font-medium tabular-nums">{market?.end_date || "--"}</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">24h Vol</span>
-                 <span className="text-foreground font-medium tabular-nums">{market ? `$${(market.volume / 1000).toFixed(1)}K` : "--"}</span>
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Total Vol</span>
+                 <span className="text-foreground font-medium tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Open Interest</span>
-                 <span className="text-foreground font-medium tabular-nums">$2.4M</span>
+                 <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Change</span>
+                 <span className={cn("font-medium tabular-nums", market?.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market?.change_pct || "--"}</span>
               </div>
            </div>
 
@@ -664,21 +683,13 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
 
 export default function Markets() {
   const [activeMarket, setActiveMarket] = useState<string | null>(null);
-  const { data: markets = [] } = useQuery<any[]>({ queryKey: ["/api/markets"] });
-
-  const handleSelectMarket = (name: string) => {
-    const found = markets.find((m: any) => m.name === name);
-    if (found) {
-      setActiveMarket(found.id);
-    }
-  };
 
   return (
     <TerminalLayout>
       {activeMarket ? (
          <ActiveMarketView onBack={() => setActiveMarket(null)} marketId={activeMarket} />
       ) : (
-         <MarketDiscovery onSelectMarket={handleSelectMarket} />
+         <MarketDiscovery onSelectMarket={(id: string) => setActiveMarket(id)} />
       )}
     </TerminalLayout>
   );
