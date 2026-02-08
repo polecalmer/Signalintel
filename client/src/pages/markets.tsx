@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import { 
@@ -25,85 +26,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
 
-// --- MOCK DATA ---
-
-// Public / Polymarket Data
-const DATA_MATCHES = [
-  { name: "Liverpool vs Man City", size: 450000, color: "#10b981", change: "+12%" },
-  { name: "Real Madrid vs Barcelona", size: 380000, color: "#059669", change: "+5%" },
-  { name: "Bayern vs Dortmund", size: 210000, color: "#34d399", change: "+2%" },
-  { name: "Inter vs Milan", size: 180000, color: "#6ee7b7", change: "+8%" },
-  { name: "Arsenal vs Chelsea", size: 150000, color: "#f43f5e", change: "-3%" },
-  { name: "PSG vs Lyon", size: 120000, color: "#fb7185", change: "-1%" },
-];
-
-const DATA_LEAGUES = [
-  { name: "Premier League Winner", size: 1200000, color: "#059669", change: "+15%" },
-  { name: "La Liga Winner", size: 850000, color: "#10b981", change: "+8%" },
-  { name: "UCL Winner", size: 600000, color: "#34d399", change: "+12%" },
-  { name: "Serie A Winner", size: 450000, color: "#f43f5e", change: "-2%" },
-];
-
-const DATA_EVENTS = [
-  { name: "Both Teams To Score", size: 320000, color: "#10b981", change: "+4%" },
-  { name: "Total Goals > 2.5", size: 280000, color: "#059669", change: "+9%" },
-  { name: "Match Result", size: 250000, color: "#34d399", change: "+2%" },
-];
-
-const DATA_PLAYERS = [
-  { name: "Haaland Golden Boot", size: 180000, color: "#10b981", change: "+8%" },
-  { name: "Kane Golden Boot", size: 140000, color: "#059669", change: "+5%" },
-  { name: "Salah Assist King", size: 85000, color: "#34d399", change: "+3%" },
-];
-
-// Bespoke / Private Data
-const DATA_MINI_LEAGUES = [
-  { name: "Office PL Rivals", size: 45000, color: "#10b981", change: "+12%" },
-  { name: "Global Elite div.1", size: 38000, color: "#059669", change: "+5%" },
-  { name: "Streamers Cup", size: 21000, color: "#34d399", change: "+2%" },
-  { name: "Reddit FPL League", size: 18000, color: "#6ee7b7", change: "+8%" },
-];
-
-const DATA_H2H = [
-  { name: "You vs @sarah_fpl", size: 500, color: "#10b981", change: "+0%" },
-  { name: "Magnus Carlsen vs The World", size: 12000, color: "#059669", change: "+15%" },
-  { name: "GW24: Ben vs Dan", size: 250, color: "#34d399", change: "+2%" },
-];
-
-const DATA_SPRINTS = [
-  { name: "GW24-28 Sprint", size: 15000, color: "#10b981", change: "+4%" },
-  { name: "February Manager", size: 8000, color: "#059669", change: "+9%" },
-  { name: "Double GW Special", size: 5000, color: "#34d399", change: "+2%" },
-];
-
-const DATA_CUSTOM = [
-  { name: "Highest GW Score", size: 25000, color: "#f43f5e", change: "-5%" },
-  { name: "Most Captain Points", size: 12000, color: "#fb7185", change: "-3%" },
-  { name: "No Chips Challenge", size: 8000, color: "#6ee7b7", change: "+1%" },
-];
-
-const ORDER_BOOK_BIDS = [
-  { price: 68.0, shares: 28508, total: 19385.9 },
-  { price: 67.9, shares: 4987, total: 22772.3 },
-  { price: 67.8, shares: 1220, total: 23599.9 },
-  { price: 67.7, shares: 29, total: 23619.7 },
-  { price: 67.5, shares: 1500, total: 24619.7 },
-  { price: 67.2, shares: 5000, total: 28000.0 },
-  { price: 67.0, shares: 10000, total: 35000.0 },
-  { price: 66.8, shares: 12000, total: 43000.0 },
-];
-
-const ORDER_BOOK_ASKS = [
-  { price: 68.5, shares: 22798, total: 91585.1 },
-  { price: 68.4, shares: 23054, total: 75968.3 },
-  { price: 68.3, shares: 60050, total: 60199.0 },
-  { price: 68.2, shares: 28130, total: 19184.8 },
-  { price: 68.8, shares: 5000, total: 95000.0 },
-  { price: 69.0, shares: 10000, total: 102000.0 },
-  { price: 69.2, shares: 15000, total: 112000.0 },
-  { price: 69.5, shares: 20000, total: 126000.0 },
-];
-
 // Simple line chart data for Yes/No odds
 const CHART_DATA = Array.from({ length: 100 }, (_, i) => {
   // Create a somewhat realistic trend
@@ -123,13 +45,30 @@ const CHART_DATA = Array.from({ length: 100 }, (_, i) => {
   };
 });
 
-const RECENT_TRADES = [
-  { outcome: "YES", type: "BUY", price: "68.2¢", amount: 15, total: "$10.00", age: "now", trader: "0x610...8bc" },
-  { outcome: "YES", type: "SELL", price: "68.2¢", amount: 15, total: "$10.00", age: "now", trader: "pmic3" },
-  { outcome: "YES", type: "BUY", price: "68.2¢", amount: 293, total: "$200.00", age: "2m", trader: "0x992...c13" },
-  { outcome: "YES", type: "SELL", price: "68.1¢", amount: 500, total: "$340.50", age: "3m", trader: "whale.eth" },
-  { outcome: "NO", type: "BUY", price: "32.0¢", amount: 1000, total: "$320.00", age: "5m", trader: "0xabc...123" },
-];
+const greenColors = ["#10b981", "#059669", "#34d399", "#6ee7b7"];
+const redColors = ["#f43f5e", "#fb7185"];
+
+function getColorFromChangePct(changePct: string): string {
+  const val = parseFloat(changePct);
+  if (val >= 0) {
+    return greenColors[Math.floor(Math.random() * greenColors.length)];
+  }
+  return redColors[Math.floor(Math.random() * redColors.length)];
+}
+
+const categoryToTab: Record<string, string> = {
+  match: "Matches",
+  league: "Leagues",
+  event: "Events",
+  player: "Players",
+};
+
+const tabToCategory: Record<string, string> = {
+  Matches: "match",
+  Leagues: "league",
+  Events: "event",
+  Players: "player",
+};
 
 // --- COMPONENTS ---
 
@@ -172,7 +111,24 @@ const CustomizedContent = (props: any) => {
 };
 
 
-function OrderBook() {
+function OrderBook({ marketId }: { marketId?: string }) {
+  const { data: allOrders = [] } = useQuery<any[]>({
+    queryKey: ["/api/markets/" + marketId + "/orders"],
+    enabled: !!marketId,
+  });
+
+  const bids = marketId
+    ? allOrders
+        .filter((o: any) => o.side === "bid")
+        .sort((a: any, b: any) => b.price - a.price)
+    : [];
+
+  const asks = marketId
+    ? allOrders
+        .filter((o: any) => o.side === "ask")
+        .sort((a: any, b: any) => a.price - b.price)
+    : [];
+
   return (
     <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-mono text-[10px]">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
@@ -204,7 +160,7 @@ function OrderBook() {
 
       {/* ASKS (Red - Top) */}
       <div className="flex-1 flex flex-col justify-end overflow-hidden pb-1">
-        {ORDER_BOOK_ASKS.slice().reverse().map((row, i) => (
+        {asks.slice().reverse().map((row: any, i: number) => (
           <div key={i} className="grid grid-cols-3 px-3 py-[1px] hover:bg-secondary/50 cursor-pointer group transition-colors">
             <span className="text-rose-500 font-mono font-medium tracking-tight">{row.price.toFixed(1)}¢</span>
             <span className="text-muted-foreground text-right group-hover:text-foreground font-mono tracking-tight">{row.shares.toLocaleString()}</span>
@@ -224,7 +180,7 @@ function OrderBook() {
 
       {/* BIDS (Green - Bottom) */}
       <div className="flex-1 flex flex-col justify-start pt-1">
-        {ORDER_BOOK_BIDS.map((row, i) => (
+        {bids.map((row: any, i: number) => (
           <div key={i} className="grid grid-cols-3 px-3 py-[1px] hover:bg-secondary/50 cursor-pointer group transition-colors">
             <span className="text-emerald-500 font-mono font-medium tracking-tight">{row.price.toFixed(1)}¢</span>
             <span className="text-muted-foreground text-right group-hover:text-foreground font-mono tracking-tight">{row.shares.toLocaleString()}</span>
@@ -320,17 +276,21 @@ function TradeTicket() {
 
 // --- SUB-PAGES ---
 
-function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
+function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (name: string) => void }) {
    const [view, setView] = useState<string>('Matches');
+   const { data: markets = [] } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const getTreemapData = () => {
-      switch(view) {
-         case 'Leagues': return [{ name: 'Leagues', children: DATA_LEAGUES }];
-         case 'Events': return [{ name: 'Events', children: DATA_EVENTS }];
-         case 'Players': return [{ name: 'Players', children: DATA_PLAYERS }];
-         case 'Matches': 
-         default: return [{ name: 'Matches', children: DATA_MATCHES }];
-      }
+      const category = tabToCategory[view] || "match";
+      const filtered = markets
+        .filter((m: any) => m.category === category)
+        .map((m: any) => ({
+          name: m.name,
+          size: m.volume,
+          color: getColorFromChangePct(m.change_pct),
+          change: m.change_pct,
+        }));
+      return [{ name: view, children: filtered }];
    };
 
    const tabs = ['Matches', 'Leagues', 'Events', 'Players'];
@@ -403,7 +363,11 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
                      stroke="#fff"
                      fill="#333"
                      content={<CustomizedContent />}
-                     onClick={onSelectMarket}
+                     onClick={(e: any) => {
+                       if (e && e.name) {
+                         onSelectMarket(e.name);
+                       }
+                     }}
                      isAnimationActive={false}
                   />
                </ResponsiveContainer>
@@ -413,7 +377,16 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
    );
 }
 
-function ActiveMarketView({ onBack }: { onBack: () => void }) {
+function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
+   const { data: market } = useQuery<any>({
+     queryKey: ["/api/markets/" + marketId],
+     enabled: !!marketId,
+   });
+
+   const { data: trades = [] } = useQuery<any[]>({
+     queryKey: ["/api/trades"],
+   });
+
    return (
       <div className="flex flex-col h-full bg-background text-foreground font-mono overflow-hidden transition-colors duration-300">
         
@@ -428,14 +401,14 @@ function ActiveMarketView({ onBack }: { onBack: () => void }) {
               </div>
               <div>
                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm text-foreground font-serif">Seattle vs San Francisco</span>
+                    <span className="font-medium text-sm text-foreground font-serif">{market?.name || "Loading..."}</span>
                     <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono">M</span>
                  </div>
                  <div className="text-xs text-muted-foreground mt-0.5 font-mono">NFL • Super Bowl LIX Winner</div>
               </div>
               <div className="flex gap-1 ml-4 h-7">
-                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES 68.2¢</button>
-                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 text-xs font-medium border border-border border-l-0 transition-colors font-mono">NO 32.0¢</button>
+                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price.toFixed(1)}¢` : "--"}</button>
+                 <button className="bg-secondary hover:bg-secondary/80 text-muted-foreground px-3 text-xs font-medium border border-border border-l-0 transition-colors font-mono">NO {market ? `${market.no_price.toFixed(1)}¢` : "--"}</button>
               </div>
            </div>
 
@@ -446,7 +419,7 @@ function ActiveMarketView({ onBack }: { onBack: () => void }) {
               </div>
               <div className="flex flex-col">
                  <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">24h Vol</span>
-                 <span className="text-foreground font-medium tabular-nums">$1.1M</span>
+                 <span className="text-foreground font-medium tabular-nums">{market ? `$${(market.volume / 1000).toFixed(1)}K` : "--"}</span>
               </div>
               <div className="flex flex-col">
                  <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">Open Interest</span>
@@ -584,15 +557,15 @@ function ActiveMarketView({ onBack }: { onBack: () => void }) {
                           </tr>
                        </thead>
                        <tbody className="text-xs font-mono">
-                          {RECENT_TRADES.map((trade, i) => (
+                          {trades.map((trade: any, i: number) => (
                              <tr key={i} className="hover:bg-secondary/10 border-border/50">
-                                <td className="pl-4 font-medium text-foreground border-r border-border">{trade.outcome}</td>
+                                <td className="pl-4 font-medium text-foreground border-r border-border">{trade.side === "yes" ? "YES" : "NO"}</td>
                                 <td className={cn("font-medium border-r border-border", trade.type === 'BUY' ? "text-emerald-600" : "text-rose-600")}>{trade.type}</td>
-                                <td className="tabular-nums text-foreground border-r border-border">{trade.price}</td>
+                                <td className="tabular-nums text-foreground border-r border-border">{trade.price.toFixed(1)}¢</td>
                                 <td className="tabular-nums text-muted-foreground border-r border-border">{trade.amount}</td>
-                                <td className="tabular-nums text-foreground border-r border-border">{trade.total}</td>
-                                <td className="text-muted-foreground border-r border-border">{trade.age}</td>
-                                <td className="text-right pr-4 text-foreground hover:underline cursor-pointer font-mono text-[10px]">{trade.trader}</td>
+                                <td className="tabular-nums text-foreground border-r border-border">${trade.total.toFixed(2)}</td>
+                                <td className="text-muted-foreground border-r border-border">--</td>
+                                <td className="text-right pr-4 text-foreground hover:underline cursor-pointer font-mono text-[10px]">{trade.user_id?.slice(0, 8) || "--"}</td>
                              </tr>
                           ))}
                        </tbody>
@@ -605,7 +578,7 @@ function ActiveMarketView({ onBack }: { onBack: () => void }) {
            <div className="flex shrink-0 border-l border-border w-[320px] bg-background">
                <div className="flex flex-col w-full h-full">
                   <div className="h-1/2 flex flex-col border-b border-border min-h-0">
-                     <OrderBook />
+                     <OrderBook marketId={marketId || undefined} />
                   </div>
                   <div className="h-1/2 flex flex-col min-h-0">
                      <TradeTicket />
@@ -631,14 +604,22 @@ function ActiveMarketView({ onBack }: { onBack: () => void }) {
 }
 
 export default function Markets() {
-  const [activeMarket, setActiveMarket] = useState(false);
+  const [activeMarket, setActiveMarket] = useState<string | null>(null);
+  const { data: markets = [] } = useQuery<any[]>({ queryKey: ["/api/markets"] });
+
+  const handleSelectMarket = (name: string) => {
+    const found = markets.find((m: any) => m.name === name);
+    if (found) {
+      setActiveMarket(found.id);
+    }
+  };
 
   return (
     <TerminalLayout>
       {activeMarket ? (
-         <ActiveMarketView onBack={() => setActiveMarket(false)} />
+         <ActiveMarketView onBack={() => setActiveMarket(null)} marketId={activeMarket} />
       ) : (
-         <MarketDiscovery onSelectMarket={() => setActiveMarket(true)} />
+         <MarketDiscovery onSelectMarket={handleSelectMarket} />
       )}
     </TerminalLayout>
   );
