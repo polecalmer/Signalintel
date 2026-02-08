@@ -314,18 +314,49 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const getTreemapData = () => {
       const filtered = markets
         .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
-        .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
-        .map((m: any, idx: number) => ({
-          name: m.name,
-          size: m.volume || 1,
-          color: getColorFromChangePct(m.change_pct || "+0%"),
-          change: m.change_pct,
-          id: m.id,
-          event_title: m.event_title,
-          yes_price: m.yes_price,
-          uniqueKey: `${m.id}-${idx}`,
-        }));
-      return [{ name: activeCategory, children: filtered }];
+        .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+      const genericNames = new Set(["o/u 0.5", "o/u 1.5", "o/u 2.5", "o/u 3.5", "o/u 4.5", "o/u 5.5", "both teams to score", "draw", "yes", "no"]);
+
+      const grouped = new Map<string, { name: string; size: number; change: string; id: string; event_title: string; yes_price: number }>();
+      for (const m of filtered) {
+        const nameLower = (m.name || '').toLowerCase();
+        const isGeneric = genericNames.has(nameLower);
+        const key = isGeneric ? `${nameLower}::${(m.event_title || '').toLowerCase()}` : nameLower;
+        const displayName = isGeneric ? `${m.event_title}: ${m.name}` : m.name;
+
+        const existing = grouped.get(key);
+        if (existing) {
+          existing.size += (m.volume || 1);
+          if ((m.volume || 0) > existing.size / 2) {
+            existing.id = m.id;
+            existing.change = m.change_pct || "+0%";
+            existing.yes_price = m.yes_price;
+          }
+        } else {
+          grouped.set(key, {
+            name: displayName,
+            size: m.volume || 1,
+            change: m.change_pct || "+0%",
+            id: m.id,
+            event_title: m.event_title,
+            yes_price: m.yes_price,
+          });
+        }
+      }
+
+      const children = Array.from(grouped.values()).map((g, idx) => ({
+        name: g.name,
+        size: g.size,
+        color: getColorFromChangePct(g.change),
+        change: g.change,
+        id: g.id,
+        event_title: g.event_title,
+        yes_price: g.yes_price,
+        uniqueKey: `${g.id}-${idx}`,
+      }));
+
+      return [{ name: activeCategory, children }];
    };
 
    const getDrilledTreemapData = () => {
