@@ -8,7 +8,6 @@ import { RankPanel } from "@/components/fpl/RankPanel";
 import { Button } from "@/components/ui/button";
 import { 
   Users, 
-  Calendar,
   LogOut,
   Loader2,
   AlertTriangle
@@ -18,13 +17,6 @@ import { useToast } from "@/hooks/use-toast";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
-const FDR_COLOR = {
-  1: "bg-primary text-primary-foreground",
-  2: "bg-primary/70 text-primary-foreground",
-  3: "bg-muted text-muted-foreground",
-  4: "bg-destructive/70 text-destructive-foreground",
-  5: "bg-destructive text-destructive-foreground",
-};
 
 function TeamIdGate({ onLogin }: { onLogin: (id: number) => void }) {
   const [inputValue, setInputValue] = useState("");
@@ -116,13 +108,6 @@ function formatRankShort(rank: number): string {
 function ScoutPanel({ teamData }: { teamData: any }) {
   const { toast } = useToast();
   const { data: allPlayers = [] } = useQuery<any[]>({ queryKey: ["/api/players"] });
-  const { data: allFixtures = [] } = useQuery<any[]>({ queryKey: ["/api/fixtures"] });
-
-  const fixtures = allFixtures.slice(0, 6).map((fixture: any) => ({
-    team: fixture.home_team,
-    opp: fixture.away_team + " (H)",
-    diff: fixture.home_difficulty,
-  }));
 
   const playerStats = [...allPlayers]
     .sort((a: any, b: any) => b.total_points - a.total_points)
@@ -139,6 +124,23 @@ function ScoutPanel({ teamData }: { teamData: any }) {
 
   const firstLeague = teamData?.leagues?.[0];
 
+  const picks = teamData?.picks || [];
+  const starters = picks.filter((p: any) => p.position <= 11);
+  const playersPlayed = starters.filter((p: any) => p.has_played && p.minutes > 0).length;
+  const playersLeft = starters.length - playersPlayed;
+  const totalBonus = starters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
+  const currentPoints = teamData?.gw_history?.points || 0;
+  const transferCost = teamData?.gw_history?.event_transfers_cost || 0;
+  const avgPtsPerPlayer = starters.length > 0 && playersPlayed > 0 ? currentPoints / Math.max(playersPlayed, 1) : 4;
+  const estFinalScore = playersLeft > 0 ? currentPoints + Math.round(avgPtsPerPlayer * playersLeft) : currentPoints;
+
+  const gwStatusRows = [
+    { label: "Players Played", value: `${playersPlayed} / ${starters.length}`, highlight: playersPlayed === starters.length },
+    { label: "Players Left to Play", value: playersLeft.toString(), highlight: playersLeft > 0 },
+    { label: "Est. Bonus Points", value: `+${totalBonus}`, highlight: totalBonus > 0 },
+    { label: "Est. Final GW Score", value: estFinalScore.toString(), highlight: true },
+  ];
+
   return (
     <div className="flex flex-col h-full bg-background border-r border-border min-w-[300px] max-w-[350px]">
       
@@ -153,16 +155,17 @@ function ScoutPanel({ teamData }: { teamData: any }) {
 
       <div className="p-3 border-b border-border">
         <div className="flex justify-between items-center mb-2">
-          <span className="text-[10px] font-mono uppercase text-muted-foreground">Fixture Difficulty</span>
-          <Button variant="ghost" size="icon" className="h-4 w-4 rounded-none hover:bg-secondary" onClick={() => { toast({ title: "Calendar View", description: "A full fixture calendar with difficulty ratings and deadline reminders is planned for a future release." }); }}><Calendar className="w-3 h-3" /></Button>
+          <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider">GW {teamData?.entry?.current_event || "—"} Status</span>
+          <span className="text-[10px] font-mono text-muted-foreground">{transferCost > 0 ? `−${transferCost} hit` : ""}</span>
         </div>
-        <div className="space-y-1">
-          {fixtures.map((fix: any, i: number) => (
-            <div key={i} className="flex items-center justify-between text-xs py-1 hover:bg-secondary/20 px-1 cursor-pointer transition-colors group">
-               <span className="font-bold w-8 font-serif group-hover:text-primary transition-colors">{fix.team}</span>
-               <div className={cn("px-1.5 py-0.5 font-mono text-[10px] min-w-[60px] text-center uppercase", FDR_COLOR[fix.diff as keyof typeof FDR_COLOR])}>
-                  {fix.opp}
-               </div>
+        <div className="space-y-0">
+          {gwStatusRows.map((row, i) => (
+            <div key={i} className="flex items-center justify-between text-xs py-1.5 px-1 border-b border-border/30 last:border-0">
+              <span className="text-muted-foreground font-mono text-[10px] uppercase">{row.label}</span>
+              <span className={cn(
+                "font-mono text-sm font-bold tabular-nums",
+                row.highlight ? "text-foreground" : "text-muted-foreground"
+              )}>{row.value}</span>
             </div>
           ))}
         </div>

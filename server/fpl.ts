@@ -107,6 +107,7 @@ interface FPLPlayerData {
   transfers_in: number;
   transfers_out: number;
   price_change: number;
+  team_id: number;
 }
 
 let playersCache: { data: FPLPlayerData[]; currentGW: number; timestamp: number } | null = null;
@@ -169,6 +170,7 @@ export async function fetchFPLPlayers(): Promise<{ players: FPLPlayerData[]; cur
     transfers_in: p.transfers_in_event,
     transfers_out: p.transfers_out_event,
     price_change: p.cost_change_start / 10,
+    team_id: p.team,
   }));
 
   playersCache = { data: players, currentGW, timestamp: Date.now() };
@@ -621,10 +623,29 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
 
   const currentGW = entry.current_event;
 
-  const [picksRes, playersData] = await Promise.all([
+  const [picksRes, playersData, liveRes, fixturesRes] = await Promise.all([
     fetch(`${FPL_BASE}/entry/${teamId}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
     fetchFPLPlayers(),
+    fetch(`${FPL_BASE}/event/${currentGW}/live/`).then(r => r.ok ? r.json() : null),
+    fetch(`${FPL_BASE}/fixtures/?event=${currentGW}`).then(r => r.ok ? r.json() : []),
   ]);
+
+  const liveElements = new Map<number, any>();
+  if (liveRes?.elements) {
+    for (const el of liveRes.elements) {
+      liveElements.set(el.id, el.stats);
+    }
+  }
+
+  const teamFixtureStatus = new Map<number, boolean>();
+  if (Array.isArray(fixturesRes)) {
+    for (const fix of fixturesRes) {
+      if (fix.started) {
+        teamFixtureStatus.set(fix.team_h, true);
+        teamFixtureStatus.set(fix.team_a, true);
+      }
+    }
+  }
 
   const playerMap = new Map<number, (typeof playersData.players)[0]>();
   for (const p of playersData.players) {
@@ -633,6 +654,11 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
 
   const picks = (picksRes?.picks || []).map(pick => {
     const player = playerMap.get(pick.element);
+    const liveStats = liveElements.get(pick.element);
+    const teamId_num: number = player?.team_id || 0;
+    const hasFixtureStarted = teamFixtureStatus.get(teamId_num) || false;
+    const minutes = liveStats?.minutes || 0;
+    const hasPlayed = minutes > 0 || hasFixtureStarted;
     return {
       element: pick.element,
       position: pick.position,
@@ -645,10 +671,14 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
       element_type: player?.position || "???",
       price: player?.price || 0,
       total_points: player?.total_points || 0,
-      event_points: player?.event_points || 0,
+      event_points: liveStats?.total_points ?? player?.event_points ?? 0,
       form: player?.form || 0,
       ownership_pct: player?.ownership_pct || 0,
       price_change: player?.price_change || 0,
+      minutes: minutes,
+      has_played: hasPlayed,
+      bonus: liveStats?.bonus || 0,
+      bps: liveStats?.bps || 0,
     };
   });
 
