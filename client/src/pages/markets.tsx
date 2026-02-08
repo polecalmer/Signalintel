@@ -348,10 +348,14 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
    const getDrilledTreemapData = () => {
       const filtered = relatedMarkets.map((m: any, idx: number) => {
-         const nameIsTeam = m.name?.toLowerCase() === nameFilter?.toLowerCase();
-         const displayName = nameIsTeam
-            ? (m.event_title || m.category || 'Market').trim()
-            : m.name;
+         const nf = (nameFilter || '').toLowerCase();
+         const nameLower = (m.name || '').toLowerCase();
+         const nameContainsFilter = nameLower.includes(nf) || nameLower.includes(nf.replace(/ /g, ''));
+         const eventTitle = (m.event_title || '').trim();
+         let displayName = m.name;
+         if (nameContainsFilter && eventTitle) {
+            displayName = `${eventTitle}: ${m.name}`;
+         }
          return {
             name: displayName,
             size: 1,
