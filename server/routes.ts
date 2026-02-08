@@ -213,6 +213,82 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/scout/execute-trade", async (req, res) => {
+    try {
+      const { market_name, side, amount, edge, confidence, source_conversation_id } = req.body;
+      if (!market_name || !side || !amount) {
+        return res.status(400).json({ message: "market_name, side, and amount are required" });
+      }
+
+      const amountNum = parseFloat(amount);
+      if (isNaN(amountNum) || amountNum <= 0) {
+        return res.status(400).json({ message: "Amount must be a positive number" });
+      }
+
+      const price = side === "yes" ? 0.5 : 0.5;
+
+      const marketSearch = market_name.toLowerCase();
+      const allMarkets = await storage.getMarkets();
+      let matchedMarket = allMarkets.find(m => m.name.toLowerCase().includes(marketSearch));
+
+      let marketId: string;
+      if (matchedMarket) {
+        marketId = matchedMarket.id;
+      } else {
+        const newMarket = await storage.createMarket({
+          name: market_name,
+          category: "scout",
+          volume: 0,
+          change_pct: edge || "+0%",
+          status: "active",
+          yes_price: 0.5,
+          no_price: 0.5,
+          created_at: new Date(),
+          expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        });
+        marketId = newMarket.id;
+      }
+
+      const existingUser = await storage.getUserByUsername("scout-trader");
+      let userId: string;
+      if (!existingUser) {
+        const created = await storage.createUser({ username: "scout-trader", password: "internal" });
+        userId = created.id;
+      } else {
+        userId = existingUser.id;
+      }
+
+      const trade = await storage.createTrade({
+        user_id: userId,
+        market_id: marketId,
+        side: side,
+        type: "market",
+        price: price,
+        amount: Math.round(amountNum),
+        total: amountNum * price,
+        created_at: new Date(),
+      });
+
+      const estPayout = side === "yes"
+        ? amountNum / price
+        : amountNum / (1 - price);
+
+      res.status(201).json({
+        trade,
+        market_name,
+        side,
+        amount: amountNum,
+        edge: edge || null,
+        confidence: confidence || null,
+        est_payout: parseFloat(estPayout.toFixed(2)),
+        source: source_conversation_id ? `scout:${source_conversation_id}` : "scout",
+      });
+    } catch (error: any) {
+      console.error("[scout-trade] Error:", error.message);
+      res.status(500).json({ message: "Failed to execute trade" });
+    }
+  });
+
   app.post("/api/scout/chat/:id", async (req, res) => {
     try {
       const conversationId = parseInt(req.params.id as string);
