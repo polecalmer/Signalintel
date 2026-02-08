@@ -321,38 +321,19 @@ function TradeTicket() {
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
-   const [marketType, setMarketType] = useState<'public' | 'bespoke'>('public');
    const [view, setView] = useState<string>('Matches');
 
-   // Reset view when switching market types
-   React.useEffect(() => {
-      if (marketType === 'public') setView('Matches');
-      else setView('Mini Leagues');
-   }, [marketType]);
-
    const getTreemapData = () => {
-      if (marketType === 'public') {
-         switch(view) {
-            case 'Leagues': return [{ name: 'Leagues', children: DATA_LEAGUES }];
-            case 'Events': return [{ name: 'Events', children: DATA_EVENTS }];
-            case 'Players': return [{ name: 'Players', children: DATA_PLAYERS }];
-            case 'Matches': 
-            default: return [{ name: 'Matches', children: DATA_MATCHES }];
-         }
-      } else {
-         switch(view) {
-            case 'H2H': return [{ name: 'H2H', children: DATA_H2H }];
-            case 'Sprints': return [{ name: 'Sprints', children: DATA_SPRINTS }];
-            case 'Custom': return [{ name: 'Custom', children: DATA_CUSTOM }];
-            case 'Mini Leagues': 
-            default: return [{ name: 'Mini Leagues', children: DATA_MINI_LEAGUES }];
-         }
+      switch(view) {
+         case 'Leagues': return [{ name: 'Leagues', children: DATA_LEAGUES }];
+         case 'Events': return [{ name: 'Events', children: DATA_EVENTS }];
+         case 'Players': return [{ name: 'Players', children: DATA_PLAYERS }];
+         case 'Matches': 
+         default: return [{ name: 'Matches', children: DATA_MATCHES }];
       }
    };
 
-   const tabs = marketType === 'public' 
-      ? ['Matches', 'Leagues', 'Events', 'Players']
-      : ['Mini Leagues', 'H2H', 'Sprints', 'Custom'];
+   const tabs = ['Matches', 'Leagues', 'Events', 'Players'];
 
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
@@ -366,28 +347,6 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
                      <span className="text-foreground">•</span>
                      <span>Active Events: 42</span>
                   </div>
-               </div>
-               
-               {/* Market Type Switcher */}
-               <div className="flex bg-secondary/50 p-1 border border-border">
-                  <button 
-                     onClick={() => setMarketType('public')}
-                     className={cn(
-                        "px-3 py-1 text-xs font-mono font-bold uppercase transition-all",
-                        marketType === 'public' ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                     )}
-                  >
-                     Public
-                  </button>
-                  <button 
-                     onClick={() => setMarketType('bespoke')}
-                     className={cn(
-                        "px-3 py-1 text-xs font-mono font-bold uppercase transition-all",
-                        marketType === 'bespoke' ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                     )}
-                  >
-                     Bespoke
-                  </button>
                </div>
             </div>
             
