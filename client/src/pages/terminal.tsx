@@ -115,7 +115,7 @@ function ScoutPanel() {
       </div>
 
       {/* Mini League (New) - Takes up remaining vertical space */}
-      <div className="h-[250px] border-t border-border">
+      <div className="h-[280px] border-t border-border">
          <MiniLeague />
       </div>
     </div>
@@ -159,20 +159,20 @@ export default function Terminal() {
 
              <div className="p-6 flex flex-col items-center">
                 {/* Pitch Container */}
-                <div className="w-full max-w-2xl shadow-xl shadow-black/10 border border-border">
+                <div className="w-full max-w-2xl bg-background border border-border shadow-sm p-1">
                    <Pitch />
                 </div>
 
                 {/* Bench */}
-                <div className="mt-6 w-full max-w-2xl bg-background border border-border p-3">
-                   <div className="text-[10px] font-mono uppercase text-muted-foreground mb-2 flex justify-between">
+                <div className="mt-6 w-full max-w-2xl bg-background border border-border p-3 shadow-sm">
+                   <div className="text-[10px] font-mono uppercase text-muted-foreground mb-2 flex justify-between border-b border-border pb-1">
                       <span>Substitutes</span>
                       <span>Bank: £0.4m</span>
                    </div>
-                   <div className="flex justify-between gap-2">
+                   <div className="flex justify-between gap-2 pt-1">
                       {[1,2,3,4].map((i) => (
-                         <div key={i} className="flex-1 flex items-center gap-2 bg-background border border-border px-2 py-2 opacity-60 hover:opacity-100 transition-opacity cursor-pointer hover:border-foreground group">
-                            <div className="w-6 h-6 bg-secondary flex items-center justify-center text-[10px] font-bold font-mono group-hover:bg-foreground group-hover:text-background transition-colors">
+                         <div key={i} className="flex-1 flex items-center gap-2 bg-background border border-border px-2 py-2 opacity-60 hover:opacity-100 transition-opacity cursor-pointer hover:border-foreground group hover:shadow-sm">
+                            <div className="w-6 h-6 bg-secondary flex items-center justify-center text-[10px] font-bold font-mono group-hover:bg-foreground group-hover:text-background transition-colors border border-border">
                                GK
                             </div>
                             <div className="flex flex-col overflow-hidden">
