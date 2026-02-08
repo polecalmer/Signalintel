@@ -180,6 +180,69 @@ export default function Vaults() {
                              ))}
                           </div>
                        </div>
+
+                       {winProbData.length > 0 && (
+                       <div className="bg-background border border-border flex flex-col">
+                          <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
+                             <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Implied Win Probability by Gameweek</span>
+                             <div className="flex items-center gap-3 flex-wrap">
+                                {standings.slice(0, 5).map((team: any, i: number) => (
+                                   <div key={team.entry} className="flex items-center gap-1">
+                                      <div className="w-2 h-2" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+                                      <span className="text-[9px] font-mono text-muted-foreground">{team.entry_name}</span>
+                                   </div>
+                                ))}
+                                {standings.length > 5 && <span className="text-[9px] font-mono text-muted-foreground">+{standings.length - 5} more</span>}
+                             </div>
+                          </div>
+                          <div className="p-4" style={{ height: 420 }}>
+                             <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={winProbData}>
+                                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                                   <XAxis
+                                      dataKey="gw"
+                                      tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                                      tickLine={false}
+                                      interval={1}
+                                      height={20}
+                                   />
+                                   <YAxis
+                                      tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                                      axisLine={false}
+                                      tickLine={false}
+                                      width={30}
+                                      tickFormatter={(value) => `${value}%`}
+                                   />
+                                   <Tooltip
+                                      contentStyle={{
+                                         background: 'hsl(var(--background))',
+                                         border: '1px solid hsl(var(--border))',
+                                         borderRadius: '0px',
+                                         fontSize: '10px',
+                                         fontFamily: 'var(--font-mono)',
+                                         padding: '8px'
+                                      }}
+                                      labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
+                                      formatter={(value: number, name: string) => [`${value}%`, name]}
+                                   />
+                                   {standings.map((team: any, i: number) => (
+                                      <Line
+                                         key={team.entry}
+                                         type="monotone"
+                                         dataKey={team.entry_name}
+                                         stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                                         strokeWidth={i < 3 ? 2 : 1}
+                                         dot={false}
+                                         name={team.entry_name}
+                                         opacity={i < 5 ? 1 : 0.5}
+                                      />
+                                   ))}
+                                </LineChart>
+                             </ResponsiveContainer>
+                          </div>
+                       </div>
+                       )}
                     </div>
                  )}
                  {detailTab === "Overview" && !isLoading && standings.length > 0 && (
@@ -236,68 +299,6 @@ export default function Vaults() {
                  )}
               </div>
 
-              {!isLoading && winProbData.length > 0 && (
-              <div className="h-52 border-t border-border bg-background flex flex-col shrink-0">
-                 <div className="px-4 py-2 border-b border-border flex items-center justify-between bg-secondary/10 shrink-0">
-                    <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Implied Win Probability by Gameweek</span>
-                    <div className="flex items-center gap-3 flex-wrap">
-                       {standings.slice(0, 5).map((team: any, i: number) => (
-                          <div key={team.entry} className="flex items-center gap-1">
-                             <div className="w-2 h-2" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-                             <span className="text-[9px] font-mono text-muted-foreground">{team.entry_name}</span>
-                          </div>
-                       ))}
-                       {standings.length > 5 && <span className="text-[9px] font-mono text-muted-foreground">+{standings.length - 5} more</span>}
-                    </div>
-                 </div>
-                 <div className="flex-1 p-2 min-h-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                       <LineChart data={winProbData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
-                          <XAxis
-                             dataKey="gw"
-                             tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                             axisLine={{ stroke: 'hsl(var(--border))' }}
-                             tickLine={false}
-                             interval={3}
-                             height={20}
-                          />
-                          <YAxis
-                             tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                             axisLine={false}
-                             tickLine={false}
-                             width={30}
-                             tickFormatter={(value) => `${value}%`}
-                          />
-                          <Tooltip
-                             contentStyle={{
-                                background: 'hsl(var(--background))',
-                                border: '1px solid hsl(var(--border))',
-                                borderRadius: '0px',
-                                fontSize: '10px',
-                                fontFamily: 'var(--font-mono)',
-                                padding: '8px'
-                             }}
-                             labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
-                             formatter={(value: number, name: string) => [`${value}%`, name]}
-                          />
-                          {standings.map((team: any, i: number) => (
-                             <Line
-                                key={team.entry}
-                                type="monotone"
-                                dataKey={team.entry_name}
-                                stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                                strokeWidth={i < 3 ? 2 : 1}
-                                dot={false}
-                                name={team.entry_name}
-                                opacity={i < 5 ? 1 : 0.5}
-                             />
-                          ))}
-                       </LineChart>
-                    </ResponsiveContainer>
-                 </div>
-              </div>
-              )}
 
            </div>
         </div>
