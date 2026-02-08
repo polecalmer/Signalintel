@@ -263,7 +263,7 @@ function TradeTicket() {
             {/* Advanced Options */}
             <div className="flex justify-between items-center py-2 border-t border-border">
                <span className="text-[11px] text-muted-foreground font-medium font-mono uppercase">Take Profit / Stop Loss</span>
-               <button className="text-[10px] bg-secondary hover:bg-secondary/80 px-2 py-1 text-foreground border border-border transition-colors font-mono uppercase">+ Add</button>
+               <button className="text-[10px] bg-secondary hover:bg-secondary/80 px-2 py-1 text-foreground border border-border transition-colors font-mono uppercase" onClick={() => { toast({ title: "Take Profit / Stop Loss", description: "Automated exit conditions require a connected trading account." }); }}>+ Add</button>
             </div>
          </div>
 
@@ -307,8 +307,10 @@ function TradeTicket() {
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
+   const { toast } = useToast();
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
+   const [eventFilter, setEventFilter] = useState<string | null>(null);
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
@@ -317,6 +319,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const getTreemapData = () => {
       const filtered = markets
         .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
+        .filter((m: any) => !eventFilter || m.event_title === eventFilter)
         .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .map((m: any, idx: number) => ({
           name: m.name,
@@ -324,9 +327,27 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
           color: getColorFromChangePct(m.change_pct || "+0%"),
           change: m.change_pct,
           id: m.id,
+          event_title: m.event_title,
           uniqueKey: `${m.id}-${idx}`,
         }));
       return [{ name: activeCategory, children: filtered }];
+   };
+
+   const handleTreemapClick = (e: any) => {
+      if (!e || !e.id) return;
+      if (eventFilter) {
+         onSelectMarket(e.id);
+      } else {
+         const clickedMarket = markets.find((m: any) => m.id === e.id);
+         if (clickedMarket?.event_title) {
+            const relatedCount = markets.filter((m: any) => m.event_title === clickedMarket.event_title).length;
+            if (relatedCount > 1) {
+               setEventFilter(clickedMarket.event_title);
+            } else {
+               onSelectMarket(e.id);
+            }
+         }
+      }
    };
 
    return (
@@ -358,7 +379,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      onChange={(e) => setSearchTerm(e.target.value)}
                   />
                </div>
-               <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary">
+               <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary" onClick={() => { toast({ title: "Market Filters", description: "Advanced filtering by volume, category, and date range will be available in a future update." }); }}>
                   <Filter className="w-3.5 h-3.5 mr-2" /> Filters
                </Button>
             </div>
@@ -373,7 +394,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                   <button 
                      key={tab.category}
                      data-testid={`button-category-${tab.category}`}
-                     onClick={() => setActiveCategory(tab.category)}
+                     onClick={() => { setActiveCategory(tab.category); setEventFilter(null); }}
                      className={cn(
                         "text-sm font-bold font-serif px-5 py-2.5 transition-all border uppercase tracking-wider",
                         activeCategory === tab.category 
@@ -385,6 +406,23 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                   </button>
                ))}
             </div>
+
+            {/* Event Filter Breadcrumb */}
+            {eventFilter && (
+               <div className="flex items-center gap-3 mb-3 shrink-0">
+                  <button 
+                     data-testid="button-clear-event-filter"
+                     onClick={() => setEventFilter(null)}
+                     className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
+                  >
+                     <ArrowLeft className="w-3 h-3" /> All Markets
+                  </button>
+                  <span className="text-xs font-serif font-bold text-foreground">{eventFilter}</span>
+                  <span className="text-[10px] text-muted-foreground font-mono">
+                     ({markets.filter((m: any) => m.event_title === eventFilter).length} markets) — Click a market to view details
+                  </span>
+               </div>
+            )}
 
             {/* Treemap Visualization */}
             <div className="flex-1 border border-border bg-background relative min-h-0">
@@ -416,11 +454,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      stroke="#fff"
                      fill="#e0eeff"
                      content={<CustomizedContent />}
-                     onClick={(e: any) => {
-                       if (e && e.id) {
-                         onSelectMarket(e.id);
-                       }
-                     }}
+                     onClick={handleTreemapClick}
                      isAnimationActive={false}
                   />
                </ResponsiveContainer>
@@ -432,6 +466,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 }
 
 function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
+   const { toast } = useToast();
    const [timeframe, setTimeframe] = useState("4H");
    const [bottomTab, setBottomTab] = useState("Description");
    const { data: market } = useQuery<any>({
@@ -503,7 +538,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                   Polymarket
                 </a>
               )}
-              <button className="p-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"><Settings className="w-4 h-4" /></button>
+              <button className="p-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" onClick={() => { toast({ title: "Display Settings", description: "Market display settings including chart type and color themes will be available in a future update." }); }}><Settings className="w-4 h-4" /></button>
            </div>
         </div>
 
@@ -527,7 +562,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                     </div>
                     <div className="w-px h-4 bg-border" />
                     <div className="flex items-center gap-1">
-                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium transition-colors font-mono uppercase">
+                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium transition-colors font-mono uppercase" onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
                        </button>

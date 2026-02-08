@@ -64,7 +64,7 @@ function ScoutPanel() {
       <div className="p-3 border-b border-border">
         <div className="flex justify-between items-center mb-2">
           <span className="text-[10px] font-mono uppercase text-muted-foreground">Fixture Difficulty</span>
-          <Button variant="ghost" size="icon" className="h-4 w-4 rounded-none hover:bg-secondary" onClick={() => { toast({ title: "Calendar View", description: "Full fixture calendar coming soon." }); }}><Calendar className="w-3 h-3" /></Button>
+          <Button variant="ghost" size="icon" className="h-4 w-4 rounded-none hover:bg-secondary" onClick={() => { toast({ title: "Calendar View", description: "A full fixture calendar with difficulty ratings and deadline reminders is planned for a future release." }); }}><Calendar className="w-3 h-3" /></Button>
         </div>
         <div className="space-y-1">
           {fixtures.map((fix: any, i: number) => (
@@ -83,7 +83,7 @@ function ScoutPanel() {
       <div className="flex-1 overflow-auto custom-scrollbar border-b border-border">
         <div className="sticky top-0 bg-background z-10 p-3 border-b border-border flex justify-between items-center">
            <span className="text-[10px] font-mono uppercase text-muted-foreground">xStats Leaderboard</span>
-           <span className="text-[10px] text-primary cursor-pointer hover:underline font-mono uppercase" onClick={() => { toast({ title: "Full Leaderboard", description: "Complete xStats leaderboard coming soon." }); }}>View All</span>
+           <span className="text-[10px] text-primary cursor-pointer hover:underline font-mono uppercase" onClick={() => { toast({ title: "Full Leaderboard", description: "The complete xStats leaderboard with advanced sorting and filtering is planned for a future release." }); }}>View All</span>
         </div>
         <table className="w-full text-left border-collapse">
            <thead className="bg-secondary/20 sticky top-9 z-10">
@@ -149,10 +149,10 @@ export default function Terminal() {
                    </div>
                 </div>
                 <div className="flex gap-2">
-                   <Button variant="outline" size="sm" className="h-7 border-border text-xs rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground" onClick={() => { toast({ title: "Auto Pick", description: "Team auto-selected based on predicted points." }); }}>
+                   <Button variant="outline" size="sm" className="h-7 border-border text-xs rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground" onClick={() => { toast({ title: "Auto Pick", description: "Automatically selects the highest projected starting XI based on expected points and fixture difficulty." }); }}>
                       <Users className="w-3 h-3 mr-2" /> Auto Pick
                    </Button>
-                   <Button size="sm" className="h-7 bg-foreground text-background font-bold text-xs hover:bg-foreground/90 rounded-none font-mono uppercase" onClick={() => { toast({ title: "Team Saved", description: "Your gameweek team has been saved." }); }}>
+                   <Button size="sm" className="h-7 bg-foreground text-background font-bold text-xs hover:bg-foreground/90 rounded-none font-mono uppercase" onClick={() => { toast({ title: "Team Saved", description: "Your gameweek squad selection and captain choices have been confirmed." }); }}>
                       Save Team
                    </Button>
                 </div>

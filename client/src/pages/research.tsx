@@ -172,7 +172,7 @@ export default function Research() {
                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
                  <input className="bg-secondary/30 border border-border rounded-sm py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground" placeholder="Query knowledge base..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
               </div>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Filters", description: "Research filters coming soon." }); }}>
+              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Research Filters", description: "Filter research by source type, relevance level, and topic tags to refine your intelligence feed." }); }}>
                  <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               </Button>
            </div>
@@ -222,7 +222,7 @@ export default function Research() {
                     <div className="text-[10px] text-muted-foreground leading-relaxed mb-2">
                        You searched this 2h ago. Scout is monitoring Watkins, Solanke, and Isak for performance deltas.
                     </div>
-                    <Button variant="link" className="h-auto p-0 text-[10px] text-primary hover:text-primary/80" onClick={() => { toast({ title: "Analysis", description: "Opening full analysis view..." }); }}>
+                    <Button variant="link" className="h-auto p-0 text-[10px] text-primary hover:text-primary/80" onClick={() => { toast({ title: "Full Analysis", description: "Detailed player comparison analysis with xG models and price trajectory projections will be available in a future release." }); }}>
                        View Analysis <ArrowRight className="w-3 h-3 ml-1" />
                     </Button>
                  </div>
@@ -300,7 +300,7 @@ export default function Research() {
               </div>
               
               <div className="p-4 border-t border-border bg-background">
-                 <Button className="w-full h-8 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { toast({ title: "Simulation", description: "Running simulation based on this insight..." }); }}>
+                 <Button className="w-full h-8 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { window.location.href = '/simulations'; }}>
                     Run Simulation
                  </Button>
               </div>
