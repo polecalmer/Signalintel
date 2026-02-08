@@ -200,8 +200,15 @@ interface FPLHistoryEvent {
   event_transfers_cost: number;
 }
 
+interface FPLChipUsage {
+  name: string;
+  time: string;
+  event: number;
+}
+
 interface FPLHistoryResponse {
   current: FPLHistoryEvent[];
+  chips: FPLChipUsage[];
 }
 
 interface LeagueData {
@@ -219,6 +226,7 @@ interface LeagueData {
     overall_rank: number | null;
   }>;
   histories: Record<number, FPLHistoryEvent[]>;
+  chips: Record<number, FPLChipUsage[]>;
   win_probabilities: Record<string, any>[];
 }
 
@@ -245,19 +253,23 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
         fetch(`${FPL_BASE}/entry/${entry.entry}/history/`),
         fetch(`${FPL_BASE}/entry/${entry.entry}/`),
       ]);
-      const history = histRes.ok ? ((await histRes.json()) as FPLHistoryResponse).current || [] : [];
+      const histData = histRes.ok ? (await histRes.json()) as FPLHistoryResponse : null;
+      const history = histData?.current || [];
+      const chips = histData?.chips || [];
       const entryData = entryRes.ok ? await entryRes.json() : null;
-      return { entry: entry.entry, history, overall_rank: entryData?.summary_overall_rank || null };
+      return { entry: entry.entry, history, chips, overall_rank: entryData?.summary_overall_rank || null };
     } catch {
-      return { entry: entry.entry, history: [], overall_rank: null };
+      return { entry: entry.entry, history: [], chips: [] as FPLChipUsage[], overall_rank: null };
     }
   });
 
   const entryResults = await Promise.all(entryPromises);
   const histories: Record<number, FPLHistoryEvent[]> = {};
+  const chipData: Record<number, FPLChipUsage[]> = {};
   const overallRanks: Record<number, number | null> = {};
   for (const h of entryResults) {
     histories[h.entry] = h.history;
+    chipData[h.entry] = h.chips;
     overallRanks[h.entry] = h.overall_rank;
   }
 
@@ -284,6 +296,7 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
       };
     }),
     histories,
+    chips: chipData,
     win_probabilities: winProbs,
   };
 
