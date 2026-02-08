@@ -27,15 +27,21 @@ import {
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
 
-function generateChartData(currentPrice: number) {
-  const points = 100;
+function generateChartData(currentPrice: number, timeframe: string) {
+  const config: Record<string, { points: number; volatility: number; drift: number; cycle: number; spread: number }> = {
+    "1H": { points: 60, volatility: 0.8, drift: 0.08, cycle: 8, spread: 5 },
+    "4H": { points: 100, volatility: 1.5, drift: 0.05, cycle: 15, spread: 10 },
+    "1D": { points: 120, volatility: 2.5, drift: 0.03, cycle: 20, spread: 18 },
+    "1W": { points: 140, volatility: 3.5, drift: 0.02, cycle: 25, spread: 25 },
+  };
+  const { points, volatility, drift, cycle, spread } = config[timeframe] || config["4H"];
   const data = [];
-  let price = Math.max(5, Math.min(95, currentPrice + (Math.random() - 0.5) * 15));
+  let price = Math.max(5, Math.min(95, currentPrice + (Math.random() - 0.5) * spread));
   
   for (let i = 0; i < points; i++) {
-    const targetDrift = (currentPrice - price) * 0.05;
-    const noise = (Math.random() - 0.5) * 2;
-    const momentum = Math.sin(i / 15) * 1.5;
+    const targetDrift = (currentPrice - price) * drift;
+    const noise = (Math.random() - 0.5) * volatility;
+    const momentum = Math.sin(i / cycle) * (volatility * 0.8);
     
     price = price + targetDrift + noise + momentum;
     price = Math.max(1, Math.min(99, price));
@@ -504,8 +510,8 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
    const chartData = React.useMemo(() => {
      if (!market) return [];
      const basePrice = chartMode === "YES" ? (market.yes_price || 50) : (market.no_price || 50);
-     return generateChartData(basePrice);
-   }, [market?.id, market?.yes_price, chartMode]);
+     return generateChartData(basePrice, timeframe);
+   }, [market?.id, market?.yes_price, chartMode, timeframe]);
 
    const yesPrice = market?.yes_price || 0;
    const noPrice = market?.no_price || 0;
