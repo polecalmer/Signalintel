@@ -48,7 +48,14 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed }: NavItemProps) =
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('bespoke-dark-mode');
+      if (stored !== null) return stored === 'true';
+      return document.documentElement.classList.contains('dark');
+    }
+    return false;
+  });
 
   useEffect(() => {
     if (isDark) {
@@ -56,6 +63,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    localStorage.setItem('bespoke-dark-mode', String(isDark));
   }, [isDark]);
 
   return (
