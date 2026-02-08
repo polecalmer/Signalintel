@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, real, timestamp, serial } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -16,3 +16,114 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const players = pgTable("players", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  team: text("team").notNull(),
+  position: text("position").notNull(),
+  price: real("price").notNull(),
+  xG: real("xg").notNull(),
+  xA: real("xa").notNull(),
+  form: real("form").notNull(),
+  ownership_pct: real("ownership_pct").notNull(),
+  total_points: integer("total_points").notNull(),
+  goals: integer("goals").notNull(),
+  assists: integer("assists").notNull(),
+  clean_sheets: integer("clean_sheets").notNull(),
+  minutes_played: integer("minutes_played").notNull(),
+});
+
+export const insertPlayerSchema = createInsertSchema(players).omit({ id: true });
+export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
+export type Player = typeof players.$inferSelect;
+
+export const fixtures = pgTable("fixtures", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  home_team: text("home_team").notNull(),
+  away_team: text("away_team").notNull(),
+  gameweek: integer("gameweek").notNull(),
+  home_difficulty: integer("home_difficulty").notNull(),
+  away_difficulty: integer("away_difficulty").notNull(),
+  kickoff_time: timestamp("kickoff_time").notNull(),
+  home_score: integer("home_score"),
+  away_score: integer("away_score"),
+  finished: boolean("finished").notNull().default(false),
+});
+
+export const insertFixtureSchema = createInsertSchema(fixtures).omit({ id: true });
+export type InsertFixture = z.infer<typeof insertFixtureSchema>;
+export type Fixture = typeof fixtures.$inferSelect;
+
+export const markets = pgTable("markets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  volume: integer("volume").notNull(),
+  change_pct: text("change_pct").notNull(),
+  status: text("status").notNull().default("active"),
+  yes_price: real("yes_price").notNull(),
+  no_price: real("no_price").notNull(),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+  expires_at: timestamp("expires_at").notNull(),
+});
+
+export const insertMarketSchema = createInsertSchema(markets).omit({ id: true });
+export type InsertMarket = z.infer<typeof insertMarketSchema>;
+export type Market = typeof markets.$inferSelect;
+
+export const trades = pgTable("trades", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").notNull().references(() => users.id),
+  market_id: varchar("market_id").notNull().references(() => markets.id),
+  side: text("side").notNull(),
+  type: text("type").notNull(),
+  price: real("price").notNull(),
+  amount: integer("amount").notNull(),
+  total: real("total").notNull(),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertTradeSchema = createInsertSchema(trades).omit({ id: true });
+export type InsertTrade = z.infer<typeof insertTradeSchema>;
+export type Trade = typeof trades.$inferSelect;
+
+export const positions = pgTable("positions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: varchar("user_id").notNull().references(() => users.id),
+  market_id: varchar("market_id").notNull().references(() => markets.id),
+  side: text("side").notNull(),
+  shares: integer("shares").notNull(),
+  avg_price: real("avg_price").notNull(),
+  current_value: real("current_value").notNull(),
+});
+
+export const insertPositionSchema = createInsertSchema(positions).omit({ id: true });
+export type InsertPosition = z.infer<typeof insertPositionSchema>;
+export type Position = typeof positions.$inferSelect;
+
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  market_id: varchar("market_id").notNull().references(() => markets.id),
+  side: text("side").notNull(),
+  price: real("price").notNull(),
+  shares: integer("shares").notNull(),
+  total: real("total").notNull(),
+});
+
+export const insertOrderSchema = createInsertSchema(orders).omit({ id: true });
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type Order = typeof orders.$inferSelect;
+
+export const edgeSignals = pgTable("edge_signals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  player_id: varchar("player_id").notNull().references(() => players.id),
+  market_name: text("market_name").notNull(),
+  edge_pct: text("edge_pct").notNull(),
+  market_prob: integer("market_prob").notNull(),
+  model_prob: integer("model_prob").notNull(),
+});
+
+export const insertEdgeSignalSchema = createInsertSchema(edgeSignals).omit({ id: true });
+export type InsertEdgeSignal = z.infer<typeof insertEdgeSignalSchema>;
+export type EdgeSignal = typeof edgeSignals.$inferSelect;
