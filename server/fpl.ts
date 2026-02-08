@@ -899,12 +899,17 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
     }
   }
 
-  const teamFixtureStatus = new Map<number, boolean>();
+  const teamFixtureStarted = new Map<number, boolean>();
+  const teamFixtureFinished = new Map<number, boolean>();
   if (Array.isArray(fixturesRes)) {
     for (const fix of fixturesRes) {
       if (fix.started) {
-        teamFixtureStatus.set(fix.team_h, true);
-        teamFixtureStatus.set(fix.team_a, true);
+        teamFixtureStarted.set(fix.team_h, true);
+        teamFixtureStarted.set(fix.team_a, true);
+      }
+      if (fix.finished_provisional || fix.finished) {
+        teamFixtureFinished.set(fix.team_h, true);
+        teamFixtureFinished.set(fix.team_a, true);
       }
     }
   }
@@ -918,7 +923,8 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
     const player = playerMap.get(pick.element);
     const liveStats = liveElements.get(pick.element);
     const teamId_num: number = player?.team_id || 0;
-    const hasFixtureStarted = teamFixtureStatus.get(teamId_num) || false;
+    const hasFixtureStarted = teamFixtureStarted.get(teamId_num) || false;
+    const fixtureFinished = teamFixtureFinished.get(teamId_num) || false;
     const minutes = liveStats?.minutes || 0;
     const hasPlayed = minutes > 0 || hasFixtureStarted;
     return {
@@ -939,6 +945,7 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
       price_change: player?.price_change || 0,
       minutes: minutes,
       has_played: hasPlayed,
+      fixture_finished: fixtureFinished,
       bonus: liveStats?.bonus || 0,
       bps: liveStats?.bps || 0,
     };
