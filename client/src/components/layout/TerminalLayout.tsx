@@ -63,14 +63,6 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
          </div>
 
          <div className="flex items-center gap-4">
-             <div className="flex items-center gap-2">
-                <button className="h-7 px-3 border border-black text-xs font-mono hover:bg-black hover:text-white transition-colors uppercase">
-                   Volume
-                </button>
-                <button className="h-7 px-3 bg-black text-white border border-black text-xs font-mono uppercase">
-                   Open Interest
-                </button>
-             </div>
              <div className="h-6 w-px bg-black" />
              <Menu className="w-5 h-5 cursor-pointer" />
          </div>
