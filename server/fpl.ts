@@ -214,6 +214,7 @@ interface LeagueData {
     event_total: number;
     total_hits: number;
     gw_transfers: number;
+    overall_rank: number | null;
   }>;
   histories: Record<number, FPLHistoryEvent[]>;
   win_probabilities: Record<string, any>[];
@@ -236,21 +237,26 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
 
   const entries = standingsData.standings.results;
 
-  const historyPromises = entries.map(async (entry) => {
+  const entryPromises = entries.map(async (entry) => {
     try {
-      const res = await fetch(`${FPL_BASE}/entry/${entry.entry}/history/`);
-      if (!res.ok) return { entry: entry.entry, history: [] };
-      const data: FPLHistoryResponse = await res.json();
-      return { entry: entry.entry, history: data.current || [] };
+      const [histRes, entryRes] = await Promise.all([
+        fetch(`${FPL_BASE}/entry/${entry.entry}/history/`),
+        fetch(`${FPL_BASE}/entry/${entry.entry}/`),
+      ]);
+      const history = histRes.ok ? ((await histRes.json()) as FPLHistoryResponse).current || [] : [];
+      const entryData = entryRes.ok ? await entryRes.json() : null;
+      return { entry: entry.entry, history, overall_rank: entryData?.summary_overall_rank || null };
     } catch {
-      return { entry: entry.entry, history: [] };
+      return { entry: entry.entry, history: [], overall_rank: null };
     }
   });
 
-  const historyResults = await Promise.all(historyPromises);
+  const entryResults = await Promise.all(entryPromises);
   const histories: Record<number, FPLHistoryEvent[]> = {};
-  for (const h of historyResults) {
+  const overallRanks: Record<number, number | null> = {};
+  for (const h of entryResults) {
     histories[h.entry] = h.history;
+    overallRanks[h.entry] = h.overall_rank;
   }
 
   const winProbs = calculateWinProbabilities(entries, histories);
@@ -272,6 +278,7 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
         event_total: e.event_total,
         total_hits: totalHits,
         gw_transfers: gwTransfers,
+        overall_rank: overallRanks[e.entry],
       };
     }),
     histories,

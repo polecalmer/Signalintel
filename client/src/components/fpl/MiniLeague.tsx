@@ -13,6 +13,12 @@ const LINE_COLORS = [
 
 const DEFAULT_LEAGUE_ID = 798883;
 
+function formatRank(rank: number): string {
+  if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
+  if (rank >= 1000) return (rank / 1000).toFixed(0) + "k";
+  return rank.toString();
+}
+
 export function MiniLeague() {
   const [view, setView] = useState<"table" | "chart">("table");
 
@@ -60,11 +66,12 @@ export function MiniLeague() {
 
       {!isLoading && view === "table" && (
         <>
-          <div className="grid border-b border-border bg-secondary/10 text-[9px] font-mono text-muted-foreground uppercase tracking-wider" style={{ gridTemplateColumns: '28px 1fr 36px 48px 56px' }}>
+          <div className="grid border-b border-border bg-secondary/10 text-[9px] font-mono text-muted-foreground uppercase tracking-wider" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
             <div className="h-5 flex items-center justify-center border-r border-border">#</div>
             <div className="h-5 flex items-center px-2 border-r border-border">Team</div>
             <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">GW</div>
             <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">Tot</div>
+            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">OR</div>
             <div className="h-5 flex items-center justify-end px-2">Win%</div>
           </div>
 
@@ -72,7 +79,7 @@ export function MiniLeague() {
             {standings.map((team: any, i: number) => {
               const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-border items-center hover:bg-secondary/5 transition-colors cursor-pointer" style={{ gridTemplateColumns: '28px 1fr 36px 48px 56px' }}>
+                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-border items-center hover:bg-secondary/5 transition-colors cursor-pointer" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
                   <div className="flex items-center justify-center py-1.5 border-r border-border">
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
@@ -82,6 +89,7 @@ export function MiniLeague() {
                   </div>
                   <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 border-r border-border tabular-nums">{team.event_total}</div>
                   <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.total}</div>
+                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
                   <div className="flex items-center justify-end px-2 py-1.5">
                     <span className="text-[9px] font-mono font-bold tabular-nums" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                   </div>
