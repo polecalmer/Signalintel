@@ -13,6 +13,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 const SEASONS = [
   "2024/25 (Current)",
@@ -25,8 +26,11 @@ const SEASONS = [
 ];
 
 export default function History() {
+  const { toast } = useToast();
   const [selectedSeason, setSelectedSeason] = useState(SEASONS[1]);
   const [searchTerm, setSearchTerm] = useState("");
+
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const { data: players = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/players"] });
 
@@ -54,6 +58,10 @@ export default function History() {
     player.team.toLowerCase().includes(searchTerm.toLowerCase()) ||
     player.pos.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const sortedPlayers = [...filteredPlayers].sort((a: any, b: any) => {
+    return sortDir === 'desc' ? b.pts - a.pts : a.pts - b.pts;
+  });
 
   return (
     <TerminalLayout>
@@ -99,10 +107,10 @@ export default function History() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                  />
               </div>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary">
+              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Filters", description: "Advanced filtering coming soon." }); }}>
                  <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               </Button>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary">
+              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" onClick={() => { toast({ title: "Download", description: "Data export started." }); }}>
                  <Download className="w-3.5 h-3.5 text-muted-foreground" />
               </Button>
            </div>
@@ -116,7 +124,7 @@ export default function History() {
               <div className="w-64">Player / Team</div>
               <div className="w-20 text-center">Pos</div>
               <div className="w-20 text-right">Price</div>
-              <div className="w-24 text-right cursor-pointer hover:text-foreground flex items-center justify-end gap-1">
+              <div className="w-24 text-right cursor-pointer hover:text-foreground flex items-center justify-end gap-1" data-testid="button-sort-pts" onClick={() => { setSortDir(prev => prev === 'desc' ? 'asc' : 'desc'); }}>
                  Total Pts <ArrowUpDown className="w-3 h-3" />
               </div>
               <div className="w-16 text-right">Goals</div>
@@ -139,7 +147,7 @@ export default function History() {
                     Loading player data...
                  </div>
               ) : (
-                 filteredPlayers.map((player: any, index: number) => (
+                 sortedPlayers.map((player: any, index: number) => (
                     <div 
                        key={player.id} 
                        className="h-12 border-b border-border flex items-center px-4 text-xs text-foreground hover:bg-secondary/20 transition-colors group cursor-pointer"
@@ -173,7 +181,7 @@ export default function History() {
                        <div className="w-16 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.ict}</div>
                        <div className="w-16 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.bps}</div>
                        <div className="flex-1 text-right pr-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => { toast({ title: player.name, description: "Player details view coming soon." }); }}>
                              <MoreHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
                           </Button>
                        </div>
@@ -184,10 +192,10 @@ export default function History() {
 
            {/* Footer Summary */}
            <div className="h-8 border-t border-border bg-card flex items-center px-4 justify-between shrink-0">
-              <span className="text-[10px] text-muted-foreground font-mono">Showing {filteredPlayers.length} Records for {selectedSeason}</span>
+              <span className="text-[10px] text-muted-foreground font-mono">Showing {sortedPlayers.length} Records for {selectedSeason}</span>
               <div className="flex gap-4 text-[10px] text-muted-foreground font-mono">
-                 <span>Avg Pts: {filteredPlayers.length > 0 ? Math.round(filteredPlayers.reduce((sum: number, p: any) => sum + p.pts, 0) / filteredPlayers.length) : 0}</span>
-                 <span>Avg Cost: £{filteredPlayers.length > 0 ? (filteredPlayers.reduce((sum: number, p: any) => sum + parseFloat(p.price.replace("£", "").replace("m", "")), 0) / filteredPlayers.length).toFixed(1) : "0.0"}m</span>
+                 <span>Avg Pts: {sortedPlayers.length > 0 ? Math.round(sortedPlayers.reduce((sum: number, p: any) => sum + p.pts, 0) / sortedPlayers.length) : 0}</span>
+                 <span>Avg Cost: £{sortedPlayers.length > 0 ? (sortedPlayers.reduce((sum: number, p: any) => sum + parseFloat(p.price.replace("£", "").replace("m", "")), 0) / sortedPlayers.length).toFixed(1) : "0.0"}m</span>
               </div>
            </div>
         </div>

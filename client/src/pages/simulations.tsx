@@ -17,6 +17,7 @@ import {
   ArrowLeftRight
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 // --- MOCK DATA ---
 
@@ -199,6 +200,7 @@ function PlayerSimRow({ player }: { player: typeof PLAYER_PROJECTIONS[0] }) {
 }
 
 export default function Simulations() {
+  const { toast } = useToast();
   const [simState, setSimState] = useState<"IDLE" | "RUNNING" | "COMPLETE">("COMPLETE");
   const [iterations, setIterations] = useState(10000);
 
@@ -266,7 +268,7 @@ export default function Simulations() {
                  {FIXTURE_SIMS.map(fixture => (
                     <FixtureCard key={fixture.id} fixture={fixture} />
                  ))}
-                 <div className="p-3 border border-dashed border-border text-center hover:bg-secondary/10 cursor-pointer transition-colors">
+                 <div className="p-3 border border-dashed border-border text-center hover:bg-secondary/10 cursor-pointer transition-colors" onClick={() => { toast({ title: "All Fixtures", description: "Full fixture simulation view coming soon." }); }}>
                     <span className="text-[10px] text-muted-foreground font-mono uppercase">View all 10 fixtures</span>
                  </div>
               </div>
@@ -347,7 +349,7 @@ export default function Simulations() {
                     ))}
                  </div>
 
-                 <Button variant="outline" className="w-full border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground text-xs h-9 rounded-none font-mono uppercase">
+                 <Button variant="outline" className="w-full border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground text-xs h-9 rounded-none font-mono uppercase" onClick={() => { toast({ title: "Add Scenario", description: "Custom transfer scenario builder coming soon." }); }}>
                     <UserPlus className="w-3.5 h-3.5 mr-2" />
                     Add Transfer Scenario
                  </Button>
