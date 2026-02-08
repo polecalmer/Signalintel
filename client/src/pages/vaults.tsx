@@ -246,15 +246,23 @@ export default function Vaults() {
                     </div>
                  )}
                  {detailTab === "Overview" && !isLoading && standings.length > 0 && (
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse table-fixed">
+                       <colgroup>
+                          <col style={{ width: 52 }} />
+                          <col />
+                          <col style={{ width: 64 }} />
+                          <col style={{ width: 80 }} />
+                          <col style={{ width: 80 }} />
+                          <col style={{ width: 120 }} />
+                       </colgroup>
                        <thead className="bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono">
                           <tr>
-                             <th className="h-6 px-2 border-b border-border font-medium border-r border-border w-14 text-center">#</th>
+                             <th className="h-6 px-3 border-b border-border font-medium border-r border-border text-center">#</th>
                              <th className="h-6 px-3 border-b border-border font-medium border-r border-border">Team / Manager</th>
-                             <th className="h-6 px-3 border-b border-border text-right font-medium border-r border-border w-16">GW</th>
-                             <th className="h-6 px-3 border-b border-border text-right font-medium border-r border-border w-20">Total</th>
-                             <th className="h-6 px-3 border-b border-border text-right font-medium border-r border-border w-20">Gap</th>
-                             <th className="h-6 px-3 border-b border-border text-right font-medium w-28">Win Prob</th>
+                             <th className="h-6 px-3 border-b border-border text-right font-medium border-r border-border">GW</th>
+                             <th className="h-6 px-3 border-b border-border text-right font-medium border-r border-border">Total</th>
+                             <th className="h-6 px-3 border-b border-border text-right font-medium border-r border-border">Gap</th>
+                             <th className="h-6 px-3 border-b border-border text-right font-medium">Win Prob</th>
                           </tr>
                        </thead>
                        <tbody className="text-[11px] font-mono">
@@ -263,32 +271,28 @@ export default function Vaults() {
                              const winProb = lastGWProbs[row.entry_name] || 0;
                              const movement = row.last_rank - row.rank;
                              return (
-                                <tr key={row.entry} data-testid={`row-league-${row.rank}`} className={cn(
-                                   "border-b border-border hover:bg-secondary/5 transition-colors group"
-                                )}>
-                                   <td className="px-2 py-1 w-14 border-r border-border">
-                                      <div className="flex items-center justify-center gap-1">
-                                         <span className={cn("font-bold text-[11px] w-5 text-right", row.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{row.rank}</span>
-                                         <span className="w-3 flex items-center justify-center">
-                                            {movement > 0 && <TrendingUp className="w-2.5 h-2.5 text-emerald-600" />}
-                                            {movement < 0 && <TrendingDown className="w-2.5 h-2.5 text-rose-600" />}
-                                            {movement === 0 && <Minus className="w-2.5 h-2.5 text-muted-foreground/40" />}
-                                         </span>
-                                      </div>
+                                <tr key={row.entry} data-testid={`row-league-${row.rank}`} className="border-b border-border hover:bg-secondary/5 transition-colors group">
+                                   <td className="px-3 py-1.5 border-r border-border text-center">
+                                      <span className={cn("font-bold text-[11px] tabular-nums", row.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{row.rank}</span>
+                                      <span className="inline-flex items-center justify-center w-3 ml-0.5 align-middle">
+                                         {movement > 0 && <TrendingUp className="w-2.5 h-2.5 text-emerald-600" />}
+                                         {movement < 0 && <TrendingDown className="w-2.5 h-2.5 text-rose-600" />}
+                                         {movement === 0 && <Minus className="w-2.5 h-2.5 text-muted-foreground/30" />}
+                                      </span>
                                    </td>
-                                   <td className="px-3 py-1 border-r border-border">
+                                   <td className="px-3 py-1.5 border-r border-border truncate">
                                       <span className="font-semibold text-foreground text-[11px]">{row.entry_name}</span>
-                                      <span className="text-[9px] text-muted-foreground/70 font-mono ml-2">{row.player_name}</span>
+                                      <span className="text-[9px] text-muted-foreground/60 font-mono ml-2">{row.player_name}</span>
                                    </td>
-                                   <td className="px-3 py-1 text-right w-16 border-r border-border tabular-nums">{row.event_total}</td>
-                                   <td className="px-3 py-1 text-right w-20 font-bold text-foreground border-r border-border tabular-nums">{row.total}</td>
-                                   <td className={cn("px-3 py-1 text-right w-20 border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600")}>{gap === 0 ? "—" : gap}</td>
-                                   <td className="px-3 py-1 w-28">
+                                   <td className="px-3 py-1.5 text-right border-r border-border tabular-nums">{row.event_total}</td>
+                                   <td className="px-3 py-1.5 text-right font-bold text-foreground border-r border-border tabular-nums">{row.total}</td>
+                                   <td className={cn("px-3 py-1.5 text-right border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</td>
+                                   <td className="px-3 py-1.5 text-right">
                                       <div className="flex items-center justify-end gap-2">
-                                         <div className="w-12 h-1 bg-secondary/30 overflow-hidden flex-shrink-0">
-                                            <div className="h-full" style={{ width: `${Math.min(winProb * 2, 100)}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+                                         <div className="w-10 h-1 bg-secondary/30 overflow-hidden shrink-0">
+                                            <div className="h-full" style={{ width: `${Math.min(winProb * 3, 100)}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
                                          </div>
-                                         <span className="font-bold tabular-nums text-[10px] w-10 text-right" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb}%</span>
+                                         <span className="font-bold tabular-nums text-[10px] inline-block w-[38px] text-right" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                                       </div>
                                    </td>
                                 </tr>
