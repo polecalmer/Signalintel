@@ -112,6 +112,11 @@ const CustomizedContent = (props: any) => {
                  <span className="text-[10px] font-mono text-slate-600 font-medium">
                     {value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`}
                  </span>
+                 {props.yes_price != null && (
+                    <span className="text-[10px] font-mono font-bold text-emerald-700">
+                       {props.yes_price}¢
+                    </span>
+                 )}
               </div>
            </div>
         </foreignObject>
@@ -310,7 +315,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const { toast } = useToast();
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
-   const [eventFilter, setEventFilter] = useState<string | null>(null);
+   const [nameFilter, setNameFilter] = useState<string | null>(null);
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
@@ -319,15 +324,16 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const getTreemapData = () => {
       const filtered = markets
         .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
-        .filter((m: any) => !eventFilter || m.event_title === eventFilter)
+        .filter((m: any) => !nameFilter || m.name === nameFilter)
         .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .map((m: any, idx: number) => ({
-          name: m.name,
+          name: nameFilter ? (m.event_title || m.name).trim() : m.name,
           size: m.volume || 1,
           color: getColorFromChangePct(m.change_pct || "+0%"),
           change: m.change_pct,
           id: m.id,
           event_title: m.event_title,
+          yes_price: m.yes_price,
           uniqueKey: `${m.id}-${idx}`,
         }));
       return [{ name: activeCategory, children: filtered }];
@@ -335,14 +341,15 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
    const handleTreemapClick = (e: any) => {
       if (!e || !e.id) return;
-      if (eventFilter) {
+      if (nameFilter) {
          onSelectMarket(e.id);
       } else {
          const clickedMarket = markets.find((m: any) => m.id === e.id);
-         if (clickedMarket?.event_title) {
-            const relatedCount = markets.filter((m: any) => m.event_title === clickedMarket.event_title).length;
+         if (clickedMarket?.name) {
+            const relatedCount = markets.filter((m: any) => m.name === clickedMarket.name).length;
             if (relatedCount > 1) {
-               setEventFilter(clickedMarket.event_title);
+               setActiveCategory('all');
+               setNameFilter(clickedMarket.name);
             } else {
                onSelectMarket(e.id);
             }
@@ -394,7 +401,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                   <button 
                      key={tab.category}
                      data-testid={`button-category-${tab.category}`}
-                     onClick={() => { setActiveCategory(tab.category); setEventFilter(null); }}
+                     onClick={() => { setActiveCategory(tab.category); setNameFilter(null); }}
                      className={cn(
                         "text-sm font-bold font-serif px-5 py-2.5 transition-all border uppercase tracking-wider",
                         activeCategory === tab.category 
@@ -407,19 +414,19 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                ))}
             </div>
 
-            {/* Event Filter Breadcrumb */}
-            {eventFilter && (
+            {/* Name Filter Breadcrumb */}
+            {nameFilter && (
                <div className="flex items-center gap-3 mb-3 shrink-0">
                   <button 
-                     data-testid="button-clear-event-filter"
-                     onClick={() => setEventFilter(null)}
+                     data-testid="button-clear-name-filter"
+                     onClick={() => setNameFilter(null)}
                      className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
                   >
                      <ArrowLeft className="w-3 h-3" /> All Markets
                   </button>
-                  <span className="text-xs font-serif font-bold text-foreground">{eventFilter}</span>
+                  <span className="text-xs font-serif font-bold text-foreground">{nameFilter}</span>
                   <span className="text-[10px] text-muted-foreground font-mono">
-                     ({markets.filter((m: any) => m.event_title === eventFilter).length} markets) — Click a market to view details
+                     ({markets.filter((m: any) => m.name === nameFilter).length} markets across competitions) — Click to view details
                   </span>
                </div>
             )}
