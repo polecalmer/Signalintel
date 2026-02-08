@@ -309,23 +309,6 @@ function TradeTicket() {
   );
 }
 
-// --- TEAM NAME → TEAM CODE MAPPING ---
-const TEAM_CODE_MAP: Record<string, string[]> = {
-   "Arsenal": ["ARS"], "Man City": ["MCI"], "Man United": ["MUN"], "Liverpool": ["LIV"],
-   "Chelsea": ["CHE"], "Tottenham": ["TOT"], "Newcastle": ["NEW"], "Barcelona": ["BAR", "BCA"],
-   "Real Madrid": ["RMA", "REA"], "Bayern Munich": ["BAY"], "PSG": ["PSG"], "Inter": ["INT"],
-   "AC Milan": ["ACM", "MIL"], "Juventus": ["JUV"], "Napoli": ["NAP"], "Roma": ["ROM"],
-   "Dortmund": ["DOR", "BVB"], "Atletico Madrid": ["ATM"], "Hoffenheim": ["HOF"], "Como": ["COM"],
-   "England": ["ENG"], "France": ["FRA"], "Brazil": ["BRA"], "Argentina": ["ARG"],
-   "Spain": ["ESP", "SPA"], "Germany": ["GER"], "Portugal": ["POR"], "Netherlands": ["NED"],
-   "Italy": ["ITA"], "Belgium": ["BEL"], "USA": ["USA"], "Japan": ["JPN"],
-   "Colombia": ["COL"], "Morocco": ["MAR", "MOR"], "Norway": ["NOR"],
-};
-
-function getTeamCodes(name: string): string[] {
-   return TEAM_CODE_MAP[name] || [name.substring(0, 3).toUpperCase()];
-}
-
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
@@ -334,16 +317,11 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    const [searchTerm, setSearchTerm] = useState('');
    const [nameFilter, setNameFilter] = useState<string | null>(null);
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
-   const { data: fixtures = [] } = useQuery<any[]>({ queryKey: ["/api/fixtures"] });
-   const { data: players = [] } = useQuery<any[]>({ queryKey: ["/api/players"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
    const activeCount = markets.filter((m: any) => m.status === 'active').length;
 
-   const teamCodes = nameFilter ? getTeamCodes(nameFilter) : [];
    const relatedMarkets = nameFilter ? markets.filter((m: any) => m.name === nameFilter) : [];
-   const relatedFixtures = nameFilter ? fixtures.filter((f: any) => teamCodes.includes(f.home_team) || teamCodes.includes(f.away_team)) : [];
-   const relatedPlayers = nameFilter ? players.filter((p: any) => teamCodes.includes(p.team)) : [];
 
    const getTreemapData = () => {
       const filtered = markets
@@ -443,7 +421,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      <div>
                         <h2 className="text-2xl font-bold font-serif text-foreground">{nameFilter}</h2>
                         <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
-                           {relatedMarkets.length} market{relatedMarkets.length !== 1 ? 's' : ''} · {relatedFixtures.length} fixture{relatedFixtures.length !== 1 ? 's' : ''} · {relatedPlayers.length} player{relatedPlayers.length !== 1 ? 's' : ''}
+                           {relatedMarkets.length} prop market{relatedMarkets.length !== 1 ? 's' : ''} across competitions
                         </span>
                      </div>
                   </div>
@@ -488,80 +466,6 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      </div>
                   </div>
 
-                  {/* Fixtures Section */}
-                  {relatedFixtures.length > 0 && (
-                     <div>
-                        <h3 className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
-                           <Calendar className="w-3.5 h-3.5" /> Upcoming Fixtures
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                           {relatedFixtures.map((f: any) => {
-                              const isHome = teamCodes.includes(f.home_team);
-                              return (
-                                 <div key={f.id} data-testid={`card-fixture-${f.id}`} className="border border-border bg-background p-4">
-                                    <div className="flex items-center justify-between mb-2">
-                                       <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider">Gameweek {f.gameweek}</span>
-                                       <span className={cn("text-[10px] font-mono px-2 py-0.5 border", isHome ? "border-emerald-500/30 text-emerald-600 bg-emerald-50" : "border-blue-500/30 text-blue-600 bg-blue-50")}>
-                                          {isHome ? 'HOME' : 'AWAY'}
-                                       </span>
-                                    </div>
-                                    <div className="flex items-center justify-center gap-4 py-2">
-                                       <span className={cn("text-sm font-serif font-bold", teamCodes.includes(f.home_team) ? "text-foreground" : "text-muted-foreground")}>{f.home_team}</span>
-                                       <span className="text-xs font-mono text-muted-foreground">vs</span>
-                                       <span className={cn("text-sm font-serif font-bold", teamCodes.includes(f.away_team) ? "text-foreground" : "text-muted-foreground")}>{f.away_team}</span>
-                                    </div>
-                                    <div className="flex items-center justify-between mt-2">
-                                       <span className="text-[10px] font-mono text-muted-foreground">
-                                          Difficulty: <span className={cn("font-bold", (isHome ? f.home_difficulty : f.away_difficulty) <= 2 ? "text-emerald-600" : (isHome ? f.home_difficulty : f.away_difficulty) >= 4 ? "text-rose-600" : "text-amber-600")}>{isHome ? f.home_difficulty : f.away_difficulty}/5</span>
-                                       </span>
-                                       <span className="text-[10px] font-mono text-muted-foreground">{new Date(f.kickoff_time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
-                                    </div>
-                                 </div>
-                              );
-                           })}
-                        </div>
-                     </div>
-                  )}
-
-                  {/* Players Section */}
-                  {relatedPlayers.length > 0 && (
-                     <div>
-                        <h3 className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
-                           <Activity className="w-3.5 h-3.5" /> Squad
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                           {relatedPlayers.map((p: any) => (
-                              <div key={p.id} data-testid={`card-player-${p.id}`} className="border border-border bg-background p-4">
-                                 <div className="flex items-start justify-between mb-2">
-                                    <div>
-                                       <div className="text-sm font-serif font-bold text-foreground">{p.name}</div>
-                                       <div className="text-[10px] font-mono text-muted-foreground uppercase">{p.position} · £{p.price}m</div>
-                                    </div>
-                                    <span className="text-[10px] font-mono px-2 py-0.5 border border-border bg-secondary text-foreground">Form {p.form}</span>
-                                 </div>
-                                 <div className="grid grid-cols-3 gap-2 mt-3">
-                                    <div className="text-center">
-                                       <div className="text-sm font-mono font-bold text-foreground">{p.total_points}</div>
-                                       <div className="text-[9px] font-mono text-muted-foreground uppercase">Pts</div>
-                                    </div>
-                                    <div className="text-center">
-                                       <div className="text-sm font-mono font-bold text-foreground">{p.goals}</div>
-                                       <div className="text-[9px] font-mono text-muted-foreground uppercase">Goals</div>
-                                    </div>
-                                    <div className="text-center">
-                                       <div className="text-sm font-mono font-bold text-foreground">{p.assists}</div>
-                                       <div className="text-[9px] font-mono text-muted-foreground uppercase">Assists</div>
-                                    </div>
-                                 </div>
-                                 <div className="flex justify-between mt-3 pt-2 border-t border-border">
-                                    <span className="text-[10px] font-mono text-muted-foreground">xG: {p.xG}</span>
-                                    <span className="text-[10px] font-mono text-muted-foreground">Own: {p.ownership_pct}%</span>
-                                 </div>
-                              </div>
-                           ))}
-                        </div>
-                     </div>
-                  )}
                </div>
             ) : (
                /* ===== TREEMAP VIEW ===== */
