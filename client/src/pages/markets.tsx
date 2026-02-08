@@ -128,43 +128,27 @@ const CustomizedContent = (props: any) => {
         width={width}
         height={height}
         style={{
-          fill: depth < 2 ? "transparent" : (payload?.color || "#333"),
+          fill: depth < 2 ? "transparent" : "#1F1F1F", // Dark grey fill
           stroke: "#fff",
-          strokeWidth: 2 / (depth + 1e-10),
+          strokeWidth: 2, // Thicker white borders
           strokeOpacity: 1,
         }}
-        className={cn(depth === 1 ? "stroke-background stroke-[4px]" : "stroke-background")}
+        className="transition-colors hover:fill-[#2a2a2a]"
       />
-      {depth === 1 ? (
-        <text
-          x={x + 6}
-          y={y + 18}
-          textAnchor="start"
-          fill="#000"
-          className="font-serif font-bold text-sm uppercase tracking-wide fill-foreground"
-          style={{ fontSize: '14px' }}
-        >
-          {name}
-        </text>
-      ) : null}
+      
       {depth === 2 && width > 50 && height > 40 ? (
-        <>
-          <foreignObject x={x} y={y} width={width} height={height}>
-             <div className="w-full h-full p-2 flex flex-col justify-between hover:bg-white/10 transition-colors cursor-pointer group">
-                <span className="text-[10px] font-serif font-bold leading-tight text-white drop-shadow-md truncate w-full group-hover:underline">
-                   {name}
-                </span>
-                <div className="flex justify-between items-end">
-                   <span className="text-[10px] font-mono text-white/90 font-medium">
-                      {(value / 1000).toFixed(0)}k
-                   </span>
-                   <span className="text-[10px] font-mono text-white font-bold bg-black/20 px-1 rounded-sm">
-                      {payload?.change}
-                   </span>
-                </div>
-             </div>
-          </foreignObject>
-        </>
+        <foreignObject x={x} y={y} width={width} height={height} style={{ pointerEvents: 'none' }}>
+           <div className="w-full h-full p-3 flex flex-col justify-between select-none">
+              <span className="text-[11px] font-serif font-bold leading-tight text-white drop-shadow-sm truncate w-full tracking-wide">
+                 {name}
+              </span>
+              <div className="flex justify-between items-end">
+                 <span className="text-[10px] font-mono text-white/70 font-medium">
+                    {(value / 1000).toFixed(0)}k
+                 </span>
+              </div>
+           </div>
+        </foreignObject>
       ) : null}
     </g>
   );
@@ -366,10 +350,10 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
                      key={tab}
                      onClick={() => setView(tab as any)}
                      className={cn(
-                        "text-sm font-bold font-serif px-4 py-2 transition-all border",
+                        "text-sm font-bold font-serif px-6 py-2.5 transition-all border uppercase tracking-wider",
                         view === tab 
-                           ? "bg-foreground text-background border-foreground shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.2)] translate-x-[-2px] translate-y-[-2px]" 
-                           : "bg-background text-muted-foreground border-border hover:border-foreground hover:text-foreground"
+                           ? "bg-black text-white border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] translate-x-[-1px] translate-y-[-1px]" 
+                           : "bg-white text-black border-black hover:bg-black hover:text-white"
                      )}
                   >
                      {tab}
@@ -378,15 +362,16 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: () => void }) {
             </div>
 
             {/* Treemap Visualization */}
-            <div className="flex-1 border border-border bg-background p-1 relative min-h-0">
-               <div className="absolute top-2 right-2 z-10 flex gap-2">
-                  <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur px-2 py-1 border border-border text-[10px] font-mono">
-                     <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                     <span>Bullish Volume</span>
+            <div className="flex-1 border border-border bg-background relative min-h-0">
+               {/* Legend Overlay */}
+               <div className="absolute top-4 right-4 z-10 flex gap-2">
+                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
+                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                     <span className="text-black font-medium tracking-tight">Bullish Volume</span>
                   </div>
-                  <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur px-2 py-1 border border-border text-[10px] font-mono">
-                     <div className="w-2 h-2 bg-rose-500 rounded-full"></div>
-                     <span>Bearish Volume</span>
+                  <div className="flex items-center gap-2 bg-white/90 px-3 py-1.5 border border-black/10 shadow-sm text-[10px] font-mono rounded-sm">
+                     <div className="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
+                     <span className="text-black font-medium tracking-tight">Bearish Volume</span>
                   </div>
                </div>
 
