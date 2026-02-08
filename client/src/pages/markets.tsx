@@ -28,35 +28,44 @@ import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
 
 function generateChartData(currentPrice: number, timeframe: string) {
-  const config: Record<string, { points: number; volatility: number; drift: number; cycle: number; spread: number }> = {
-    "1H": { points: 60, volatility: 0.8, drift: 0.08, cycle: 8, spread: 5 },
-    "4H": { points: 100, volatility: 1.5, drift: 0.05, cycle: 15, spread: 10 },
-    "1D": { points: 120, volatility: 2.5, drift: 0.03, cycle: 20, spread: 18 },
-    "1W": { points: 140, volatility: 3.5, drift: 0.02, cycle: 25, spread: 25 },
+  const points = 100;
+  const seed = currentPrice * 1000 + timeframe.charCodeAt(0) * 100 + timeframe.charCodeAt(1);
+  let rng = seed;
+  const seededRandom = () => {
+    rng = (rng * 16807 + 0) % 2147483647;
+    return (rng & 0x7fffffff) / 0x7fffffff;
   };
-  const { points, volatility, drift, cycle, spread } = config[timeframe] || config["4H"];
+
+  const tfConfig: Record<string, { rangeSpread: number; label: string }> = {
+    "1H": { rangeSpread: 3, label: "1H" },
+    "4H": { rangeSpread: 6, label: "4H" },
+    "1D": { rangeSpread: 12, label: "1D" },
+    "1W": { rangeSpread: 22, label: "1W" },
+  };
+  const { rangeSpread } = tfConfig[timeframe] || tfConfig["4H"];
+
   const data = [];
-  let price = Math.max(5, Math.min(95, currentPrice + (Math.random() - 0.5) * spread));
-  
+  let price = Math.max(3, Math.min(97, currentPrice + (seededRandom() - 0.5) * rangeSpread));
+
   for (let i = 0; i < points; i++) {
-    const targetDrift = (currentPrice - price) * drift;
-    const noise = (Math.random() - 0.5) * volatility;
-    const momentum = Math.sin(i / cycle) * (volatility * 0.8);
-    
-    price = price + targetDrift + noise + momentum;
+    const drift = (currentPrice - price) * 0.04;
+    const noise = (seededRandom() - 0.5) * (rangeSpread * 0.25);
+    const wave = Math.sin(i / 14) * (rangeSpread * 0.12);
+
+    price = price + drift + noise + wave;
     price = Math.max(1, Math.min(99, price));
-    
+
     if (i >= points - 5) {
       const blend = (i - (points - 5)) / 4;
       price = price * (1 - blend) + currentPrice * blend;
     }
-    
+
     data.push({
       time: i,
       price: parseFloat(price.toFixed(1)),
     });
   }
-  
+
   return data;
 }
 
