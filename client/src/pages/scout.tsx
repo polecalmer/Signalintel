@@ -10,10 +10,17 @@ import {
   Trash2,
   Loader2,
   MessageSquare,
+  X,
+  Check,
+  ArrowRight,
+  TrendingUp,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 interface Conversation {
   id: number;
@@ -28,9 +35,16 @@ interface ChatMsg {
   createdAt: string;
 }
 
+interface TradeIntent {
+  type: string;
+  market: string;
+  confidence: string;
+  edge: string;
+  reasoning: string;
+}
+
 function parseIntentBlocks(text: string) {
   const parts: Array<{ type: "text"; content: string } | { type: "intent"; data: Record<string, string> }> = [];
-  let remaining = text;
   const regex = /---INTENT---\s*([\s\S]*?)---END_INTENT---/g;
   let lastIndex = 0;
   let match;
@@ -58,7 +72,220 @@ function parseIntentBlocks(text: string) {
   return parts.length > 0 ? parts : [{ type: "text" as const, content: text }];
 }
 
-function IntentCard({ data }: { data: Record<string, string> }) {
+function TradePanel({
+  intent,
+  conversationId,
+  onClose,
+  onSuccess,
+}: {
+  intent: TradeIntent;
+  conversationId: number | null;
+  onClose: () => void;
+  onSuccess: (result: any) => void;
+}) {
+  const [amount, setAmount] = useState(100);
+  const [isExecuting, setIsExecuting] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  const { toast } = useToast();
+
+  const intentType = intent.type.toUpperCase();
+  const side = intentType.includes("NO") || intentType === "SELL" ? "no" : "yes";
+  const price = 0.5;
+  const estPayout = side === "yes" ? amount / price : amount / (1 - price);
+
+  const handleExecute = async () => {
+    if (amount <= 0) return;
+    setIsExecuting(true);
+    try {
+      const res = await apiRequest("POST", "/api/scout/execute-trade", {
+        market_name: intent.market,
+        side,
+        amount,
+        edge: intent.edge,
+        confidence: intent.confidence,
+        source_conversation_id: conversationId,
+      });
+      const data = await res.json();
+      setResult(data);
+      onSuccess(data);
+      toast({ title: "Trade Executed", description: `${side.toUpperCase()} position opened on "${intent.market}" for $${amount}` });
+    } catch (error: any) {
+      toast({ title: "Trade Failed", description: error.message || "Could not execute trade", variant: "destructive" });
+    } finally {
+      setIsExecuting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div
+        className="bg-background border border-border w-full max-w-md mx-4 flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-foreground" />
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">Execute Trade</span>
+          </div>
+          <button data-testid="button-close-trade-panel" onClick={onClose} className="p-1 hover:bg-secondary transition-colors">
+            <X className="w-4 h-4 text-muted-foreground" />
+          </button>
+        </div>
+
+        {result ? (
+          <div className="p-6 space-y-4">
+            <div className="flex items-center gap-3 justify-center">
+              <div className="w-10 h-10 border-2 border-emerald-500 flex items-center justify-center bg-emerald-500/10">
+                <Check className="w-5 h-5 text-emerald-500" />
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-sm font-bold text-foreground mb-1">Trade Confirmed</div>
+              <div className="text-[10px] font-mono text-muted-foreground">ID: {result.trade?.id?.slice(0, 8) || "---"}</div>
+            </div>
+            <div className="space-y-2 bg-secondary/30 border border-border p-3">
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Market</span>
+                <span className="text-foreground font-medium truncate max-w-[60%] text-right">{result.market_name}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Side</span>
+                <span className={cn("font-bold uppercase", result.side === "yes" ? "text-emerald-400" : "text-red-400")}>{result.side}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="text-foreground font-medium">${result.amount}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Est. Payout</span>
+                <span className="text-emerald-400 font-bold">${result.est_payout}</span>
+              </div>
+              {result.edge && (
+                <div className="flex justify-between text-[11px] font-mono">
+                  <span className="text-muted-foreground">Edge</span>
+                  <span className="text-foreground font-medium">{result.edge}</span>
+                </div>
+              )}
+            </div>
+            <Button
+              data-testid="button-trade-done"
+              className="w-full bg-foreground text-background hover:bg-foreground/90 font-mono uppercase text-xs h-9"
+              onClick={onClose}
+            >
+              Done
+            </Button>
+          </div>
+        ) : (
+          <div className="p-4 space-y-4">
+            <div className={cn(
+              "border p-3",
+              side === "yes" ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5"
+            )}>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-mono uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
+                <span className={cn("text-[10px] font-mono font-bold",
+                  intent.confidence.toUpperCase() === "HIGH" ? "text-emerald-400" :
+                  intent.confidence.toUpperCase() === "MEDIUM" ? "text-yellow-400" : "text-red-400"
+                )}>
+                  {intent.confidence.toUpperCase()}
+                </span>
+              </div>
+              <div className="text-xs font-medium text-foreground">{intent.market}</div>
+              {intent.edge && (
+                <div className="text-[10px] font-mono text-muted-foreground mt-1">
+                  Edge: <span className="text-foreground font-bold">{intent.edge}</span>
+                </div>
+              )}
+              {intent.reasoning && (
+                <div className="text-[10px] text-muted-foreground mt-1 italic">{intent.reasoning}</div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-[11px] font-mono text-muted-foreground">
+                <span className="uppercase">Position Size</span>
+                <span>Balance: <span className="text-foreground">$2,450</span></span>
+              </div>
+              <div className="bg-background border border-border px-3 py-2.5 flex items-center justify-between">
+                <span className="text-sm font-mono text-foreground">$</span>
+                <input
+                  data-testid="input-trade-amount"
+                  type="number"
+                  value={amount}
+                  onChange={(e) => setAmount(Math.max(0, parseInt(e.target.value) || 0))}
+                  className="flex-1 bg-transparent text-right text-sm font-mono text-foreground outline-none ml-2"
+                />
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {[25, 50, 100, 250].map(amt => (
+                  <button
+                    key={amt}
+                    data-testid={`button-quick-amount-${amt}`}
+                    onClick={() => setAmount(amt)}
+                    className={cn(
+                      "py-1.5 text-[10px] font-mono border transition-colors",
+                      amount === amt
+                        ? "bg-foreground text-background border-foreground"
+                        : "bg-background text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
+                    )}
+                  >
+                    ${amt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5 bg-secondary/30 border border-border p-3">
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Side</span>
+                <span className={cn("font-bold uppercase", side === "yes" ? "text-emerald-400" : "text-red-400")}>{side}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Est. Payout</span>
+                <span className="text-emerald-400 font-bold">${estPayout.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-[11px] font-mono">
+                <span className="text-muted-foreground">Potential Profit</span>
+                <span className="text-emerald-400 font-bold">+${(estPayout - amount).toFixed(2)}</span>
+              </div>
+            </div>
+
+            <Button
+              data-testid="button-execute-trade"
+              className={cn(
+                "w-full font-mono uppercase text-xs h-10 font-bold",
+                side === "yes"
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-red-600 hover:bg-red-700 text-white"
+              )}
+              onClick={handleExecute}
+              disabled={isExecuting || amount <= 0}
+            >
+              {isExecuting ? (
+                <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> Executing...</>
+              ) : (
+                <>{side === "yes" ? "Buy YES" : "Buy NO"} — ${amount}</>
+              )}
+            </Button>
+
+            <p className="text-[8px] text-center text-muted-foreground font-mono">
+              Simulated trading. No real funds involved.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function IntentCard({
+  data,
+  onExecute,
+}: {
+  data: Record<string, string>;
+  onExecute: (intent: TradeIntent) => void;
+}) {
+  const [, navigate] = useLocation();
   const intentType = (data.type || "").toUpperCase();
   const confidence = (data.confidence || "").toUpperCase();
 
@@ -74,6 +301,8 @@ function IntentCard({ data }: { data: Record<string, string> }) {
     MEDIUM: "text-yellow-400",
     LOW: "text-red-400",
   };
+
+  const isActionable = ["BUY_YES", "BUY_NO", "SELL", "HEDGE"].includes(intentType);
 
   return (
     <div data-testid="intent-card" className={cn("border p-3 my-3", typeColors[intentType] || "border-border bg-secondary/30")}>
@@ -92,6 +321,38 @@ function IntentCard({ data }: { data: Record<string, string> }) {
       </div>
       {data.reasoning && (
         <div className="text-[10px] text-muted-foreground mt-1 font-mono italic">{data.reasoning}</div>
+      )}
+
+      {isActionable && (
+        <div className="flex gap-2 mt-3">
+          <button
+            data-testid="button-execute-intent"
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono uppercase font-bold transition-colors border",
+              intentType.includes("YES") || intentType === "HEDGE"
+                ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
+                : "bg-red-600 hover:bg-red-700 text-white border-red-600"
+            )}
+            onClick={() => onExecute({
+              type: data.type || "",
+              market: data.market || "",
+              confidence: data.confidence || "",
+              edge: data.edge || "",
+              reasoning: data.reasoning || "",
+            })}
+          >
+            <TrendingUp className="w-3 h-3" />
+            Execute Trade
+          </button>
+          <button
+            data-testid="button-view-market"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono uppercase border border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            onClick={() => navigate("/markets")}
+          >
+            <ExternalLink className="w-3 h-3" />
+            Markets
+          </button>
+        </div>
       )}
     </div>
   );
@@ -160,7 +421,15 @@ function renderMarkdown(text: string) {
   return elements;
 }
 
-function MessageBubble({ msg, isStreaming }: { msg: { role: string; content: string }; isStreaming?: boolean }) {
+function MessageBubble({
+  msg,
+  isStreaming,
+  onExecuteIntent,
+}: {
+  msg: { role: string; content: string };
+  isStreaming?: boolean;
+  onExecuteIntent: (intent: TradeIntent) => void;
+}) {
   const parsed = parseIntentBlocks(msg.content);
 
   return (
@@ -181,7 +450,7 @@ function MessageBubble({ msg, isStreaming }: { msg: { role: string; content: str
           <div className="space-y-0.5">
             {parsed.map((part, i) =>
               part.type === "intent" ? (
-                <IntentCard key={i} data={part.data} />
+                <IntentCard key={i} data={part.data} onExecute={onExecuteIntent} />
               ) : (
                 <div key={i}>{renderMarkdown(part.content)}</div>
               )
@@ -198,11 +467,13 @@ function MessageBubble({ msg, isStreaming }: { msg: { role: string; content: str
 
 export default function Scout() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [activeId, setActiveId] = useState<number | null>(null);
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const [tradeIntent, setTradeIntent] = useState<TradeIntent | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -328,10 +599,14 @@ export default function Scout() {
     }
   }, [activeId, isStreaming, createConvMutation, queryClient]);
 
+  const handleExecuteIntent = useCallback((intent: TradeIntent) => {
+    setTradeIntent(intent);
+  }, []);
+
   const quickPrompts = [
-    "Who are the best differentials under 10% ownership?",
+    "Which prediction markets have edge right now?",
     "Compare Salah vs Palmer for the next 3 gameweeks",
-    "Which prediction markets have the most edge right now?",
+    "Best differentials under 10% ownership to target?",
     "Build me a wildcard team for the next 5 GWs",
   ];
 
@@ -408,7 +683,7 @@ export default function Scout() {
                 </div>
                 <h2 className="text-sm font-bold text-foreground mb-1">Scout AI Terminal</h2>
                 <p className="text-[11px] text-muted-foreground text-center mb-6 font-mono leading-relaxed">
-                  FPL analysis + prediction market intelligence. Ask about players, fixtures, markets, or express trading intent.
+                  FPL analysis + prediction market intelligence. Ask about players, fixtures, markets, or express trading intent to get actionable trade cards.
                 </p>
                 <div className="grid grid-cols-2 gap-2 w-full">
                   {quickPrompts.map((prompt, i) => (
@@ -427,11 +702,11 @@ export default function Scout() {
             )}
 
             {localMessages.map((msg, i) => (
-              <MessageBubble key={i} msg={msg} />
+              <MessageBubble key={i} msg={msg} onExecuteIntent={handleExecuteIntent} />
             ))}
 
             {isStreaming && streamingContent && (
-              <MessageBubble msg={{ role: "assistant", content: streamingContent }} isStreaming />
+              <MessageBubble msg={{ role: "assistant", content: streamingContent }} isStreaming onExecuteIntent={handleExecuteIntent} />
             )}
 
             {isStreaming && !streamingContent && (
@@ -481,6 +756,20 @@ export default function Scout() {
           </div>
         </div>
       </div>
+
+      {tradeIntent && (
+        <TradePanel
+          intent={tradeIntent}
+          conversationId={activeId}
+          onClose={() => setTradeIntent(null)}
+          onSuccess={(result) => {
+            setLocalMessages(prev => [...prev, {
+              role: "assistant",
+              content: `Trade executed: **${result.side.toUpperCase()}** on "${result.market_name}" for **$${result.amount}**. Est. payout: **$${result.est_payout}**. Position tracked in Portfolio.`
+            }]);
+          }}
+        />
+      )}
     </TerminalLayout>
   );
 }
