@@ -1366,6 +1366,7 @@ export interface TeamData {
     ownership_pct: number;
     price_change: number;
   }>;
+  auto_subs: number[];
   leagues: Array<{ id: number; name: string; rank: number }>;
   gw_history: {
     points: number;
@@ -1467,6 +1468,19 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
     .slice(0, 10)
     .map(l => ({ id: l.id, name: l.name, rank: l.entry_rank }));
 
+  const posNameToNum: Record<string, number> = { GKP: 1, DEF: 2, MID: 3, FWD: 4 };
+  const isBBChip = picksRes?.active_chip === "bboost";
+  const autoSubSet = isBBChip ? new Set<number>() : computeAutoSubsForPicks(
+    picks.map(p => ({
+      element: p.element,
+      position: p.position,
+      multiplier: p.multiplier,
+      element_type: posNameToNum[p.element_type] || 0,
+      minutes: p.minutes,
+      fixture_finished: p.fixture_finished,
+    }))
+  );
+
   const result: TeamData = {
     entry: {
       id: entry.id,
@@ -1482,6 +1496,7 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
       total_transfers: entry.last_deadline_total_transfers,
     },
     picks,
+    auto_subs: Array.from(autoSubSet),
     leagues,
     gw_history: picksRes?.entry_history ? {
       points: picksRes.entry_history.points,

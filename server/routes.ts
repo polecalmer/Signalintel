@@ -40,9 +40,8 @@ export async function registerRoutes(
     const markets = await fetchPolymarketSports();
 
     if (markets.length === 0) {
-      console.warn("[markets] Polymarket returned empty, falling back to DB");
-      const fallback = await storage.getMarkets(category);
-      return res.json(fallback);
+      console.warn("[markets] Polymarket returned empty");
+      return res.json([]);
     }
 
     const filtered = category
@@ -60,9 +59,7 @@ export async function registerRoutes(
       console.error("[markets] Error fetching market by id:", error);
     }
 
-    const dbMarket = await storage.getMarket(req.params.id);
-    if (!dbMarket) return res.status(404).json({ message: "Market not found" });
-    res.json(dbMarket);
+    return res.status(404).json({ message: "Market not found" });
   });
 
   app.get("/api/markets/:id/orders", async (req, res) => {
