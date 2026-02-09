@@ -7,8 +7,6 @@ import {
   ChevronDown,
   Check,
   ChevronUp,
-  Minimize2,
-  Maximize2,
 } from "lucide-react";
 
 export interface WidgetConfig {
@@ -20,9 +18,28 @@ export interface WidgetConfig {
   size: "sm" | "md" | "lg" | "full";
 }
 
+interface WidgetDimensions {
+  colSpan: number;
+  height: number;
+}
+
 const VISIBILITY_KEY = "bespoke-widget-visibility";
 const ORDER_KEY = "bespoke-widget-order-v3";
-const COLLAPSED_KEY = "bespoke-widget-collapsed";
+const DIMENSIONS_KEY = "bespoke-widget-dimensions-v1";
+
+const MIN_HEIGHT = 120;
+const MAX_HEIGHT = 900;
+const GRID_COLS = 3;
+
+function getDefaultDimensions(size: WidgetConfig["size"]): WidgetDimensions {
+  switch (size) {
+    case "full": return { colSpan: 3, height: 360 };
+    case "lg": return { colSpan: 2, height: 360 };
+    case "md": return { colSpan: 1, height: 340 };
+    case "sm": return { colSpan: 1, height: 280 };
+    default: return { colSpan: 1, height: 300 };
+  }
+}
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
   const [visibility, setVisibility] = useState<Record<string, boolean>>(() => {
@@ -49,12 +66,14 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     return defaultWidgets.map(w => w.id);
   });
 
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+  const [dimensions, setDimensions] = useState<Record<string, WidgetDimensions>>(() => {
     try {
-      const stored = localStorage.getItem(COLLAPSED_KEY);
+      const stored = localStorage.getItem(DIMENSIONS_KEY);
       if (stored) return JSON.parse(stored);
     } catch {}
-    return {};
+    const dims: Record<string, WidgetDimensions> = {};
+    defaultWidgets.forEach(w => { dims[w.id] = getDefaultDimensions(w.size); });
+    return dims;
   });
 
   const widgets = defaultWidgets.map(w => ({
@@ -74,12 +93,6 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     localStorage.setItem(VISIBILITY_KEY, JSON.stringify(updated));
   }, [visibility]);
 
-  const toggleCollapsed = useCallback((id: string) => {
-    const updated = { ...collapsed, [id]: !collapsed[id] };
-    setCollapsed(updated);
-    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(updated));
-  }, [collapsed]);
-
   const moveWidget = useCallback((id: string, direction: "up" | "down") => {
     const idx = order.indexOf(id);
     if (idx === -1) return;
@@ -91,24 +104,39 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     localStorage.setItem(ORDER_KEY, JSON.stringify(newOrder));
   }, [order]);
 
+  const updateDimensions = useCallback((id: string, dims: Partial<WidgetDimensions>) => {
+    setDimensions(prev => {
+      const current = prev[id] || getDefaultDimensions("md");
+      const updated = { ...prev, [id]: { ...current, ...dims } };
+      localStorage.setItem(DIMENSIONS_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  const getDimensions = useCallback((id: string, size: WidgetConfig["size"]): WidgetDimensions => {
+    return dimensions[id] || getDefaultDimensions(size);
+  }, [dimensions]);
+
   const resetLayout = useCallback(() => {
     localStorage.removeItem(VISIBILITY_KEY);
     localStorage.removeItem(ORDER_KEY);
-    localStorage.removeItem(COLLAPSED_KEY);
+    localStorage.removeItem(DIMENSIONS_KEY);
     const vis: Record<string, boolean> = {};
-    defaultWidgets.forEach(w => { vis[w.id] = w.visible; });
+    const dims: Record<string, WidgetDimensions> = {};
+    defaultWidgets.forEach(w => { vis[w.id] = w.visible; dims[w.id] = getDefaultDimensions(w.size); });
     setVisibility(vis);
     setOrder(defaultWidgets.map(w => w.id));
-    setCollapsed({});
+    setDimensions(dims);
   }, [defaultWidgets]);
 
   return {
     widgets: orderedWidgets,
     visibility,
-    collapsed,
+    dimensions,
     toggleWidget,
-    toggleCollapsed,
     moveWidget,
+    updateDimensions,
+    getDimensions,
     resetLayout,
   };
 }
@@ -203,17 +231,200 @@ export function WidgetDropdown({
   );
 }
 
+function ResizeHandle({
+  type,
+  onResizeStart,
+}: {
+  type: "right" | "bottom" | "corner";
+  onResizeStart: (e: React.MouseEvent, type: "right" | "bottom" | "corner") => void;
+}) {
+  const cursor = type === "right" ? "cursor-ew-resize" : type === "bottom" ? "cursor-ns-resize" : "cursor-nwse-resize";
+
+  if (type === "right") {
+    return (
+      <div
+        className={cn("absolute top-0 right-0 w-1.5 h-full z-10 group", cursor)}
+        onMouseDown={(e) => onResizeStart(e, "right")}
+        data-testid="resize-handle-right"
+      >
+        <div className="absolute top-1/2 -translate-y-1/2 right-0 w-0.5 h-8 bg-border/0 group-hover:bg-emerald-500/60 transition-colors" />
+      </div>
+    );
+  }
+
+  if (type === "bottom") {
+    return (
+      <div
+        className={cn("absolute bottom-0 left-0 w-full h-1.5 z-10 group", cursor)}
+        onMouseDown={(e) => onResizeStart(e, "bottom")}
+        data-testid="resize-handle-bottom"
+      >
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 w-8 bg-border/0 group-hover:bg-emerald-500/60 transition-colors" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn("absolute bottom-0 right-0 w-3 h-3 z-20 group", cursor)}
+      onMouseDown={(e) => onResizeStart(e, "corner")}
+      data-testid="resize-handle-corner"
+    >
+      <svg className="w-3 h-3 text-border/0 group-hover:text-emerald-500/60 transition-colors" viewBox="0 0 12 12">
+        <path d="M11 1L1 11M11 5L5 11M11 9L9 11" stroke="currentColor" strokeWidth="1.5" fill="none" />
+      </svg>
+    </div>
+  );
+}
+
+function ResizableWidget({
+  widget,
+  dims,
+  onUpdateDimensions,
+  onMove,
+  children,
+}: {
+  widget: WidgetConfig;
+  dims: WidgetDimensions;
+  onUpdateDimensions: (id: string, dims: Partial<WidgetDimensions>) => void;
+  onMove: (id: string, direction: "up" | "down") => void;
+  children: React.ReactNode;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isResizing, setIsResizing] = useState(false);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (cleanupRef.current) cleanupRef.current();
+    };
+  }, []);
+
+  const handleResizeStart = useCallback((e: React.MouseEvent, type: "right" | "bottom" | "corner") => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsResizing(true);
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startHeight = dims.height;
+    const startColSpan = dims.colSpan;
+    const containerEl = containerRef.current;
+    if (!containerEl) return;
+
+    const gridEl = containerEl.parentElement;
+    if (!gridEl) return;
+    const gridWidth = gridEl.clientWidth;
+    const colWidth = gridWidth / GRID_COLS;
+
+    const handleMouseMove = (moveE: MouseEvent) => {
+      const dx = moveE.clientX - startX;
+      const dy = moveE.clientY - startY;
+
+      if (type === "bottom" || type === "corner") {
+        const newHeight = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, startHeight + dy));
+        onUpdateDimensions(widget.id, { height: Math.round(newHeight) });
+      }
+
+      if (type === "right" || type === "corner") {
+        const currentWidth = startColSpan * colWidth;
+        const newWidth = currentWidth + dx;
+        let newColSpan = Math.round(newWidth / colWidth);
+        newColSpan = Math.min(GRID_COLS, Math.max(1, newColSpan));
+        if (newColSpan !== startColSpan) {
+          onUpdateDimensions(widget.id, { colSpan: newColSpan });
+        }
+      }
+    };
+
+    const cleanup = () => {
+      setIsResizing(false);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("blur", cleanup);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      cleanupRef.current = null;
+    };
+
+    const handleMouseUp = () => cleanup();
+
+    cleanupRef.current = cleanup;
+    document.body.style.cursor = type === "right" ? "ew-resize" : type === "bottom" ? "ns-resize" : "nwse-resize";
+    document.body.style.userSelect = "none";
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("blur", cleanup);
+  }, [dims, widget.id, onUpdateDimensions]);
+
+  const colSpanClass =
+    dims.colSpan >= 3 ? "col-span-1 md:col-span-2 lg:col-span-3" :
+    dims.colSpan === 2 ? "col-span-1 md:col-span-2" :
+    "col-span-1";
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid={`widget-${widget.id}`}
+      className={cn(
+        "bg-background border border-border flex flex-col overflow-hidden relative group/widget",
+        colSpanClass,
+        isResizing && "ring-1 ring-emerald-500/40"
+      )}
+      style={{ height: `${dims.height}px` }}
+    >
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none">
+        <div className="flex items-center gap-2">
+          <GripVertical className="w-3 h-3 text-muted-foreground/50" />
+          {widget.icon}
+          <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground">
+            {widget.title}
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={() => onMove(widget.id, "up")}
+            className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
+            title="Move up"
+            data-testid={`widget-move-up-${widget.id}`}
+          >
+            <ChevronUp className="w-3 h-3" />
+          </button>
+          <button
+            onClick={() => onMove(widget.id, "down")}
+            className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
+            title="Move down"
+            data-testid={`widget-move-down-${widget.id}`}
+          >
+            <ChevronDown className="w-3 h-3" />
+          </button>
+          <span className="text-[8px] font-mono text-muted-foreground/30 ml-1 tabular-nums">
+            {dims.colSpan}x{dims.height}
+          </span>
+        </div>
+      </div>
+      <div className="flex-1 overflow-auto min-h-0">
+        {children}
+      </div>
+
+      <ResizeHandle type="right" onResizeStart={handleResizeStart} />
+      <ResizeHandle type="bottom" onResizeStart={handleResizeStart} />
+      <ResizeHandle type="corner" onResizeStart={handleResizeStart} />
+    </div>
+  );
+}
+
 export function WidgetGrid({
   widgets,
-  collapsed,
-  onToggleCollapse,
+  onUpdateDimensions,
   onMove,
+  getDimensions,
   renderWidget,
 }: {
   widgets: WidgetConfig[];
-  collapsed: Record<string, boolean>;
-  onToggleCollapse: (id: string) => void;
+  onUpdateDimensions: (id: string, dims: Partial<WidgetDimensions>) => void;
   onMove: (id: string, direction: "up" | "down") => void;
+  getDimensions: (id: string, size: WidgetConfig["size"]) => WidgetDimensions;
   renderWidget: (id: string) => React.ReactNode;
 }) {
   const visibleWidgets = widgets.filter(w => w.visible);
@@ -221,62 +432,17 @@ export function WidgetGrid({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
       {visibleWidgets.map(w => {
-        const isCollapsed = collapsed[w.id] || false;
-        const colSpan =
-          w.size === "full" ? "md:col-span-2 lg:col-span-3" :
-          w.size === "lg" ? "md:col-span-2" :
-          "";
-
+        const dims = getDimensions(w.id, w.size);
         return (
-          <div
+          <ResizableWidget
             key={w.id}
-            data-testid={`widget-${w.id}`}
-            className={cn(
-              "bg-background border border-border flex flex-col overflow-hidden transition-all",
-              colSpan
-            )}
+            widget={w}
+            dims={dims}
+            onUpdateDimensions={onUpdateDimensions}
+            onMove={onMove}
           >
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none">
-              <div className="flex items-center gap-2">
-                <GripVertical className="w-3 h-3 text-muted-foreground/50" />
-                {w.icon}
-                <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground">
-                  {w.title}
-                </span>
-              </div>
-              <div className="flex items-center gap-0.5">
-                <button
-                  onClick={() => onMove(w.id, "up")}
-                  className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
-                  title="Move up"
-                  data-testid={`widget-move-up-${w.id}`}
-                >
-                  <ChevronUp className="w-3 h-3" />
-                </button>
-                <button
-                  onClick={() => onMove(w.id, "down")}
-                  className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
-                  title="Move down"
-                  data-testid={`widget-move-down-${w.id}`}
-                >
-                  <ChevronDown className="w-3 h-3" />
-                </button>
-                <button
-                  onClick={() => onToggleCollapse(w.id)}
-                  className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors ml-1"
-                  title={isCollapsed ? "Expand" : "Collapse"}
-                  data-testid={`widget-collapse-${w.id}`}
-                >
-                  {isCollapsed ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
-                </button>
-              </div>
-            </div>
-            {!isCollapsed && (
-              <div className="flex-1 overflow-auto min-h-0">
-                {renderWidget(w.id)}
-              </div>
-            )}
-          </div>
+            {renderWidget(w.id)}
+          </ResizableWidget>
         );
       })}
     </div>

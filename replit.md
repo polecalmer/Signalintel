@@ -68,15 +68,16 @@ The current implementation is a full-stack web application with a terminal-style
 - **Frontend:** React chat UI with conversation sidebar, streaming message display, intent card rendering, and quick-prompt suggestions
 
 ### Customizable Widget Grid (Terminal)
-- **Library:** `react-grid-layout` for drag-and-drop + resize functionality
-- **Components:** `DraggableWidgetGrid` (grid renderer), `WidgetDropdown` (toggle visibility), `useWidgetLayout` (state/persistence hook)
+- **Layout:** CSS Grid with custom mouse-based resize handles (no external library)
+- **Components:** `ResizableWidget` (individual widget with resize handles), `WidgetGrid` (grid renderer), `WidgetDropdown` (toggle visibility), `useWidgetLayout` (state/persistence hook)
 - **File:** `client/src/components/terminal/WidgetGrid.tsx`
-- **Drag:** Widgets dragged via `.widget-drag-handle` (title bar with grip icon)
-- **Resize:** Handles on south-east, south, and east edges; custom CSS styling for handles
-- **Persistence:** Layout positions stored in `localStorage` key `bespoke-widget-layout-v2`, visibility in `bespoke-widget-visibility`
+- **Resize:** Each widget has 3 resize handles — right edge (width/colSpan), bottom edge (height in px), and corner (both). Drag to dynamically adjust. Width snaps to 1–3 grid columns, height is continuous 120–900px.
+- **Reorder:** Up/down arrow buttons in widget title bar to swap position in the grid
+- **Persistence:** Widget visibility in `localStorage` key `bespoke-widget-visibility`, order in `bespoke-widget-order-v3`, dimensions (colSpan + height) in `bespoke-widget-dimensions-v1`
 - **Dropdown:** "Widgets" button in terminal header opens a dropdown to toggle widget visibility with checkmarks
-- **Reset:** "Reset Layout" button restores default positions and visibility
+- **Reset:** "Reset Layout" button restores default positions, visibility, and dimensions
 - **Responsive:** 3 columns on desktop (>=1024px), 2 on tablet (>=640px), 1 on mobile
+- **Cleanup:** Resize listeners are cleaned up on unmount and window blur to prevent memory leaks
 - **Widgets:** pitch, gw-status, mini-league, edge-signals, projections, xstats, markets-ticker, intel-feed
 
 ### Polymarket Integration
