@@ -6,6 +6,7 @@ import {
   RotateCcw,
   ChevronDown,
   Check,
+  Maximize,
 } from "lucide-react";
 
 export interface WidgetConfig {
@@ -17,27 +18,32 @@ export interface WidgetConfig {
   size: "sm" | "md" | "lg" | "full";
 }
 
-interface WidgetDimensions {
-  colSpan: number;
-  height: number;
+export interface WidgetRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 const VISIBILITY_KEY = "bespoke-widget-visibility";
-const ORDER_KEY = "bespoke-widget-order-v3";
-const DIMENSIONS_KEY = "bespoke-widget-dimensions-v1";
+const RECTS_KEY = "bespoke-widget-rects-v2";
 
-const MIN_HEIGHT = 120;
-const MAX_HEIGHT = 900;
-const GRID_COLS = 3;
+const MIN_W = 280;
+const MIN_H = 140;
 
-function getDefaultDimensions(size: WidgetConfig["size"]): WidgetDimensions {
-  switch (size) {
-    case "full": return { colSpan: 3, height: 360 };
-    case "lg": return { colSpan: 2, height: 360 };
-    case "md": return { colSpan: 1, height: 340 };
-    case "sm": return { colSpan: 1, height: 280 };
-    default: return { colSpan: 1, height: 300 };
-  }
+function getDefaultRect(size: WidgetConfig["size"], index: number, containerWidth: number): WidgetRect {
+  const gap = 8;
+  const cols = containerWidth >= 1024 ? 3 : containerWidth >= 640 ? 2 : 1;
+  const colW = Math.floor((containerWidth - gap * (cols - 1)) / cols);
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+
+  const w = size === "full" ? containerWidth : size === "lg" ? colW * 2 + gap : colW;
+  const h = size === "sm" ? 280 : size === "md" ? 340 : 380;
+  const x = col * (colW + gap);
+  const y = row * (h + gap);
+
+  return { x, y, w: Math.min(w, containerWidth), h };
 }
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
@@ -51,28 +57,12 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     return vis;
   });
 
-  const [order, setOrder] = useState<string[]>(() => {
+  const [rects, setRects] = useState<Record<string, WidgetRect>>(() => {
     try {
-      const stored = localStorage.getItem(ORDER_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as string[];
-        const ids = new Set(defaultWidgets.map(w => w.id));
-        const valid = parsed.filter(id => ids.has(id));
-        const missing = defaultWidgets.filter(w => !valid.includes(w.id)).map(w => w.id);
-        return [...valid, ...missing];
-      }
-    } catch {}
-    return defaultWidgets.map(w => w.id);
-  });
-
-  const [dimensions, setDimensions] = useState<Record<string, WidgetDimensions>>(() => {
-    try {
-      const stored = localStorage.getItem(DIMENSIONS_KEY);
+      const stored = localStorage.getItem(RECTS_KEY);
       if (stored) return JSON.parse(stored);
     } catch {}
-    const dims: Record<string, WidgetDimensions> = {};
-    defaultWidgets.forEach(w => { dims[w.id] = getDefaultDimensions(w.size); });
-    return dims;
+    return {};
   });
 
   const widgets = defaultWidgets.map(w => ({
@@ -80,61 +70,41 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     visible: visibility[w.id] ?? w.visible,
   }));
 
-  const orderedWidgets = [...widgets].sort((a, b) => {
-    const ai = order.indexOf(a.id);
-    const bi = order.indexOf(b.id);
-    return ai - bi;
-  });
-
   const toggleWidget = useCallback((id: string) => {
     const updated = { ...visibility, [id]: !visibility[id] };
     setVisibility(updated);
     localStorage.setItem(VISIBILITY_KEY, JSON.stringify(updated));
   }, [visibility]);
 
-  const reorderWidget = useCallback((dragId: string, dropId: string) => {
-    if (dragId === dropId) return;
-    const newOrder = order.filter(id => id !== dragId);
-    const dropIdx = newOrder.indexOf(dropId);
-    if (dropIdx === -1) return;
-    newOrder.splice(dropIdx, 0, dragId);
-    setOrder(newOrder);
-    localStorage.setItem(ORDER_KEY, JSON.stringify(newOrder));
-  }, [order]);
-
-  const updateDimensions = useCallback((id: string, dims: Partial<WidgetDimensions>) => {
-    setDimensions(prev => {
-      const current = prev[id] || getDefaultDimensions("md");
-      const updated = { ...prev, [id]: { ...current, ...dims } };
-      localStorage.setItem(DIMENSIONS_KEY, JSON.stringify(updated));
+  const updateRect = useCallback((id: string, rect: Partial<WidgetRect>) => {
+    setRects(prev => {
+      const current = prev[id] || { x: 0, y: 0, w: 400, h: 300 };
+      const updated = { ...prev, [id]: { ...current, ...rect } };
+      localStorage.setItem(RECTS_KEY, JSON.stringify(updated));
       return updated;
     });
   }, []);
 
-  const getDimensions = useCallback((id: string, size: WidgetConfig["size"]): WidgetDimensions => {
-    return dimensions[id] || getDefaultDimensions(size);
-  }, [dimensions]);
+  const getRect = useCallback((id: string): WidgetRect | undefined => {
+    return rects[id];
+  }, [rects]);
 
   const resetLayout = useCallback(() => {
     localStorage.removeItem(VISIBILITY_KEY);
-    localStorage.removeItem(ORDER_KEY);
-    localStorage.removeItem(DIMENSIONS_KEY);
+    localStorage.removeItem(RECTS_KEY);
     const vis: Record<string, boolean> = {};
-    const dims: Record<string, WidgetDimensions> = {};
-    defaultWidgets.forEach(w => { vis[w.id] = w.visible; dims[w.id] = getDefaultDimensions(w.size); });
+    defaultWidgets.forEach(w => { vis[w.id] = w.visible; });
     setVisibility(vis);
-    setOrder(defaultWidgets.map(w => w.id));
-    setDimensions(dims);
+    setRects({});
   }, [defaultWidgets]);
 
   return {
-    widgets: orderedWidgets,
+    widgets,
     visibility,
-    dimensions,
+    rects,
     toggleWidget,
-    reorderWidget,
-    updateDimensions,
-    getDimensions,
+    updateRect,
+    getRect,
     resetLayout,
   };
 }
@@ -229,80 +199,48 @@ export function WidgetDropdown({
   );
 }
 
-function ResizeHandle({
-  type,
-  onResizeStart,
-}: {
-  type: "right" | "bottom" | "corner";
-  onResizeStart: (e: React.MouseEvent, type: "right" | "bottom" | "corner") => void;
-}) {
-  const cursor = type === "right" ? "cursor-ew-resize" : type === "bottom" ? "cursor-ns-resize" : "cursor-nwse-resize";
+type Edge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
-  if (type === "right") {
-    return (
-      <div
-        className={cn("absolute top-0 right-0 w-1.5 h-full z-10 group", cursor)}
-        onMouseDown={(e) => onResizeStart(e, "right")}
-        data-testid="resize-handle-right"
-      >
-        <div className="absolute top-1/2 -translate-y-1/2 right-0 w-0.5 h-8 bg-border/0 group-hover:bg-emerald-500/60 transition-colors" />
-      </div>
-    );
-  }
+const EDGE_CURSORS: Record<Edge, string> = {
+  n: "cursor-ns-resize",
+  s: "cursor-ns-resize",
+  e: "cursor-ew-resize",
+  w: "cursor-ew-resize",
+  ne: "cursor-nesw-resize",
+  nw: "cursor-nwse-resize",
+  se: "cursor-nwse-resize",
+  sw: "cursor-nesw-resize",
+};
 
-  if (type === "bottom") {
-    return (
-      <div
-        className={cn("absolute bottom-0 left-0 w-full h-1.5 z-10 group", cursor)}
-        onMouseDown={(e) => onResizeStart(e, "bottom")}
-        data-testid="resize-handle-bottom"
-      >
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 w-8 bg-border/0 group-hover:bg-emerald-500/60 transition-colors" />
-      </div>
-    );
-  }
+const EDGE_BODY_CURSORS: Record<Edge, string> = {
+  n: "ns-resize",
+  s: "ns-resize",
+  e: "ew-resize",
+  w: "ew-resize",
+  ne: "nesw-resize",
+  nw: "nwse-resize",
+  se: "nwse-resize",
+  sw: "nesw-resize",
+};
 
-  return (
-    <div
-      className={cn("absolute bottom-0 right-0 w-3 h-3 z-20 group", cursor)}
-      onMouseDown={(e) => onResizeStart(e, "corner")}
-      data-testid="resize-handle-corner"
-    >
-      <svg className="w-3 h-3 text-border/0 group-hover:text-emerald-500/60 transition-colors" viewBox="0 0 12 12">
-        <path d="M11 1L1 11M11 5L5 11M11 9L9 11" stroke="currentColor" strokeWidth="1.5" fill="none" />
-      </svg>
-    </div>
-  );
-}
-
-function ResizableWidget({
+function FreeWidget({
   widget,
-  dims,
-  onUpdateDimensions,
-  isDragOver,
-  isDragging,
-  onDragStart,
-  onDragEnd,
-  onDragOver,
-  onDragLeave,
-  onDrop,
+  rect,
+  zIndex,
+  onFocus,
+  onUpdateRect,
   children,
 }: {
   widget: WidgetConfig;
-  dims: WidgetDimensions;
-  onUpdateDimensions: (id: string, dims: Partial<WidgetDimensions>) => void;
-  isDragOver: boolean;
-  isDragging: boolean;
-  onDragStart: (e: React.DragEvent, id: string) => void;
-  onDragEnd: () => void;
-  onDragOver: (e: React.DragEvent, id: string) => void;
-  onDragLeave: () => void;
-  onDrop: (e: React.DragEvent, id: string) => void;
+  rect: WidgetRect;
+  zIndex: number;
+  onFocus: (id: string) => void;
+  onUpdateRect: (id: string, rect: Partial<WidgetRect>) => void;
   children: React.ReactNode;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isResizing, setIsResizing] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const [active, setActive] = useState<"drag" | Edge | null>(null);
 
   useEffect(() => {
     return () => {
@@ -310,201 +248,211 @@ function ResizableWidget({
     };
   }, []);
 
-  const handleResizeStart = useCallback((e: React.MouseEvent, type: "right" | "bottom" | "corner") => {
+  const startInteraction = useCallback((e: React.MouseEvent, mode: "drag" | Edge) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsResizing(true);
+    onFocus(widget.id);
+    setActive(mode);
 
     const startX = e.clientX;
     const startY = e.clientY;
-    const startHeight = dims.height;
-    const startColSpan = dims.colSpan;
-    const containerEl = containerRef.current;
-    if (!containerEl) return;
+    const startRect = { ...rect };
 
-    const gridEl = containerEl.parentElement;
-    if (!gridEl) return;
-    const gridWidth = gridEl.clientWidth;
-    const colWidth = gridWidth / GRID_COLS;
+    const onMove = (me: MouseEvent) => {
+      const dx = me.clientX - startX;
+      const dy = me.clientY - startY;
 
-    const handleMouseMove = (moveE: MouseEvent) => {
-      const dx = moveE.clientX - startX;
-      const dy = moveE.clientY - startY;
-
-      if (type === "bottom" || type === "corner") {
-        const newHeight = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, startHeight + dy));
-        onUpdateDimensions(widget.id, { height: Math.round(newHeight) });
+      if (mode === "drag") {
+        onUpdateRect(widget.id, {
+          x: Math.max(0, startRect.x + dx),
+          y: Math.max(0, startRect.y + dy),
+        });
+        return;
       }
 
-      if (type === "right" || type === "corner") {
-        const currentWidth = startColSpan * colWidth;
-        const newWidth = currentWidth + dx;
-        let newColSpan = Math.round(newWidth / colWidth);
-        newColSpan = Math.min(GRID_COLS, Math.max(1, newColSpan));
-        if (newColSpan !== startColSpan) {
-          onUpdateDimensions(widget.id, { colSpan: newColSpan });
-        }
+      let newX = startRect.x;
+      let newY = startRect.y;
+      let newW = startRect.w;
+      let newH = startRect.h;
+
+      if (mode.includes("e")) newW = Math.max(MIN_W, startRect.w + dx);
+      if (mode.includes("w")) {
+        newW = Math.max(MIN_W, startRect.w - dx);
+        if (newW > MIN_W) newX = startRect.x + dx;
       }
+      if (mode.includes("s")) newH = Math.max(MIN_H, startRect.h + dy);
+      if (mode.includes("n")) {
+        newH = Math.max(MIN_H, startRect.h - dy);
+        if (newH > MIN_H) newY = startRect.y + dy;
+      }
+
+      onUpdateRect(widget.id, { x: Math.max(0, newX), y: Math.max(0, newY), w: newW, h: newH });
     };
 
     const cleanup = () => {
-      setIsResizing(false);
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      setActive(null);
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
       window.removeEventListener("blur", cleanup);
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
       cleanupRef.current = null;
     };
 
-    const handleMouseUp = () => cleanup();
+    const onUp = () => cleanup();
 
     cleanupRef.current = cleanup;
-    document.body.style.cursor = type === "right" ? "ew-resize" : type === "bottom" ? "ns-resize" : "nwse-resize";
+    document.body.style.cursor = mode === "drag" ? "grabbing" : EDGE_BODY_CURSORS[mode as Edge];
     document.body.style.userSelect = "none";
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
     window.addEventListener("blur", cleanup);
-  }, [dims, widget.id, onUpdateDimensions]);
+  }, [rect, widget.id, onUpdateRect, onFocus]);
 
-  const colSpanClass =
-    dims.colSpan >= 3 ? "col-span-1 md:col-span-2 lg:col-span-3" :
-    dims.colSpan === 2 ? "col-span-1 md:col-span-2" :
-    "col-span-1";
+  const edges: { edge: Edge; className: string }[] = [
+    { edge: "n", className: "absolute top-0 left-2 right-2 h-1 cursor-ns-resize z-10" },
+    { edge: "s", className: "absolute bottom-0 left-2 right-2 h-1 cursor-ns-resize z-10" },
+    { edge: "e", className: "absolute top-2 bottom-2 right-0 w-1 cursor-ew-resize z-10" },
+    { edge: "w", className: "absolute top-2 bottom-2 left-0 w-1 cursor-ew-resize z-10" },
+    { edge: "nw", className: "absolute top-0 left-0 w-2 h-2 cursor-nwse-resize z-20" },
+    { edge: "ne", className: "absolute top-0 right-0 w-2 h-2 cursor-nesw-resize z-20" },
+    { edge: "sw", className: "absolute bottom-0 left-0 w-2 h-2 cursor-nesw-resize z-20" },
+    { edge: "se", className: "absolute bottom-0 right-0 w-3 h-3 cursor-nwse-resize z-20" },
+  ];
 
   return (
     <div
-      ref={containerRef}
+      ref={ref}
       data-testid={`widget-${widget.id}`}
       className={cn(
-        "bg-background border flex flex-col overflow-hidden relative group/widget transition-all duration-150",
-        colSpanClass,
-        isResizing && "ring-1 ring-emerald-500/40",
-        isDragging ? "opacity-30 border-dashed border-muted-foreground/30" : "border-border",
-        isDragOver && "ring-2 ring-emerald-500/60 border-emerald-500/40"
+        "absolute bg-background border flex flex-col overflow-hidden group/widget",
+        active === "drag" ? "border-emerald-500/50 shadow-lg shadow-emerald-500/10" :
+        active ? "border-emerald-500/40 ring-1 ring-emerald-500/20" :
+        "border-border hover:border-border/80"
       )}
-      style={{ height: `${dims.height}px` }}
-      onDragOver={(e) => onDragOver(e, widget.id)}
-      onDragLeave={onDragLeave}
-      onDrop={(e) => onDrop(e, widget.id)}
+      style={{
+        left: `${rect.x}px`,
+        top: `${rect.y}px`,
+        width: `${rect.w}px`,
+        height: `${rect.h}px`,
+        zIndex,
+      }}
+      onMouseDown={() => onFocus(widget.id)}
     >
-      {isDragOver && (
-        <div className="absolute inset-0 bg-emerald-500/5 z-30 pointer-events-none flex items-center justify-center">
-          <span className="text-[10px] font-mono uppercase text-emerald-400 bg-background/90 px-2 py-1 border border-emerald-500/30">
-            Drop here
-          </span>
-        </div>
-      )}
-
       <div
-        className={cn(
-          "flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none",
-          !isResizing && "cursor-grab active:cursor-grabbing"
-        )}
-        draggable={!isResizing}
-        onDragStart={(e) => { if (isResizing) { e.preventDefault(); return; } onDragStart(e, widget.id); }}
-        onDragEnd={onDragEnd}
+        className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none cursor-grab active:cursor-grabbing"
+        onMouseDown={(e) => startInteraction(e, "drag")}
       >
-        <div className="flex items-center gap-2">
-          <GripVertical className="w-3 h-3 text-muted-foreground/50" />
+        <div className="flex items-center gap-2 min-w-0">
+          <GripVertical className="w-3 h-3 text-muted-foreground/40 shrink-0" />
           {widget.icon}
-          <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground">
+          <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground truncate">
             {widget.title}
           </span>
         </div>
-        <div className="flex items-center gap-0.5">
-          <span className="text-[8px] font-mono text-muted-foreground/30 tabular-nums">
-            {dims.colSpan}col · {dims.height}px
-          </span>
-        </div>
+        <span className="text-[7px] font-mono text-muted-foreground/20 tabular-nums shrink-0 ml-2">
+          {Math.round(rect.w)}x{Math.round(rect.h)}
+        </span>
       </div>
+
       <div className="flex-1 overflow-auto min-h-0">
         {children}
       </div>
 
-      <ResizeHandle type="right" onResizeStart={handleResizeStart} />
-      <ResizeHandle type="bottom" onResizeStart={handleResizeStart} />
-      <ResizeHandle type="corner" onResizeStart={handleResizeStart} />
+      {edges.map(({ edge, className }) => (
+        <div
+          key={edge}
+          className={className}
+          onMouseDown={(e) => startInteraction(e, edge)}
+        />
+      ))}
+
+      <div
+        className="absolute bottom-0 right-0 w-3 h-3 z-30 cursor-nwse-resize group/corner"
+        onMouseDown={(e) => startInteraction(e, "se")}
+      >
+        <svg className="w-3 h-3 text-muted-foreground/20 group-hover/corner:text-emerald-500/60 transition-colors" viewBox="0 0 12 12">
+          <path d="M11 1L1 11M11 5L5 11M11 9L9 11" stroke="currentColor" strokeWidth="1.5" fill="none" />
+        </svg>
+      </div>
     </div>
   );
 }
 
 export function WidgetGrid({
   widgets,
-  onUpdateDimensions,
-  onReorder,
-  getDimensions,
+  rects,
+  onUpdateRect,
+  getRect,
   renderWidget,
 }: {
   widgets: WidgetConfig[];
-  onUpdateDimensions: (id: string, dims: Partial<WidgetDimensions>) => void;
-  onReorder: (dragId: string, dropId: string) => void;
-  getDimensions: (id: string, size: WidgetConfig["size"]) => WidgetDimensions;
+  rects: Record<string, WidgetRect>;
+  onUpdateRect: (id: string, rect: Partial<WidgetRect>) => void;
+  getRect: (id: string) => WidgetRect | undefined;
   renderWidget: (id: string) => React.ReactNode;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const visibleWidgets = widgets.filter(w => w.visible);
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [focusStack, setFocusStack] = useState<string[]>([]);
+  const [initialized, setInitialized] = useState(false);
 
-  const handleDragStart = useCallback((e: React.DragEvent, id: string) => {
-    setDragId(id);
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", id);
-    if (e.currentTarget instanceof HTMLElement) {
-      const widget = e.currentTarget.closest("[data-testid^='widget-']");
-      if (widget instanceof HTMLElement) {
-        e.dataTransfer.setDragImage(widget, 50, 20);
+  useEffect(() => {
+    if (!containerRef.current || initialized) return;
+    const cw = containerRef.current.clientWidth;
+    if (cw <= 0) return;
+
+    let visIdx = 0;
+    for (const w of visibleWidgets) {
+      if (!getRect(w.id)) {
+        const defRect = getDefaultRect(w.size, visIdx, cw);
+        onUpdateRect(w.id, defRect);
       }
+      visIdx++;
     }
+    setInitialized(true);
+  }, [visibleWidgets, getRect, onUpdateRect, initialized]);
+
+  const bringToFront = useCallback((id: string) => {
+    setFocusStack(prev => {
+      const filtered = prev.filter(fid => fid !== id);
+      return [...filtered, id];
+    });
   }, []);
 
-  const handleDragEnd = useCallback(() => {
-    setDragId(null);
-    setDragOverId(null);
-  }, []);
-
-  const handleDragOver = useCallback((e: React.DragEvent, id: string) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    if (id !== dragId) {
-      setDragOverId(id);
-    }
-  }, [dragId]);
-
-  const handleDragLeave = useCallback(() => {
-    setDragOverId(null);
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent, dropTargetId: string) => {
-    e.preventDefault();
-    const sourceId = e.dataTransfer.getData("text/plain");
-    if (sourceId && sourceId !== dropTargetId) {
-      onReorder(sourceId, dropTargetId);
-    }
-    setDragId(null);
-    setDragOverId(null);
-  }, [onReorder]);
+  const canvasHeight = Math.max(
+    800,
+    ...visibleWidgets.map(w => {
+      const r = getRect(w.id);
+      return r ? r.y + r.h + 20 : 0;
+    })
+  );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div
+      ref={containerRef}
+      className="relative w-full"
+      style={{ height: `${canvasHeight}px` }}
+    >
       {visibleWidgets.map(w => {
-        const dims = getDimensions(w.id, w.size);
+        const r = getRect(w.id);
+        if (!r) return null;
+
+        const zBase = 10;
+        const zFocus = focusStack.indexOf(w.id);
+        const z = zBase + (zFocus >= 0 ? zFocus + 1 : 0);
+
         return (
-          <ResizableWidget
+          <FreeWidget
             key={w.id}
             widget={w}
-            dims={dims}
-            onUpdateDimensions={onUpdateDimensions}
-            isDragOver={dragOverId === w.id}
-            isDragging={dragId === w.id}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
+            rect={r}
+            zIndex={z}
+            onFocus={bringToFront}
+            onUpdateRect={onUpdateRect}
           >
             {renderWidget(w.id)}
-          </ResizableWidget>
+          </FreeWidget>
         );
       })}
     </div>

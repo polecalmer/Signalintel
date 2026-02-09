@@ -282,7 +282,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults }: { picks: any[]; ben
 }
 
 function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () => void }) {
-  const { widgets, toggleWidget, reorderWidget, updateDimensions, getDimensions, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
+  const { widgets, rects, toggleWidget, updateRect, getRect, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
 
   const { data: teamData, isLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -383,9 +383,9 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
         <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
           <WidgetGrid
             widgets={widgets}
-            onUpdateDimensions={updateDimensions}
-            onReorder={reorderWidget}
-            getDimensions={getDimensions}
+            rects={rects}
+            onUpdateRect={updateRect}
+            getRect={getRect}
             renderWidget={renderWidget}
           />
         </div>
