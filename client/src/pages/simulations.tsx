@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -1003,6 +1003,70 @@ const FORMATIONS: Record<Formation, { DEF: number; MID: number; FWD: number }> =
   "4-5-1": { DEF: 4, MID: 5, FWD: 1 },
 };
 
+function detectFormation(starters: { position: string }[]): Formation {
+  const def = starters.filter(p => p.position === "DEF").length;
+  const mid = starters.filter(p => p.position === "MID").length;
+  const fwd = starters.filter(p => p.position === "FWD").length;
+  for (const [f, req] of Object.entries(FORMATIONS)) {
+    if (req.DEF === def && req.MID === mid && req.FWD === fwd) return f as Formation;
+  }
+  return "4-4-2";
+}
+
+const VALID_POSITIONS = new Set(["GKP", "DEF", "MID", "FWD"]);
+function normalizePosition(pos: string): string {
+  if (VALID_POSITIONS.has(pos)) return pos;
+  const map: Record<string, string> = { GK: "GKP", Goalkeeper: "GKP", Defender: "DEF", Midfielder: "MID", Forward: "FWD" };
+  return map[pos] || "MID";
+}
+
+function buildSquadFromLivePicks(
+  picks: Array<{ element: number; position: number; is_captain: boolean; is_vice_captain: boolean; element_type: string; name: string; team_short: string; price: number; form: number; total_points: number; ownership_pct: number }>,
+  players: PlayerProjection[]
+): { squad: SquadPlayer[]; formation: Formation } | null {
+  if (!picks || picks.length < 15) return null;
+
+  const playerMap = new Map(players.map(p => [p.id, p]));
+  const squad: SquadPlayer[] = [];
+  let captainCount = 0;
+  let vcCount = 0;
+
+  for (const pick of picks) {
+    const proj = playerMap.get(pick.element);
+    const is_starter = pick.position <= 11;
+    const rawPos = proj?.position || pick.element_type;
+    const position = normalizePosition(rawPos);
+
+    const isCaptain = pick.is_captain && captainCount === 0;
+    const isVC = pick.is_vice_captain && vcCount === 0 && !isCaptain;
+    if (isCaptain) captainCount++;
+    if (isVC) vcCount++;
+
+    squad.push({
+      id: pick.element,
+      name: proj?.name || pick.name,
+      team_short: proj?.team_short || pick.team_short,
+      position,
+      price: proj?.price || pick.price,
+      form: proj?.form || pick.form,
+      projected_pts: proj?.projected_pts || 0,
+      projected_3gw: proj?.projected_3gw || 0,
+      ownership_pct: proj?.ownership_pct || pick.ownership_pct,
+      prob_return: proj?.prob_return || 0,
+      xGI: proj?.xGI || 0,
+      fixtures_3gw: proj?.fixtures_3gw || [],
+      slot: pick.position,
+      is_starter,
+      is_captain: isCaptain,
+      is_vice_captain: isVC,
+    });
+  }
+
+  const starters = squad.filter(p => p.is_starter);
+  const formation = detectFormation(starters);
+  return { squad, formation };
+}
+
 function buildSquadFromProjections(players: PlayerProjection[], formation: Formation): SquadPlayer[] {
   const fReq = FORMATIONS[formation];
   const byPos: Record<string, PlayerProjection[]> = { GKP: [], DEF: [], MID: [], FWD: [] };
@@ -1145,24 +1209,60 @@ function PitchPlayerCard({
 }
 
 function SquadTestMode({ players }: { players: PlayerProjection[] }) {
+  const teamId = useMemo(() => {
+    const stored = localStorage.getItem("bespoke-fpl-team-id");
+    if (stored) {
+      const id = parseInt(stored);
+      if (!isNaN(id) && id > 0) return id;
+    }
+    return null;
+  }, []);
+
+  const { data: teamData } = useQuery<any>({
+    queryKey: [`/api/fpl/team/${teamId}`],
+    enabled: !!teamId,
+  });
+
+  const liveSquadResult = useMemo(() => {
+    if (!teamData?.picks || !players.length) return null;
+    return buildSquadFromLivePicks(teamData.picks, players);
+  }, [teamData, players]);
+
   const [formation, setFormation] = useState<Formation>("4-4-2");
   const [squad, setSquad] = useState<SquadPlayer[]>(() => buildSquadFromProjections(players, "4-4-2"));
+  const [liveLoaded, setLiveLoaded] = useState(false);
+  const [userEdited, setUserEdited] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showReplacePicker, setShowReplacePicker] = useState(false);
+
+  useEffect(() => {
+    if (!liveLoaded && !userEdited && liveSquadResult) {
+      setSquad(liveSquadResult.squad);
+      setFormation(liveSquadResult.formation);
+      setLiveLoaded(true);
+    }
+  }, [liveLoaded, userEdited, liveSquadResult]);
 
   const changeFormation = useCallback((f: Formation) => {
     setFormation(f);
     setSquad(buildSquadFromProjections(players, f));
     setSelectedPlayer(null);
+    setUserEdited(true);
   }, [players]);
 
   const resetSquad = useCallback(() => {
-    setSquad(buildSquadFromProjections(players, formation));
+    if (liveSquadResult) {
+      setSquad(liveSquadResult.squad);
+      setFormation(liveSquadResult.formation);
+    } else {
+      setSquad(buildSquadFromProjections(players, formation));
+    }
     setSelectedPlayer(null);
     setSearchQuery("");
     setShowReplacePicker(false);
-  }, [players, formation]);
+    setUserEdited(false);
+  }, [players, formation, liveSquadResult]);
 
   const starters = squad.filter(p => p.is_starter);
   const bench = squad.filter(p => !p.is_starter);
@@ -1208,6 +1308,7 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
         const p2 = prev.find(p => p.id === id);
         if (!p1 || !p2) return prev;
 
+        setUserEdited(true);
         const bothStarters = p1.is_starter && p2.is_starter;
         const bothBench = !p1.is_starter && !p2.is_starter;
 
@@ -1282,6 +1383,7 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
   }, []);
 
   const replacePlayer = useCallback((oldId: number, newPlayer: PlayerProjection) => {
+    setUserEdited(true);
     setSquad(prev => {
       const old = prev.find(p => p.id === oldId);
       if (!old) return prev;
@@ -1344,6 +1446,12 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
           <div className="flex items-center gap-3">
             <Users className="w-3 h-3 text-muted-foreground/50" />
             <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Squad Test Mode</span>
+            {liveLoaded && !userEdited && (
+              <span className="text-[8px] font-mono text-green-500/80 border border-green-500/30 px-1.5 py-0.5 bg-green-500/5">LIVE SQUAD</span>
+            )}
+            {!teamId && (
+              <span className="text-[8px] font-mono text-amber-500/80 border border-amber-500/30 px-1.5 py-0.5 bg-amber-500/5">NO TEAM ID</span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <div className="flex border border-border">
