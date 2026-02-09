@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
-import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam } from "./fpl";
+import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact } from "./fpl";
 import { fetchSimulations } from "./simulations";
 import {
   getAllConversations,
@@ -169,6 +169,28 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[fpl] Error fetching intelligence:", error.message);
       res.status(500).json({ message: "Failed to fetch FPL intelligence feed" });
+    }
+  });
+
+  app.get("/api/fpl/research", async (_req, res) => {
+    try {
+      const data = await fetchFPLResearch();
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching research:", error.message);
+      res.status(500).json({ message: "Failed to fetch research data" });
+    }
+  });
+
+  app.get("/api/fpl/squad-impact/:teamId", async (req, res) => {
+    try {
+      const teamId = parseInt(req.params.teamId);
+      if (isNaN(teamId) || teamId < 1) return res.status(400).json({ message: "Invalid team ID" });
+      const data = await fetchSquadImpact(teamId);
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching squad impact:", error.message);
+      res.status(500).json({ message: "Failed to fetch squad impact data" });
     }
   });
 

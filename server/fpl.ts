@@ -876,6 +876,420 @@ function formatMarketVol(vol: number): string {
   return `$${vol}`;
 }
 
+export interface ResearchItem {
+  id: string;
+  type: "REPORT" | "DATA" | "NEWS" | "NOTES" | "ALERT";
+  source: string;
+  title: string;
+  preview: string;
+  detail: string;
+  time: string;
+  tags: string[];
+  relevance: string;
+  priority: number;
+  key_stat?: { label: string; value: string; pct: number; direction: "up" | "down" | "neutral" };
+  related_players?: { name: string; team: string; action: string }[];
+}
+
+let researchCache: { data: ResearchItem[]; timestamp: number } | null = null;
+
+export async function fetchFPLResearch(): Promise<ResearchItem[]> {
+  if (researchCache && Date.now() - researchCache.timestamp < CACHE_TTL) {
+    return researchCache.data;
+  }
+
+  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  if (!res.ok) throw new Error(`FPL API error: ${res.status}`);
+  const data: FPLBootstrapResponse = await res.json();
+
+  const teamMap: Record<number, string> = {};
+  for (const t of data.teams) teamMap[t.id] = t.short_name;
+
+  const posMap: Record<number, string> = {};
+  for (const et of data.element_types) posMap[et.id] = et.singular_name_short;
+
+  const items: ResearchItem[] = [];
+  const now = new Date();
+
+  const qualifiedPlayers = data.elements.filter(p => p.minutes > 200 && p.starts >= 3);
+
+  const xgOverperformers = qualifiedPlayers
+    .map(p => ({
+      player: p,
+      xG: parseFloat(p.expected_goals),
+      goals: p.goals_scored,
+      diff: p.goals_scored - parseFloat(p.expected_goals),
+      ratio: parseFloat(p.expected_goals) > 0.5 ? p.goals_scored / parseFloat(p.expected_goals) : 1,
+    }))
+    .filter(p => p.diff > 2 && p.xG > 1)
+    .sort((a, b) => b.diff - a.diff)
+    .slice(0, 5);
+
+  for (const p of xgOverperformers) {
+    const team = teamMap[p.player.team] || "???";
+    const pctOver = ((p.ratio - 1) * 100).toFixed(0);
+    items.push({
+      id: `xg-over-${p.player.id}`,
+      type: "DATA",
+      source: "xG Model",
+      title: `xG Overperformance: ${p.player.web_name}`,
+      preview: `${p.goals} goals from ${p.xG.toFixed(1)} xG — overperforming by ${p.diff.toFixed(1)} goals. Regression risk.`,
+      detail: `${p.player.web_name} (${team}) has scored ${p.goals} goals from ${p.xG.toFixed(1)} xG this season, a +${pctOver}% overperformance rate. Historical data suggests mean reversion is likely. At £${(p.player.now_cost / 10).toFixed(1)}m with ${p.player.selected_by_percent}% ownership, this represents a potential sell signal for managers chasing sustainable returns. Form: ${p.player.form}, PPG: ${p.player.points_per_game}.`,
+      time: formatTimeAgo(now, now),
+      tags: ["xG Analysis", team],
+      relevance: parseFloat(p.player.selected_by_percent) > 20 ? "High (Widely Owned)" : "Medium",
+      priority: 80 + Math.min(p.diff * 2, 10),
+      key_stat: { label: "Goals vs xG Difference", value: `+${p.diff.toFixed(1)}`, pct: Math.min(p.ratio * 50, 95), direction: "up" },
+      related_players: [{ name: `${p.player.web_name} (${team})`, team, action: parseFloat(p.player.selected_by_percent) > 15 ? "Sell Risk" : "Monitor" }],
+    });
+  }
+
+  const xgUnderperformers = qualifiedPlayers
+    .map(p => ({
+      player: p,
+      xG: parseFloat(p.expected_goals),
+      goals: p.goals_scored,
+      diff: parseFloat(p.expected_goals) - p.goals_scored,
+      ratio: parseFloat(p.expected_goals) > 0.5 ? p.goals_scored / parseFloat(p.expected_goals) : 1,
+    }))
+    .filter(p => p.diff > 2 && p.xG > 2)
+    .sort((a, b) => b.diff - a.diff)
+    .slice(0, 4);
+
+  for (const p of xgUnderperformers) {
+    const team = teamMap[p.player.team] || "???";
+    items.push({
+      id: `xg-under-${p.player.id}`,
+      type: "DATA",
+      source: "xG Model",
+      title: `xG Underperformance: ${p.player.web_name}`,
+      preview: `${p.goals} goals from ${p.xG.toFixed(1)} xG — underperforming by ${p.diff.toFixed(1)} goals. Buy signal.`,
+      detail: `${p.player.web_name} (${team}) has scored only ${p.goals} goals from ${p.xG.toFixed(1)} xG this season, suggesting he's been unlucky with finishing. At £${(p.player.now_cost / 10).toFixed(1)}m with ${p.player.selected_by_percent}% ownership, positive regression could make this a smart buy. The underlying shot quality remains strong. Form: ${p.player.form}, PPG: ${p.player.points_per_game}.`,
+      time: "Analysis",
+      tags: ["xG Analysis", team],
+      relevance: "High (Buy Signal)",
+      priority: 75,
+      key_stat: { label: "Goals Below xG", value: `-${p.diff.toFixed(1)}`, pct: Math.min((1 - p.ratio) * 100, 90), direction: "down" },
+      related_players: [{ name: `${p.player.web_name} (${team})`, team, action: "Buy Signal" }],
+    });
+  }
+
+  const formSurgers = [...qualifiedPlayers]
+    .filter(p => parseFloat(p.form) > 6 && p.total_points > 50)
+    .sort((a, b) => parseFloat(b.form) - parseFloat(a.form))
+    .slice(0, 4);
+
+  for (const p of formSurgers) {
+    const team = teamMap[p.team] || "???";
+    const pos = posMap[p.element_type] || "???";
+    items.push({
+      id: `form-${p.id}`,
+      type: "REPORT",
+      source: "Form Tracker",
+      title: `Hot Form: ${p.web_name} (${team})`,
+      preview: `Form ${p.form} over last 4 GWs. ${p.points_per_game} PPG, ${p.total_points} total points. ${pos} priced at £${(p.now_cost / 10).toFixed(1)}m.`,
+      detail: `${p.web_name} is in exceptional form with a rating of ${p.form} over the last 4 gameweeks. Playing as ${pos} for ${team}, he's averaged ${p.points_per_game} points per game with ${p.total_points} total this season. ICT Index: ${p.ict_index}. Currently owned by ${p.selected_by_percent}% of managers at £${(p.now_cost / 10).toFixed(1)}m. xGI: ${p.expected_goal_involvements}. Transfer trend: +${formatNumber(p.transfers_in_event)} in / -${formatNumber(p.transfers_out_event)} out this GW.`,
+      time: "Current",
+      tags: ["Form", team, pos],
+      relevance: parseFloat(p.selected_by_percent) < 10 ? "High (Differential)" : "Medium",
+      priority: 70,
+      key_stat: { label: "Form Rating (4 GW)", value: p.form, pct: Math.min(parseFloat(p.form) * 12, 95), direction: "up" },
+      related_players: [{ name: `${p.web_name} (${team})`, team, action: parseFloat(p.selected_by_percent) < 10 ? "Differential" : "Own" }],
+    });
+  }
+
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const injuryNews = data.elements
+    .filter(p => p.news && p.news.length > 0 && (p.status === "i" || p.status === "d") && !p.news.toLowerCase().includes("loan"))
+    .filter(p => p.news_added && new Date(p.news_added) >= sevenDaysAgo)
+    .filter(p => parseFloat(p.selected_by_percent) > 3)
+    .sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent))
+    .slice(0, 6);
+
+  for (const p of injuryNews) {
+    const team = teamMap[p.team] || "???";
+    const chance = p.chance_of_playing_next_round;
+    const chanceStr = chance !== null && chance !== undefined ? `${chance}% chance of playing.` : "Return date unknown.";
+    items.push({
+      id: `news-injury-${p.id}`,
+      type: "NEWS",
+      source: "Injury Room",
+      title: `${p.web_name} — ${p.status === "i" ? "Ruled Out" : "Fitness Doubt"}`,
+      preview: `${p.news}. ${chanceStr}`,
+      detail: `${p.web_name} (${team}) — ${p.news}. ${chanceStr} Currently owned by ${p.selected_by_percent}% of managers at £${(p.now_cost / 10).toFixed(1)}m. This GW transfers: +${formatNumber(p.transfers_in_event)} in / -${formatNumber(p.transfers_out_event)} out. Impact: ${parseFloat(p.selected_by_percent) > 15 ? "High — widely owned, expect price drops" : "Moderate"}.`,
+      time: p.news_added ? formatTimeAgo(new Date(p.news_added), now) : "Recent",
+      tags: ["Injury", team],
+      relevance: p.status === "i" ? "Critical" : "High",
+      priority: p.status === "i" ? 85 : 72,
+      related_players: [{ name: `${p.web_name} (${team})`, team, action: p.status === "i" ? "Sell" : "Monitor" }],
+    });
+  }
+
+  const bigTransfersIn = [...data.elements]
+    .filter(p => p.transfers_in_event > 100000)
+    .sort((a, b) => b.transfers_in_event - a.transfers_in_event)
+    .slice(0, 3);
+
+  if (bigTransfersIn.length > 0) {
+    const list = bigTransfersIn.map(p => `${p.web_name} (${teamMap[p.team]}) +${formatNumber(p.transfers_in_event)}`).join(", ");
+    items.push({
+      id: "transfer-bandwagon",
+      type: "ALERT",
+      source: "Transfer Hub",
+      title: "Bandwagon Alert: Massive Transfer Activity",
+      preview: `${list}. Price rises likely.`,
+      detail: `Major transfer activity detected this gameweek. The most transferred-in players are: ${bigTransfersIn.map(p => `${p.web_name} (${teamMap[p.team]}, £${(p.now_cost / 10).toFixed(1)}m) — +${formatNumber(p.transfers_in_event)} transfers in, ${p.selected_by_percent}% ownership, Form: ${p.form}`).join(". ")}. Early movers may benefit from price rises but beware of press conference info before the deadline.`,
+      time: "Live",
+      tags: ["Transfers", "Price"],
+      relevance: "High (Price Impact)",
+      priority: 68,
+    });
+  }
+
+  const priceRisers = data.elements
+    .filter(p => p.cost_change_event > 0)
+    .sort((a, b) => b.cost_change_event - a.cost_change_event)
+    .slice(0, 5);
+
+  if (priceRisers.length > 0) {
+    items.push({
+      id: "price-movers",
+      type: "DATA",
+      source: "Price Watch",
+      title: "Price Movement Report",
+      preview: `${priceRisers.length} risers this GW. ${priceRisers.map(p => `${p.web_name} +£${(p.cost_change_event / 10).toFixed(1)}m`).join(", ")}.`,
+      detail: `Price rises this gameweek: ${priceRisers.map(p => `${p.web_name} (${teamMap[p.team]}) rose £${(p.cost_change_event / 10).toFixed(1)}m to £${(p.now_cost / 10).toFixed(1)}m (${p.selected_by_percent}% owned, Form: ${p.form})`).join(". ")}. Season total price changes can significantly impact team value and selling flexibility.`,
+      time: "This GW",
+      tags: ["Price", "Value"],
+      relevance: "Medium",
+      priority: 55,
+    });
+  }
+
+  const ownershipShifts = [...data.elements]
+    .filter(p => p.minutes > 200 && parseFloat(p.selected_by_percent) > 5)
+    .map(p => ({
+      player: p,
+      netTransfers: p.transfers_in_event - p.transfers_out_event,
+      ownership: parseFloat(p.selected_by_percent),
+    }))
+    .filter(p => Math.abs(p.netTransfers) > 50000)
+    .sort((a, b) => Math.abs(b.netTransfers) - Math.abs(a.netTransfers))
+    .slice(0, 3);
+
+  for (const p of ownershipShifts) {
+    const team = teamMap[p.player.team] || "???";
+    const direction = p.netTransfers > 0 ? "rising" : "falling";
+    items.push({
+      id: `ownership-${p.player.id}`,
+      type: "NOTES",
+      source: "Ownership Tracker",
+      title: `Ownership ${direction === "rising" ? "Surge" : "Collapse"}: ${p.player.web_name}`,
+      preview: `Net ${direction === "rising" ? "+" : ""}${formatNumber(p.netTransfers)} transfers. ${p.ownership.toFixed(1)}% owned.`,
+      detail: `${p.player.web_name} (${team}) is seeing ${direction} ownership with a net ${formatNumber(Math.abs(p.netTransfers))} ${direction === "rising" ? "gained" : "lost"} this GW. Current ownership: ${p.ownership.toFixed(1)}%. Price: £${(p.player.now_cost / 10).toFixed(1)}m. Form: ${p.player.form}. ${direction === "rising" ? "Consider bringing in before further price rises." : "Mass exodus may indicate inside knowledge of injury or rotation. Monitor press conferences."}`,
+      time: "Live",
+      tags: ["Ownership", team],
+      relevance: direction === "falling" ? "High (Sell Signal)" : "Medium",
+      priority: 60,
+      key_stat: {
+        label: "Net Transfer Movement",
+        value: `${p.netTransfers > 0 ? "+" : ""}${formatNumber(p.netTransfers)}`,
+        pct: Math.min(Math.abs(p.netTransfers) / 5000, 95),
+        direction: p.netTransfers > 0 ? "up" : "down",
+      },
+    });
+  }
+
+  try {
+    const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+    if (fixturesRes.ok) {
+      const allFixtures: Array<{ id: number; event: number | null; team_h: number; team_a: number; finished: boolean; team_h_difficulty: number; team_a_difficulty: number }> = await fixturesRes.json();
+      const nextGW = data.events.find(e => e.is_next);
+      if (nextGW) {
+        const easyFixtures = allFixtures
+          .filter(f => f.event === nextGW.id && !f.finished)
+          .filter(f => f.team_h_difficulty <= 2 || f.team_a_difficulty <= 2);
+
+        if (easyFixtures.length > 0) {
+          const easyTeams = easyFixtures.flatMap(f => {
+            const teams: string[] = [];
+            if (f.team_h_difficulty <= 2) teams.push(`${teamMap[f.team_h]} (H vs ${teamMap[f.team_a]}, FDR ${f.team_h_difficulty})`);
+            if (f.team_a_difficulty <= 2) teams.push(`${teamMap[f.team_a]} (A vs ${teamMap[f.team_h]}, FDR ${f.team_a_difficulty})`);
+            return teams;
+          });
+
+          items.push({
+            id: "fixture-easy",
+            type: "REPORT",
+            source: "Fixture Lab",
+            title: `GW${nextGW.id} Easy Fixtures`,
+            preview: `${easyTeams.length} teams with FDR ≤ 2: ${easyTeams.slice(0, 4).join(", ")}${easyTeams.length > 4 ? ` +${easyTeams.length - 4} more` : ""}.`,
+            detail: `Teams with favorable fixtures (FDR ≤ 2) in GW${nextGW.id}: ${easyTeams.join(". ")}. Target attacking assets from these teams for captain and transfer picks.`,
+            time: `GW${nextGW.id}`,
+            tags: ["Fixtures", "Captain"],
+            relevance: "High (Captain Pick)",
+            priority: 65,
+          });
+        }
+      }
+    }
+  } catch (e) {}
+
+  const differentials = qualifiedPlayers
+    .filter(p => parseFloat(p.selected_by_percent) < 8 && parseFloat(p.form) > 5 && p.total_points > 60)
+    .sort((a, b) => parseFloat(b.form) - parseFloat(a.form))
+    .slice(0, 3);
+
+  if (differentials.length > 0) {
+    items.push({
+      id: "differentials",
+      type: "NOTES",
+      source: "Scout AI",
+      title: "Differential Picks: Under-Owned Gems",
+      preview: differentials.map(p => `${p.web_name} (${teamMap[p.team]}, ${p.selected_by_percent}%)`).join(", "),
+      detail: `High-performing players under 8% ownership who could give you an edge: ${differentials.map(p => `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — Form: ${p.form}, PPG: ${p.points_per_game}, £${(p.now_cost / 10).toFixed(1)}m, only ${p.selected_by_percent}% owned`).join(". ")}. These differential picks offer high upside for competitive mini-leagues.`,
+      time: "Analysis",
+      tags: ["Differentials", "Strategy"],
+      relevance: "High (Mini-League Edge)",
+      priority: 62,
+      related_players: differentials.map(p => ({ name: `${p.web_name} (${teamMap[p.team]})`, team: teamMap[p.team], action: "Differential" })),
+    });
+  }
+
+  items.sort((a, b) => b.priority - a.priority);
+
+  researchCache = { data: items, timestamp: Date.now() };
+  return items;
+}
+
+export interface SquadImpactPlayer {
+  id: number;
+  player: string;
+  team: string;
+  position: string;
+  status: "Warning" | "Good" | "Neutral";
+  note: string;
+  metric: string;
+  detail: string;
+}
+
+export interface RivalWatchItem {
+  player: string;
+  team: string;
+  rival_context: string;
+  note: string;
+  impact: string;
+}
+
+export interface SquadImpactData {
+  squad: SquadImpactPlayer[];
+  rivals: RivalWatchItem[];
+}
+
+export async function fetchSquadImpact(teamId: number): Promise<SquadImpactData> {
+  const bootstrapRes = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  if (!bootstrapRes.ok) throw new Error(`FPL API error: ${bootstrapRes.status}`);
+  const bootstrap: FPLBootstrapResponse = await bootstrapRes.json();
+
+  const teamMap: Record<number, string> = {};
+  for (const t of bootstrap.teams) teamMap[t.id] = t.short_name;
+  const posMap: Record<number, string> = {};
+  for (const et of bootstrap.element_types) posMap[et.id] = et.singular_name_short;
+
+  const currentGW = bootstrap.events.find(e => e.is_current);
+  if (!currentGW) return { squad: [], rivals: [] };
+
+  const picksRes = await fetch(`${FPL_BASE}/entry/${teamId}/event/${currentGW.id}/picks/`);
+  if (!picksRes.ok) return { squad: [], rivals: [] };
+  const picksData = await picksRes.json();
+
+  const picks: { element: number; multiplier: number; is_captain: boolean }[] = picksData.picks || [];
+  const starterIds = picks.filter(p => p.multiplier > 0).map(p => p.element);
+
+  const elementMap: Record<number, FPLBootstrapPlayer> = {};
+  for (const el of bootstrap.elements) elementMap[el.id] = el;
+
+  const squad: SquadImpactPlayer[] = [];
+
+  for (const pid of starterIds) {
+    const p = elementMap[pid];
+    if (!p) continue;
+
+    const xG = parseFloat(p.expected_goals);
+    const xA = parseFloat(p.expected_assists);
+    const xGI = parseFloat(p.expected_goal_involvements);
+    const goals = p.goals_scored;
+    const form = parseFloat(p.form);
+    const team = teamMap[p.team] || "???";
+    const pos = posMap[p.element_type] || "???";
+    const chance = p.chance_of_playing_next_round;
+
+    let status: "Warning" | "Good" | "Neutral" = "Neutral";
+    let note = "";
+    let metric = "";
+    let detail = "";
+
+    if (p.status === "i" || (chance !== null && chance !== undefined && chance <= 25)) {
+      status = "Warning";
+      note = p.news || "Injured";
+      metric = chance !== null && chance !== undefined ? `${chance}%` : "Out";
+      detail = `${p.web_name} is ${p.status === "i" ? "injured" : "doubtful"}. ${p.news}. Consider a replacement.`;
+    } else if (chance !== null && chance !== undefined && chance <= 75) {
+      status = "Warning";
+      note = `Rotation Risk (${chance}%)`;
+      metric = `${chance}%`;
+      detail = `${p.web_name} has a ${chance}% chance of playing. ${p.news || "Monitor press conferences."}`;
+    } else if (form >= 6) {
+      status = "Good";
+      note = `Hot form — ${p.points_per_game} PPG`;
+      metric = `${form.toFixed(1)} form`;
+      detail = `${p.web_name} is in excellent form at ${form.toFixed(1)}. Averaging ${p.points_per_game} PPG with ${p.total_points} total points.`;
+    } else if (goals > xG + 2) {
+      status = "Warning";
+      note = `Overperforming xG by ${(goals - xG).toFixed(1)}`;
+      metric = `+${(goals - xG).toFixed(1)} xG`;
+      detail = `${p.web_name} has ${goals} goals from ${xG.toFixed(1)} xG — regression risk. Consider selling if alternatives available.`;
+    } else if (xG > goals + 2) {
+      status = "Good";
+      note = `Underperforming xG — due a haul`;
+      metric = `-${(xG - goals).toFixed(1)} xG`;
+      detail = `${p.web_name} has only ${goals} goals from ${xG.toFixed(1)} xG — positive regression expected. Hold.`;
+    } else if (form < 3 && p.minutes > 400) {
+      status = "Warning";
+      note = `Poor form — consider replacement`;
+      metric = `${form.toFixed(1)} form`;
+      detail = `${p.web_name} has been underwhelming with form of ${form.toFixed(1)}. At £${(p.now_cost / 10).toFixed(1)}m, funds may be better spent elsewhere.`;
+    } else {
+      note = `${pos} • £${(p.now_cost / 10).toFixed(1)}m`;
+      metric = `${xGI.toFixed(1)} xGI`;
+      detail = `${p.web_name} (${team}) — ${pos}. Form: ${form.toFixed(1)}, PPG: ${p.points_per_game}, xGI: ${xGI.toFixed(2)}.`;
+    }
+
+    squad.push({ id: p.id, player: p.web_name, team, position: pos, status, note, metric, detail });
+  }
+
+  squad.sort((a, b) => {
+    const order = { Warning: 0, Good: 1, Neutral: 2 };
+    return order[a.status] - order[b.status];
+  });
+
+  const ownedIds = new Set(starterIds);
+  const popularNotOwned = bootstrap.elements
+    .filter(p => !ownedIds.has(p.id) && parseFloat(p.selected_by_percent) > 20 && parseFloat(p.form) > 4 && p.minutes > 200)
+    .sort((a, b) => parseFloat(b.form) - parseFloat(a.form))
+    .slice(0, 5);
+
+  const rivals: RivalWatchItem[] = popularNotOwned.map(p => ({
+    player: p.web_name,
+    team: teamMap[p.team] || "???",
+    rival_context: `${p.selected_by_percent}% owned`,
+    note: `Form: ${p.form}, ${p.points_per_game} PPG. You don't own this player.`,
+    impact: parseFloat(p.form) > 6 ? "High" : "Medium",
+  }));
+
+  return { squad: squad.slice(0, 8), rivals };
+}
+
 interface FPLEntryResponse {
   id: number;
   name: string;
