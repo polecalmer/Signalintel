@@ -22,7 +22,7 @@ export function MarketsTickerWidget() {
   }
 
   const topMovers = [...markets]
-    .filter(m => m.yes_price > 0.05 && m.volume > 1000)
+    .filter(m => m.yes_price > 5 && m.volume > 1000)
     .sort((a, b) => Math.abs(parseFloat(String(b.change_pct || "0"))) - Math.abs(parseFloat(String(a.change_pct || "0"))))
     .slice(0, 12);
 
@@ -57,8 +57,8 @@ export function MarketsTickerWidget() {
 
             <div className="flex items-center gap-3 shrink-0">
               <div className="text-right">
-                <div className="text-[11px] font-mono font-bold text-emerald-500 tabular-nums">{(m.yes_price * 100).toFixed(0)}c</div>
-                <div className="text-[9px] font-mono text-red-400 tabular-nums">{(m.no_price * 100).toFixed(0)}c</div>
+                <div className="text-[11px] font-mono font-bold text-emerald-500 tabular-nums">{Math.round(m.yes_price)}¢</div>
+                <div className="text-[9px] font-mono text-red-400 tabular-nums">{Math.round(m.no_price)}¢</div>
               </div>
 
               <div className={cn(
