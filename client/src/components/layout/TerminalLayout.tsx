@@ -103,7 +103,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
             <NavItem href="/" icon={LayoutDashboard} label="Terminal" active={location === "/"} collapsed={sidebarCollapsed} />
             <NavItem href="/markets" icon={TrendingUp} label="Markets" active={location === "/markets"} collapsed={sidebarCollapsed} />
             <NavItem href="/research" icon={FileText} label="Research" active={location === "/research"} collapsed={sidebarCollapsed} />
-            <NavItem href="/simulations" icon={Calculator} label="Simulations" active={location === "/simulations"} collapsed={sidebarCollapsed} />
+            <NavItem href="/simulations" icon={Calculator} label="Transfers & Squad" active={location === "/simulations"} collapsed={sidebarCollapsed} />
             <NavItem href="/history" icon={Database} label="Player Data" active={location === "/history"} collapsed={sidebarCollapsed} />
             <NavItem href="/scout" icon={Radar} label="Scout AI" active={location === "/scout"} collapsed={sidebarCollapsed} />
             <NavItem href="/vaults" icon={Trophy} label="Mini-Leagues" active={location === "/vaults"} collapsed={sidebarCollapsed} />
