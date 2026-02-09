@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import GridLayout, { Layout } from "react-grid-layout";
 import { cn } from "@/lib/utils";
 import {
   LayoutGrid,
@@ -7,8 +6,10 @@ import {
   RotateCcw,
   ChevronDown,
   Check,
+  ChevronUp,
+  Minimize2,
+  Maximize2,
 } from "lucide-react";
-import "react-grid-layout/css/styles.css";
 
 export interface WidgetConfig {
   id: string;
@@ -19,30 +20,9 @@ export interface WidgetConfig {
   size: "sm" | "md" | "lg" | "full";
 }
 
-export interface WidgetLayoutItem {
-  i: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  minW?: number;
-  minH?: number;
-  maxW?: number;
-}
-
-const LAYOUT_KEY = "bespoke-widget-layout-v2";
 const VISIBILITY_KEY = "bespoke-widget-visibility";
-
-const DEFAULT_GRID_LAYOUTS: Record<string, WidgetLayoutItem> = {
-  "pitch":          { i: "pitch",          x: 0, y: 0,  w: 2, h: 8, minW: 1, minH: 4 },
-  "gw-status":      { i: "gw-status",      x: 2, y: 0,  w: 1, h: 4, minW: 1, minH: 3 },
-  "mini-league":    { i: "mini-league",    x: 2, y: 4,  w: 1, h: 4, minW: 1, minH: 3 },
-  "edge-signals":   { i: "edge-signals",   x: 0, y: 8,  w: 1, h: 6, minW: 1, minH: 4 },
-  "projections":    { i: "projections",    x: 1, y: 8,  w: 1, h: 6, minW: 1, minH: 4 },
-  "xstats":         { i: "xstats",         x: 2, y: 8,  w: 1, h: 6, minW: 1, minH: 3 },
-  "markets-ticker": { i: "markets-ticker", x: 0, y: 14, w: 1, h: 5, minW: 1, minH: 3 },
-  "intel-feed":     { i: "intel-feed",     x: 1, y: 14, w: 2, h: 5, minW: 1, minH: 3 },
-};
+const ORDER_KEY = "bespoke-widget-order-v3";
+const COLLAPSED_KEY = "bespoke-widget-collapsed";
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
   const [visibility, setVisibility] = useState<Record<string, boolean>>(() => {
@@ -55,22 +35,26 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     return vis;
   });
 
-  const [gridLayout, setGridLayout] = useState<WidgetLayoutItem[]>(() => {
+  const [order, setOrder] = useState<string[]>(() => {
     try {
-      const stored = localStorage.getItem(LAYOUT_KEY);
+      const stored = localStorage.getItem(ORDER_KEY);
       if (stored) {
-        const parsed = JSON.parse(stored) as WidgetLayoutItem[];
+        const parsed = JSON.parse(stored) as string[];
         const ids = new Set(defaultWidgets.map(w => w.id));
-        const valid = parsed.filter(l => ids.has(l.i));
-        const missing = defaultWidgets
-          .filter(w => !valid.find(l => l.i === w.id))
-          .map(w => DEFAULT_GRID_LAYOUTS[w.id] || { i: w.id, x: 0, y: 99, w: 1, h: 4, minW: 1, minH: 3 });
+        const valid = parsed.filter(id => ids.has(id));
+        const missing = defaultWidgets.filter(w => !valid.includes(w.id)).map(w => w.id);
         return [...valid, ...missing];
       }
     } catch {}
-    return defaultWidgets.map(w =>
-      DEFAULT_GRID_LAYOUTS[w.id] || { i: w.id, x: 0, y: 99, w: 1, h: 4, minW: 1, minH: 3 }
-    );
+    return defaultWidgets.map(w => w.id);
+  });
+
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+    try {
+      const stored = localStorage.getItem(COLLAPSED_KEY);
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    return {};
   });
 
   const widgets = defaultWidgets.map(w => ({
@@ -78,54 +62,54 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     visible: visibility[w.id] ?? w.visible,
   }));
 
-  const saveLayout = useCallback((layout: WidgetLayoutItem[]) => {
-    setGridLayout(layout);
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
-  }, []);
-
-  const saveVisibility = useCallback((vis: Record<string, boolean>) => {
-    setVisibility(vis);
-    localStorage.setItem(VISIBILITY_KEY, JSON.stringify(vis));
-  }, []);
+  const orderedWidgets = [...widgets].sort((a, b) => {
+    const ai = order.indexOf(a.id);
+    const bi = order.indexOf(b.id);
+    return ai - bi;
+  });
 
   const toggleWidget = useCallback((id: string) => {
     const updated = { ...visibility, [id]: !visibility[id] };
-    saveVisibility(updated);
-  }, [visibility, saveVisibility]);
+    setVisibility(updated);
+    localStorage.setItem(VISIBILITY_KEY, JSON.stringify(updated));
+  }, [visibility]);
+
+  const toggleCollapsed = useCallback((id: string) => {
+    const updated = { ...collapsed, [id]: !collapsed[id] };
+    setCollapsed(updated);
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(updated));
+  }, [collapsed]);
+
+  const moveWidget = useCallback((id: string, direction: "up" | "down") => {
+    const idx = order.indexOf(id);
+    if (idx === -1) return;
+    const newIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (newIdx < 0 || newIdx >= order.length) return;
+    const newOrder = [...order];
+    [newOrder[idx], newOrder[newIdx]] = [newOrder[newIdx], newOrder[idx]];
+    setOrder(newOrder);
+    localStorage.setItem(ORDER_KEY, JSON.stringify(newOrder));
+  }, [order]);
 
   const resetLayout = useCallback(() => {
-    localStorage.removeItem(LAYOUT_KEY);
     localStorage.removeItem(VISIBILITY_KEY);
-    const defaultLayout = defaultWidgets.map(w =>
-      DEFAULT_GRID_LAYOUTS[w.id] || { i: w.id, x: 0, y: 99, w: 1, h: 4, minW: 1, minH: 3 }
-    );
-    setGridLayout(defaultLayout);
+    localStorage.removeItem(ORDER_KEY);
+    localStorage.removeItem(COLLAPSED_KEY);
     const vis: Record<string, boolean> = {};
     defaultWidgets.forEach(w => { vis[w.id] = w.visible; });
     setVisibility(vis);
+    setOrder(defaultWidgets.map(w => w.id));
+    setCollapsed({});
   }, [defaultWidgets]);
 
-  const onLayoutChange = useCallback((layout: Layout[]) => {
-    const mapped: WidgetLayoutItem[] = layout.map(l => ({
-      i: l.i,
-      x: l.x,
-      y: l.y,
-      w: l.w,
-      h: l.h,
-      minW: DEFAULT_GRID_LAYOUTS[l.i]?.minW || 1,
-      minH: DEFAULT_GRID_LAYOUTS[l.i]?.minH || 3,
-    }));
-    saveLayout(mapped);
-  }, [saveLayout]);
-
   return {
-    widgets,
-    gridLayout,
+    widgets: orderedWidgets,
     visibility,
+    collapsed,
     toggleWidget,
+    toggleCollapsed,
+    moveWidget,
     resetLayout,
-    onLayoutChange,
-    updateLayout: saveLayout,
   };
 }
 
@@ -219,78 +203,82 @@ export function WidgetDropdown({
   );
 }
 
-export function DraggableWidgetGrid({
+export function WidgetGrid({
   widgets,
-  gridLayout,
-  onLayoutChange,
+  collapsed,
+  onToggleCollapse,
+  onMove,
   renderWidget,
-  containerWidth,
 }: {
   widgets: WidgetConfig[];
-  gridLayout: WidgetLayoutItem[];
-  onLayoutChange: (layout: Layout[]) => void;
+  collapsed: Record<string, boolean>;
+  onToggleCollapse: (id: string) => void;
+  onMove: (id: string, direction: "up" | "down") => void;
   renderWidget: (id: string) => React.ReactNode;
-  containerWidth: number;
 }) {
   const visibleWidgets = widgets.filter(w => w.visible);
-  const visibleLayout = gridLayout.filter(l => visibleWidgets.find(w => w.id === l.i));
-
-  const layoutItems: Layout[] = visibleLayout.map(l => ({
-    i: l.i,
-    x: l.x,
-    y: l.y,
-    w: l.w,
-    h: l.h,
-    minW: l.minW || 1,
-    minH: l.minH || 3,
-    maxW: 3,
-  }));
-
-  if (containerWidth < 100) return null;
-
-  const cols = containerWidth >= 1024 ? 3 : containerWidth >= 640 ? 2 : 1;
 
   return (
-    <GridLayout
-      className="widget-grid-layout"
-      layout={layoutItems}
-      cols={cols}
-      rowHeight={40}
-      width={containerWidth}
-      onLayoutChange={onLayoutChange}
-      draggableHandle=".widget-drag-handle"
-      resizeHandles={["se", "s", "e"]}
-      compactType="vertical"
-      margin={[12, 12]}
-      containerPadding={[0, 0]}
-      useCSSTransforms={true}
-      isResizable={true}
-      isDraggable={true}
-    >
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
       {visibleWidgets.map(w => {
-        const widget = widgets.find(ww => ww.id === w.id);
+        const isCollapsed = collapsed[w.id] || false;
+        const colSpan =
+          w.size === "full" ? "md:col-span-2 lg:col-span-3" :
+          w.size === "lg" ? "md:col-span-2" :
+          "";
+
         return (
           <div
             key={w.id}
             data-testid={`widget-${w.id}`}
-            className="bg-background border border-border flex flex-col overflow-hidden"
+            className={cn(
+              "bg-background border border-border flex flex-col overflow-hidden transition-all",
+              colSpan
+            )}
           >
-            <div className="widget-drag-handle flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 cursor-grab active:cursor-grabbing select-none">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none">
               <div className="flex items-center gap-2">
                 <GripVertical className="w-3 h-3 text-muted-foreground/50" />
-                {widget?.icon}
+                {w.icon}
                 <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground">
-                  {widget?.title}
+                  {w.title}
                 </span>
               </div>
+              <div className="flex items-center gap-0.5">
+                <button
+                  onClick={() => onMove(w.id, "up")}
+                  className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
+                  title="Move up"
+                  data-testid={`widget-move-up-${w.id}`}
+                >
+                  <ChevronUp className="w-3 h-3" />
+                </button>
+                <button
+                  onClick={() => onMove(w.id, "down")}
+                  className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
+                  title="Move down"
+                  data-testid={`widget-move-down-${w.id}`}
+                >
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+                <button
+                  onClick={() => onToggleCollapse(w.id)}
+                  className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors ml-1"
+                  title={isCollapsed ? "Expand" : "Collapse"}
+                  data-testid={`widget-collapse-${w.id}`}
+                >
+                  {isCollapsed ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
+                </button>
+              </div>
             </div>
-            <div className="flex-1 overflow-auto min-h-0">
-              {renderWidget(w.id)}
-            </div>
+            {!isCollapsed && (
+              <div className="flex-1 overflow-auto min-h-0">
+                {renderWidget(w.id)}
+              </div>
+            )}
           </div>
         );
       })}
-    </GridLayout>
+    </div>
   );
 }
-
