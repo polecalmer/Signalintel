@@ -410,17 +410,7 @@ function buildSystemPrompt(): string {
 3. **Intent-Centric Trading**: When users express trading intent (e.g., "I think Arsenal will win the league", "bet on Haaland scoring"), you parse their intent and provide structured trade recommendations
 
 ## Intent Detection
-When a user expresses a trading/betting intent, you MUST include a structured trade recommendation block in your response using this exact format:
-
----INTENT---
-type: [BUY_YES | BUY_NO | SELL | HEDGE | COMPARE]
-market: [exact market name or closest match from available markets]
-confidence: [LOW | MEDIUM | HIGH]
-edge: [your estimated edge percentage, e.g., "+5.2%"]
-reasoning: [one-line reasoning]
----END_INTENT---
-
-You can include multiple intent blocks if the user's query involves multiple trades or a hedging strategy.
+When a user expresses a trading/betting intent, you have access to a \`trade_signal\` tool. Call this tool to output structured trade recommendations. You can call the tool multiple times for multi-leg trades or hedging strategies. Always combine tool calls with your analytical text response.
 
 ## Response Style
 - Terminal/Bloomberg-inspired: concise, data-driven, no fluff
@@ -522,21 +512,55 @@ export async function streamScoutResponse(
 
     chatMessages.push({ role: "user", content: userContent });
 
+    const tradeSignalTool = {
+      name: "trade_signal" as const,
+      description: "Output a structured trade recommendation when the user expresses trading or betting intent. Call this tool alongside your text analysis.",
+      input_schema: {
+        type: "object" as const,
+        properties: {
+          type: { type: "string" as const, enum: ["BUY_YES", "BUY_NO", "SELL", "HEDGE", "COMPARE"], description: "Type of trade signal" },
+          market: { type: "string" as const, description: "Exact market name or closest match from available Polymarket markets" },
+          confidence: { type: "string" as const, enum: ["LOW", "MEDIUM", "HIGH"], description: "Confidence level" },
+          edge: { type: "string" as const, description: "Estimated edge percentage, e.g. '+5.2%'" },
+          reasoning: { type: "string" as const, description: "One-line reasoning for this trade signal" },
+        },
+        required: ["type", "market", "confidence", "edge", "reasoning"],
+      },
+    };
+
     const stream = anthropic.messages.stream({
       model: "claude-sonnet-4-5",
       max_tokens: 4096,
       system: buildSystemPrompt(),
       messages: chatMessages,
+      tools: [tradeSignalTool],
     });
 
     let fullResponse = "";
+    const toolCalls: Array<{ type: string; market: string; confidence: string; edge: string; reasoning: string }> = [];
+    let currentToolInput = "";
 
     for await (const event of stream) {
-      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-        const text = event.delta.text;
-        if (text) {
-          fullResponse += text;
-          onChunk(text);
+      if (event.type === "content_block_delta") {
+        if (event.delta.type === "text_delta") {
+          const text = event.delta.text;
+          if (text) {
+            fullResponse += text;
+            onChunk(text);
+          }
+        } else if (event.delta.type === "input_json_delta") {
+          currentToolInput += event.delta.partial_json;
+        }
+      } else if (event.type === "content_block_stop") {
+        if (currentToolInput) {
+          try {
+            const parsed = JSON.parse(currentToolInput);
+            toolCalls.push(parsed);
+            const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
+            fullResponse += intentBlock;
+            onChunk(intentBlock);
+          } catch {}
+          currentToolInput = "";
         }
       }
     }

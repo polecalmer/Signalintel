@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ScoutCommandPalette } from "@/components/scout/ScoutCommandPalette";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Terminal from "@/pages/terminal";
@@ -35,6 +36,7 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <Router />
+        <ScoutCommandPalette />
       </TooltipProvider>
     </QueryClientProvider>
   );
