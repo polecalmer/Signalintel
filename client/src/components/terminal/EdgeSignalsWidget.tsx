@@ -1,7 +1,7 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { Loader2, TrendingUp, TrendingDown, Zap } from "lucide-react";
+import { Loader2, TrendingUp, TrendingDown } from "lucide-react";
 
 interface EdgeSignal {
   id: string;
@@ -9,6 +9,7 @@ interface EdgeSignal {
   player_team: string;
   position: string;
   market_name: string;
+  market_context: string;
   model_prob: number;
   market_prob: number;
   edge_pct: number;
@@ -103,17 +104,22 @@ export function EdgeSignalsWidget() {
 
           <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
             <div className="flex items-center gap-3">
-              <span>Model: <span className="text-foreground font-bold">{s.model_prob.toFixed(1)}%</span></span>
-              <span>Market: <span className="text-foreground">{s.market_prob.toFixed(1)}%</span></span>
+              <span>Proj: <span className="text-foreground font-bold">{s.projected_pts.toFixed(1)}pts</span></span>
+              <span>£{s.price.toFixed(1)}m</span>
+              <span>{s.ownership_pct.toFixed(1)}%</span>
             </div>
             <div className="flex items-center gap-3">
-              <span>Proj: <span className="text-foreground">{s.projected_pts.toFixed(1)}pts</span></span>
+              <span>Form: <span className="text-foreground">{s.form.toFixed(1)}</span></span>
               <span className={cn(
                 "uppercase font-bold",
                 s.confidence === "high" ? "text-emerald-400" :
                 s.confidence === "medium" ? "text-yellow-400" : "text-red-400"
               )}>{s.confidence}</span>
             </div>
+          </div>
+
+          <div className="mt-0.5 text-[8px] font-mono text-muted-foreground/50">
+            {s.market_context}
           </div>
 
           <div className="mt-1 text-[9px] font-mono text-muted-foreground/60 italic opacity-0 group-hover:opacity-100 transition-opacity">
