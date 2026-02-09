@@ -314,8 +314,10 @@ export async function registerRoutes(
   app.post("/api/scout/chat/:id", async (req, res) => {
     try {
       const conversationId = parseInt(req.params.id as string);
-      const { content } = req.body;
+      const { content, teamId } = req.body;
       if (!content?.trim()) return res.status(400).json({ message: "Content required" });
+
+      const parsedTeamId = teamId ? parseInt(teamId) : undefined;
 
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
@@ -332,7 +334,8 @@ export async function registerRoutes(
         (error) => {
           res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
           res.end();
-        }
+        },
+        parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined
       );
     } catch (error: any) {
       if (!res.headersSent) {
