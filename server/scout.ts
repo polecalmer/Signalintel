@@ -283,17 +283,105 @@ ${topPlayers.map(p => `${p.name} (${p.team}, ${p.pos}) — £${p.price}m, Form: 
   try {
     const markets = await fetchPolymarketSports();
     if (markets.length > 0) {
-      const topMarkets = markets.slice(0, 20).map((m: any) => ({
-        name: m.name,
-        category: m.category,
-        yes_price: m.yes_price,
-        no_price: m.no_price,
-        volume: m.volume,
-        change_pct: m.change_pct,
-      }));
+      const eventGroups: Record<string, typeof markets> = {};
+      for (const m of markets) {
+        const key = m.event_title || m.name;
+        if (!eventGroups[key]) eventGroups[key] = [];
+        eventGroups[key].push(m);
+      }
 
-      sections.push(`## Live Prediction Markets (Polymarket)
-${topMarkets.map(m => `${m.name} [${m.category}] — YES: ${(m.yes_price * 100).toFixed(0)}%, NO: ${(m.no_price * 100).toFixed(0)}%, Vol: $${m.volume?.toLocaleString() || "?"}, Chg: ${m.change_pct > 0 ? "+" : ""}${m.change_pct?.toFixed(1) || 0}%`).join("\n")}`);
+      const marketLines: string[] = [];
+      for (const [eventTitle, eventMarkets] of Object.entries(eventGroups)) {
+        const relevantMarkets = eventMarkets
+          .filter((m: any) => m.yes_price > 0.005)
+          .sort((a: any, b: any) => b.yes_price - a.yes_price)
+          .slice(0, 15);
+
+        if (relevantMarkets.length === 0) continue;
+
+        const totalVol = eventMarkets.reduce((s: number, m: any) => s + (m.volume || 0), 0);
+        marketLines.push(`### ${eventTitle} (Total Vol: $${totalVol.toLocaleString()})`);
+        for (const m of relevantMarkets) {
+          const chg = m.change_pct ? (parseFloat(String(m.change_pct)) > 0 ? `+${m.change_pct}` : `${m.change_pct}`) : "0%";
+          marketLines.push(`  ${m.name} — YES: ${(m.yes_price * 100).toFixed(1)}%, NO: ${(m.no_price * 100).toFixed(1)}%, Vol: $${(m.volume || 0).toLocaleString()}, Chg: ${chg}`);
+        }
+      }
+
+      if (marketLines.length > 0) {
+        sections.push(`## Live Prediction Markets — ALL Polymarket Soccer/Football (${markets.length} markets)\n${marketLines.join("\n")}`);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const data = await getBootstrapData();
+    if (data) {
+      const teamMap: Record<number, string> = {};
+      const teamFullMap: Record<number, string> = {};
+      for (const t of data.teams) {
+        teamMap[t.id] = t.short_name;
+        teamFullMap[t.id] = t.name;
+      }
+
+      const currentGW = data.events.find((e: any) => e.is_current);
+      const gwId = currentGW?.id || 1;
+
+      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      if (fixturesRes.ok) {
+        const allFixtures = await fixturesRes.json();
+        const finishedFixtures = allFixtures.filter((f: any) => f.finished && f.team_h_score !== null);
+
+        const table: Record<number, { played: number; won: number; drawn: number; lost: number; gf: number; ga: number; pts: number }> = {};
+        for (const t of data.teams) {
+          table[t.id] = { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, pts: 0 };
+        }
+
+        for (const f of finishedFixtures) {
+          const h = f.team_h;
+          const a = f.team_a;
+          const hg = f.team_h_score;
+          const ag = f.team_a_score;
+          if (!table[h] || !table[a]) continue;
+
+          table[h].played++;
+          table[a].played++;
+          table[h].gf += hg;
+          table[h].ga += ag;
+          table[a].gf += ag;
+          table[a].ga += hg;
+
+          if (hg > ag) {
+            table[h].won++;
+            table[h].pts += 3;
+            table[a].lost++;
+          } else if (hg < ag) {
+            table[a].won++;
+            table[a].pts += 3;
+            table[h].lost++;
+          } else {
+            table[h].drawn++;
+            table[a].drawn++;
+            table[h].pts++;
+            table[a].pts++;
+          }
+        }
+
+        const standings = Object.entries(table)
+          .map(([id, s]) => ({ id: Number(id), name: teamFullMap[Number(id)] || "?", ...s, gd: s.gf - s.ga }))
+          .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+
+        sections.push(`## Premier League Standings (after GW${gwId})
+${standings.map((t, i) => `${i + 1}. ${t.name} — P:${t.played} W:${t.won} D:${t.drawn} L:${t.lost} GF:${t.gf} GA:${t.ga} GD:${t.gd > 0 ? "+" : ""}${t.gd} Pts:${t.pts}`).join("\n")}`);
+
+        const recentFixtures = finishedFixtures
+          .sort((a: any, b: any) => b.event - a.event)
+          .slice(0, 15)
+          .map((f: any) => `GW${f.event}: ${teamMap[f.team_h]} ${f.team_h_score}-${f.team_a_score} ${teamMap[f.team_a]}`);
+
+        if (recentFixtures.length > 0) {
+          sections.push(`## Recent Results (last 15 matches)\n${recentFixtures.join("\n")}`);
+        }
+      }
     }
   } catch (e) {}
 
