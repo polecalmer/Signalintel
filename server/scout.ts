@@ -13,7 +13,133 @@ const anthropic = new Anthropic({
 const FPL_BASE = "https://fantasy.premierleague.com/api";
 
 let contextCache: { data: string; timestamp: number } | null = null;
+let squadCache: Map<number, { data: string; timestamp: number }> = new Map();
 const CONTEXT_TTL = 5 * 60 * 1000;
+
+let bootstrapCache: { data: any; timestamp: number } | null = null;
+
+async function getBootstrapData(): Promise<any> {
+  if (bootstrapCache && Date.now() - bootstrapCache.timestamp < CONTEXT_TTL) {
+    return bootstrapCache.data;
+  }
+  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  bootstrapCache = { data, timestamp: Date.now() };
+  return data;
+}
+
+async function buildSquadContext(teamId: number): Promise<string> {
+  const cached = squadCache.get(teamId);
+  if (cached && Date.now() - cached.timestamp < CONTEXT_TTL) {
+    return cached.data;
+  }
+
+  try {
+    const bootstrap = await getBootstrapData();
+    if (!bootstrap) return "";
+
+    const teamMap: Record<number, string> = {};
+    for (const t of bootstrap.teams) teamMap[t.id] = t.short_name;
+    const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+    const elementMap: Record<number, any> = {};
+    for (const el of bootstrap.elements) elementMap[el.id] = el;
+
+    const currentGW = bootstrap.events.find((e: any) => e.is_current);
+    const gwId = currentGW?.id || 1;
+
+    const [entryRes, picksRes, historyRes, transfersRes] = await Promise.all([
+      fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
+      fetch(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).catch(() => null),
+      fetch(`${FPL_BASE}/entry/${teamId}/history/`).catch(() => null),
+      fetch(`${FPL_BASE}/entry/${teamId}/transfers/`).catch(() => null),
+    ]);
+
+    const sections: string[] = [];
+
+    if (entryRes?.ok) {
+      const entry = await entryRes.json();
+      sections.push(`## Manager Profile
+- Team: ${entry.name}
+- Manager: ${entry.player_first_name} ${entry.player_last_name}
+- Overall Rank: ${entry.summary_overall_rank?.toLocaleString() || "N/A"}
+- Overall Points: ${entry.summary_overall_points || 0}
+- GW Points: ${entry.summary_event_points || 0}
+- Team Value: £${((entry.last_deadline_value || 0) / 10).toFixed(1)}m
+- Bank: £${((entry.last_deadline_bank || 0) / 10).toFixed(1)}m`);
+    }
+
+    if (picksRes?.ok) {
+      const picks = await picksRes.json();
+      const lineup = picks.picks || [];
+      const starters = lineup.filter((p: any) => p.position <= 11);
+      const bench = lineup.filter((p: any) => p.position > 11);
+
+      const formatPick = (pick: any) => {
+        const el = elementMap[pick.element];
+        if (!el) return `Unknown (ID: ${pick.element})`;
+        const captain = pick.is_captain ? " (C)" : pick.is_vice_captain ? " (VC)" : "";
+        return `${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}) — £${(el.now_cost / 10).toFixed(1)}m, Form: ${el.form}, Pts: ${el.total_points}, xGI: ${el.expected_goal_involvements}${captain}`;
+      };
+
+      sections.push(`## Current GW${gwId} Starting XI
+${starters.map(formatPick).join("\n")}
+
+## Bench
+${bench.map(formatPick).join("\n")}
+
+## Chip Active: ${picks.active_chip || "None"}
+## Free Transfers: ${picks.entry_history?.event_transfers || 0} transfers used this GW`);
+
+      if (picks.entry_history) {
+        const h = picks.entry_history;
+        sections.push(`## GW${gwId} Summary
+- Points: ${h.points} (Rank: ${h.rank?.toLocaleString() || "N/A"})
+- Bank: £${(h.bank / 10).toFixed(1)}m
+- Team Value: £${(h.value / 10).toFixed(1)}m
+- Transfers Made: ${h.event_transfers} (Cost: -${h.event_transfers_cost} pts)`);
+      }
+    }
+
+    if (transfersRes?.ok) {
+      const transfers = await transfersRes.json();
+      const recentTransfers = (transfers as any[]).slice(0, 10);
+      if (recentTransfers.length > 0) {
+        sections.push(`## Recent Transfers (last ${recentTransfers.length})
+${recentTransfers.map((t: any) => {
+  const playerIn = elementMap[t.element_in];
+  const playerOut = elementMap[t.element_out];
+  return `GW${t.event}: OUT ${playerOut?.web_name || "?"} (£${(t.element_out_cost / 10).toFixed(1)}m) → IN ${playerIn?.web_name || "?"} (£${(t.element_in_cost / 10).toFixed(1)}m)`;
+}).join("\n")}`);
+      }
+    }
+
+    if (historyRes?.ok) {
+      const history = await historyRes.json();
+      const chips = history.chips || [];
+      if (chips.length > 0) {
+        sections.push(`## Chips Used
+${chips.map((c: any) => `GW${c.event}: ${c.name}`).join(", ")}`);
+      }
+      const remaining = ["wildcard", "freehit", "bboost", "3xc"].filter(
+        chip => !chips.some((c: any) => c.name === chip)
+      );
+      if (remaining.length > 0) {
+        sections.push(`## Chips Available: ${remaining.join(", ")}`);
+      }
+    }
+
+    const result = sections.length > 0
+      ? `# USER'S FPL TEAM (Team ID: ${teamId})\n\n${sections.join("\n\n")}`
+      : "";
+
+    squadCache.set(teamId, { data: result, timestamp: Date.now() });
+    return result;
+  } catch (e: any) {
+    console.error("[scout] Error fetching squad context:", e.message);
+    return "";
+  }
+}
 
 async function buildLiveContext(): Promise<string> {
   if (contextCache && Date.now() - contextCache.timestamp < CONTEXT_TTL) {
@@ -23,9 +149,8 @@ async function buildLiveContext(): Promise<string> {
   const sections: string[] = [];
 
   try {
-    const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
-    if (res.ok) {
-      const data = await res.json();
+    const data = await getBootstrapData();
+    if (data) {
       const currentGW = data.events.find((e: any) => e.is_current);
       const nextGW = data.events.find((e: any) => e.is_next);
 
@@ -133,8 +258,15 @@ You can include multiple intent blocks if the user's query involves multiple tra
 - Always ground analysis in the live data provided to you
 - Sign off analytical sections with confidence levels
 
+## User's Squad
+- You have access to the user's FPL squad data (starting XI, bench, bank, team value, transfers, chips used)
+- When the user says "my team", "my squad", "my players", "my starting XI", etc., you ALREADY HAVE this data — do NOT ask them to provide it
+- Analyze their squad directly using the data provided in the context
+- Reference specific players in their team by name, price, form, and xGI
+- Identify weaknesses, suggest transfers, and flag risks proactively
+
 ## Important
-- You have access to LIVE FPL data and Polymarket odds — use them
+- You have access to LIVE FPL data, Polymarket odds, AND the user's personal squad — use them all
 - Be specific: cite prices, form ratings, xGI, projections
 - For trade intents, always assess if there's genuine edge (model vs market)
 - Warn about risks: injury, rotation, fixture difficulty
@@ -173,23 +305,33 @@ export async function streamScoutResponse(
   userContent: string,
   onChunk: (text: string) => void,
   onDone: (fullText: string) => void,
-  onError: (error: string) => void
+  onError: (error: string) => void,
+  teamId?: number
 ) {
   try {
     await saveMessage(conversationId, "user", userContent);
 
     const history = await getConversationMessages(conversationId);
-    const liveContext = await buildLiveContext();
+    const [liveContext, squadContext] = await Promise.all([
+      buildLiveContext(),
+      teamId ? buildSquadContext(teamId) : Promise.resolve(""),
+    ]);
+
+    const fullContext = squadContext
+      ? `${liveContext}\n\n${squadContext}`
+      : liveContext;
 
     const chatMessages: Array<{ role: "user" | "assistant"; content: string }> = [];
 
     chatMessages.push({
       role: "user",
-      content: `[LIVE DATA CONTEXT — Use this data to ground your analysis]\n\n${liveContext}`,
+      content: `[LIVE DATA CONTEXT — Use this data to ground your analysis]\n\n${fullContext}`,
     });
     chatMessages.push({
       role: "assistant",
-      content: "Understood. I have the latest FPL data, prediction market odds, and GW projections loaded. I'll reference this data in my analysis. How can I help?",
+      content: squadContext
+        ? "Understood. I have the latest FPL data, prediction market odds, GW projections, AND your personal squad data loaded. I can see your starting XI, bench, bank, transfers, and chips. I'll reference all of this in my analysis. How can I help?"
+        : "Understood. I have the latest FPL data, prediction market odds, and GW projections loaded. I'll reference this data in my analysis. How can I help?",
     });
 
     for (const msg of history.slice(0, -1)) {

@@ -539,10 +539,11 @@ export default function Scout() {
     setStreamingContent("");
 
     try {
+      const storedTeamId = localStorage.getItem("bespoke-fpl-team-id");
       const response = await fetch(`/api/scout/chat/${convId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, teamId: storedTeamId || undefined }),
       });
 
       const reader = response.body?.getReader();
