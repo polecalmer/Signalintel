@@ -6,7 +6,6 @@ import {
   RotateCcw,
   ChevronDown,
   Check,
-  ChevronUp,
 } from "lucide-react";
 
 export interface WidgetConfig {
@@ -93,13 +92,12 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     localStorage.setItem(VISIBILITY_KEY, JSON.stringify(updated));
   }, [visibility]);
 
-  const moveWidget = useCallback((id: string, direction: "up" | "down") => {
-    const idx = order.indexOf(id);
-    if (idx === -1) return;
-    const newIdx = direction === "up" ? idx - 1 : idx + 1;
-    if (newIdx < 0 || newIdx >= order.length) return;
-    const newOrder = [...order];
-    [newOrder[idx], newOrder[newIdx]] = [newOrder[newIdx], newOrder[idx]];
+  const reorderWidget = useCallback((dragId: string, dropId: string) => {
+    if (dragId === dropId) return;
+    const newOrder = order.filter(id => id !== dragId);
+    const dropIdx = newOrder.indexOf(dropId);
+    if (dropIdx === -1) return;
+    newOrder.splice(dropIdx, 0, dragId);
     setOrder(newOrder);
     localStorage.setItem(ORDER_KEY, JSON.stringify(newOrder));
   }, [order]);
@@ -134,7 +132,7 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     visibility,
     dimensions,
     toggleWidget,
-    moveWidget,
+    reorderWidget,
     updateDimensions,
     getDimensions,
     resetLayout,
@@ -281,13 +279,25 @@ function ResizableWidget({
   widget,
   dims,
   onUpdateDimensions,
-  onMove,
+  isDragOver,
+  isDragging,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDragLeave,
+  onDrop,
   children,
 }: {
   widget: WidgetConfig;
   dims: WidgetDimensions;
   onUpdateDimensions: (id: string, dims: Partial<WidgetDimensions>) => void;
-  onMove: (id: string, direction: "up" | "down") => void;
+  isDragOver: boolean;
+  isDragging: boolean;
+  onDragStart: (e: React.DragEvent, id: string) => void;
+  onDragEnd: () => void;
+  onDragOver: (e: React.DragEvent, id: string) => void;
+  onDragLeave: () => void;
+  onDrop: (e: React.DragEvent, id: string) => void;
   children: React.ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -367,13 +377,34 @@ function ResizableWidget({
       ref={containerRef}
       data-testid={`widget-${widget.id}`}
       className={cn(
-        "bg-background border border-border flex flex-col overflow-hidden relative group/widget",
+        "bg-background border flex flex-col overflow-hidden relative group/widget transition-all duration-150",
         colSpanClass,
-        isResizing && "ring-1 ring-emerald-500/40"
+        isResizing && "ring-1 ring-emerald-500/40",
+        isDragging ? "opacity-30 border-dashed border-muted-foreground/30" : "border-border",
+        isDragOver && "ring-2 ring-emerald-500/60 border-emerald-500/40"
       )}
       style={{ height: `${dims.height}px` }}
+      onDragOver={(e) => onDragOver(e, widget.id)}
+      onDragLeave={onDragLeave}
+      onDrop={(e) => onDrop(e, widget.id)}
     >
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none">
+      {isDragOver && (
+        <div className="absolute inset-0 bg-emerald-500/5 z-30 pointer-events-none flex items-center justify-center">
+          <span className="text-[10px] font-mono uppercase text-emerald-400 bg-background/90 px-2 py-1 border border-emerald-500/30">
+            Drop here
+          </span>
+        </div>
+      )}
+
+      <div
+        className={cn(
+          "flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none",
+          !isResizing && "cursor-grab active:cursor-grabbing"
+        )}
+        draggable={!isResizing}
+        onDragStart={(e) => { if (isResizing) { e.preventDefault(); return; } onDragStart(e, widget.id); }}
+        onDragEnd={onDragEnd}
+      >
         <div className="flex items-center gap-2">
           <GripVertical className="w-3 h-3 text-muted-foreground/50" />
           {widget.icon}
@@ -382,24 +413,8 @@ function ResizableWidget({
           </span>
         </div>
         <div className="flex items-center gap-0.5">
-          <button
-            onClick={() => onMove(widget.id, "up")}
-            className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
-            title="Move up"
-            data-testid={`widget-move-up-${widget.id}`}
-          >
-            <ChevronUp className="w-3 h-3" />
-          </button>
-          <button
-            onClick={() => onMove(widget.id, "down")}
-            className="p-0.5 text-muted-foreground/40 hover:text-foreground transition-colors"
-            title="Move down"
-            data-testid={`widget-move-down-${widget.id}`}
-          >
-            <ChevronDown className="w-3 h-3" />
-          </button>
-          <span className="text-[8px] font-mono text-muted-foreground/30 ml-1 tabular-nums">
-            {dims.colSpan}x{dims.height}
+          <span className="text-[8px] font-mono text-muted-foreground/30 tabular-nums">
+            {dims.colSpan}col · {dims.height}px
           </span>
         </div>
       </div>
@@ -417,17 +432,58 @@ function ResizableWidget({
 export function WidgetGrid({
   widgets,
   onUpdateDimensions,
-  onMove,
+  onReorder,
   getDimensions,
   renderWidget,
 }: {
   widgets: WidgetConfig[];
   onUpdateDimensions: (id: string, dims: Partial<WidgetDimensions>) => void;
-  onMove: (id: string, direction: "up" | "down") => void;
+  onReorder: (dragId: string, dropId: string) => void;
   getDimensions: (id: string, size: WidgetConfig["size"]) => WidgetDimensions;
   renderWidget: (id: string) => React.ReactNode;
 }) {
   const visibleWidgets = widgets.filter(w => w.visible);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+
+  const handleDragStart = useCallback((e: React.DragEvent, id: string) => {
+    setDragId(id);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", id);
+    if (e.currentTarget instanceof HTMLElement) {
+      const widget = e.currentTarget.closest("[data-testid^='widget-']");
+      if (widget instanceof HTMLElement) {
+        e.dataTransfer.setDragImage(widget, 50, 20);
+      }
+    }
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    setDragId(null);
+    setDragOverId(null);
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (id !== dragId) {
+      setDragOverId(id);
+    }
+  }, [dragId]);
+
+  const handleDragLeave = useCallback(() => {
+    setDragOverId(null);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent, dropTargetId: string) => {
+    e.preventDefault();
+    const sourceId = e.dataTransfer.getData("text/plain");
+    if (sourceId && sourceId !== dropTargetId) {
+      onReorder(sourceId, dropTargetId);
+    }
+    setDragId(null);
+    setDragOverId(null);
+  }, [onReorder]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -439,7 +495,13 @@ export function WidgetGrid({
             widget={w}
             dims={dims}
             onUpdateDimensions={onUpdateDimensions}
-            onMove={onMove}
+            isDragOver={dragOverId === w.id}
+            isDragging={dragId === w.id}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
           >
             {renderWidget(w.id)}
           </ResizableWidget>

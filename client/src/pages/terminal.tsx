@@ -282,7 +282,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults }: { picks: any[]; ben
 }
 
 function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () => void }) {
-  const { widgets, toggleWidget, moveWidget, updateDimensions, getDimensions, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
+  const { widgets, toggleWidget, reorderWidget, updateDimensions, getDimensions, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
 
   const { data: teamData, isLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -384,7 +384,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
           <WidgetGrid
             widgets={widgets}
             onUpdateDimensions={updateDimensions}
-            onMove={moveWidget}
+            onReorder={reorderWidget}
             getDimensions={getDimensions}
             renderWidget={renderWidget}
           />
