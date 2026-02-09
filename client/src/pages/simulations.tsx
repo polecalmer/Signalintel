@@ -1294,8 +1294,59 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
   }, [starters]);
 
   const totalValue = useMemo(() => squad.reduce((s, p) => s + p.price, 0), [squad]);
-  const budget = 100.0;
-  const remaining = budget - totalValue;
+  const liveBudget = useMemo(() => {
+    if (teamData?.entry) {
+      return (teamData.entry.team_value + teamData.entry.bank);
+    }
+    return 100.0;
+  }, [teamData]);
+  const remaining = liveBudget - totalValue;
+
+  const violations = useMemo(() => {
+    const issues: Array<{ type: "team_limit" | "budget" | "squad_size"; message: string; severity: "error" | "warning" }> = [];
+
+    const teamCounts: Record<string, string[]> = {};
+    for (const p of squad) {
+      if (!teamCounts[p.team_short]) teamCounts[p.team_short] = [];
+      teamCounts[p.team_short].push(p.name);
+    }
+    for (const [team, names] of Object.entries(teamCounts)) {
+      if (names.length > 3) {
+        issues.push({
+          type: "team_limit",
+          message: `${team}: ${names.length} players (max 3) — ${names.join(", ")}`,
+          severity: "error",
+        });
+      }
+    }
+
+    if (remaining < 0) {
+      issues.push({
+        type: "budget",
+        message: `Over budget by £${Math.abs(remaining).toFixed(1)}m`,
+        severity: "error",
+      });
+    }
+
+    if (squad.length !== 15) {
+      issues.push({
+        type: "squad_size",
+        message: `Squad has ${squad.length} players (need 15)`,
+        severity: "error",
+      });
+    }
+
+    const gkCount = squad.filter(p => p.position === "GKP").length;
+    const defCount = squad.filter(p => p.position === "DEF").length;
+    const midCount = squad.filter(p => p.position === "MID").length;
+    const fwdCount = squad.filter(p => p.position === "FWD").length;
+    if (gkCount !== 2) issues.push({ type: "squad_size", message: `${gkCount} GKs (need 2)`, severity: "error" });
+    if (defCount !== 5) issues.push({ type: "squad_size", message: `${defCount} DEFs (need 5)`, severity: "error" });
+    if (midCount !== 5) issues.push({ type: "squad_size", message: `${midCount} MIDs (need 5)`, severity: "error" });
+    if (fwdCount !== 3) issues.push({ type: "squad_size", message: `${fwdCount} FWDs (need 3)`, severity: "error" });
+
+    return issues;
+  }, [squad, remaining]);
 
   const handleSelectPlayer = useCallback((id: number) => {
     if (selectedPlayer === id) {
@@ -1411,15 +1462,37 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
   const selectedPlayerData = selectedPlayer !== null ? squad.find(p => p.id === selectedPlayer) : null;
 
   const squadIds = new Set(squad.map(p => p.id));
+  const teamCountsForReplace = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of squad) {
+      counts[p.team_short] = (counts[p.team_short] || 0) + 1;
+    }
+    return counts;
+  }, [squad]);
+
   const replaceOptions = useMemo(() => {
     if (!selectedPlayerData) return [];
     const q = searchQuery.toLowerCase();
+    const removedTeam = selectedPlayerData.team_short;
+    const maxAffordable = remaining + selectedPlayerData.price;
+
     return players
       .filter(p => !squadIds.has(p.id) && p.position === selectedPlayerData.position)
       .filter(p => q.length < 2 || p.name.toLowerCase().includes(q) || p.team_short.toLowerCase().includes(q))
-      .sort((a, b) => b.projected_pts - a.projected_pts)
-      .slice(0, 20);
-  }, [selectedPlayerData, players, squadIds, searchQuery]);
+      .map(p => {
+        const teamCount = (teamCountsForReplace[p.team_short] || 0) - (p.team_short === removedTeam ? 1 : 0);
+        const overTeamLimit = teamCount >= 3;
+        const overBudget = p.price > maxAffordable;
+        return { ...p, overTeamLimit, overBudget };
+      })
+      .sort((a, b) => {
+        const aBlocked = a.overTeamLimit || a.overBudget ? 1 : 0;
+        const bBlocked = b.overTeamLimit || b.overBudget ? 1 : 0;
+        if (aBlocked !== bBlocked) return aBlocked - bBlocked;
+        return b.projected_pts - a.projected_pts;
+      })
+      .slice(0, 30);
+  }, [selectedPlayerData, players, squadIds, searchQuery, remaining, teamCountsForReplace]);
 
   const renderPitchRow = (rowPlayers: SquadPlayer[], label: string) => (
     <div className="flex flex-col items-center gap-1">
@@ -1451,6 +1524,12 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
             )}
             {!teamId && (
               <span className="text-[8px] font-mono text-amber-500/80 border border-amber-500/30 px-1.5 py-0.5 bg-amber-500/5">NO TEAM ID</span>
+            )}
+            {violations.length > 0 && (
+              <span className="text-[8px] font-mono text-rose-400 border border-rose-500/30 px-1.5 py-0.5 bg-rose-500/5" data-testid="badge-violations">{violations.length} VIOLATION{violations.length > 1 ? "S" : ""}</span>
+            )}
+            {violations.length === 0 && squad.length === 15 && (
+              <span className="text-[8px] font-mono text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 bg-emerald-500/5" data-testid="badge-valid">VALID</span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -1564,7 +1643,29 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
             <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Formation</span>
             <span className="text-[11px] font-mono text-foreground/70">{formation}</span>
           </div>
+          {liveBudget !== 100.0 && (
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Sell Value</span>
+              <span className="text-[11px] font-mono text-foreground/70 tabular-nums">£{liveBudget.toFixed(1)}m</span>
+            </div>
+          )}
         </div>
+
+        {violations.length > 0 && (
+          <div className="p-2 border-b border-rose-500/30 bg-rose-500/5 space-y-1" data-testid="violations-panel">
+            <div className="flex items-center gap-1.5">
+              <Shield className="w-3 h-3 text-rose-400" />
+              <span className="text-[8px] font-mono font-bold text-rose-400 uppercase tracking-wider">FPL Rule Violations</span>
+              <span className="text-[7px] font-mono text-rose-400/60 bg-rose-500/15 px-1 border border-rose-500/20">{violations.length}</span>
+            </div>
+            {violations.map((v, i) => (
+              <div key={i} className="flex items-start gap-1.5 ml-4">
+                <X className="w-2.5 h-2.5 text-rose-400 shrink-0 mt-0.5" />
+                <span className="text-[8px] font-mono text-rose-300/80 leading-tight">{v.message}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {showReplacePicker && selectedPlayerData ? (
           <div className="flex-1 flex flex-col overflow-hidden">
@@ -1589,23 +1690,34 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
               />
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar">
-              {replaceOptions.map(p => (
-                <button
-                  key={p.id}
-                  data-testid={`replace-option-${p.id}`}
-                  className="w-full text-left px-2 py-1.5 hover:bg-secondary/30 border-b border-border/20 flex items-center justify-between"
-                  onClick={() => replacePlayer(selectedPlayerData.id, p)}
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[9px] font-mono font-bold text-foreground truncate">{p.name}</div>
-                    <div className="text-[7px] font-mono text-muted-foreground/40">{p.team_short} · £{p.price.toFixed(1)} · {p.ownership_pct.toFixed(0)}%</div>
-                  </div>
-                  <div className="text-right shrink-0 ml-2">
-                    <div className={cn("text-[9px] font-mono font-bold tabular-nums", p.projected_pts >= 6 ? "text-emerald-400" : "text-foreground/70")}>{p.projected_pts.toFixed(1)}</div>
-                    <div className="text-[7px] font-mono text-muted-foreground/40">3gw: {p.projected_3gw.toFixed(1)}</div>
-                  </div>
-                </button>
-              ))}
+              {replaceOptions.map(p => {
+                const blocked = p.overTeamLimit || p.overBudget;
+                return (
+                  <button
+                    key={p.id}
+                    data-testid={`replace-option-${p.id}`}
+                    className={cn(
+                      "w-full text-left px-2 py-1.5 border-b border-border/20 flex items-center justify-between",
+                      blocked ? "opacity-40 cursor-not-allowed" : "hover:bg-secondary/30 cursor-pointer"
+                    )}
+                    onClick={() => !blocked && replacePlayer(selectedPlayerData.id, p)}
+                    disabled={blocked}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[9px] font-mono font-bold text-foreground truncate">{p.name}</span>
+                        {p.overTeamLimit && <span className="text-[6px] font-mono text-rose-400 border border-rose-500/30 px-0.5 bg-rose-500/10 shrink-0">3+ {p.team_short}</span>}
+                        {p.overBudget && <span className="text-[6px] font-mono text-rose-400 border border-rose-500/30 px-0.5 bg-rose-500/10 shrink-0">£</span>}
+                      </div>
+                      <div className="text-[7px] font-mono text-muted-foreground/40">{p.team_short} · £{p.price.toFixed(1)} · {p.ownership_pct.toFixed(0)}%</div>
+                    </div>
+                    <div className="text-right shrink-0 ml-2">
+                      <div className={cn("text-[9px] font-mono font-bold tabular-nums", blocked ? "text-muted-foreground/30" : p.projected_pts >= 6 ? "text-emerald-400" : "text-foreground/70")}>{p.projected_pts.toFixed(1)}</div>
+                      <div className="text-[7px] font-mono text-muted-foreground/40">3gw: {p.projected_3gw.toFixed(1)}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -1616,13 +1728,16 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
             {starters.sort((a, b) => {
               const posOrder: Record<string, number> = { GKP: 0, DEF: 1, MID: 2, FWD: 3 };
               return (posOrder[a.position] ?? 4) - (posOrder[b.position] ?? 4) || b.projected_pts - a.projected_pts;
-            }).map(p => (
+            }).map(p => {
+              const teamOver = (teamCountsForReplace[p.team_short] || 0) > 3;
+              return (
               <div
                 key={p.id}
                 data-testid={`sidebar-player-${p.id}`}
                 className={cn(
                   "px-2 py-1.5 border-b border-border/20 flex items-center justify-between hover:bg-secondary/20 cursor-pointer transition-colors",
-                  selectedPlayer === p.id && "bg-amber-500/10"
+                  selectedPlayer === p.id && "bg-amber-500/10",
+                  teamOver && "bg-rose-500/5"
                 )}
                 onClick={() => handleSelectPlayer(p.id)}
               >
@@ -1647,7 +1762,8 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
             <div className="p-2 border-b border-border mt-1">
               <span className="text-[8px] font-mono text-muted-foreground/40 uppercase tracking-wider">Bench</span>
             </div>
