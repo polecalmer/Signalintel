@@ -1366,7 +1366,6 @@ export interface TeamData {
     ownership_pct: number;
     price_change: number;
   }>;
-  auto_subs: number[];
   leagues: Array<{ id: number; name: string; rank: number }>;
   gw_history: {
     points: number;
