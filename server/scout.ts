@@ -158,37 +158,50 @@ ${chips.map((c: any) => `GW${c.event}: ${c.name}`).join(", ")}`);
           sections.push(`## Mini-League: ${league.name} (Your rank: #${userRank})
 ${rivalLines.join("\n")}`);
 
-          const closeRivals = results
-            .filter((r: any) => r.entry !== teamId)
-            .sort((a: any, b: any) => Math.abs(a.rank - userRankNum) - Math.abs(b.rank - userRankNum))
-            .slice(0, 5);
+          const allRivals = results.filter((r: any) => r.entry !== teamId);
 
-          if (closeRivals.length > 0) {
-            const rivalPickPromises = closeRivals.map(async (rival: any) => {
-              try {
-                const rPicksRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
-                if (!rPicksRes.ok) return null;
-                const rPicks = await rPicksRes.json();
-                const starters = (rPicks.picks || [])
-                  .filter((p: any) => p.position <= 11)
-                  .map((p: any) => {
-                    const el = elementMap[p.element];
-                    const captain = p.is_captain ? " (C)" : "";
-                    return el ? `${el.web_name}${captain}` : "?";
-                  });
-                const gap = rival.total - (userEntry?.total || 0);
-                const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
-                return `${rival.player_name} (#${rival.rank}, ${rival.total}pts, ${gapStr}): ${starters.join(", ")}`;
-              } catch {
-                console.error(`[scout] Failed to fetch rival picks for entry ${rival.entry}`);
-                return null;
-              }
-            });
+          if (allRivals.length > 0) {
+            const batchSize = 5;
+            const rivalSquadLines: string[] = [];
 
-            const rivalSquads = (await Promise.all(rivalPickPromises)).filter(Boolean);
-            if (rivalSquads.length > 0) {
-              sections.push(`## Closest Rival Squads (${league.name})
-${rivalSquads.join("\n")}`);
+            for (let b = 0; b < allRivals.length; b += batchSize) {
+              const batch = allRivals.slice(b, b + batchSize);
+              const rivalPickPromises = batch.map(async (rival: any) => {
+                try {
+                  const rPicksRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
+                  if (!rPicksRes.ok) return null;
+                  const rPicks = await rPicksRes.json();
+                  const allPicks = rPicks.picks || [];
+                  const starters = allPicks
+                    .filter((p: any) => p.position <= 11)
+                    .map((p: any) => {
+                      const el = elementMap[p.element];
+                      const captain = p.is_captain ? " (C)" : p.is_vice_captain ? " (VC)" : "";
+                      return el ? `${el.web_name}${captain}` : "?";
+                    });
+                  const benchPlayers = allPicks
+                    .filter((p: any) => p.position > 11)
+                    .map((p: any) => {
+                      const el = elementMap[p.element];
+                      return el ? el.web_name : "?";
+                    });
+                  const gap = rival.total - (userEntry?.total || 0);
+                  const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
+                  const chipInfo = rPicks.active_chip ? ` [CHIP: ${rPicks.active_chip}]` : "";
+                  return `#${rival.rank} ${rival.player_name} (${rival.entry_name}, ID: ${rival.entry}, ${rival.total}pts, ${gapStr})${chipInfo}:\n  XI: ${starters.join(", ")}\n  Bench: ${benchPlayers.join(", ")}`;
+                } catch {
+                  console.error(`[scout] Failed to fetch rival picks for entry ${rival.entry}`);
+                  return null;
+                }
+              });
+
+              const batchResults = (await Promise.all(rivalPickPromises)).filter(Boolean);
+              rivalSquadLines.push(...(batchResults as string[]));
+            }
+
+            if (rivalSquadLines.length > 0) {
+              sections.push(`## All Competitor Squads — ${league.name} (${rivalSquadLines.length} rivals)
+${rivalSquadLines.join("\n\n")}`);
             }
           }
 
