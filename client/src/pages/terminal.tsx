@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Pitch } from "@/components/fpl/Pitch";
@@ -7,14 +7,13 @@ import { MiniLeague } from "@/components/fpl/MiniLeague";
 import { EdgeSignalsWidget } from "@/components/terminal/EdgeSignalsWidget";
 import { ProjectionsWidget } from "@/components/terminal/ProjectionsWidget";
 import { MarketsTickerWidget } from "@/components/terminal/MarketsTickerWidget";
-import { WidgetCard, WidgetCustomizer, useWidgetLayout, type WidgetConfig } from "@/components/terminal/WidgetGrid";
+import { DraggableWidgetGrid, WidgetDropdown, useWidgetLayout, type WidgetConfig } from "@/components/terminal/WidgetGrid";
 import { Button } from "@/components/ui/button";
 import {
   Users,
   LogOut,
   Loader2,
   AlertTriangle,
-  LayoutGrid,
   Trophy,
   Zap,
   TrendingUp,
@@ -285,9 +284,21 @@ function PitchWidget({ picks, bench, bank, autoSubResults }: { picks: any[]; ben
 
 function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () => void }) {
   const { toast } = useToast();
-  const [customizerOpen, setCustomizerOpen] = useState(false);
+  const gridContainerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
 
-  const { widgets, toggleWidget, moveWidget, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
+  const { widgets, gridLayout, toggleWidget, resetLayout, onLayoutChange } = useWidgetLayout(DEFAULT_WIDGETS);
+
+  useEffect(() => {
+    if (!gridContainerRef.current) return;
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    observer.observe(gridContainerRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   const { data: teamData, isLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -350,15 +361,11 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
               <span className="text-xs font-mono text-muted-foreground">{teamData?.entry?.name || "Loading..."}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-6 border-border text-[10px] rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground px-2"
-                onClick={() => setCustomizerOpen(!customizerOpen)}
-                data-testid="button-customize-widgets"
-              >
-                <LayoutGrid className="w-3 h-3 mr-1.5" /> Customize
-              </Button>
+              <WidgetDropdown
+                widgets={widgets}
+                onToggle={toggleWidget}
+                onReset={resetLayout}
+              />
               <Button
                 variant="outline"
                 size="sm"
@@ -389,23 +396,16 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
           </div>
         </div>
 
-        <WidgetCustomizer
-          widgets={widgets}
-          onToggle={toggleWidget}
-          onMove={moveWidget}
-          onReset={resetLayout}
-          isOpen={customizerOpen}
-          onClose={() => setCustomizerOpen(false)}
-        />
-
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 auto-rows-auto">
-            {widgets.filter(w => w.visible).map(w => (
-              <WidgetCard key={w.id} config={w}>
-                {renderWidget(w.id)}
-              </WidgetCard>
-            ))}
-          </div>
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4" ref={gridContainerRef}>
+          {containerWidth > 0 && (
+            <DraggableWidgetGrid
+              widgets={widgets}
+              gridLayout={gridLayout}
+              onLayoutChange={onLayoutChange}
+              renderWidget={renderWidget}
+              containerWidth={containerWidth}
+            />
+          )}
         </div>
       </div>
     </TerminalLayout>
