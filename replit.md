@@ -45,7 +45,7 @@ Preferred communication style: Simple, everyday language.
 - `/`: Terminal (Main dashboard)
 - `/markets`: Markets (Trading interface)
 - `/research`: Research (FPL research feed)
-- `/simulations`: Simulations (Match/gameweek simulations, Transfer Planner, Leakage Detector, Squad Test Mode)
+- `/simulations`: Transfers & Squad (Match/gameweek simulations, Transfer Planner, Leakage Detector, Squad Test Mode)
 - `/history`: History (Historical player data)
 - `/scout`: Scout (AI chat assistant)
 - `/vaults`: Vaults (Private betting pools)
