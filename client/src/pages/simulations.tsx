@@ -1,9 +1,10 @@
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Badge } from "@/components/ui/badge";
 import { 
   Activity,
   ArrowRightLeft,
+  Bot,
   Calculator,
   ChevronDown,
   ChevronRight,
@@ -11,8 +12,10 @@ import {
   Crown,
   Droplets,
   Filter,
+  Loader2,
   Minus,
   Plus,
+  Radar,
   RefreshCw,
   Shield,
   Star,
@@ -23,6 +26,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 interface SimFixture {
   id: number;
@@ -1228,6 +1232,7 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
     return buildSquadFromLivePicks(teamData.picks, players);
   }, [teamData, players]);
 
+  type ChipType = "none" | "tc" | "bb" | "fh" | "wc";
   const [formation, setFormation] = useState<Formation>("4-4-2");
   const [squad, setSquad] = useState<SquadPlayer[]>(() => buildSquadFromProjections(players, "4-4-2"));
   const [liveLoaded, setLiveLoaded] = useState(false);
@@ -1235,6 +1240,11 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
   const [selectedPlayer, setSelectedPlayer] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showReplacePicker, setShowReplacePicker] = useState(false);
+  const [activeChip, setActiveChip] = useState<ChipType>("none");
+  const [scoutOpen, setScoutOpen] = useState(false);
+  const [scoutContent, setScoutContent] = useState("");
+  const [scoutStreaming, setScoutStreaming] = useState(false);
+  const scoutScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!liveLoaded && !userEdited && liveSquadResult) {
@@ -1277,21 +1287,33 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
 
   const totalProjected = useMemo(() => {
     let pts = 0;
-    for (const p of starters) {
-      const mult = p.is_captain ? 2 : 1;
-      pts += p.projected_pts * mult;
+    const scorers = activeChip === "bb" ? squad : starters;
+    for (const p of scorers) {
+      const captainMult = p.is_captain ? (activeChip === "tc" ? 3 : 2) : 1;
+      pts += p.projected_pts * captainMult;
     }
     return pts;
-  }, [starters]);
+  }, [starters, squad, activeChip]);
 
   const total3GW = useMemo(() => {
     let pts = 0;
-    for (const p of starters) {
-      const mult = p.is_captain ? 2 : 1;
-      pts += p.projected_3gw * mult;
+    const scorers = activeChip === "bb" ? squad : starters;
+    for (const p of scorers) {
+      const captainMult = p.is_captain ? (activeChip === "tc" ? 3 : 2) : 1;
+      pts += p.projected_3gw * captainMult;
     }
     return pts;
-  }, [starters]);
+  }, [starters, squad, activeChip]);
+
+  const chipDelta = useMemo(() => {
+    if (activeChip === "none") return 0;
+    let base = 0;
+    for (const p of starters) {
+      const mult = p.is_captain ? 2 : 1;
+      base += p.projected_pts * mult;
+    }
+    return totalProjected - base;
+  }, [totalProjected, starters, activeChip]);
 
   const totalValue = useMemo(() => squad.reduce((s, p) => s + p.price, 0), [squad]);
   const liveBudget = useMemo(() => {
@@ -1305,22 +1327,24 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
   const violations = useMemo(() => {
     const issues: Array<{ type: "team_limit" | "budget" | "squad_size"; message: string; severity: "error" | "warning" }> = [];
 
-    const teamCounts: Record<string, string[]> = {};
-    for (const p of squad) {
-      if (!teamCounts[p.team_short]) teamCounts[p.team_short] = [];
-      teamCounts[p.team_short].push(p.name);
-    }
-    for (const [team, names] of Object.entries(teamCounts)) {
-      if (names.length > 3) {
-        issues.push({
-          type: "team_limit",
-          message: `${team}: ${names.length} players (max 3) — ${names.join(", ")}`,
-          severity: "error",
-        });
+    if (activeChip !== "fh") {
+      const teamCounts: Record<string, string[]> = {};
+      for (const p of squad) {
+        if (!teamCounts[p.team_short]) teamCounts[p.team_short] = [];
+        teamCounts[p.team_short].push(p.name);
+      }
+      for (const [team, names] of Object.entries(teamCounts)) {
+        if (names.length > 3) {
+          issues.push({
+            type: "team_limit",
+            message: `${team}: ${names.length} players (max 3) — ${names.join(", ")}`,
+            severity: "error",
+          });
+        }
       }
     }
 
-    if (remaining < 0) {
+    if (remaining < 0 && activeChip !== "fh" && activeChip !== "wc") {
       issues.push({
         type: "budget",
         message: `Over budget by £${Math.abs(remaining).toFixed(1)}m`,
@@ -1346,7 +1370,7 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
     if (fwdCount !== 3) issues.push({ type: "squad_size", message: `${fwdCount} FWDs (need 3)`, severity: "error" });
 
     return issues;
-  }, [squad, remaining]);
+  }, [squad, remaining, activeChip]);
 
   const handleSelectPlayer = useCallback((id: number) => {
     if (selectedPlayer === id) {
@@ -1481,8 +1505,8 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
       .filter(p => q.length < 2 || p.name.toLowerCase().includes(q) || p.team_short.toLowerCase().includes(q))
       .map(p => {
         const teamCount = (teamCountsForReplace[p.team_short] || 0) - (p.team_short === removedTeam ? 1 : 0);
-        const overTeamLimit = teamCount >= 3;
-        const overBudget = p.price > maxAffordable;
+        const overTeamLimit = (activeChip === "fh" || activeChip === "wc") ? false : teamCount >= 3;
+        const overBudget = (activeChip === "fh" || activeChip === "wc") ? false : p.price > maxAffordable;
         return { ...p, overTeamLimit, overBudget };
       })
       .sort((a, b) => {
@@ -1492,7 +1516,76 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
         return b.projected_pts - a.projected_pts;
       })
       .slice(0, 30);
-  }, [selectedPlayerData, players, squadIds, searchQuery, remaining, teamCountsForReplace]);
+  }, [selectedPlayerData, players, squadIds, searchQuery, remaining, teamCountsForReplace, activeChip]);
+
+  const askScout = useCallback(async () => {
+    if (scoutStreaming) return;
+    setScoutOpen(true);
+    setScoutStreaming(true);
+    setScoutContent("");
+
+    const squadSummary = squad.map(p => {
+      const role = p.is_captain ? "(C)" : p.is_vice_captain ? "(VC)" : "";
+      const spot = p.is_starter ? "XI" : "Bench";
+      return `${p.name} ${role} [${p.position}, ${p.team_short}, £${p.price.toFixed(1)}m, proj ${p.projected_pts.toFixed(1)}pts, 3gw ${p.projected_3gw.toFixed(1)}] ${spot}`;
+    }).join("\n");
+
+    const chipLabel = activeChip !== "none" ? `Active chip: ${activeChip.toUpperCase()}` : "No chip active";
+    const prompt = `Analyze my FPL squad for this gameweek and give me concise, actionable suggestions. Focus on:\n1. Captain choice — is my current captain optimal?\n2. Transfer targets — which 1-2 transfers would most improve my projected points?\n3. Chip advice — should I play any chip this week (TC/BB/FH/WC) and why?\n4. Bench order — are my bench players optimally ordered?\n5. Any risks or issues you see.\n\nBe specific with player names and numbers. Keep it under 200 words.\n\n${chipLabel}\nFormation: ${formation}\nBudget remaining: £${remaining.toFixed(1)}m\nProjected GW: ${totalProjected.toFixed(1)} pts\n\nSquad:\n${squadSummary}`;
+
+    try {
+      const convRes = await apiRequest("POST", "/api/scout/conversations", { title: "Squad Analysis" });
+      const conv = await convRes.json();
+      const storedTeamId = localStorage.getItem("bespoke-fpl-team-id");
+
+      const response = await fetch(`/api/scout/chat/${conv.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: prompt, teamId: storedTeamId || undefined }),
+      });
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No reader");
+
+      const decoder = new TextDecoder();
+      let fullText = "";
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const json = JSON.parse(line.slice(6));
+            if (json.type === "chunk") {
+              fullText += json.text;
+              setScoutContent(fullText);
+            } else if (json.type === "done") {
+              setScoutContent(json.text);
+            } else if (json.type === "error") {
+              setScoutContent(`Error: ${json.text}`);
+            }
+          } catch {}
+        }
+      }
+    } catch (error: any) {
+      setScoutContent(`Connection error: ${error.message}`);
+    } finally {
+      setScoutStreaming(false);
+    }
+  }, [squad, activeChip, formation, remaining, totalProjected, scoutStreaming]);
+
+  useEffect(() => {
+    if (scoutScrollRef.current) {
+      scoutScrollRef.current.scrollTop = scoutScrollRef.current.scrollHeight;
+    }
+  }, [scoutContent]);
 
   const renderPitchRow = (rowPlayers: SquadPlayer[], label: string) => (
     <div className="flex flex-col items-center gap-1">
@@ -1548,6 +1641,29 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
                 </button>
               ))}
             </div>
+            <div className="flex border border-border">
+              {([
+                { key: "none" as ChipType, label: "No Chip" },
+                { key: "tc" as ChipType, label: "TC" },
+                { key: "bb" as ChipType, label: "BB" },
+                { key: "fh" as ChipType, label: "FH" },
+                { key: "wc" as ChipType, label: "WC" },
+              ]).map(c => (
+                <button
+                  key={c.key}
+                  data-testid={`chip-${c.key}`}
+                  className={cn(
+                    "text-[8px] font-mono px-2 py-0.5 transition-colors border-r border-border last:border-r-0",
+                    activeChip === c.key
+                      ? c.key === "none" ? "bg-foreground/10 text-foreground font-bold" : "bg-amber-500/20 text-amber-400 font-bold border-amber-500/30"
+                      : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20"
+                  )}
+                  onClick={() => setActiveChip(c.key)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
             <button
               data-testid="reset-squad"
               className="text-[8px] font-mono px-2 py-0.5 border border-border text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20 flex items-center gap-1"
@@ -1573,8 +1689,10 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
 
             <div className="w-full border-t border-dashed border-muted-foreground/20 mt-2" />
 
-            <div className="flex flex-col items-center gap-1">
-              <span className="text-[7px] font-mono text-muted-foreground/30 uppercase tracking-widest">bench</span>
+            <div className={cn("flex flex-col items-center gap-1", activeChip === "bb" && "bg-amber-500/5 border border-amber-500/20 px-4 py-2")}>
+              <span className={cn("text-[7px] font-mono uppercase tracking-widest", activeChip === "bb" ? "text-amber-400/70" : "text-muted-foreground/30")}>
+                {activeChip === "bb" ? "bench boost active" : "bench"}
+              </span>
               <div className="flex items-center justify-center gap-2">
                 {bench.map(p => (
                   <PitchPlayerCard
@@ -1616,18 +1734,89 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
             )}
           </div>
         </div>
+
+        <div className={cn("border-t border-border bg-background shrink-0 transition-all duration-300", scoutOpen ? "max-h-64" : "max-h-9")}>
+          <button
+            data-testid="toggle-scout-panel"
+            className="w-full h-9 flex items-center justify-between px-3 hover:bg-secondary/20 transition-colors"
+            onClick={() => { if (!scoutOpen && !scoutContent) { askScout(); } else { setScoutOpen(!scoutOpen); } }}
+          >
+            <div className="flex items-center gap-2">
+              <Radar className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-[9px] font-mono font-bold text-cyan-400 uppercase tracking-wider">Scout AI</span>
+              {scoutStreaming && <Loader2 className="w-3 h-3 text-cyan-400 animate-spin" />}
+              {!scoutStreaming && scoutContent && (
+                <span className="text-[7px] font-mono text-cyan-400/50 border border-cyan-500/20 px-1 bg-cyan-500/5">READY</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {!scoutContent && !scoutStreaming && (
+                <span className="text-[8px] font-mono text-muted-foreground/40">Click to analyze squad</span>
+              )}
+              <ChevronUp className={cn("w-3 h-3 text-muted-foreground/40 transition-transform", scoutOpen && "rotate-180")} />
+            </div>
+          </button>
+
+          {scoutOpen && (
+            <div className="flex flex-col" style={{ height: "calc(100% - 36px)" }}>
+              <div ref={scoutScrollRef} className="flex-1 overflow-y-auto px-3 py-2 custom-scrollbar">
+                {scoutContent ? (
+                  <div className="flex gap-2">
+                    <Bot className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                    <div className="text-[10px] font-mono text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {scoutContent}
+                      {scoutStreaming && <span className="inline-block w-1.5 h-3 bg-cyan-400 animate-pulse ml-0.5" />}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />
+                    <span className="text-[9px] font-mono text-muted-foreground/40 ml-2">Analyzing your squad...</span>
+                  </div>
+                )}
+              </div>
+              <div className="px-3 py-1.5 border-t border-border/50 flex items-center justify-between">
+                <span className="text-[7px] font-mono text-muted-foreground/30 uppercase">Powered by Scout AI · Claude</span>
+                <button
+                  data-testid="button-refresh-scout"
+                  className="text-[7px] font-mono text-cyan-400/60 hover:text-cyan-400 flex items-center gap-1 px-1.5 py-0.5 border border-cyan-500/20 hover:bg-cyan-500/5"
+                  onClick={(e) => { e.stopPropagation(); askScout(); }}
+                  disabled={scoutStreaming}
+                >
+                  <RefreshCw className={cn("w-2.5 h-2.5", scoutStreaming && "animate-spin")} />
+                  Re-analyze
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="w-72 border-l border-border bg-background flex flex-col shrink-0">
         <div className="p-3 border-b border-border space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider">Projected GW</span>
-            <span className="text-lg font-mono font-bold text-foreground tabular-nums" data-testid="text-projected-gw">{totalProjected.toFixed(1)}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-lg font-mono font-bold text-foreground tabular-nums" data-testid="text-projected-gw">{totalProjected.toFixed(1)}</span>
+              {chipDelta !== 0 && (
+                <span className={cn("text-[9px] font-mono font-bold tabular-nums", chipDelta > 0 ? "text-emerald-400" : "text-rose-400")}>
+                  {chipDelta > 0 ? "+" : ""}{chipDelta.toFixed(1)}
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider">Projected 3GW</span>
             <span className="text-sm font-mono font-bold text-foreground/80 tabular-nums" data-testid="text-projected-3gw">{total3GW.toFixed(1)}</span>
           </div>
+          {activeChip !== "none" && (
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Active Chip</span>
+              <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5">
+                {activeChip === "tc" ? "TRIPLE CAPTAIN" : activeChip === "bb" ? "BENCH BOOST" : activeChip === "fh" ? "FREE HIT" : "WILDCARD"}
+              </span>
+            </div>
+          )}
           <div className="h-px bg-border" />
           <div className="flex items-center justify-between">
             <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Squad Value</span>
