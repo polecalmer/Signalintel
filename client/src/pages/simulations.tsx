@@ -1990,7 +1990,7 @@ export default function Simulations() {
     queryKey: ["/api/simulations"],
   });
   const [selectedGw, setSelectedGw] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<SimTab>("projections");
+  const [activeTab, setActiveTab] = useState<SimTab>("squad");
   const activeGw = selectedGw ?? data?.gameweek ?? 0;
 
   const displayFixtures = data?.fixtures_by_gw?.[activeGw] || data?.fixtures || [];
