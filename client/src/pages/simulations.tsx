@@ -1256,10 +1256,49 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
 
   const changeFormation = useCallback((f: Formation) => {
     setFormation(f);
-    setSquad(buildSquadFromProjections(players, f));
+    const [d, m, fw] = f.split("-").map(Number);
+    const needed: Record<string, number> = { GKP: 1, DEF: d, MID: m, FWD: fw };
+
+    setSquad(prev => {
+      const allByPos: Record<string, SquadPlayer[]> = { GKP: [], DEF: [], MID: [], FWD: [] };
+      for (const p of prev) {
+        allByPos[p.position]?.push(p);
+      }
+      for (const pos of Object.keys(allByPos)) {
+        allByPos[pos].sort((a, b) => b.projected_pts - a.projected_pts);
+      }
+
+      const newSquad: SquadPlayer[] = [];
+      let slot = 0;
+      for (const pos of ["GKP", "DEF", "MID", "FWD"] as const) {
+        const count = needed[pos];
+        const posPlayers = allByPos[pos];
+        for (let i = 0; i < posPlayers.length; i++) {
+          newSquad.push({
+            ...posPlayers[i],
+            slot: slot++,
+            is_starter: i < count,
+          });
+        }
+      }
+
+      const hasCaptain = newSquad.some(p => p.is_captain && p.is_starter);
+      const hasVc = newSquad.some(p => p.is_vice_captain && p.is_starter);
+      if (!hasCaptain) {
+        for (const p of newSquad) p.is_captain = false;
+        const bestStarter = newSquad.filter(p => p.is_starter).sort((a, b) => b.projected_pts - a.projected_pts)[0];
+        if (bestStarter) bestStarter.is_captain = true;
+      }
+      if (!hasVc) {
+        for (const p of newSquad) p.is_vice_captain = false;
+        const bestNonCap = newSquad.filter(p => p.is_starter && !p.is_captain).sort((a, b) => b.projected_pts - a.projected_pts)[0];
+        if (bestNonCap) bestNonCap.is_vice_captain = true;
+      }
+
+      return newSquad;
+    });
     setSelectedPlayer(null);
-    setUserEdited(true);
-  }, [players]);
+  }, []);
 
   const resetSquad = useCallback(() => {
     if (liveSquadResult) {
