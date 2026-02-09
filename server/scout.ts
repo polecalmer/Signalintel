@@ -56,17 +56,18 @@ async function buildSquadContext(teamId: number): Promise<string> {
     ]);
 
     const sections: string[] = [];
+    let entryData: any = null;
 
     if (entryRes?.ok) {
-      const entry = await entryRes.json();
+      entryData = await entryRes.json();
       sections.push(`## Manager Profile
-- Team: ${entry.name}
-- Manager: ${entry.player_first_name} ${entry.player_last_name}
-- Overall Rank: ${entry.summary_overall_rank?.toLocaleString() || "N/A"}
-- Overall Points: ${entry.summary_overall_points || 0}
-- GW Points: ${entry.summary_event_points || 0}
-- Team Value: £${((entry.last_deadline_value || 0) / 10).toFixed(1)}m
-- Bank: £${((entry.last_deadline_bank || 0) / 10).toFixed(1)}m`);
+- Team: ${entryData.name}
+- Manager: ${entryData.player_first_name} ${entryData.player_last_name}
+- Overall Rank: ${entryData.summary_overall_rank?.toLocaleString() || "N/A"}
+- Overall Points: ${entryData.summary_overall_points || 0}
+- GW Points: ${entryData.summary_event_points || 0}
+- Team Value: £${((entryData.last_deadline_value || 0) / 10).toFixed(1)}m
+- Bank: £${((entryData.last_deadline_bank || 0) / 10).toFixed(1)}m`);
     }
 
     if (picksRes?.ok) {
@@ -127,6 +128,77 @@ ${chips.map((c: any) => `GW${c.event}: ${c.name}`).join(", ")}`);
       if (remaining.length > 0) {
         sections.push(`## Chips Available: ${remaining.join(", ")}`);
       }
+    }
+
+    try {
+      const classicLeagues = (entryData?.leagues?.classic || [])
+        .filter((l: any) => l.id > 300)
+        .slice(0, 3);
+
+      for (const league of classicLeagues) {
+        try {
+          const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`);
+          if (!standingsRes.ok) continue;
+          const standingsData = await standingsRes.json();
+          const results = standingsData.standings?.results || [];
+
+          const userEntry = results.find((r: any) => r.entry === teamId);
+          const userRank = userEntry?.rank || league.entry_rank || "?";
+          const userRankNum = typeof userRank === "number" ? userRank : parseInt(userRank) || results.length;
+
+          const rivalLines = results
+            .slice(0, 20)
+            .map((r: any) => {
+              const isUser = r.entry === teamId;
+              const rankChange = r.last_rank && r.rank ? r.last_rank - r.rank : 0;
+              const trend = rankChange > 0 ? `+${rankChange}` : rankChange < 0 ? `${rankChange}` : "=";
+              return `${isUser ? ">>> " : ""}#${r.rank} ${r.player_name} (${r.entry_name}) — ${r.total}pts, GW: ${r.event_total}pts [${trend}]${isUser ? " <<< YOU" : ""}`;
+            });
+
+          sections.push(`## Mini-League: ${league.name} (Your rank: #${userRank})
+${rivalLines.join("\n")}`);
+
+          const closeRivals = results
+            .filter((r: any) => r.entry !== teamId)
+            .sort((a: any, b: any) => Math.abs(a.rank - userRankNum) - Math.abs(b.rank - userRankNum))
+            .slice(0, 5);
+
+          if (closeRivals.length > 0) {
+            const rivalPickPromises = closeRivals.map(async (rival: any) => {
+              try {
+                const rPicksRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
+                if (!rPicksRes.ok) return null;
+                const rPicks = await rPicksRes.json();
+                const starters = (rPicks.picks || [])
+                  .filter((p: any) => p.position <= 11)
+                  .map((p: any) => {
+                    const el = elementMap[p.element];
+                    const captain = p.is_captain ? " (C)" : "";
+                    return el ? `${el.web_name}${captain}` : "?";
+                  });
+                const gap = rival.total - (userEntry?.total || 0);
+                const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
+                return `${rival.player_name} (#${rival.rank}, ${rival.total}pts, ${gapStr}): ${starters.join(", ")}`;
+              } catch {
+                console.error(`[scout] Failed to fetch rival picks for entry ${rival.entry}`);
+                return null;
+              }
+            });
+
+            const rivalSquads = (await Promise.all(rivalPickPromises)).filter(Boolean);
+            if (rivalSquads.length > 0) {
+              sections.push(`## Closest Rival Squads (${league.name})
+${rivalSquads.join("\n")}`);
+            }
+          }
+
+          break;
+        } catch (e: any) {
+          console.error(`[scout] Error fetching league ${league.id}:`, e.message);
+        }
+      }
+    } catch (e: any) {
+      console.error("[scout] Error fetching league context:", e.message);
     }
 
     const result = sections.length > 0
@@ -258,12 +330,14 @@ You can include multiple intent blocks if the user's query involves multiple tra
 - Always ground analysis in the live data provided to you
 - Sign off analytical sections with confidence levels
 
-## User's Squad
-- You have access to the user's FPL squad data (starting XI, bench, bank, team value, transfers, chips used)
-- When the user says "my team", "my squad", "my players", "my starting XI", etc., you ALREADY HAVE this data — do NOT ask them to provide it
+## User's Squad & Mini-League
+- You have access to the user's FPL squad data (starting XI, bench, bank, team value, transfers, chips used) AND their mini-league standings with rival squads
+- When the user says "my team", "my squad", "my players", "my starting XI", "my league", "my rivals", etc., you ALREADY HAVE this data — do NOT ask them to provide it
 - Analyze their squad directly using the data provided in the context
 - Reference specific players in their team by name, price, form, and xGI
 - Identify weaknesses, suggest transfers, and flag risks proactively
+- For league analysis: reference rival standings, point gaps, and rival squad compositions
+- Suggest differential picks that rivals don't own to gain ground in mini-leagues
 
 ## Important
 - You have access to LIVE FPL data, Polymarket odds, AND the user's personal squad — use them all
