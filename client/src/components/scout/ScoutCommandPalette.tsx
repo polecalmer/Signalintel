@@ -1,0 +1,438 @@
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { cn } from "@/lib/utils";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
+import {
+  Radar,
+  Send,
+  Bot,
+  Loader2,
+  X,
+  Zap,
+  TrendingUp,
+  ExternalLink,
+  Minimize2,
+  Maximize2,
+  Command,
+} from "lucide-react";
+
+interface TradeIntent {
+  type: string;
+  market: string;
+  confidence: string;
+  edge: string;
+  reasoning: string;
+}
+
+function parseIntentBlocks(text: string) {
+  const parts: Array<{ type: "text"; content: string } | { type: "intent"; data: Record<string, string> }> = [];
+  const regex = /---INTENT---\s*([\s\S]*?)---END_INTENT---/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "text", content: text.slice(lastIndex, match.index) });
+    }
+    const lines = match[1].trim().split("\n");
+    const data: Record<string, string> = {};
+    for (const line of lines) {
+      const idx = line.indexOf(":");
+      if (idx > 0) {
+        data[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+      }
+    }
+    parts.push({ type: "intent", data });
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push({ type: "text", content: text.slice(lastIndex) });
+  }
+
+  return parts.length > 0 ? parts : [{ type: "text" as const, content: text }];
+}
+
+function renderMarkdown(text: string) {
+  const lines = text.split("\n");
+  const elements: React.ReactNode[] = [];
+  let listItems: string[] = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`list-${elements.length}`} className="list-disc list-inside space-y-0.5 my-1">
+          {listItems.map((item, i) => (
+            <li key={i} className="text-[11px] text-foreground/90">{item}</li>
+          ))}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const bulletMatch = line.match(/^[\s]*[-*]\s+(.*)/);
+    const headerMatch = line.match(/^(#{1,3})\s+(.*)/);
+    const boldLine = line.replace(/\*\*(.*?)\*\*/g, "<<B>>$1<<EB>>");
+
+    if (bulletMatch) {
+      listItems.push(bulletMatch[1]);
+      continue;
+    }
+
+    flushList();
+
+    if (headerMatch) {
+      const level = headerMatch[1].length;
+      const cls = level === 1 ? "text-xs font-bold" : "text-[11px] font-bold uppercase tracking-wide";
+      elements.push(
+        <div key={i} className={cn(cls, "text-foreground mt-2 mb-1 font-mono flex items-center gap-1.5")}>
+          <div className="w-0.5 h-2.5 bg-foreground" />
+          {headerMatch[2]}
+        </div>
+      );
+    } else if (line.trim() === "") {
+      elements.push(<div key={i} className="h-1.5" />);
+    } else {
+      const parts = boldLine.split(/(<<B>>.*?<<EB>>)/);
+      elements.push(
+        <p key={i} className="text-[11px] text-foreground/90 leading-relaxed">
+          {parts.map((part, j) => {
+            if (part.startsWith("<<B>>")) {
+              return <strong key={j} className="text-foreground font-semibold">{part.replace("<<B>>", "").replace("<<EB>>", "")}</strong>;
+            }
+            return part;
+          })}
+        </p>
+      );
+    }
+  }
+  flushList();
+  return elements;
+}
+
+function MiniIntentCard({ data }: { data: Record<string, string> }) {
+  const [, navigate] = useLocation();
+  const intentType = (data.type || "").toUpperCase();
+  const confidence = (data.confidence || "").toUpperCase();
+
+  const typeColors: Record<string, string> = {
+    BUY_YES: "border-emerald-500/50 bg-emerald-500/5",
+    BUY_NO: "border-red-500/50 bg-red-500/5",
+    SELL: "border-orange-500/50 bg-orange-500/5",
+    HEDGE: "border-blue-500/50 bg-blue-500/5",
+    COMPARE: "border-purple-500/50 bg-purple-500/5",
+  };
+
+  return (
+    <div className={cn("border p-2 my-2", typeColors[intentType] || "border-border bg-secondary/30")}>
+      <div className="flex items-center justify-between mb-1">
+        <div className="flex items-center gap-1.5">
+          <Zap className="w-2.5 h-2.5 text-foreground" />
+          <span className="text-[9px] font-mono uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
+        </div>
+        <span className={cn("text-[9px] font-mono font-bold",
+          confidence === "HIGH" ? "text-emerald-400" :
+          confidence === "MEDIUM" ? "text-yellow-400" : "text-red-400"
+        )}>{confidence}</span>
+      </div>
+      <div className="text-[10px] font-medium text-foreground">{data.market}</div>
+      {data.edge && (
+        <div className="text-[9px] font-mono text-muted-foreground mt-0.5">Edge: <span className="text-foreground font-bold">{data.edge}</span></div>
+      )}
+      <button
+        className="mt-1.5 flex items-center gap-1 text-[9px] font-mono text-muted-foreground hover:text-foreground transition-colors"
+        onClick={() => navigate("/markets")}
+      >
+        <ExternalLink className="w-2.5 h-2.5" /> View Markets
+      </button>
+    </div>
+  );
+}
+
+export function ScoutCommandPalette() {
+  const queryClient = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [input, setInput] = useState("");
+  const [streamingContent, setStreamingContent] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setIsOpen(prev => !prev);
+      }
+      if (e.key === "Escape" && isOpen) {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [localMessages, streamingContent]);
+
+  const sendMessage = useCallback(async (content: string) => {
+    if (!content.trim() || isStreaming) return;
+
+    let convId = activeId;
+    if (!convId) {
+      try {
+        const res = await apiRequest("POST", "/api/scout/conversations", { title: content.slice(0, 50) });
+        const conv = await res.json();
+        convId = conv.id;
+        setActiveId(conv.id);
+      } catch {
+        return;
+      }
+    }
+
+    setLocalMessages(prev => [...prev, { role: "user", content }]);
+    setInput("");
+    setIsStreaming(true);
+    setStreamingContent("");
+
+    try {
+      const storedTeamId = localStorage.getItem("bespoke-fpl-team-id");
+      const response = await fetch(`/api/scout/chat/${convId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, teamId: storedTeamId || undefined }),
+      });
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No reader");
+
+      const decoder = new TextDecoder();
+      let fullText = "";
+      let buffer = "";
+      let receivedDone = false;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          if (fullText && !receivedDone) {
+            setLocalMessages(prev => [...prev, { role: "assistant", content: fullText }]);
+            setStreamingContent("");
+            setIsStreaming(false);
+          }
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const json = JSON.parse(line.slice(6));
+            if (json.type === "chunk") {
+              fullText += json.text;
+              setStreamingContent(fullText);
+            } else if (json.type === "done") {
+              receivedDone = true;
+              setLocalMessages(prev => [...prev, { role: "assistant", content: json.text }]);
+              setStreamingContent("");
+              setIsStreaming(false);
+            } else if (json.type === "error") {
+              receivedDone = true;
+              setLocalMessages(prev => [...prev, { role: "assistant", content: `Error: ${json.text}` }]);
+              setStreamingContent("");
+              setIsStreaming(false);
+            }
+          } catch {}
+        }
+      }
+    } catch (error: any) {
+      setLocalMessages(prev => [...prev, { role: "assistant", content: `Connection error: ${error.message}` }]);
+      setIsStreaming(false);
+      setStreamingContent("");
+    }
+  }, [activeId, isStreaming]);
+
+  const renderMessage = (msg: { role: string; content: string }, i: number, streaming?: boolean) => {
+    const parsed = parseIntentBlocks(msg.content);
+
+    return (
+      <div key={i} className={cn("flex gap-2 mb-3", msg.role === "user" ? "flex-row-reverse" : "")}>
+        <div className={cn(
+          "w-5 h-5 flex items-center justify-center shrink-0 border border-border text-[7px]",
+          msg.role === "assistant" ? "bg-secondary text-foreground" : "bg-foreground text-background"
+        )}>
+          {msg.role === "assistant" ? <Bot className="w-3 h-3" /> : "YOU"}
+        </div>
+        <div className={cn("flex-1 max-w-[90%]", msg.role === "user" ? "text-right" : "")}>
+          {msg.role === "user" ? (
+            <div className="bg-secondary border border-border text-[11px] p-2 inline-block text-left text-foreground">
+              {msg.content}
+            </div>
+          ) : (
+            <div className="space-y-0">
+              {parsed.map((part, j) =>
+                part.type === "intent" ? (
+                  <MiniIntentCard key={j} data={part.data} />
+                ) : (
+                  <div key={j}>{renderMarkdown(part.content)}</div>
+                )
+              )}
+              {streaming && <span className="inline-block w-1.5 h-3 bg-foreground animate-pulse ml-0.5" />}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  if (!isOpen) {
+    return (
+      <button
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 bg-background border border-border shadow-lg hover:bg-secondary transition-colors group"
+        data-testid="button-open-scout"
+      >
+        <Radar className="w-4 h-4 text-foreground" />
+        <span className="text-[10px] font-mono uppercase font-bold text-foreground hidden sm:inline">Scout AI</span>
+        <kbd className="text-[9px] font-mono text-muted-foreground border border-border px-1 py-0.5 hidden sm:inline-flex items-center gap-0.5">
+          <Command className="w-2.5 h-2.5" />K
+        </kbd>
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "fixed z-50 flex flex-col bg-background border border-border shadow-2xl transition-all duration-200",
+        isExpanded
+          ? "inset-4 sm:inset-8"
+          : "bottom-4 right-4 w-[420px] h-[520px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)]"
+      )}
+      data-testid="scout-command-palette"
+    >
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-secondary/10 shrink-0">
+        <div className="flex items-center gap-2">
+          <Radar className="w-3.5 h-3.5 text-foreground" />
+          <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground">Scout AI</span>
+          <span className="text-[8px] font-mono text-muted-foreground border border-border px-1 py-0.5">CLAUDE</span>
+          <div className="flex items-center gap-1 text-[8px] font-mono text-emerald-500">
+            <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
+            LIVE
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => { setActiveId(null); setLocalMessages([]); setStreamingContent(""); }}
+            className="p-1 hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground text-[9px] font-mono"
+            data-testid="button-new-scout-chat"
+          >
+            NEW
+          </button>
+          <button onClick={() => setIsExpanded(!isExpanded)} className="p-1 hover:bg-secondary transition-colors" data-testid="button-expand-scout">
+            {isExpanded ? <Minimize2 className="w-3 h-3 text-muted-foreground" /> : <Maximize2 className="w-3 h-3 text-muted-foreground" />}
+          </button>
+          <button onClick={() => setIsOpen(false)} className="p-1 hover:bg-secondary transition-colors" data-testid="button-close-scout">
+            <X className="w-3 h-3 text-muted-foreground" />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-3 min-h-0">
+        {localMessages.length === 0 && !isStreaming && (
+          <div className="flex flex-col items-center justify-center h-full">
+            <Bot className="w-8 h-8 text-muted-foreground mb-3" />
+            <p className="text-[11px] text-muted-foreground text-center font-mono mb-4 max-w-[280px]">
+              Ask about players, markets, your squad, or express a trading intent
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 w-full max-w-sm">
+              {[
+                "Best differentials under 10% ownership?",
+                "Which markets have edge right now?",
+                "Analyze my squad weaknesses",
+                "Compare Salah vs Palmer next 3 GWs",
+              ].map((prompt, i) => (
+                <button
+                  key={i}
+                  className="text-left p-2 border border-border hover:bg-secondary/50 transition-colors text-[9px] text-muted-foreground hover:text-foreground font-mono"
+                  onClick={() => sendMessage(prompt)}
+                  data-testid={`scout-quick-prompt-${i}`}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {localMessages.map((msg, i) => renderMessage(msg, i))}
+
+        {isStreaming && streamingContent && renderMessage({ role: "assistant", content: streamingContent }, -1, true)}
+
+        {isStreaming && !streamingContent && (
+          <div className="flex gap-2 mb-3">
+            <div className="w-5 h-5 flex items-center justify-center shrink-0 border border-border bg-secondary">
+              <Bot className="w-3 h-3 text-foreground" />
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Analyzing...
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      <div className="p-2 border-t border-border shrink-0">
+        <div className="relative">
+          <input
+            ref={inputRef}
+            className="w-full bg-background border border-border py-2 pl-3 pr-8 text-[11px] text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
+            placeholder="Ask Scout anything..."
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+            disabled={isStreaming}
+            data-testid="input-scout-command"
+          />
+          <button
+            className={cn(
+              "absolute right-1 top-1 p-1 transition-colors border",
+              input.trim() && !isStreaming
+                ? "bg-foreground text-background border-foreground hover:opacity-80"
+                : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
+            )}
+            onClick={() => sendMessage(input)}
+            disabled={!input.trim() || isStreaming}
+            data-testid="button-send-scout-message"
+          >
+            <Send className="w-3 h-3" />
+          </button>
+        </div>
+        <div className="flex items-center justify-between mt-1">
+          <span className="text-[8px] text-muted-foreground font-mono">
+            <kbd className="border border-border px-0.5">Esc</kbd> close
+          </span>
+          <span className="text-[8px] text-muted-foreground font-mono">Powered by Claude + live data</span>
+        </div>
+      </div>
+    </div>
+  );
+}

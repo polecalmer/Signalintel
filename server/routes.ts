@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact } from "./fpl";
 import { fetchSimulations } from "./simulations";
+import { computeEdgeSignals } from "./edge-engine";
 import {
   getAllConversations,
   getConversation,
@@ -89,15 +90,13 @@ export async function registerRoutes(
   });
 
   app.get("/api/edge-signals", async (_req, res) => {
-    const signals = await storage.getEdgeSignals();
-    const allPlayers = await storage.getPlayers();
-    const playerMap = new Map(allPlayers.map(p => [p.id, p]));
-    const enriched = signals.map(s => ({
-      ...s,
-      player_name: playerMap.get(s.player_id)?.name || "Unknown",
-      player_team: playerMap.get(s.player_id)?.team || "UNK",
-    }));
-    res.json(enriched);
+    try {
+      const signals = await computeEdgeSignals();
+      res.json(signals);
+    } catch (error: any) {
+      console.error("[edge] Error computing edge signals:", error.message);
+      res.status(500).json({ message: "Failed to compute edge signals" });
+    }
   });
 
   app.get("/api/trades", async (req, res) => {
