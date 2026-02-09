@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Pitch } from "@/components/fpl/Pitch";
@@ -7,7 +7,7 @@ import { MiniLeague } from "@/components/fpl/MiniLeague";
 import { EdgeSignalsWidget } from "@/components/terminal/EdgeSignalsWidget";
 import { ProjectionsWidget } from "@/components/terminal/ProjectionsWidget";
 import { MarketsTickerWidget } from "@/components/terminal/MarketsTickerWidget";
-import { DraggableWidgetGrid, WidgetDropdown, useWidgetLayout, type WidgetConfig } from "@/components/terminal/WidgetGrid";
+import { WidgetGrid, WidgetDropdown, useWidgetLayout, type WidgetConfig } from "@/components/terminal/WidgetGrid";
 import { Button } from "@/components/ui/button";
 import {
   Users,
@@ -23,7 +23,6 @@ import {
   Newspaper,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
@@ -283,22 +282,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults }: { picks: any[]; ben
 }
 
 function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () => void }) {
-  const { toast } = useToast();
-  const gridContainerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
-
-  const { widgets, gridLayout, toggleWidget, resetLayout, onLayoutChange } = useWidgetLayout(DEFAULT_WIDGETS);
-
-  useEffect(() => {
-    if (!gridContainerRef.current) return;
-    const observer = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        setContainerWidth(entry.contentRect.width);
-      }
-    });
-    observer.observe(gridContainerRef.current);
-    return () => observer.disconnect();
-  }, []);
+  const { widgets, collapsed, toggleWidget, toggleCollapsed, moveWidget, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
 
   const { data: teamData, isLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -396,16 +380,14 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4" ref={gridContainerRef}>
-          {containerWidth > 0 && (
-            <DraggableWidgetGrid
-              widgets={widgets}
-              gridLayout={gridLayout}
-              onLayoutChange={onLayoutChange}
-              renderWidget={renderWidget}
-              containerWidth={containerWidth}
-            />
-          )}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
+          <WidgetGrid
+            widgets={widgets}
+            collapsed={collapsed}
+            onToggleCollapse={toggleCollapsed}
+            onMove={moveWidget}
+            renderWidget={renderWidget}
+          />
         </div>
       </div>
     </TerminalLayout>
