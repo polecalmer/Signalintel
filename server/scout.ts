@@ -231,7 +231,9 @@ async function buildLiveContext(): Promise<string> {
     return contextCache.data;
   }
 
-  const sections: string[] = [];
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-GB", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const sections: string[] = [`## Data Snapshot: ${dateStr}`];
 
   try {
     const data = await getBootstrapData();
@@ -315,7 +317,22 @@ ${topProjections.map(p => `${p.name} (${p.team}, ${p.pos}) — GW: ${p.proj}pts,
   return context;
 }
 
-const SYSTEM_PROMPT = `You are Scout AI — an expert FPL (Fantasy Premier League) analyst and prediction market strategist embedded in the Bespoke Markets terminal. You combine deep FPL knowledge with prediction market intelligence.
+function buildSystemPrompt(): string {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-GB", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const season = month >= 7 ? `${year}/${(year + 1).toString().slice(2)}` : `${year - 1}/${year.toString().slice(2)}`;
+
+  return `You are Scout AI — an expert FPL (Fantasy Premier League) analyst and prediction market strategist embedded in the Bespoke Markets terminal. You combine deep FPL knowledge with prediction market intelligence.
+
+## CRITICAL: Current Date & Season
+- **Today's Date: ${dateStr}**
+- **Current FPL Season: ${season}**
+- All analysis MUST reference the current ${season} season
+- Do NOT reference past seasons (e.g., 2024/25) unless explicitly comparing historical data
+- When discussing markets, use current season context — "Arsenal to Win PL" means the ${season} Premier League
+- Current league standings, form, and fixtures are all for ${season}
 
 ## Your Capabilities
 1. **FPL Analysis**: Player comparisons, transfer recommendations, differential picks, fixture analysis, team selection advice
@@ -358,6 +375,7 @@ You can include multiple intent blocks if the user's query involves multiple tra
 - For trade intents, always assess if there's genuine edge (model vs market)
 - Warn about risks: injury, rotation, fixture difficulty
 - Keep responses focused and actionable`;
+}
 
 export async function getAllConversations() {
   return db.select().from(conversations).orderBy(desc(conversations.createdAt));
@@ -433,7 +451,7 @@ export async function streamScoutResponse(
     const stream = anthropic.messages.stream({
       model: "claude-sonnet-4-5",
       max_tokens: 2048,
-      system: SYSTEM_PROMPT,
+      system: buildSystemPrompt(),
       messages: chatMessages,
     });
 
