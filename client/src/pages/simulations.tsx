@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -8,12 +8,16 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Crown,
   Droplets,
   Filter,
   Minus,
   Plus,
+  RefreshCw,
   Shield,
+  Star,
   TrendingUp,
+  Users,
   X,
   Zap,
 } from "lucide-react";
@@ -968,7 +972,605 @@ function LeakageDetector({ players }: { players: PlayerProjection[] }) {
   );
 }
 
-type SimTab = "projections" | "transfers" | "leakage";
+interface SquadPlayer {
+  id: number;
+  name: string;
+  team_short: string;
+  position: string;
+  price: number;
+  form: number;
+  projected_pts: number;
+  projected_3gw: number;
+  ownership_pct: number;
+  prob_return: number;
+  xGI: number;
+  fixtures_3gw: string[];
+  slot: number;
+  is_starter: boolean;
+  is_captain: boolean;
+  is_vice_captain: boolean;
+}
+
+type Formation = "4-4-2" | "4-3-3" | "3-5-2" | "3-4-3" | "5-3-2" | "5-4-1" | "4-5-1";
+
+const FORMATIONS: Record<Formation, { DEF: number; MID: number; FWD: number }> = {
+  "4-4-2": { DEF: 4, MID: 4, FWD: 2 },
+  "4-3-3": { DEF: 4, MID: 3, FWD: 3 },
+  "3-5-2": { DEF: 3, MID: 5, FWD: 2 },
+  "3-4-3": { DEF: 3, MID: 4, FWD: 3 },
+  "5-3-2": { DEF: 5, MID: 3, FWD: 2 },
+  "5-4-1": { DEF: 5, MID: 4, FWD: 1 },
+  "4-5-1": { DEF: 4, MID: 5, FWD: 1 },
+};
+
+function buildSquadFromProjections(players: PlayerProjection[], formation: Formation): SquadPlayer[] {
+  const fReq = FORMATIONS[formation];
+  const byPos: Record<string, PlayerProjection[]> = { GKP: [], DEF: [], MID: [], FWD: [] };
+  for (const p of players) {
+    if (byPos[p.position]) byPos[p.position].push(p);
+  }
+  for (const pos of Object.keys(byPos)) {
+    byPos[pos].sort((a, b) => b.projected_pts - a.projected_pts);
+  }
+
+  const squad: SquadPlayer[] = [];
+  let slot = 1;
+
+  const gkStarters = byPos.GKP.slice(0, 1);
+  for (const p of gkStarters) {
+    squad.push({ ...p, slot: slot++, is_starter: true, is_captain: false, is_vice_captain: false });
+  }
+
+  const defStarters = byPos.DEF.slice(0, fReq.DEF);
+  for (const p of defStarters) {
+    squad.push({ ...p, slot: slot++, is_starter: true, is_captain: false, is_vice_captain: false });
+  }
+
+  const midStarters = byPos.MID.slice(0, fReq.MID);
+  for (const p of midStarters) {
+    squad.push({ ...p, slot: slot++, is_starter: true, is_captain: false, is_vice_captain: false });
+  }
+
+  const fwdStarters = byPos.FWD.slice(0, fReq.FWD);
+  for (const p of fwdStarters) {
+    squad.push({ ...p, slot: slot++, is_starter: true, is_captain: false, is_vice_captain: false });
+  }
+
+  if (squad.length > 0) {
+    const bestStarter = [...squad].sort((a, b) => b.projected_pts - a.projected_pts);
+    if (bestStarter.length > 0) bestStarter[0].is_captain = true;
+    if (bestStarter.length > 1) bestStarter[1].is_vice_captain = true;
+  }
+
+  const starterIds = new Set(squad.map(s => s.id));
+
+  const benchGk = byPos.GKP.filter(p => !starterIds.has(p.id)).slice(0, 1);
+  for (const p of benchGk) {
+    squad.push({ ...p, slot: slot++, is_starter: false, is_captain: false, is_vice_captain: false });
+  }
+
+  const benchOutfield = [...byPos.DEF, ...byPos.MID, ...byPos.FWD]
+    .filter(p => !starterIds.has(p.id))
+    .sort((a, b) => b.projected_pts - a.projected_pts)
+    .slice(0, 3);
+  for (const p of benchOutfield) {
+    squad.push({ ...p, slot: slot++, is_starter: false, is_captain: false, is_vice_captain: false });
+  }
+
+  return squad;
+}
+
+function isValidFormation(starters: SquadPlayer[]): boolean {
+  const counts: Record<string, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
+  for (const p of starters) counts[p.position] = (counts[p.position] || 0) + 1;
+  return counts.GKP === 1 && counts.DEF >= 3 && counts.MID >= 2 && counts.FWD >= 1 && starters.length === 11;
+}
+
+function PitchPlayerCard({ 
+  player, 
+  isSelected, 
+  onSelect, 
+  onCaptain, 
+  onViceCaptain,
+  compact 
+}: { 
+  player: SquadPlayer; 
+  isSelected: boolean;
+  onSelect: () => void; 
+  onCaptain: () => void;
+  onViceCaptain: () => void;
+  compact?: boolean;
+}) {
+  const ptColor = player.projected_pts >= 6 ? "text-emerald-400" : player.projected_pts >= 4 ? "text-foreground" : "text-muted-foreground/60";
+
+  return (
+    <div
+      data-testid={`squad-player-${player.id}`}
+      onClick={onSelect}
+      className={cn(
+        "relative cursor-pointer transition-all duration-150 group",
+        compact ? "w-[72px]" : "w-[82px]",
+        isSelected 
+          ? "ring-1 ring-amber-400/60 bg-amber-500/10" 
+          : "hover:bg-secondary/30"
+      )}
+    >
+      <div className={cn(
+        "border border-border bg-background/90 backdrop-blur-sm",
+        compact ? "px-1.5 py-1" : "px-2 py-1.5"
+      )}>
+        <div className="flex items-center gap-0.5 mb-0.5">
+          {player.is_captain && (
+            <span className="text-[7px] font-mono font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-0.5 leading-tight" data-testid={`captain-badge-${player.id}`}>C</span>
+          )}
+          {player.is_vice_captain && (
+            <span className="text-[7px] font-mono font-bold text-blue-400 bg-blue-400/10 border border-blue-400/30 px-0.5 leading-tight" data-testid={`vc-badge-${player.id}`}>V</span>
+          )}
+          <span className={cn("font-mono font-bold truncate", compact ? "text-[8px]" : "text-[9px]")}>
+            {player.name}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[7px] font-mono text-muted-foreground/50">{player.team_short}</span>
+          <span className={cn("font-mono font-bold tabular-nums", compact ? "text-[9px]" : "text-[10px]", ptColor)}>
+            {player.projected_pts.toFixed(1)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between mt-0.5">
+          <span className="text-[6px] font-mono text-muted-foreground/30">£{player.price.toFixed(1)}</span>
+          <span className="text-[6px] font-mono text-muted-foreground/30">{player.form.toFixed(1)}f</span>
+        </div>
+      </div>
+
+      <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+        <button
+          data-testid={`set-captain-${player.id}`}
+          className="w-4 h-4 bg-amber-500/80 text-black flex items-center justify-center text-[7px] font-bold hover:bg-amber-400"
+          onClick={(e) => { e.stopPropagation(); onCaptain(); }}
+          title="Set Captain"
+        >
+          C
+        </button>
+        <button
+          data-testid={`set-vc-${player.id}`}
+          className="w-4 h-4 bg-blue-500/80 text-white flex items-center justify-center text-[7px] font-bold hover:bg-blue-400"
+          onClick={(e) => { e.stopPropagation(); onViceCaptain(); }}
+          title="Set Vice Captain"
+        >
+          V
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SquadTestMode({ players }: { players: PlayerProjection[] }) {
+  const [formation, setFormation] = useState<Formation>("4-4-2");
+  const [squad, setSquad] = useState<SquadPlayer[]>(() => buildSquadFromProjections(players, "4-4-2"));
+  const [selectedPlayer, setSelectedPlayer] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showReplacePicker, setShowReplacePicker] = useState(false);
+
+  const changeFormation = useCallback((f: Formation) => {
+    setFormation(f);
+    setSquad(buildSquadFromProjections(players, f));
+    setSelectedPlayer(null);
+  }, [players]);
+
+  const resetSquad = useCallback(() => {
+    setSquad(buildSquadFromProjections(players, formation));
+    setSelectedPlayer(null);
+    setSearchQuery("");
+    setShowReplacePicker(false);
+  }, [players, formation]);
+
+  const starters = squad.filter(p => p.is_starter);
+  const bench = squad.filter(p => !p.is_starter);
+
+  const startersByPosition = useMemo(() => {
+    const gk = starters.filter(p => p.position === "GKP");
+    const def = starters.filter(p => p.position === "DEF");
+    const mid = starters.filter(p => p.position === "MID");
+    const fwd = starters.filter(p => p.position === "FWD");
+    return { gk, def, mid, fwd };
+  }, [starters]);
+
+  const totalProjected = useMemo(() => {
+    let pts = 0;
+    for (const p of starters) {
+      const mult = p.is_captain ? 2 : 1;
+      pts += p.projected_pts * mult;
+    }
+    return pts;
+  }, [starters]);
+
+  const total3GW = useMemo(() => {
+    let pts = 0;
+    for (const p of starters) {
+      const mult = p.is_captain ? 2 : 1;
+      pts += p.projected_3gw * mult;
+    }
+    return pts;
+  }, [starters]);
+
+  const totalValue = useMemo(() => squad.reduce((s, p) => s + p.price, 0), [squad]);
+  const budget = 100.0;
+  const remaining = budget - totalValue;
+
+  const handleSelectPlayer = useCallback((id: number) => {
+    if (selectedPlayer === id) {
+      setSelectedPlayer(null);
+      return;
+    }
+    if (selectedPlayer !== null) {
+      setSquad(prev => {
+        const p1 = prev.find(p => p.id === selectedPlayer);
+        const p2 = prev.find(p => p.id === id);
+        if (!p1 || !p2) return prev;
+
+        const bothStarters = p1.is_starter && p2.is_starter;
+        const bothBench = !p1.is_starter && !p2.is_starter;
+
+        if (bothStarters || bothBench) {
+          return prev.map(p => {
+            if (p.id === p1.id) return { ...p, slot: p2.slot };
+            if (p.id === p2.id) return { ...p, slot: p1.slot };
+            return p;
+          });
+        }
+
+        const starter = p1.is_starter ? p1 : p2;
+        const benchP = p1.is_starter ? p2 : p1;
+
+        let newSquad = prev.map(p => {
+          if (p.id === starter.id) return { ...p, is_starter: false, slot: benchP.slot, is_captain: false, is_vice_captain: false };
+          if (p.id === benchP.id) return { ...p, is_starter: true, slot: starter.slot, is_captain: false, is_vice_captain: false };
+          return p;
+        });
+
+        if (!isValidFormation(newSquad.filter(p => p.is_starter))) {
+          return prev;
+        }
+
+        const newStarters = newSquad.filter(p => p.is_starter);
+        const hasCaptain = newStarters.some(p => p.is_captain);
+        if (!hasCaptain) {
+          const best = [...newStarters].sort((a, b) => b.projected_pts - a.projected_pts);
+          if (best.length > 0) {
+            newSquad = newSquad.map(p => p.id === best[0].id ? { ...p, is_captain: true } : p);
+          }
+        }
+        const hasVC = newSquad.filter(p => p.is_starter).some(p => p.is_vice_captain);
+        if (!hasVC) {
+          const best = newSquad.filter(p => p.is_starter && !p.is_captain).sort((a, b) => b.projected_pts - a.projected_pts);
+          if (best.length > 0) {
+            newSquad = newSquad.map(p => p.id === best[0].id ? { ...p, is_vice_captain: true } : p);
+          }
+        }
+
+        return newSquad;
+      });
+      setSelectedPlayer(null);
+    } else {
+      setSelectedPlayer(id);
+    }
+  }, [selectedPlayer]);
+
+  const setCaptain = useCallback((id: number) => {
+    setSquad(prev => {
+      const target = prev.find(p => p.id === id);
+      if (!target || !target.is_starter) return prev;
+      const currentCaptain = prev.find(p => p.is_captain);
+      return prev.map(p => ({
+        ...p,
+        is_captain: p.id === id,
+        is_vice_captain: p.id === id ? false : (p.id === currentCaptain?.id ? true : (p.is_vice_captain && p.id !== id)),
+      }));
+    });
+  }, []);
+
+  const setViceCaptain = useCallback((id: number) => {
+    setSquad(prev => {
+      const target = prev.find(p => p.id === id);
+      if (!target || !target.is_starter) return prev;
+      if (target.is_captain) return prev;
+      return prev.map(p => ({
+        ...p,
+        is_vice_captain: p.id === id ? true : false,
+      }));
+    });
+  }, []);
+
+  const replacePlayer = useCallback((oldId: number, newPlayer: PlayerProjection) => {
+    setSquad(prev => {
+      const old = prev.find(p => p.id === oldId);
+      if (!old) return prev;
+      const alreadyInSquad = prev.find(p => p.id === newPlayer.id);
+      if (alreadyInSquad) return prev;
+
+      return prev.map(p => {
+        if (p.id === oldId) {
+          return {
+            ...newPlayer,
+            slot: old.slot,
+            is_starter: old.is_starter,
+            is_captain: old.is_captain,
+            is_vice_captain: old.is_vice_captain,
+          };
+        }
+        return p;
+      });
+    });
+    setSelectedPlayer(null);
+    setShowReplacePicker(false);
+    setSearchQuery("");
+  }, []);
+
+  const selectedPlayerData = selectedPlayer !== null ? squad.find(p => p.id === selectedPlayer) : null;
+
+  const squadIds = new Set(squad.map(p => p.id));
+  const replaceOptions = useMemo(() => {
+    if (!selectedPlayerData) return [];
+    const q = searchQuery.toLowerCase();
+    return players
+      .filter(p => !squadIds.has(p.id) && p.position === selectedPlayerData.position)
+      .filter(p => q.length < 2 || p.name.toLowerCase().includes(q) || p.team_short.toLowerCase().includes(q))
+      .sort((a, b) => b.projected_pts - a.projected_pts)
+      .slice(0, 20);
+  }, [selectedPlayerData, players, squadIds, searchQuery]);
+
+  const renderPitchRow = (rowPlayers: SquadPlayer[], label: string) => (
+    <div className="flex flex-col items-center gap-1">
+      <span className="text-[7px] font-mono text-muted-foreground/30 uppercase tracking-widest">{label}</span>
+      <div className="flex items-center justify-center gap-2 flex-wrap">
+        {rowPlayers.map(p => (
+          <PitchPlayerCard
+            key={p.id}
+            player={p}
+            isSelected={selectedPlayer === p.id}
+            onSelect={() => handleSelectPlayer(p.id)}
+            onCaptain={() => setCaptain(p.id)}
+            onViceCaptain={() => setViceCaptain(p.id)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-1 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
+          <div className="flex items-center gap-3">
+            <Users className="w-3 h-3 text-muted-foreground/50" />
+            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Squad Test Mode</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex border border-border">
+              {(Object.keys(FORMATIONS) as Formation[]).map(f => (
+                <button
+                  key={f}
+                  data-testid={`formation-${f}`}
+                  className={cn(
+                    "text-[8px] font-mono px-2 py-0.5 transition-colors border-r border-border last:border-r-0",
+                    formation === f ? "bg-foreground text-background font-bold" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20"
+                  )}
+                  onClick={() => changeFormation(f)}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            <button
+              data-testid="reset-squad"
+              className="text-[8px] font-mono px-2 py-0.5 border border-border text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20 flex items-center gap-1"
+              onClick={resetSquad}
+            >
+              <RefreshCw className="w-2.5 h-2.5" />
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto relative">
+          <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/20 via-emerald-900/10 to-emerald-950/20" />
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.1) 40px, rgba(255,255,255,0.1) 41px)',
+          }} />
+
+          <div className="relative z-10 flex flex-col items-center justify-center gap-6 py-6 min-h-full">
+            {renderPitchRow(startersByPosition.fwd, "forwards")}
+            {renderPitchRow(startersByPosition.mid, "midfield")}
+            {renderPitchRow(startersByPosition.def, "defence")}
+            {renderPitchRow(startersByPosition.gk, "goalkeeper")}
+
+            <div className="w-full border-t border-dashed border-muted-foreground/20 mt-2" />
+
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-[7px] font-mono text-muted-foreground/30 uppercase tracking-widest">bench</span>
+              <div className="flex items-center justify-center gap-2">
+                {bench.map(p => (
+                  <PitchPlayerCard
+                    key={p.id}
+                    player={p}
+                    isSelected={selectedPlayer === p.id}
+                    onSelect={() => handleSelectPlayer(p.id)}
+                    onCaptain={() => setCaptain(p.id)}
+                    onViceCaptain={() => setViceCaptain(p.id)}
+                    compact
+                  />
+                ))}
+              </div>
+            </div>
+
+            {selectedPlayer !== null && (
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-background/95 border border-border backdrop-blur-sm px-4 py-2 flex items-center gap-3 shadow-xl">
+                <span className="text-[9px] font-mono text-muted-foreground/50">
+                  {selectedPlayerData?.name} selected
+                </span>
+                <span className="text-[8px] font-mono text-muted-foreground/30">
+                  Tap another player to swap
+                </span>
+                <button
+                  data-testid="button-replace-player"
+                  className="text-[8px] font-mono px-2 py-0.5 border border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+                  onClick={() => setShowReplacePicker(true)}
+                >
+                  Replace
+                </button>
+                <button
+                  data-testid="button-deselect"
+                  className="text-[8px] font-mono px-2 py-0.5 border border-border text-muted-foreground/50 hover:text-foreground"
+                  onClick={() => { setSelectedPlayer(null); setShowReplacePicker(false); }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="w-72 border-l border-border bg-background flex flex-col shrink-0">
+        <div className="p-3 border-b border-border space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider">Projected GW</span>
+            <span className="text-lg font-mono font-bold text-foreground tabular-nums" data-testid="text-projected-gw">{totalProjected.toFixed(1)}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider">Projected 3GW</span>
+            <span className="text-sm font-mono font-bold text-foreground/80 tabular-nums" data-testid="text-projected-3gw">{total3GW.toFixed(1)}</span>
+          </div>
+          <div className="h-px bg-border" />
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Squad Value</span>
+            <span className="text-[11px] font-mono text-foreground/70 tabular-nums">£{totalValue.toFixed(1)}m</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Budget Left</span>
+            <span className={cn("text-[11px] font-mono tabular-nums", remaining >= 0 ? "text-emerald-400/80" : "text-rose-400")}>
+              £{remaining.toFixed(1)}m
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Formation</span>
+            <span className="text-[11px] font-mono text-foreground/70">{formation}</span>
+          </div>
+        </div>
+
+        {showReplacePicker && selectedPlayerData ? (
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="p-2 border-b border-border space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[8px] font-mono text-muted-foreground/50 uppercase">Replace {selectedPlayerData.name}</span>
+                <button
+                  data-testid="close-replace-picker"
+                  className="p-0.5 hover:bg-secondary/50 text-muted-foreground/40"
+                  onClick={() => { setShowReplacePicker(false); setSearchQuery(""); }}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+              <input
+                data-testid="input-replace-search"
+                className="w-full bg-secondary/20 border border-border px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30"
+                placeholder={`Search ${selectedPlayerData.position}s...`}
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
+              {replaceOptions.map(p => (
+                <button
+                  key={p.id}
+                  data-testid={`replace-option-${p.id}`}
+                  className="w-full text-left px-2 py-1.5 hover:bg-secondary/30 border-b border-border/20 flex items-center justify-between"
+                  onClick={() => replacePlayer(selectedPlayerData.id, p)}
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[9px] font-mono font-bold text-foreground truncate">{p.name}</div>
+                    <div className="text-[7px] font-mono text-muted-foreground/40">{p.team_short} · £{p.price.toFixed(1)} · {p.ownership_pct.toFixed(0)}%</div>
+                  </div>
+                  <div className="text-right shrink-0 ml-2">
+                    <div className={cn("text-[9px] font-mono font-bold tabular-nums", p.projected_pts >= 6 ? "text-emerald-400" : "text-foreground/70")}>{p.projected_pts.toFixed(1)}</div>
+                    <div className="text-[7px] font-mono text-muted-foreground/40">3gw: {p.projected_3gw.toFixed(1)}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
+            <div className="p-2 border-b border-border">
+              <span className="text-[8px] font-mono text-muted-foreground/40 uppercase tracking-wider">Starting XI</span>
+            </div>
+            {starters.sort((a, b) => {
+              const posOrder: Record<string, number> = { GKP: 0, DEF: 1, MID: 2, FWD: 3 };
+              return (posOrder[a.position] ?? 4) - (posOrder[b.position] ?? 4) || b.projected_pts - a.projected_pts;
+            }).map(p => (
+              <div
+                key={p.id}
+                data-testid={`sidebar-player-${p.id}`}
+                className={cn(
+                  "px-2 py-1.5 border-b border-border/20 flex items-center justify-between hover:bg-secondary/20 cursor-pointer transition-colors",
+                  selectedPlayer === p.id && "bg-amber-500/10"
+                )}
+                onClick={() => handleSelectPlayer(p.id)}
+              >
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  {p.is_captain && <span className="text-[7px] font-mono font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-0.5">C</span>}
+                  {p.is_vice_captain && <span className="text-[7px] font-mono font-bold text-blue-400 bg-blue-400/10 border border-blue-400/30 px-0.5">V</span>}
+                  <span className="text-[9px] font-mono font-bold text-foreground truncate">{p.name}</span>
+                  <span className="text-[7px] font-mono text-muted-foreground/30">{p.team_short}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={cn(
+                    "text-[7px] font-mono px-1 py-0 border",
+                    p.position === "GKP" ? "text-amber-400/60 border-amber-500/20" :
+                    p.position === "DEF" ? "text-blue-400/60 border-blue-500/20" :
+                    p.position === "MID" ? "text-emerald-400/60 border-emerald-500/20" :
+                    "text-rose-400/60 border-rose-500/20"
+                  )}>
+                    {p.position}
+                  </span>
+                  <span className={cn("text-[9px] font-mono font-bold tabular-nums", p.projected_pts >= 6 ? "text-emerald-400" : "text-foreground/70")}>
+                    {p.projected_pts.toFixed(1)}
+                  </span>
+                </div>
+              </div>
+            ))}
+            <div className="p-2 border-b border-border mt-1">
+              <span className="text-[8px] font-mono text-muted-foreground/40 uppercase tracking-wider">Bench</span>
+            </div>
+            {bench.map(p => (
+              <div
+                key={p.id}
+                data-testid={`sidebar-bench-${p.id}`}
+                className={cn(
+                  "px-2 py-1.5 border-b border-border/20 flex items-center justify-between hover:bg-secondary/20 cursor-pointer transition-colors opacity-60",
+                  selectedPlayer === p.id && "bg-amber-500/10 opacity-100"
+                )}
+                onClick={() => handleSelectPlayer(p.id)}
+              >
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <span className="text-[9px] font-mono text-foreground/60 truncate">{p.name}</span>
+                  <span className="text-[7px] font-mono text-muted-foreground/20">{p.team_short}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[7px] font-mono text-muted-foreground/30 border border-border/30 px-1">{p.position}</span>
+                  <span className="text-[9px] font-mono text-muted-foreground/50 tabular-nums">{p.projected_pts.toFixed(1)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type SimTab = "projections" | "transfers" | "leakage" | "squad";
 
 export default function Simulations() {
   const { data, isLoading, error } = useQuery<SimulationData>({
@@ -1037,6 +1639,19 @@ export default function Simulations() {
               >
                 <Droplets className="w-3 h-3" />
                 Leakage
+              </button>
+              <button
+                data-testid="tab-squad"
+                className={cn(
+                  "text-[9px] font-mono px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1.5",
+                  activeTab === "squad"
+                    ? "bg-secondary/50 text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
+                )}
+                onClick={() => setActiveTab("squad")}
+              >
+                <Users className="w-3 h-3" />
+                Squad Test
               </button>
             </div>
             {data && activeTab === "projections" && (
@@ -1115,6 +1730,8 @@ export default function Simulations() {
               </div>
             ) : activeTab === "transfers" ? (
               <TransferPlanner players={data.player_projections} />
+            ) : activeTab === "squad" ? (
+              <SquadTestMode players={data.player_projections} />
             ) : (
               <LeakageDetector players={data.player_projections} />
             )}

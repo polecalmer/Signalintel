@@ -45,7 +45,7 @@ Preferred communication style: Simple, everyday language.
 - `/`: Terminal (Main dashboard)
 - `/markets`: Markets (Trading interface)
 - `/research`: Research (FPL research feed)
-- `/simulations`: Simulations (Match/gameweek simulations, Transfer Planner, Leakage Detector)
+- `/simulations`: Simulations (Match/gameweek simulations, Transfer Planner, Leakage Detector, Squad Test Mode)
 - `/history`: History (Historical player data)
 - `/scout`: Scout (AI chat assistant)
 - `/vaults`: Vaults (Private betting pools)
@@ -56,6 +56,7 @@ Preferred communication style: Simple, everyday language.
 - **GW Simulator:** Poisson match outcome model, player projection engine with DEFCON ratings, and 3-GW lookahead.
 - **Transfer Planner:** Top targets, differential mode, and hit simulator.
 - **Leakage Detector:** Identifies underperforming players with "Waste Score" and suggests replacements.
+- **Squad Test Mode:** Visual pitch-layout squad builder with formation selector (7 formations), player swapping between starting XI and bench, captain/vice-captain management, player replacement from full pool, and real-time projected points with captain multiplier.
 - **DGW Intelligence Alerts:** Detects and alerts on upcoming double gameweeks.
 - **Scout AI:** Streaming chat via Claude sonnet-4-5 (Anthropic SDK) with live context from FPL data, Polymarket odds, and simulations. Supports intent detection and persistence of conversations.
 
