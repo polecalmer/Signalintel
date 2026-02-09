@@ -1,0 +1,11 @@
+What I'd Actually Ship Differently
+If the goal is to validate whether FPL managers will pay for a financial layer, I wouldn't build a full terminal at all for V1. The terminal is a retention product, not an acquisition product. Nobody signs up for "Bloomberg for FPL" — they sign up for a specific thing they can't do today.
+I'd build one thing first: mini-league vaults with USDC settlement. A dead-simple flow where you create a league, invite friends, everyone deposits, and it auto-settles at the end of the gameweek. That's the $40M informal money leagues segment from the economy spreadsheet. It's the wedge that proves people will put real money through the platform.
+The Polymarket integration, the terminal analytics, the Scout AI — all of that is valuable but it's layer 2 and 3. The economy spreadsheet shows the biggest chunk of money ($150M+) is in betting/DFS and informal money leagues. The premium tools segment is only ~$7M. Building another analytics tool competes with Fantasy Football Scout and Hub for a small market. Building trustless settlement for private leagues competes with WhatsApp groups and "that one mate who collects the money" — a much weaker incumbent.
+The vision doc actually gets this right in theory (the vault primitive is well-designed), but the codebase went the other direction and built the terminal first. I'd flip the priority.
+
+Smaller Things
+The computeAutoSubs function in terminal.tsx is solid logic but it's running client-side on every render. Should be computed server-side once and cached per gameweek/team combo.
+The dark/light mode toggle stores in localStorage which is fine, but the theme flashes on load because it's client-side hydrated. Should use a cookie or server-side detection.
+The portfolio page is entirely mock data. Either build it for real or remove it — mock data in a demo that's otherwise pulling live FPL/Polymarket data undermines credibility.
+The seed.ts file is 11KB of hardcoded player/fixture/market data that's only used as fallback. This adds confusion about where data actually comes from. I'd remove it and handle empty states properly in the UI.
