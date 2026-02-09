@@ -246,10 +246,23 @@ async function buildLiveContext(): Promise<string> {
 
       const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
 
-      const topPlayers = [...data.elements]
-        .filter((p: any) => p.minutes > 200)
+      const activePlayers = [...data.elements].filter((p: any) => p.minutes > 90);
+
+      const topByForm = activePlayers
         .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
-        .slice(0, 30)
+        .slice(0, 40);
+
+      const topByPoints = activePlayers
+        .sort((a: any, b: any) => b.total_points - a.total_points)
+        .slice(0, 40);
+
+      const playerSet = new Map<number, any>();
+      for (const p of [...topByForm, ...topByPoints]) {
+        if (!playerSet.has(p.id)) playerSet.set(p.id, p);
+      }
+      const topPlayers = Array.from(playerSet.values())
+        .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
+        .slice(0, 60)
         .map((p: any) => ({
           name: p.web_name,
           team: teamMap[p.team],
@@ -265,7 +278,7 @@ async function buildLiveContext(): Promise<string> {
         }));
 
       sections.push(`## FPL Live Data (GW${currentGW?.id || "?"} current, GW${nextGW?.id || "?"} next)
-Top 30 players by form:
+Top ${topPlayers.length} players by form & total points (these are CURRENT squad assignments — trust this data for who plays where):
 ${topPlayers.map(p => `${p.name} (${p.team}, ${p.pos}) — £${p.price}m, Form: ${p.form}, PPG: ${p.ppg}, xGI: ${p.xGI}, Own: ${p.ownership}, Pts: ${p.total_pts}${p.chance_next !== null ? `, Availability: ${p.chance_next}%` : ""}`).join("\n")}`);
 
       const injured = data.elements
@@ -457,11 +470,15 @@ You can include multiple intent blocks if the user's query involves multiple tra
 - For league analysis: reference rival standings, point gaps, and rival squad compositions
 - Suggest differential picks that rivals don't own to gain ground in mini-leagues
 
-## Important
-- You have access to LIVE FPL data, Polymarket odds, AND the user's personal squad — use them all
-- Be specific: cite prices, form ratings, xGI, projections
-- For trade intents, always assess if there's genuine edge (model vs market)
-- Warn about risks: injury, rotation, fixture difficulty
+## STRICT DATA RULES — NEVER HALLUCINATE
+- You have access to LIVE FPL data, Polymarket odds, PL standings, recent results, AND the user's personal squad — use them all
+- **ONLY cite facts that appear in the provided data context.** If a player's team, transfer status, stats, or any other fact is NOT in the context, say "I don't have data on this" rather than guessing
+- **NEVER fabricate transfers, stats, scores, or squad compositions.** If you don't know whether a player transferred, do NOT claim they did
+- **NEVER invent match results, league positions, or point totals.** Use ONLY the PL standings table and recent results provided
+- Be specific: cite prices, form ratings, xGI, projections — but ONLY from the data you actually have
+- For trade intents, always assess if there's genuine edge (model vs market) using the Polymarket odds provided
+- Warn about risks: injury, rotation, fixture difficulty — but only based on data you can see
+- If the user asks about something not covered in your data, acknowledge the gap honestly
 - Keep responses focused and actionable`;
 }
 
