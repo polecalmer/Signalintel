@@ -16,59 +16,6 @@ import { useToast } from "@/hooks/use-toast";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
-function computeAutoSubs(starters: any[], bench: any[]): Set<number> {
-  const comingOn = new Set<number>();
-  if (!starters.length || !bench.length) return comingOn;
-
-  const startersMut = starters.map(s => ({ ...s }));
-  const benchMut = bench.map(b => ({ ...b }));
-
-  const didntPlay = startersMut.filter(s => s.fixture_finished && s.minutes === 0);
-  if (didntPlay.length === 0) return comingOn;
-
-  const posMap: Record<string, string> = { GKP: "GKP", DEF: "DEF", MID: "MID", FWD: "FWD" };
-  const countPos = (players: any[]) => {
-    const counts: Record<string, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
-    players.forEach(p => { counts[posMap[p.element_type] || p.element_type] = (counts[posMap[p.element_type] || p.element_type] || 0) + 1; });
-    return counts;
-  };
-
-  const activeStarters = startersMut.filter(s => !(s.fixture_finished && s.minutes === 0));
-  const usedBench = new Set<number>();
-
-  for (const missing of didntPlay) {
-    const missingPos = posMap[missing.element_type] || missing.element_type;
-
-    if (missingPos === "GKP") {
-      const gkSub = benchMut.find(b => (posMap[b.element_type] || b.element_type) === "GKP" && b.minutes > 0 && !usedBench.has(b.element));
-      if (gkSub) {
-        comingOn.add(gkSub.element);
-        usedBench.add(gkSub.element);
-        activeStarters.push(gkSub);
-      }
-      continue;
-    }
-
-    const benchOutfield = benchMut.filter(b => (posMap[b.element_type] || b.element_type) !== "GKP" && !usedBench.has(b.element));
-
-    for (const sub of benchOutfield) {
-      if (sub.minutes === 0 && sub.has_played) continue;
-      if (!sub.has_played) continue;
-
-      const testActive = [...activeStarters, sub];
-      const counts = countPos(testActive);
-      if (counts.DEF >= 3 && counts.MID >= 2 && counts.FWD >= 1) {
-        comingOn.add(sub.element);
-        usedBench.add(sub.element);
-        activeStarters.push(sub);
-        break;
-      }
-    }
-  }
-
-  return comingOn;
-}
-
 
 function TeamIdGate({ onLogin }: { onLogin: (id: number) => void }) {
   const [inputValue, setInputValue] = useState("");
@@ -253,7 +200,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   const bank = teamData?.gw_history?.bank ?? teamData?.entry?.bank ?? 0;
   const teamValue = teamData?.gw_history?.value ?? teamData?.entry?.team_value ?? 0;
 
-  const autoSubResults = computeAutoSubs(starters, bench);
+  const autoSubResults = new Set<number>(teamData?.auto_subs || []);
 
   if (isLoading || !teamData) {
     return (
@@ -276,7 +223,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   const gwPlayersFixtureStarted = gwStarters.filter((p: any) => p.has_played).length;
   const gwPlayersLeft = gwStarters.length - gwPlayersFixtureStarted;
   const gwLivePoints = gwStarters.reduce((sum: number, p: any) => sum + (p.event_points || 0) * (p.multiplier || 1), 0);
-  const gwAutoSubs = computeAutoSubs(gwStarters, gwBench);
+  const gwAutoSubs = autoSubResults;
   const gwAutoSubPoints = gwBench.filter((p: any) => gwAutoSubs.has(p.element)).reduce((sum: number, p: any) => sum + (p.event_points || 0), 0);
   const gwTotalBonus = gwStarters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
   const gwTransferCost = teamData?.gw_history?.event_transfers_cost || 0;
