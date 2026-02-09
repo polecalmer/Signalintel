@@ -246,50 +246,19 @@ async function buildLiveContext(): Promise<string> {
 
       const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
 
-      const activePlayers = [...data.elements].filter((p: any) => p.minutes > 90);
-
-      const topByForm = activePlayers
-        .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
-        .slice(0, 40);
-
-      const topByPoints = activePlayers
+      const allPlayers = [...data.elements]
         .sort((a: any, b: any) => b.total_points - a.total_points)
-        .slice(0, 40);
+        .map((p: any) => {
+          const avail = p.chance_of_playing_next_round !== null ? `, Avail: ${p.chance_of_playing_next_round}%` : "";
+          const news = p.news ? `, News: ${p.news}` : "";
+          const statusFlag = p.status !== "a" ? `, Status: ${p.status}${news}` : "";
+          return `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, xGI: ${p.expected_goal_involvements}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}, Mins: ${p.minutes}${statusFlag}${avail}`;
+        });
 
-      const playerSet = new Map<number, any>();
-      for (const p of [...topByForm, ...topByPoints]) {
-        if (!playerSet.has(p.id)) playerSet.set(p.id, p);
-      }
-      const topPlayers = Array.from(playerSet.values())
-        .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
-        .slice(0, 60)
-        .map((p: any) => ({
-          name: p.web_name,
-          team: teamMap[p.team],
-          pos: posMap[p.element_type],
-          price: (p.now_cost / 10).toFixed(1),
-          form: p.form,
-          ppg: p.points_per_game,
-          xGI: p.expected_goal_involvements,
-          ownership: p.selected_by_percent + "%",
-          total_pts: p.total_points,
-          status: p.status,
-          chance_next: p.chance_of_playing_next_round,
-        }));
+      sections.push(`## FPL Complete Player Database (GW${currentGW?.id || "?"} current, GW${nextGW?.id || "?"} next) — ${allPlayers.length} players
+These are CURRENT squad assignments from the live FPL API. Trust this data for who plays where.
+${allPlayers.join("\n")}`);
 
-      sections.push(`## FPL Live Data (GW${currentGW?.id || "?"} current, GW${nextGW?.id || "?"} next)
-Top ${topPlayers.length} players by form & total points (these are CURRENT squad assignments — trust this data for who plays where):
-${topPlayers.map(p => `${p.name} (${p.team}, ${p.pos}) — £${p.price}m, Form: ${p.form}, PPG: ${p.ppg}, xGI: ${p.xGI}, Own: ${p.ownership}, Pts: ${p.total_pts}${p.chance_next !== null ? `, Availability: ${p.chance_next}%` : ""}`).join("\n")}`);
-
-      const injured = data.elements
-        .filter((p: any) => p.status !== "a" && p.minutes > 100)
-        .sort((a: any, b: any) => b.total_points - a.total_points)
-        .slice(0, 15)
-        .map((p: any) => `${p.web_name} (${teamMap[p.team]}) — Status: ${p.status}, ${p.news || "No news"}`);
-
-      if (injured.length > 0) {
-        sections.push(`## Injury/Availability Updates\n${injured.join("\n")}`);
-      }
     }
   } catch (e) {}
 
@@ -555,7 +524,7 @@ export async function streamScoutResponse(
 
     const stream = anthropic.messages.stream({
       model: "claude-sonnet-4-5",
-      max_tokens: 2048,
+      max_tokens: 4096,
       system: buildSystemPrompt(),
       messages: chatMessages,
     });
