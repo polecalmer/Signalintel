@@ -70,22 +70,22 @@ export async function computeEdgeSignals(): Promise<EdgeSignal[]> {
       fetch(`${FPL_BASE}/bootstrap-static/`).then(r => r.ok ? r.json() : null),
     ]);
 
-    if (!bootstrapRes || !sims || markets.length === 0) {
+    if (!bootstrapRes || !sims) {
       return edgeCache?.data || [];
     }
 
-    const playerMap: Record<string, any> = {};
-    for (const el of bootstrapRes.elements) {
-      playerMap[el.web_name.toLowerCase()] = el;
+    const fplElements = bootstrapRes.elements || [];
+    const fplTeams = bootstrapRes.teams || [];
+    const projections = sims.player_projections || [];
+    const matchFixtures = Object.values(sims.fixtures_by_gw).flat() as any[];
+    const eplMarkets = markets.filter((m: any) => m.category === "epl");
+
+    const teamShortMap: Record<string, string> = {};
+    for (const t of fplTeams) {
+      teamShortMap[t.short_name] = normalizeTeamName(t.name);
     }
 
-    const eplMarkets = markets.filter(m => m.category === "epl");
-
-    const matchFixtures = Object.values(sims.fixtures_by_gw).flat() as any[];
-    const projections = sims.player_projections;
-
-    const edges: EdgeSignal[] = [];
-
+    const teamEdges: Record<string, { edge: number; market: any; opponent: string; venue: string; volume: number }> = {};
     for (const market of eplMarkets) {
       const marketName = (market.name || "").trim();
       const eventTitle = (market.event_title || "").trim();
@@ -93,122 +93,152 @@ export async function computeEdgeSignals(): Promise<EdgeSignal[]> {
       if (yesPrice <= 1 || yesPrice >= 99) continue;
 
       const marketProb = yesPrice;
-
       const teamKey = normalizeTeamName(marketName);
       if (!Object.keys(TEAM_ALIASES).includes(teamKey)) continue;
 
-      const fplTeam = bootstrapRes.teams.find(
-        (t: any) => normalizeTeamName(t.name) === teamKey
-      );
+      const fplTeam = fplTeams.find((t: any) => normalizeTeamName(t.name) === teamKey);
       if (!fplTeam) continue;
       const teamShort = fplTeam.short_name;
 
       const eventLower = eventTitle.toLowerCase();
       const isMatchMarket = eventLower.includes("vs") || eventLower.includes("v.");
+      if (!isMatchMarket) continue;
 
-      if (isMatchMarket) {
-        const eventTeams = Object.keys(TEAM_ALIASES).filter(canonical => {
-          return TEAM_ALIASES[canonical].some(alias => eventLower.includes(alias));
-        });
-        if (eventTeams.length < 2) continue;
+      const eventTeams = Object.keys(TEAM_ALIASES).filter(canonical => {
+        return TEAM_ALIASES[canonical].some(alias => eventLower.includes(alias));
+      });
+      if (eventTeams.length < 2) continue;
 
-        const fixture = matchFixtures.find((f: any) => {
-          const homeNorm = normalizeTeamName(f.home_team || "");
-          const awayNorm = normalizeTeamName(f.away_team || "");
-          return (homeNorm === teamKey || awayNorm === teamKey) &&
-                 eventTeams.every(et => et === homeNorm || et === awayNorm);
-        });
+      const fixture = matchFixtures.find((f: any) => {
+        const homeNorm = normalizeTeamName(f.home_team || "");
+        const awayNorm = normalizeTeamName(f.away_team || "");
+        return (homeNorm === teamKey || awayNorm === teamKey) &&
+               eventTeams.every(et => et === homeNorm || et === awayNorm);
+      });
+      if (!fixture) continue;
 
-        if (!fixture) continue;
+      const isHome = normalizeTeamName(fixture.home_team || "") === teamKey;
+      const modelProb = isHome ? fixture.home_win_pct : fixture.away_win_pct;
+      const edge = modelProb - marketProb;
 
-        const isHome = normalizeTeamName(fixture.home_team || "") === teamKey;
-        const modelProb = isHome ? fixture.home_win_pct : fixture.away_win_pct;
-
-        const edge = modelProb - marketProb;
-        if (Math.abs(edge) < 2) continue;
-
-        addPlayerEdges(edges, projections, playerMap, {
-          teamShort,
-          teamName: fplTeam.name,
-          teamKey,
-          market,
-          marketName,
-          eventTitle,
-          modelProb,
-          marketProb,
+      const existing = teamEdges[teamShort];
+      if (!existing || Math.abs(edge) > Math.abs(existing.edge)) {
+        teamEdges[teamShort] = {
           edge,
+          market,
           opponent: isHome ? fixture.away_short : fixture.home_short,
           venue: isHome ? "home" : "away",
-          context: "match",
-        });
+          volume: market.volume || 0,
+        };
       }
+    }
+
+    const fplPlayerMap: Record<string, any> = {};
+    for (const el of fplElements) {
+      fplPlayerMap[el.web_name.toLowerCase()] = el;
+    }
+
+    const byPosition: Record<string, number[]> = {};
+    for (const p of projections) {
+      if (p.projected_pts > 0 && p.position) {
+        if (!byPosition[p.position]) byPosition[p.position] = [];
+        byPosition[p.position].push(p.projected_pts);
+      }
+    }
+    const posAvg: Record<string, number> = {};
+    for (const [pos, vals] of Object.entries(byPosition)) {
+      posAvg[pos] = vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+
+    const edges: EdgeSignal[] = [];
+    const seen = new Set<string>();
+
+    for (const player of projections) {
+      if (!player.name || !player.team_short || player.projected_pts <= 0) continue;
+      if ((player.minutes || 0) < 300 || (player.starts || 0) < 3) continue;
+      if ((player.availability || 100) < 50) continue;
+
+      const playerKey = `${player.name}-${player.team_short}`.toLowerCase();
+      if (seen.has(playerKey)) continue;
+      seen.add(playerKey);
+
+      const fplPlayer = fplPlayerMap[player.name.toLowerCase()];
+      const price = fplPlayer ? fplPlayer.now_cost / 10 : player.price || 0;
+      const ownership = fplPlayer ? parseFloat(fplPlayer.selected_by_percent) : player.ownership_pct || 0;
+      const form = fplPlayer ? parseFloat(fplPlayer.form) : player.form || 0;
+      const ppg = player.ppg || 0;
+      if (ppg <= 0 && form <= 0) continue;
+
+      const positionAvg = posAvg[player.position] || 4.0;
+      const expectedByForm = ppg > 0 ? ppg : positionAvg;
+      const ownershipBonus = Math.max(0, (ownership - 10) / 200);
+      const marketImplied = Math.max(expectedByForm * (1 + ownershipBonus), 1);
+
+      let modelScore = player.projected_pts;
+      const teamCtx = teamEdges[player.team_short];
+      if (teamCtx) {
+        const teamEdgeFactor = 1 + (teamCtx.edge / 300) * 0.1;
+        modelScore = modelScore * Math.min(1.1, Math.max(0.9, teamEdgeFactor));
+      }
+
+      const rawEdge = modelScore - marketImplied;
+      const edgePct = (rawEdge / marketImplied) * 100;
+
+      if (Math.abs(edgePct) < 5) continue;
+      if (Math.abs(edgePct) > 60) continue;
+
+      const modelProbNorm = Math.min(82, Math.max(18, 50 + edgePct * 0.45));
+      const marketProbNorm = Math.min(82, Math.max(18, 50 - edgePct * 0.45));
+
+      const confidence: "high" | "medium" | "low" =
+        Math.abs(edgePct) >= 25 ? "high" : Math.abs(edgePct) >= 12 ? "medium" : "low";
+
+      let marketContext = `${player.position} @ £${price.toFixed(1)}m`;
+      let marketName = `${player.team_short} vs ${player.opponent || "TBD"}`;
+      let volume = 0;
+
+      if (teamCtx) {
+        marketContext = `${teamCtx.venue} vs ${teamCtx.opponent}`;
+        marketName = teamCtx.market?.event_title || marketName;
+        volume = teamCtx.volume;
+      }
+
+      const dirLabel = edgePct > 0 ? "Undervalued" : "Overvalued";
+      const formStr = form > ppg ? "above-avg form" : form < ppg * 0.8 ? "below-avg form" : "steady form";
+      const ownershipStr = ownership > 30 ? "high ownership" : ownership > 10 ? "moderate ownership" : "differential";
+
+      const reasoning = `${dirLabel}: projects ${modelScore.toFixed(1)}pts vs market-implied ${marketImplied.toFixed(1)}pts. ${formStr} (${form.toFixed(1)} vs ${ppg.toFixed(1)} ppg). ${ownershipStr} (${ownership.toFixed(1)}%).${teamCtx ? ` Team edge: ${teamCtx.edge > 0 ? "+" : ""}${teamCtx.edge.toFixed(0)}% vs market.` : ""}`;
+
+      edges.push({
+        id: playerKey.replace(/\s/g, "-"),
+        player_name: player.name,
+        player_team: player.team_short,
+        position: player.position,
+        market_name: marketName,
+        market_context: marketContext,
+        model_prob: Math.round(modelProbNorm * 10) / 10,
+        market_prob: Math.round(marketProbNorm * 10) / 10,
+        edge_pct: Math.round(edgePct * 10) / 10,
+        confidence,
+        reasoning,
+        signal_type: edgePct > 0 ? "over" : "under",
+        projected_pts: Math.round(modelScore * 10) / 10,
+        projected_3gw: player.projected_3gw || 0,
+        price,
+        ownership_pct: ownership,
+        form,
+        volume,
+      });
     }
 
     const sorted = edges.sort((a, b) => Math.abs(b.edge_pct) - Math.abs(a.edge_pct));
     const result = sorted.slice(0, 30);
 
     edgeCache = { data: result, timestamp: Date.now() };
-    console.log(`[edge-engine] Computed ${result.length} edge signals from ${eplMarkets.length} EPL markets`);
+    console.log(`[edge-engine] Computed ${result.length} player-level edge signals from ${projections.length} players, ${eplMarkets.length} EPL markets`);
     return result;
   } catch (e: any) {
     console.error("[edge-engine] Error computing edge signals:", e.message);
     return edgeCache?.data || [];
-  }
-}
-
-function addPlayerEdges(
-  edges: EdgeSignal[],
-  projections: any[],
-  playerMap: Record<string, any>,
-  ctx: {
-    teamShort: string;
-    teamName: string;
-    teamKey: string;
-    market: any;
-    marketName: string;
-    eventTitle: string;
-    modelProb: number;
-    marketProb: number;
-    edge: number;
-    opponent: string;
-    venue: string;
-    context: string;
-  }
-) {
-  const topPlayers = projections
-    .filter((p: any) => p.team_short === ctx.teamShort)
-    .sort((a: any, b: any) => b.projected_pts - a.projected_pts)
-    .slice(0, 3);
-
-  if (topPlayers.length === 0) return;
-
-  for (const player of topPlayers) {
-    const fplPlayer = playerMap[player.name.toLowerCase()];
-    const confidence: "high" | "medium" | "low" =
-      Math.abs(ctx.edge) >= 10 ? "high" : Math.abs(ctx.edge) >= 5 ? "medium" : "low";
-
-    const fullMarketLabel = ctx.eventTitle ? `${ctx.marketName} (${ctx.eventTitle})` : ctx.marketName;
-    const contextTag = ctx.context === "match" ? "match result" : ctx.context;
-
-    edges.push({
-      id: `${player.name}-${ctx.market.id}`.replace(/\s/g, "-").toLowerCase(),
-      player_name: player.name,
-      player_team: ctx.teamShort,
-      position: player.position,
-      market_name: fullMarketLabel,
-      market_context: contextTag,
-      model_prob: Math.round(ctx.modelProb * 10) / 10,
-      market_prob: Math.round(ctx.marketProb * 10) / 10,
-      edge_pct: Math.round(ctx.edge * 10) / 10,
-      confidence,
-      reasoning: `${player.name} projects ${player.projected_pts.toFixed(1)}pts (3GW: ${player.projected_3gw.toFixed(1)}). ${ctx.teamName} ${ctx.venue} vs ${ctx.opponent}. Model: ${ctx.modelProb.toFixed(1)}% vs market ${ctx.marketProb.toFixed(1)}% [${contextTag}]. Edge: ${ctx.edge > 0 ? "+" : ""}${ctx.edge.toFixed(1)}%.`,
-      signal_type: ctx.edge > 0 ? "over" : "under",
-      projected_pts: player.projected_pts,
-      projected_3gw: player.projected_3gw,
-      price: fplPlayer ? fplPlayer.now_cost / 10 : player.price || 0,
-      ownership_pct: fplPlayer ? parseFloat(fplPlayer.selected_by_percent) : 0,
-      form: fplPlayer ? parseFloat(fplPlayer.form) : 0,
-      volume: ctx.market.volume || 0,
-    });
   }
 }
