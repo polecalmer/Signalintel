@@ -20,9 +20,9 @@ export interface WidgetConfig {
   minSize?: "sm" | "md" | "lg";
 }
 
-const VISIBILITY_KEY = "bespoke-widget-visibility";
-const ORDER_KEY = "bespoke-widget-order-v3";
-const SIZE_KEY = "bespoke-widget-sizes-v5";
+const VISIBILITY_KEY = "bespoke-widget-visibility-v2";
+const ORDER_KEY = "bespoke-widget-order-v4";
+const SIZE_KEY = "bespoke-widget-sizes-v6";
 
 const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg"];
 
@@ -353,7 +353,7 @@ export function WidgetDropdown({
   );
 }
 
-interface DragState {
+interface DragData {
   id: string;
   offsetX: number;
   offsetY: number;
@@ -362,6 +362,7 @@ interface DragState {
   width: number;
   startX: number;
   startY: number;
+  dropIdx: number | null;
 }
 
 export function WidgetGrid({
@@ -381,8 +382,9 @@ export function WidgetGrid({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const [dragState, setDragState] = useState<DragState | null>(null);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const dragRef = useRef<DragData | null>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const [, forceRender] = useState(0);
 
   const visibleWidgets = useMemo(() =>
     [...widgets]
@@ -391,41 +393,21 @@ export function WidgetGrid({
     [widgets]
   );
 
-  const clearDrag = useCallback(() => {
-    setDragState(null);
-    setDropIndex(null);
-  }, []);
+  const visibleWidgetsRef = useRef(visibleWidgets);
+  visibleWidgetsRef.current = visibleWidgets;
 
-  const handlePointerDown = useCallback((e: React.PointerEvent, id: string) => {
-    const target = e.target as HTMLElement;
-    if (target.closest("button")) return;
-
-    e.preventDefault();
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-
-    const el = widgetRefs.current.get(id);
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-
-    setDragState({
-      id,
-      offsetX: e.clientX - rect.left,
-      offsetY: e.clientY - rect.top,
-      curX: e.clientX,
-      curY: e.clientY,
-      width: rect.width,
-      startX: e.clientX,
-      startY: e.clientY,
-    });
-  }, []);
+  const reorderRef = useRef(reorder);
+  reorderRef.current = reorder;
+  const moveToIndexRef = useRef(moveToIndex);
+  moveToIndexRef.current = moveToIndex;
 
   const findDropIndex = useCallback((clientX: number, clientY: number, dragId: string): number => {
-    let bestIdx = visibleWidgets.length;
+    const vw = visibleWidgetsRef.current;
+    let bestIdx = vw.length;
     let bestDist = Infinity;
 
-    for (let i = 0; i < visibleWidgets.length; i++) {
-      const w = visibleWidgets[i];
+    for (let i = 0; i < vw.length; i++) {
+      const w = vw[i];
       if (w.id === dragId) continue;
       const el = widgetRefs.current.get(w.id);
       if (!el) continue;
@@ -445,79 +427,133 @@ export function WidgetGrid({
     }
 
     return bestIdx;
-  }, [visibleWidgets]);
+  }, []);
 
-  useEffect(() => {
-    if (!dragState) return;
+  const handlePointerDown = useCallback((e: React.PointerEvent, id: string) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button")) return;
 
-    const onMove = (e: PointerEvent) => {
-      setDragState(prev => prev ? { ...prev, curX: e.clientX, curY: e.clientY } : null);
-      const idx = findDropIndex(e.clientX, e.clientY, dragState.id);
-      setDropIndex(idx);
+    e.preventDefault();
+    e.stopPropagation();
+
+    const handleEl = e.currentTarget as HTMLElement;
+    handleEl.setPointerCapture(e.pointerId);
+
+    const el = widgetRefs.current.get(id);
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    const pointerId = e.pointerId;
+
+    dragRef.current = {
+      id,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      curX: e.clientX,
+      curY: e.clientY,
+      width: rect.width,
+      startX: e.clientX,
+      startY: e.clientY,
+      dropIdx: null,
     };
 
-    const onUp = () => {
-      if (!dragState) { clearDrag(); return; }
+    const onMove = (ev: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag) return;
 
-      const hasDragged = Math.hypot(dragState.curX - dragState.startX, dragState.curY - dragState.startY) > 4;
-      if (!hasDragged || dropIndex === null) { clearDrag(); return; }
+      ev.preventDefault();
+      drag.curX = ev.clientX;
+      drag.curY = ev.clientY;
 
-      const currentIdx = visibleWidgets.findIndex(w => w.id === dragState.id);
-      const adjustedIdx = dropIndex > currentIdx ? dropIndex - 1 : dropIndex;
+      const moved = Math.hypot(drag.curX - drag.startX, drag.curY - drag.startY) > 4;
+      if (moved) {
+        drag.dropIdx = findDropIndex(ev.clientX, ev.clientY, drag.id);
+      }
 
-      if (adjustedIdx !== currentIdx && adjustedIdx >= 0) {
-        const allIds = visibleWidgets.map(w => w.id);
-        allIds.splice(currentIdx, 1);
-        const targetId = allIds[Math.min(adjustedIdx, allIds.length - 1)];
-        if (targetId) {
-          reorder(dragState.id, targetId);
-        } else {
-          moveToIndex(dragState.id, allIds.length);
+      if (ghostRef.current && moved) {
+        ghostRef.current.style.left = `${drag.curX - drag.offsetX}px`;
+        ghostRef.current.style.top = `${drag.curY - drag.offsetY}px`;
+        ghostRef.current.style.width = `${Math.min(drag.width, 320)}px`;
+        ghostRef.current.style.display = "flex";
+      }
+
+      forceRender(c => c + 1);
+    };
+
+    const finishDrag = () => {
+      cleanup();
+      const drag = dragRef.current;
+      if (!drag) return;
+
+      const hasDragged = Math.hypot(drag.curX - drag.startX, drag.curY - drag.startY) > 4;
+      const dIdx = drag.dropIdx;
+
+      if (hasDragged && dIdx !== null) {
+        const vw = visibleWidgetsRef.current;
+        const currentIdx = vw.findIndex(w => w.id === drag.id);
+        const adjustedIdx = dIdx > currentIdx ? dIdx - 1 : dIdx;
+
+        if (adjustedIdx !== currentIdx && adjustedIdx >= 0) {
+          const allIds = vw.map(w => w.id);
+          allIds.splice(currentIdx, 1);
+          const targetId = allIds[Math.min(adjustedIdx, allIds.length - 1)];
+          if (targetId) {
+            reorderRef.current(drag.id, targetId);
+          } else {
+            moveToIndexRef.current(drag.id, allIds.length);
+          }
         }
       }
 
-      clearDrag();
+      dragRef.current = null;
+      if (ghostRef.current) ghostRef.current.style.display = "none";
+      forceRender(c => c + 1);
     };
 
-    const onCancel = () => clearDrag();
-
-    document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onCancel);
-    document.addEventListener("lostpointercapture", onUp);
-    window.addEventListener("blur", onCancel);
-
-    return () => {
-      document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onCancel);
-      document.removeEventListener("lostpointercapture", onUp);
-      window.removeEventListener("blur", onCancel);
+    const cancelDrag = () => {
+      cleanup();
+      dragRef.current = null;
+      if (ghostRef.current) ghostRef.current.style.display = "none";
+      forceRender(c => c + 1);
     };
-  }, [dragState, dropIndex, visibleWidgets, reorder, moveToIndex, clearDrag, findDropIndex]);
 
-  const hasMoved = dragState ? Math.hypot(dragState.curX - dragState.startX, dragState.curY - dragState.startY) > 4 : false;
+    const cleanup = () => {
+      try { handleEl.releasePointerCapture(pointerId); } catch {}
+      handleEl.removeEventListener("pointermove", onMove);
+      handleEl.removeEventListener("pointerup", finishDrag);
+      handleEl.removeEventListener("pointercancel", cancelDrag);
+      handleEl.removeEventListener("lostpointercapture", finishDrag);
+      window.removeEventListener("blur", cancelDrag);
+    };
 
-  const dragIdx = dragState ? visibleWidgets.findIndex(w => w.id === dragState.id) : -1;
+    handleEl.addEventListener("pointermove", onMove);
+    handleEl.addEventListener("pointerup", finishDrag);
+    handleEl.addEventListener("pointercancel", cancelDrag);
+    handleEl.addEventListener("lostpointercapture", finishDrag);
+    window.addEventListener("blur", cancelDrag);
+  }, [findDropIndex]);
+
+  const drag = dragRef.current;
+  const hasMoved = drag ? Math.hypot(drag.curX - drag.startX, drag.curY - drag.startY) > 4 : false;
+  const dragIdx = drag ? visibleWidgets.findIndex(w => w.id === drag.id) : -1;
+  const dropIndex = drag?.dropIdx ?? null;
 
   return (
     <div
       ref={containerRef}
       className={cn(
         "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 auto-rows-min items-start",
-        dragState && hasMoved && "select-none"
+        drag && hasMoved && "select-none"
       )}
     >
       {visibleWidgets.map((w, i) => {
-        const isBeingDragged = dragState?.id === w.id && hasMoved;
+        const isBeingDragged = drag?.id === w.id && hasMoved;
         const showDropBefore = hasMoved && dropIndex === i && dragIdx !== i && dragIdx !== i - 1;
         const showDropAfter = hasMoved && dropIndex === visibleWidgets.length && i === visibleWidgets.length - 1 && dragIdx !== i;
 
         const colSpan =
           (w.size === "full" || w.size === "lg") ? "col-span-2" :
           "col-span-1";
-
-        const heightClass = "";
 
         return (
           <React.Fragment key={w.id}>
@@ -578,22 +614,16 @@ export function WidgetGrid({
         );
       })}
 
-      {dragState && hasMoved && (
-        <div
-          className="fixed pointer-events-none z-[999] bg-background/95 border border-emerald-500/60 shadow-xl shadow-emerald-500/10 backdrop-blur-sm flex items-center gap-2 px-3 py-2"
-          style={{
-            left: dragState.curX - dragState.offsetX,
-            top: dragState.curY - dragState.offsetY,
-            width: Math.min(dragState.width, 320),
-            height: 38,
-          }}
-        >
-          <GripVertical className="w-3 h-3 text-emerald-500 shrink-0" />
-          <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground truncate">
-            {visibleWidgets.find(w => w.id === dragState.id)?.title}
-          </span>
-        </div>
-      )}
+      <div
+        ref={ghostRef}
+        className="fixed pointer-events-none z-[999] bg-background/95 border border-emerald-500/60 shadow-xl shadow-emerald-500/10 backdrop-blur-sm items-center gap-2 px-3 py-2"
+        style={{ display: "none", height: 38 }}
+      >
+        <GripVertical className="w-3 h-3 text-emerald-500 shrink-0" />
+        <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground truncate">
+          {drag ? visibleWidgets.find(w => w.id === drag.id)?.title : ""}
+        </span>
+      </div>
     </div>
   );
 }
