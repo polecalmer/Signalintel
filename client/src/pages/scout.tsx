@@ -421,6 +421,70 @@ function renderMarkdown(text: string) {
   return elements;
 }
 
+function detectFplActions(content: string): Array<{ label: string; url: string; variant: "default" | "urgent" | "transfer" | "dgw"; icon: "shield" | "transfer" | "zap" }> {
+  const lower = content.toLowerCase();
+  const actions: Array<{ label: string; url: string; variant: "default" | "urgent" | "transfer" | "dgw"; icon: "shield" | "transfer" | "zap" }> = [];
+  const seen = new Set<string>();
+
+  const add = (label: string, url: string, variant: "default" | "urgent" | "transfer" | "dgw", icon: "shield" | "transfer" | "zap") => {
+    if (!seen.has(label)) { seen.add(label); actions.push({ label, url, variant, icon }); }
+  };
+
+  const hasTransfer = /transfer|bring in|swap|replace|sell|buy|move for|ship out|get rid of|pick up/i.test(lower);
+  const hasCaptain = /captain|armband|\(c\)|triple captain|tc /i.test(lower);
+  const hasFreeHit = /free hit|freehit|fh /i.test(lower);
+  const hasWildcard = /wildcard|wc /i.test(lower);
+  const hasBenchBoost = /bench boost|bb /i.test(lower);
+  const hasDgw = /dgw|double gameweek/i.test(lower);
+  const hasDeadline = /deadline|lock in|before.*deadline/i.test(lower);
+  const hasSquad = /squad|starting xi|team selection|my team|formation/i.test(lower);
+
+  if (hasTransfer) add("Make Transfers on FPL", "https://fantasy.premierleague.com/transfers", "transfer", "transfer");
+  if (hasCaptain || hasSquad) add("Edit Your Team on FPL", "https://fantasy.premierleague.com/my-team", "default", "shield");
+  if (hasFreeHit || hasWildcard) add("Activate Chip on FPL", "https://fantasy.premierleague.com/my-team", "dgw", "zap");
+  if (hasBenchBoost) add("Activate Bench Boost on FPL", "https://fantasy.premierleague.com/my-team", "dgw", "zap");
+  if (hasDgw && !hasTransfer) add("Plan DGW Transfers", "https://fantasy.premierleague.com/transfers", "dgw", "transfer");
+  if (hasDeadline) add("Lock in Your Team", "https://fantasy.premierleague.com/my-team", "urgent", "shield");
+
+  return actions.slice(0, 3);
+}
+
+function FplScoutActionCards({ content }: { content: string }) {
+  const actions = detectFplActions(content);
+  if (actions.length === 0) return null;
+
+  const iconMap = {
+    shield: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>,
+    transfer: <ArrowRight className="w-3 h-3" />,
+    zap: <Zap className="w-3 h-3" />,
+  };
+
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-border/30">
+      {actions.map((action, i) => (
+        <a
+          key={i}
+          href={action.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid={`scout-fpl-action-${i}`}
+          className={cn(
+            "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+            action.variant === "urgent" ? "border-red-500/30 bg-red-500/5 hover:bg-red-500/15 text-red-400 hover:text-red-300" :
+            action.variant === "transfer" ? "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 text-emerald-400 hover:text-emerald-300" :
+            action.variant === "dgw" ? "border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/15 text-purple-400 hover:text-purple-300" :
+            "border-foreground/20 bg-foreground/5 hover:bg-foreground/10 text-foreground/80 hover:text-foreground"
+          )}
+        >
+          {iconMap[action.icon]}
+          <span className="font-bold">{action.label}</span>
+          <ExternalLink className="w-2.5 h-2.5 opacity-50 group-hover:opacity-100 transition-opacity" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function MessageBubble({
   msg,
   isStreaming,
@@ -457,6 +521,9 @@ function MessageBubble({
             )}
             {isStreaming && (
               <span className="inline-block w-2 h-4 bg-foreground animate-pulse ml-0.5" />
+            )}
+            {!isStreaming && msg.role === "assistant" && (
+              <FplScoutActionCards content={msg.content} />
             )}
           </div>
         )}
