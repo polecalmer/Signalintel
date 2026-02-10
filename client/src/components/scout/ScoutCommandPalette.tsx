@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import {
   Radar,
@@ -155,14 +153,12 @@ function MiniIntentCard({ data }: { data: Record<string, string> }) {
 }
 
 export function ScoutCommandPalette() {
-  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string; images?: string[] }>>([]);
-  const [activeId, setActiveId] = useState<number | null>(null);
   const [pendingImages, setPendingImages] = useState<Array<{ data: string; mediaType: string; preview: string }>>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -220,35 +216,30 @@ export function ScoutCommandPalette() {
     const hasImages = pendingImages.length > 0;
     if ((!content.trim() && !hasImages) || isStreaming) return;
 
-    let convId = activeId;
-    if (!convId) {
-      try {
-        const res = await apiRequest("POST", "/api/scout/conversations", { title: content.slice(0, 50) || "Screenshot analysis" });
-        const conv = await res.json();
-        convId = conv.id;
-        setActiveId(conv.id);
-      } catch {
-        return;
-      }
-    }
-
     const imagePreviews = pendingImages.map(img => img.preview);
     const imagePayload = pendingImages.map(img => ({ data: img.data, mediaType: img.mediaType }));
-    setLocalMessages(prev => [...prev, { role: "user", content, images: imagePreviews.length > 0 ? imagePreviews : undefined }]);
+    const newUserMsg = { role: "user" as const, content, images: imagePreviews.length > 0 ? imagePreviews : undefined };
+    const updatedMessages = [...localMessages, newUserMsg];
+    setLocalMessages(updatedMessages);
     setInput("");
     setPendingImages([]);
     setIsStreaming(true);
     setStreamingContent("");
 
+    const historyForServer = updatedMessages
+      .filter(m => !m.images)
+      .map(m => ({ role: m.role, content: m.content }));
+
     try {
       const storedTeamId = localStorage.getItem("bespoke-fpl-team-id");
-      const response = await fetch(`/api/scout/chat/${convId}`, {
+      const response = await fetch("/api/scout/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content,
           teamId: storedTeamId || undefined,
           images: imagePayload.length > 0 ? imagePayload : undefined,
+          history: historyForServer,
         }),
       });
 
@@ -301,7 +292,7 @@ export function ScoutCommandPalette() {
       setIsStreaming(false);
       setStreamingContent("");
     }
-  }, [activeId, isStreaming, pendingImages]);
+  }, [isStreaming, localMessages, pendingImages]);
 
   const renderMessage = (msg: { role: string; content: string; images?: string[] }, i: number, streaming?: boolean) => {
     const parsed = parseIntentBlocks(msg.content);
@@ -381,7 +372,7 @@ export function ScoutCommandPalette() {
         </div>
         <div className="flex items-center gap-1">
           <button
-            onClick={() => { setActiveId(null); setLocalMessages([]); setStreamingContent(""); }}
+            onClick={() => { setLocalMessages([]); setStreamingContent(""); }}
             className="p-1 hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground text-[9px] font-mono"
             data-testid="button-new-scout-chat"
           >
