@@ -752,3 +752,46 @@ export async function streamScoutResponse(
     onError(error.message || "Failed to generate response");
   }
 }
+
+export async function getQuickReplacement(playerName: string, teamShort: string, position: string, price: string): Promise<string> {
+  try {
+    const data = await getBootstrapData();
+    if (!data) return "Unable to fetch FPL data right now. Try Scout for a full analysis.";
+
+    const posMap: Record<string, number> = { GKP: 1, DEF: 2, MID: 3, FWD: 4 };
+    const teamMap: Record<number, string> = {};
+    for (const t of data.teams) teamMap[t.id] = t.short_name;
+
+    const posId = posMap[position] || 0;
+    const priceNum = parseFloat(price) || 99;
+
+    const candidates = data.elements
+      .filter((p: any) => {
+        if (posId && p.element_type !== posId) return false;
+        if (p.status !== "a") return false;
+        if ((p.now_cost / 10) > priceNum + 0.5) return false;
+        if (p.web_name.toLowerCase() === playerName.toLowerCase()) return false;
+        return true;
+      })
+      .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
+      .slice(0, 15)
+      .map((p: any) => `${p.web_name} (${teamMap[p.team]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}`)
+      .join("\n");
+
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-5",
+      max_tokens: 300,
+      system: `You are an FPL expert. Give a brief, punchy replacement recommendation. Be specific with 2-3 top picks. Use a terminal/Bloomberg-style tone. Keep it under 150 words. No markdown headers. Use player surnames only.`,
+      messages: [{
+        role: "user",
+        content: `${playerName} (${teamShort}, ${position}, £${price}m) is injured/doubtful. Suggest the best replacements from these available players at similar price:\n${candidates}`,
+      }],
+    });
+
+    const textBlock = response.content.find((b: any) => b.type === "text");
+    return textBlock ? (textBlock as any).text : "No recommendation available.";
+  } catch (error: any) {
+    console.error("[scout-quick-rec] Error:", error.message);
+    return "Scout is busy right now. Try the full Scout chat for detailed analysis.";
+  }
+}
