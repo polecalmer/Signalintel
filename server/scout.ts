@@ -861,10 +861,24 @@ export async function getQuickReplacement(playerName: string, teamShort: string,
     if (!data) return "Unable to fetch FPL data right now. Try Scout for a full analysis.";
 
     const posMap: Record<string, number> = { GKP: 1, DEF: 2, MID: 3, FWD: 4 };
+    const reversePosMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
     const teamMap: Record<number, string> = {};
     for (const t of data.teams) teamMap[t.id] = t.short_name;
 
-    const posId = posMap[position] || 0;
+    let posId = posMap[position] || 0;
+    let resolvedPosition = position;
+
+    if (!posId) {
+      const matchedPlayer = data.elements.find((p: any) =>
+        p.web_name.toLowerCase() === playerName.toLowerCase() ||
+        (teamShort && teamMap[p.team] === teamShort && p.web_name.toLowerCase() === playerName.toLowerCase())
+      );
+      if (matchedPlayer) {
+        posId = matchedPlayer.element_type;
+        resolvedPosition = reversePosMap[posId] || position;
+      }
+    }
+
     const priceNum = parseFloat(price) || 99;
 
     const candidates = data.elements
@@ -880,13 +894,20 @@ export async function getQuickReplacement(playerName: string, teamShort: string,
       .map((p: any) => `${p.web_name} (${teamMap[p.team]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}`)
       .join("\n");
 
+    const posFullName: Record<string, string> = { GKP: "goalkeeper", DEF: "defender", MID: "midfielder", FWD: "forward" };
+    const posLabel = resolvedPosition ? (posFullName[resolvedPosition] || resolvedPosition) : "player";
+
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-5",
       max_tokens: 300,
-      system: `You are an FPL expert. Give a brief, punchy replacement recommendation. Be specific with 2-3 top picks. Use a terminal/Bloomberg-style tone. Keep it under 150 words. No markdown headers. Use player surnames only.`,
+      system: `You are an FPL expert. Give a brief, punchy replacement recommendation. Be specific with 2-3 top picks. Use a terminal/Bloomberg-style tone. Keep it under 150 words. No markdown headers. Use player surnames only.
+
+CRITICAL FPL RULE: You MUST only recommend players of the SAME POSITION as the outgoing player. In FPL, transfers are position-for-position ONLY: GKP→GKP, DEF→DEF, MID→MID, FWD→FWD. You cannot swap a ${posLabel} for a player of a different position. Every player you suggest MUST be a ${posLabel}. The candidate list below is already filtered to the correct position — pick from it only.
+
+Also note: max 3 players per Premier League club in a squad. Flag if a recommendation might hit this limit.`,
       messages: [{
         role: "user",
-        content: `${playerName} (${teamShort}, ${position}, £${price}m) is injured/doubtful. Suggest the best replacements from these available players at similar price:\n${candidates}`,
+        content: `${playerName} (${teamShort}, ${resolvedPosition || "unknown position"}, £${price}m) is injured/doubtful. Suggest the best SAME-POSITION (${resolvedPosition || "unknown"}) replacements from these available ${posLabel}s at similar price:\n${candidates}`,
       }],
     });
 

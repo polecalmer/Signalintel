@@ -692,16 +692,18 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
 
   for (const p of injuries) {
     const team = teamMap[p.team] || "???";
+    const pos = posMap[p.element_type] || "???";
     const chance = p.chance_of_playing_next_round;
     const chanceStr = chance !== null && chance !== undefined ? ` ${chance}% chance of playing.` : "";
     const owned = parseFloat(p.selected_by_percent);
     const ownershipNote = owned > 15 ? ` Owned by ${owned}% of managers — high-impact absence.` : ` Owned by ${owned}%.`;
+    const priceStr = `£${(p.now_cost / 10).toFixed(1)}m`;
     items.push({
       id: `injury-${p.id}`,
       source: "Injury Room",
       type: p.status === "i" ? "Injured" : "Doubt",
       title: `${p.web_name} (${team}) — ${p.status === "i" ? "Injured" : "Doubtful"}`,
-      content: `${p.news}.${chanceStr}${ownershipNote}`,
+      content: `${pos} | ${priceStr}. ${p.news}.${chanceStr}${ownershipNote}`,
       time: p.news_added ? formatTimeAgo(new Date(p.news_added), now) : "Recent",
       priority: p.status === "i" ? 80 : 70,
     });
