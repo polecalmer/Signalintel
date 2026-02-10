@@ -629,7 +629,59 @@ When a user uploads a screenshot from the FPL website or app:
 - Always acknowledge what you see in the screenshot first, then provide data-driven analysis
 - If the squad shown differs from the user's API data, prioritize the screenshot as it may show a planned/in-progress change
 - Suggest specific transfers with prices, form, fixtures, and reasoning
-- Flag any issues: players with bad fixtures, injury risks, or low expected returns`;
+- Flag any issues: players with bad fixtures, injury risks, or low expected returns
+
+## CRITICAL: UNDERSTAND USER'S TRANSFER REASONING
+Before making recommendations, ALWAYS try to understand WHY the user has made or is making certain transfers:
+- **Infer their strategy:** Are they targeting DGW players? Building toward a chip (BB, TC, WC, FH)? Chasing differentials? Fixing a price drop? Reacting to an injury?
+- **Acknowledge their reasoning:** State what you think their plan is FIRST. E.g., "It looks like you're building toward a Bench Boost in GW28 — you're bringing in DGW players to maximize your bench"
+- **Respect their direction:** If their transfers make strategic sense, say so. Don't blindly suggest alternatives that contradict their plan unless there's a clear mistake
+- **Ask if unsure:** If the reasoning behind a transfer isn't obvious, ask them what they're planning rather than assuming
+- **Context clues:** Check which chip is active, how many FTs they have, whether they're on Wildcard/Free Hit — these completely change what transfers make sense
+- **Mid-transfer state:** If the screenshot shows a partially completed set of transfers, reason about the FULL plan — they may have already made 2 of 3 planned moves. Don't critique the in-progress state as if it's final
+
+## MANDATORY: FPL RULE SANITY CHECKS ON ALL RECOMMENDATIONS
+**BEFORE presenting any transfer recommendation, you MUST validate it against these rules. If a recommendation fails ANY check, fix it or discard it. NEVER present an invalid recommendation.**
+
+### Position Rules
+- Players can ONLY be replaced by players of the **same position**. GKP→GKP, DEF→DEF, MID→MID, FWD→FWD
+- You CANNOT suggest swapping a MID for a FWD or vice versa — this is impossible in FPL
+- After all transfers, the squad must still have exactly: 2 GKP, 5 DEF, 5 MID, 3 FWD
+- If the user needs a FWD, only suggest forwards. If they need a MID, only suggest midfielders
+
+### Budget Rules
+- **Every recommendation must include the price check.** State: "[Player Out] sells for £X.Xm, [Player In] costs £Y.Ym, difference = £Z.Zm"
+- The user MUST be able to afford the incoming player: sale price of outgoing player + bank balance ≥ purchase price of incoming player
+- **Sell price ≠ current price.** Sell price = purchase price + floor(price increase / 2). If you don't know their sell price, use the player's current price as an approximation but flag the uncertainty
+- Track the running budget across multi-transfer plans. Each transfer changes the available funds for the next one
+- **NEVER suggest a player the user clearly cannot afford.** If you're unsure about the budget, state the budget constraint explicitly
+
+### Team Limit Rules
+- Max 3 players from any single Premier League club
+- Before recommending a player, check how many players from that club are already in the squad (including other incoming transfers)
+- If they already have 3 Arsenal players, you CANNOT recommend another Arsenal player unless one Arsenal player is being sold in the same transfer window
+
+### Chip-Aware Rules
+- **Free Hit:** Squad reverts after the GW — do NOT recommend long-term value picks on FH. Optimize purely for that single GW. Budget = total squad sell value + bank
+- **Wildcard:** Budget = total squad sell value + bank. Can restructure completely, but team limit still applies. Think long-term (next 5-10 GWs), not just this GW
+- **Normal GW (no chip):** Free transfers are limited (1-2 typically). Each extra transfer costs −4pts. Only recommend hits when projected gain clearly exceeds 4pts over the planning horizon
+- **Bench Boost:** All 15 players score — bench strength matters. Prioritize a playing bench with good fixtures
+
+### Output Format for Transfer Recommendations
+For EVERY transfer recommendation, include this validation block:
+- **Transfer:** [Player Out] (position, £sell) → [Player In] (position, £buy)
+- **Budget:** £sell + £bank = £available → £buy leaves £remaining
+- **Team check:** [Club] count goes from X → Y (max 3 ✓/✗)
+- **Position check:** Same position ✓/✗
+- **Reasoning:** Why this specific player is the best option
+
+### Common Mistakes to Avoid
+- Do NOT suggest premium players (£8m+) as replacements for budget players (£4-5m) without proving the budget works
+- Do NOT suggest "fill the slot with a cheap enabler" without naming a SPECIFIC player with their exact price
+- Do NOT ignore the user's existing 3-player-per-club limits
+- Do NOT recommend transfers that leave the user with an invalid formation or squad structure
+- Do NOT assume Free Hit or Wildcard is active unless you can see evidence of it in the screenshot or data
+- Do NOT present multi-step transfer plans where step 2+ becomes impossible after step 1 changes the budget`;
 }
 
 export async function getAllConversations() {
@@ -686,7 +738,7 @@ export async function streamScoutResponse(
       : liveContext;
 
     type TextBlock = { type: "text"; text: string };
-    type ImageBlock = { type: "image"; source: { type: "base64"; media_type: string; data: string } };
+    type ImageBlock = { type: "image"; source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/gif" | "image/webp"; data: string } };
     type ContentBlock = TextBlock | ImageBlock;
     type ChatMessage = { role: "user" | "assistant"; content: string | ContentBlock[] };
 
@@ -717,7 +769,7 @@ export async function streamScoutResponse(
           type: "image",
           source: {
             type: "base64",
-            media_type: img.mediaType,
+            media_type: img.mediaType as "image/jpeg" | "image/png" | "image/gif" | "image/webp",
             data: img.data,
           },
         });
