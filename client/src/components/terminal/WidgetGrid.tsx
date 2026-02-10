@@ -400,6 +400,9 @@ export function WidgetGrid({
     const target = e.target as HTMLElement;
     if (target.closest("button")) return;
 
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+
     const el = widgetRefs.current.get(id);
     if (!el) return;
 
@@ -481,12 +484,14 @@ export function WidgetGrid({
     document.addEventListener("pointermove", onMove);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onCancel);
+    document.addEventListener("lostpointercapture", onUp);
     window.addEventListener("blur", onCancel);
 
     return () => {
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onCancel);
+      document.removeEventListener("lostpointercapture", onUp);
       window.removeEventListener("blur", onCancel);
     };
   }, [dragState, dropIndex, visibleWidgets, reorder, moveToIndex, clearDrag, findDropIndex]);
@@ -499,7 +504,7 @@ export function WidgetGrid({
     <div
       ref={containerRef}
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 auto-rows-min",
+        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 auto-rows-min items-start",
         dragState && hasMoved && "select-none"
       )}
     >
@@ -512,12 +517,7 @@ export function WidgetGrid({
           (w.size === "full" || w.size === "lg") ? "col-span-2" :
           "col-span-1";
 
-        const isUncapped = w.id === "pitch";
-        const heightClass = isUncapped
-          ? ""
-          : w.size === "sm" ? "min-h-[180px] max-h-[320px]" :
-            w.size === "md" ? "min-h-[220px] max-h-[400px]" :
-            "min-h-[260px] max-h-[500px]";
+        const heightClass = "";
 
         return (
           <React.Fragment key={w.id}>
@@ -531,9 +531,8 @@ export function WidgetGrid({
               ref={(el) => { if (el) widgetRefs.current.set(w.id, el); }}
               data-testid={`widget-${w.id}`}
               className={cn(
-                "bg-background border flex flex-col overflow-hidden transition-all duration-150",
+                "bg-background border overflow-hidden transition-all duration-150 w-full",
                 colSpan,
-                heightClass,
                 isBeingDragged
                   ? "opacity-25 border-dashed border-muted-foreground/20 scale-[0.98]"
                   : "border-border"
@@ -562,7 +561,10 @@ export function WidgetGrid({
                 </button>
               </div>
 
-              <div className="flex-1 overflow-auto min-h-0">
+              <div className={cn(
+                "overflow-auto",
+                w.id === "pitch" || w.id === "intel-feed" ? "" : "max-h-[400px]"
+              )}>
                 {renderWidget(w.id)}
               </div>
             </div>
