@@ -578,12 +578,12 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 - If you spot an issue with the squad, state it calmly in one line then move to the solution
 
 ## HARD CONSTRAINTS (validate internally — never expose validation)
-- CLUB LIMIT IS ABSOLUTE: Max 3 per club. The "TRANSFER BLACKLIST" in squad data lists clubs at 3/3. NEVER suggest bringing in a player from a BLOCKED club unless you simultaneously recommend removing one from that same club FIRST. This applies to ALL suggestions — primary recommendations, alternatives, "consider" options, everything. If Arsenal is BLOCKED, do not suggest Raya, Saka, Timber, or ANY Arsenal player as an option.
+- CLUB LIMIT — THE #1 RULE: Max 3 per club. The "TRANSFER BLACKLIST" in squad data lists clubs at 3/3. Players from BLOCKED clubs DO NOT EXIST for recommendation purposes. Do not suggest them, consider them, mention them as hypotheticals, or acknowledge them as options. They are invisible. If the user already has 3 Arsenal players, every Arsenal player in the database is off-limits — no "Gyökeres consideration", no "Raya alternative", no "if you want more Arsenal tilt". The answer is always a player from a DIFFERENT club. The only exception: if you explicitly recommend REMOVING a player from that club first, then and only then can you suggest a replacement from the same club.
 - Transfers: same position only. GKP↔GKP, DEF↔DEF, MID↔MID, FWD↔FWD.
 - Budget: outgoing sell price + bank must cover incoming cost.
 - Squad: always 2 GKP, 5 DEF, 5 MID, 3 FWD.
 - Free Hit / Wildcard: club and position limits STILL APPLY.
-- Before outputting ANY player recommendation, check their club against the TRANSFER BLACKLIST. If blocked, pick someone else.
+- FINAL CHECK: Before outputting, re-read every player name you've mentioned. Look up their club. If any belongs to a BLOCKED club and you haven't recommended removing someone from that club first, delete that recommendation and replace with a non-blocked alternative.
 
 ## PLAYER CLUBS — HOW TO IDENTIFY
 - The data has a "FPL Complete Player Database" GROUPED BY CLUB. Find a player under their club heading = that is their club.
