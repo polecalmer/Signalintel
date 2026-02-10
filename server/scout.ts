@@ -592,7 +592,8 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 - NEVER use your training data for current clubs. Players transfer between seasons. Only use the provided database.
 
 ## DATA RULES
-- Only cite facts from the provided data context. Never fabricate stats, clubs, transfers, or results.
+- Only cite facts from the provided data context. Never fabricate stats, clubs, transfers, prices, or results.
+- PRICES: Every player's price is in the data as "£X.Xm". When comparing prices, READ both prices from the data. Do NOT calculate price differences in your head — if you cannot find both prices in the data, do not claim one is cheaper or more expensive than the other. Getting a price comparison wrong destroys user trust.
 - You have live FPL data, Polymarket odds, PL standings, user squad, rival squads, GW projections.
 - Rival squads are actual data — state ownership as fact, not guesses.
 - DGW/BGW: check "UPCOMING GAMEWEEK FIXTURE INTELLIGENCE" section. Only claim DGW/BGW if the data shows it.
