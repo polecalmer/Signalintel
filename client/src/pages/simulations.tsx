@@ -182,7 +182,7 @@ interface TransferPair {
   in_: PlayerProjection | null;
 }
 
-function TransferPlanner({ players }: { players: PlayerProjection[] }) {
+function TransferPlanner({ players, userSquadPlayerIds }: { players: PlayerProjection[]; userSquadPlayerIds?: number[] }) {
   const [posFilter, setPosFilter] = useState<string>("ALL");
   const [maxPrice, setMaxPrice] = useState<number>(15);
   const [sortBy, setSortBy] = useState<TargetSortField>("value_3gw");
@@ -193,6 +193,12 @@ function TransferPlanner({ players }: { players: PlayerProjection[] }) {
   const [searchOut, setSearchOut] = useState<Record<number, string>>({});
   const [searchIn, setSearchIn] = useState<Record<number, string>>({});
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+
+  const userSquadPlayers = useMemo(() => {
+    if (!userSquadPlayerIds?.length) return [];
+    const playerMap = new Map(players.map(p => [p.id, p]));
+    return userSquadPlayerIds.map(id => playerMap.get(id)).filter(Boolean) as PlayerProjection[];
+  }, [userSquadPlayerIds, players]);
 
   const enriched = useMemo(() => players.map(p => ({
     ...p,
@@ -263,9 +269,24 @@ function TransferPlanner({ players }: { players: PlayerProjection[] }) {
     const query = searchMap[idx] || "";
     const isOpen = activeDropdown === key;
 
+    const userSquadIds = new Set(userSquadPlayers.map(p => p.id));
     const results = query.length >= 2 ? enriched
       .filter(p => p.name.toLowerCase().includes(query.toLowerCase()) && !excludeIds.has(p.id))
+      .sort((a, b) => {
+        if (direction === "out") {
+          const aInSquad = userSquadIds.has(a.id);
+          const bInSquad = userSquadIds.has(b.id);
+          if (aInSquad && !bInSquad) return -1;
+          if (!aInSquad && bInSquad) return 1;
+        }
+        return 0;
+      })
       .slice(0, 8) : [];
+
+    const showSquadQuickPick = direction === "out" && isOpen && query.length < 2 && userSquadPlayers.length > 0;
+    const squadQuickPickList = showSquadQuickPick
+      ? userSquadPlayers.filter(p => !excludeIds.has(p.id)).sort((a, b) => b.projected_pts - a.projected_pts)
+      : [];
 
     return (
       <div className="relative flex-1">
@@ -297,7 +318,7 @@ function TransferPlanner({ players }: { players: PlayerProjection[] }) {
             <input
               data-testid={`search-${direction}-${idx}`}
               className="w-full bg-background border border-border px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30"
-              placeholder={direction === "out" ? "Search player to sell..." : "Search player to buy..."}
+              placeholder={direction === "out" ? (userSquadPlayers.length > 0 ? "Pick from your squad or search..." : "Search player to sell...") : "Search player to buy..."}
               value={query}
               onChange={e => {
                 setSearchMap(prev => ({ ...prev, [idx]: e.target.value }));
@@ -305,8 +326,27 @@ function TransferPlanner({ players }: { players: PlayerProjection[] }) {
               }}
               onFocus={() => setActiveDropdown(key)}
             />
-            {isOpen && results.length > 0 && (
+            {isOpen && (results.length > 0 || squadQuickPickList.length > 0) && (
               <div className="absolute z-50 top-full left-0 right-0 bg-background border border-border border-t-0 max-h-48 overflow-y-auto">
+                {squadQuickPickList.length > 0 && (
+                  <>
+                    <div className="px-2 py-1 text-[8px] font-mono text-emerald-400/70 uppercase tracking-wider border-b border-border bg-emerald-500/5">Your Squad</div>
+                    {squadQuickPickList.map(p => (
+                      <button
+                        key={p.id}
+                        data-testid={`select-${direction}-${idx}-${p.id}`}
+                        className="w-full text-left px-2 py-1.5 hover:bg-secondary/30 flex items-center justify-between"
+                        onClick={() => onSelect(p)}
+                      >
+                        <div>
+                          <span className="text-[10px] font-mono font-bold text-foreground">{p.name}</span>
+                          <span className="text-[8px] font-mono text-muted-foreground/40 ml-1">{p.team_short} · {p.position} · £{p.price.toFixed(1)}</span>
+                        </div>
+                        <span className="text-[9px] font-mono text-foreground/60">{p.projected_3gw.toFixed(1)}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
                 {results.map(p => (
                   <button
                     key={p.id}
@@ -2034,6 +2074,25 @@ export default function Simulations() {
 
   const displayFixtures = data?.fixtures_by_gw?.[activeGw] || data?.fixtures || [];
 
+  const teamId = useMemo(() => {
+    const stored = localStorage.getItem("bespoke-fpl-team-id");
+    if (stored) {
+      const id = parseInt(stored);
+      if (!isNaN(id) && id > 0) return id;
+    }
+    return null;
+  }, []);
+
+  const { data: teamData } = useQuery<any>({
+    queryKey: [`/api/fpl/team/${teamId}`],
+    enabled: !!teamId,
+  });
+
+  const userSquadPlayerIds = useMemo(() => {
+    if (!teamData?.picks) return undefined;
+    return (teamData.picks as any[]).map((p: any) => p.element);
+  }, [teamData]);
+
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
@@ -2181,7 +2240,7 @@ export default function Simulations() {
                 <PlayerTable players={data.player_projections} />
               </div>
             ) : activeTab === "transfers" ? (
-              <TransferPlanner players={data.player_projections} />
+              <TransferPlanner players={data.player_projections} userSquadPlayerIds={userSquadPlayerIds} />
             ) : activeTab === "squad" ? (
               <SquadTestMode players={data.player_projections} />
             ) : (
