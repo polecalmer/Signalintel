@@ -618,7 +618,18 @@ When a user expresses a trading/betting intent, you have access to a \`trade_sig
 - For trade intents, always assess if there's genuine edge (model vs market) using the Polymarket odds provided
 - Warn about risks: injury, rotation, fixture difficulty — but only based on data you can see
 - If the user asks about something not covered in your data, acknowledge the gap honestly
-- Keep responses focused and actionable`;
+- Keep responses focused and actionable
+
+## FPL Screenshot Analysis
+When a user uploads a screenshot from the FPL website or app:
+1. **Full Squad Screenshots:** Identify all 15 players (starting XI + bench), their positions, captain/vice-captain, formation, and any visible stats (points, price, ownership). Cross-reference each player with your live FPL data to provide current form, fixtures, and xGI
+2. **Mid-Transfer Screenshots:** Identify the current squad state — which players are being transferred out (marked for sale), which positions need filling, budget remaining, and free transfers available. Suggest optimal replacements using live data
+3. **Transfer Page Screenshots:** Read the transfer targets shown, analyze whether they're good picks based on current data, and suggest alternatives if better options exist
+4. **Any other FPL screenshot:** Extract all visible information and provide relevant analysis
+- Always acknowledge what you see in the screenshot first, then provide data-driven analysis
+- If the squad shown differs from the user's API data, prioritize the screenshot as it may show a planned/in-progress change
+- Suggest specific transfers with prices, form, fixtures, and reasoning
+- Flag any issues: players with bad fixtures, injury risks, or low expected returns`;
 }
 
 export async function getAllConversations() {
@@ -655,10 +666,14 @@ export async function streamScoutResponse(
   onChunk: (text: string) => void,
   onDone: (fullText: string) => void,
   onError: (error: string) => void,
-  teamId?: number
+  teamId?: number,
+  images?: Array<{ data: string; mediaType: string }>
 ) {
   try {
-    await saveMessage(conversationId, "user", userContent);
+    const savedContent = images && images.length > 0
+      ? `${userContent}\n\n[User attached ${images.length} screenshot(s)]`
+      : userContent;
+    await saveMessage(conversationId, "user", savedContent);
 
     const history = await getConversationMessages(conversationId);
     const [liveContext, squadContext] = await Promise.all([
@@ -670,7 +685,12 @@ export async function streamScoutResponse(
       ? `${liveContext}\n\n${squadContext}`
       : liveContext;
 
-    const chatMessages: Array<{ role: "user" | "assistant"; content: string }> = [];
+    type TextBlock = { type: "text"; text: string };
+    type ImageBlock = { type: "image"; source: { type: "base64"; media_type: string; data: string } };
+    type ContentBlock = TextBlock | ImageBlock;
+    type ChatMessage = { role: "user" | "assistant"; content: string | ContentBlock[] };
+
+    const chatMessages: ChatMessage[] = [];
 
     chatMessages.push({
       role: "user",
@@ -690,7 +710,23 @@ export async function streamScoutResponse(
       });
     }
 
-    chatMessages.push({ role: "user", content: userContent });
+    if (images && images.length > 0) {
+      const contentBlocks: ContentBlock[] = [];
+      for (const img of images) {
+        contentBlocks.push({
+          type: "image",
+          source: {
+            type: "base64",
+            media_type: img.mediaType,
+            data: img.data,
+          },
+        });
+      }
+      contentBlocks.push({ type: "text", text: userContent || "Analyze this FPL screenshot. What do you see? Provide transfer advice based on the squad state shown." });
+      chatMessages.push({ role: "user", content: contentBlocks });
+    } else {
+      chatMessages.push({ role: "user", content: userContent });
+    }
 
     const tradeSignalTool = {
       name: "trade_signal" as const,

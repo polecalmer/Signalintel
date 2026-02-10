@@ -58,7 +58,7 @@ Preferred communication style: Simple, everyday language.
 - **Leakage Detector:** Identifies underperforming players with "Waste Score" and suggests replacements.
 - **Squad Test Mode:** Visual pitch-layout squad builder with formation selector (7 formations), player swapping between starting XI and bench, captain/vice-captain management, player replacement from full pool, and real-time projected points with captain multiplier.
 - **DGW Intelligence Alerts:** Detects and alerts on upcoming double gameweeks.
-- **Scout AI:** Streaming chat via Claude sonnet-4-5 (Anthropic SDK) with live context from FPL data, Polymarket odds, and simulations. Supports intent detection and persistence of conversations.
+- **Scout AI:** Streaming chat via Claude sonnet-4-5 (Anthropic SDK) with live context from FPL data, Polymarket odds, and simulations. Supports intent detection, persistence of conversations, and **image upload** (file picker + clipboard paste) for FPL screenshot analysis — users can upload full squad or mid-transfer screenshots to discuss transfer decisions with AI. Both the main Scout tab and the Scout command palette support image uploads.
 
 ## External Dependencies
 

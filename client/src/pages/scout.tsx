@@ -15,6 +15,7 @@ import {
   ArrowRight,
   TrendingUp,
   ExternalLink,
+  ImagePlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -490,7 +491,7 @@ function MessageBubble({
   isStreaming,
   onExecuteIntent,
 }: {
-  msg: { role: string; content: string };
+  msg: { role: string; content: string; images?: string[] };
   isStreaming?: boolean;
   onExecuteIntent: (intent: TradeIntent) => void;
 }) {
@@ -508,6 +509,13 @@ function MessageBubble({
       <div className={cn("flex-1 max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
         {msg.role === "user" ? (
           <div className="bg-secondary border border-border text-xs p-3 inline-block text-left text-foreground">
+            {msg.images && msg.images.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-2">
+                {msg.images.map((src, i) => (
+                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-border object-contain" />
+                ))}
+              </div>
+            )}
             {msg.content}
           </div>
         ) : (
@@ -539,10 +547,37 @@ export default function Scout() {
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string; images?: string[] }>>([]);
   const [tradeIntent, setTradeIntent] = useState<TradeIntent | null>(null);
+  const [pendingImages, setPendingImages] = useState<Array<{ data: string; mediaType: string; preview: string }>>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const processFile = useCallback((file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 10 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const base64 = result.split(",")[1];
+      const mediaType = file.type;
+      setPendingImages(prev => [...prev, { data: base64, mediaType, preview: result }]);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) processFile(file);
+      }
+    }
+  }, [processFile]);
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/scout/conversations"],
@@ -592,16 +627,20 @@ export default function Scout() {
   });
 
   const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || isStreaming) return;
+    const hasImages = pendingImages.length > 0;
+    if ((!content.trim() && !hasImages) || isStreaming) return;
 
     let convId = activeId;
     if (!convId) {
-      const conv = await createConvMutation.mutateAsync(content.slice(0, 50));
+      const conv = await createConvMutation.mutateAsync(content.slice(0, 50) || "Screenshot analysis");
       convId = conv.id;
     }
 
-    setLocalMessages(prev => [...prev, { role: "user", content }]);
+    const imagePreviews = pendingImages.map(img => img.preview);
+    const imagePayload = pendingImages.map(img => ({ data: img.data, mediaType: img.mediaType }));
+    setLocalMessages(prev => [...prev, { role: "user", content, images: imagePreviews.length > 0 ? imagePreviews : undefined }]);
     setInput("");
+    setPendingImages([]);
     setIsStreaming(true);
     setStreamingContent("");
 
@@ -610,7 +649,11 @@ export default function Scout() {
       const response = await fetch(`/api/scout/chat/${convId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content, teamId: storedTeamId || undefined }),
+        body: JSON.stringify({
+          content,
+          teamId: storedTeamId || undefined,
+          images: imagePayload.length > 0 ? imagePayload : undefined,
+        }),
       });
 
       const reader = response.body?.getReader();
@@ -665,7 +708,7 @@ export default function Scout() {
       setIsStreaming(false);
       setStreamingContent("");
     }
-  }, [activeId, isStreaming, createConvMutation, queryClient]);
+  }, [activeId, isStreaming, createConvMutation, queryClient, pendingImages]);
 
   const handleExecuteIntent = useCallback((intent: TradeIntent) => {
     setTradeIntent(intent);
@@ -800,33 +843,73 @@ export default function Scout() {
           </div>
 
           <div className="p-3 border-t border-border">
-            <div className="relative max-w-3xl mx-auto">
-              <input
-                ref={inputRef}
-                data-testid="input-chat-message"
-                className="w-full bg-background border border-border py-2.5 pl-4 pr-10 text-xs text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
-                placeholder="Ask about players, markets, or express a trading intent..."
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
-                disabled={isStreaming}
-              />
-              <button
-                data-testid="button-send-message"
-                className={cn(
-                  "absolute right-1.5 top-1.5 p-1.5 transition-colors border",
-                  input.trim() && !isStreaming
-                    ? "bg-foreground text-background border-foreground hover:opacity-80"
-                    : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
-                )}
-                onClick={() => sendMessage(input)}
-                disabled={!input.trim() || isStreaming}
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
+            <div className="max-w-3xl mx-auto">
+              {pendingImages.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-2 p-2 border border-border bg-secondary/20">
+                  {pendingImages.map((img, i) => (
+                    <div key={i} className="relative group">
+                      <img src={img.preview} alt="Upload" className="h-16 w-auto border border-border object-contain" />
+                      <button
+                        data-testid={`button-remove-image-${i}`}
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-background border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
+                        onClick={() => setPendingImages(prev => prev.filter((_, j) => j !== i))}
+                      >
+                        <X className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
+                  ))}
+                  <span className="text-[9px] font-mono text-muted-foreground self-end pb-1">{pendingImages.length} screenshot{pendingImages.length > 1 ? "s" : ""}</span>
+                </div>
+              )}
+              <div className="relative">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (files) Array.from(files).forEach(processFile);
+                    e.target.value = "";
+                  }}
+                />
+                <input
+                  ref={inputRef}
+                  data-testid="input-chat-message"
+                  className="w-full bg-background border border-border py-2.5 pl-10 pr-10 text-xs text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
+                  placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : "Ask about players, markets, or paste/upload a screenshot..."}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+                  onPaste={handlePaste}
+                  disabled={isStreaming}
+                />
+                <button
+                  data-testid="button-upload-image"
+                  className="absolute left-1.5 top-1.5 p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Upload FPL screenshot"
+                >
+                  <ImagePlus className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  data-testid="button-send-message"
+                  className={cn(
+                    "absolute right-1.5 top-1.5 p-1.5 transition-colors border",
+                    (input.trim() || pendingImages.length > 0) && !isStreaming
+                      ? "bg-foreground text-background border-foreground hover:opacity-80"
+                      : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
+                  )}
+                  onClick={() => sendMessage(input)}
+                  disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
             <div className="text-[9px] text-center text-muted-foreground mt-1.5 font-mono">
-              Powered by live FPL data + Polymarket odds. AI analysis may be inaccurate.
+              Powered by live FPL data + Polymarket odds. Upload screenshots or paste images to discuss transfers.
             </div>
           </div>
         </div>
