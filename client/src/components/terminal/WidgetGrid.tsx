@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import {
   LayoutGrid,
@@ -22,7 +22,7 @@ export interface WidgetConfig {
 
 const VISIBILITY_KEY = "bespoke-widget-visibility";
 const ORDER_KEY = "bespoke-widget-order-v3";
-const SIZE_KEY = "bespoke-widget-sizes-v4";
+const SIZE_KEY = "bespoke-widget-sizes-v5";
 
 const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg"];
 
@@ -37,6 +37,10 @@ function sizeToSpan(size: string): number {
   return (size === "lg" || size === "full") ? 2 : 1;
 }
 
+function spanToSize(span: number): WidgetConfig["size"] {
+  return span >= 2 ? "lg" : "sm";
+}
+
 function clampSize(size: WidgetConfig["size"], minSize?: string): WidgetConfig["size"] {
   if (!minSize) return size;
   const sizeIdx = SIZE_CYCLE.indexOf(size);
@@ -46,44 +50,61 @@ function clampSize(size: WidgetConfig["size"], minSize?: string): WidgetConfig["
   return size;
 }
 
-function computeAutoSizeForDrop(
-  orderedWidgets: { id: string; size: WidgetConfig["size"]; minSize?: string }[],
-  droppedId: string,
-  totalCols: number
-): WidgetConfig["size"] | null {
-  let col = 0;
-  let rowMembers: { id: string; span: number }[] = [];
+function getGridCols(): number {
+  if (typeof window === "undefined") return 3;
+  const w = window.innerWidth;
+  if (w >= 1024) return 3;
+  if (w >= 640) return 2;
+  return 1;
+}
 
-  const flush = (): WidgetConfig["size"] | null => {
-    const dropped = rowMembers.find(w => w.id === droppedId);
-    if (!dropped) return null;
-    const othersSpan = rowMembers.filter(w => w.id !== droppedId).reduce((s, w) => s + w.span, 0);
-    const available = totalCols - othersSpan;
-    if (available <= 0) return null;
-    if (available >= 2) return "lg";
-    return "sm";
+function repackSizes(
+  widgets: { id: string; size: WidgetConfig["size"]; minSize?: string }[],
+  totalCols: number
+): Record<string, WidgetConfig["size"]> {
+  if (totalCols <= 1) return {};
+
+  const updates: Record<string, WidgetConfig["size"]> = {};
+  let col = 0;
+  let rowWidgets: { id: string; span: number; minSize?: string }[] = [];
+
+  const flushRow = () => {
+    if (rowWidgets.length === 0) return;
+    const used = rowWidgets.reduce((s, w) => s + w.span, 0);
+    const remaining = totalCols - used;
+    if (remaining > 0) {
+      const last = rowWidgets[rowWidgets.length - 1];
+      const newSpan = Math.min(last.span + remaining, 2);
+      if (newSpan !== last.span) {
+        const newSize = spanToSize(newSpan);
+        const clamped = clampSize(newSize, last.minSize);
+        updates[last.id] = clamped;
+        last.span = sizeToSpan(clamped);
+      }
+    }
   };
 
-  for (const w of orderedWidgets) {
-    const span = w.id === droppedId ? 1 : sizeToSpan(w.size);
+  for (const w of widgets) {
+    const span = sizeToSpan(w.size);
 
     if (col + span > totalCols) {
-      const result = flush();
-      if (result !== null) return result;
+      flushRow();
       col = 0;
-      rowMembers = [];
+      rowWidgets = [];
     }
 
-    rowMembers.push({ id: w.id, span });
+    rowWidgets.push({ id: w.id, span, minSize: w.minSize });
     col += span;
+
+    if (col >= totalCols) {
+      flushRow();
+      col = 0;
+      rowWidgets = [];
+    }
   }
 
-  if (rowMembers.length > 0) {
-    const result = flush();
-    if (result !== null) return result;
-  }
-
-  return null;
+  flushRow();
+  return updates;
 }
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
@@ -122,6 +143,37 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     defaultWidgets.forEach(w => { s[w.id] = w.size; });
     return s;
   });
+
+  const applyRepack = useCallback((currentSizes: Record<string, WidgetConfig["size"]>, currentOrder: string[]) => {
+    const totalCols = getGridCols();
+    if (totalCols <= 1) return currentSizes;
+
+    const visibleOrdered = currentOrder
+      .filter(id => {
+        const vis = visibility[id];
+        const def = defaultWidgets.find(w => w.id === id);
+        return vis ?? def?.visible ?? false;
+      })
+      .map(id => {
+        const def = defaultWidgets.find(w => w.id === id);
+        return {
+          id,
+          size: clampSize(currentSizes[id] ?? def?.size ?? "sm", def?.minSize),
+          minSize: def?.minSize,
+        };
+      });
+
+    const updates = repackSizes(visibleOrdered, totalCols);
+    if (Object.keys(updates).length === 0) return currentSizes;
+
+    const merged = { ...currentSizes, ...updates };
+    localStorage.setItem(SIZE_KEY, JSON.stringify(merged));
+    return merged;
+  }, [defaultWidgets, visibility]);
+
+  useEffect(() => {
+    setSizes(prev => applyRepack(prev, order));
+  }, [order, visibility]);
 
   const widgets = defaultWidgets.map(w => ({
     ...w,
@@ -166,10 +218,10 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     const clamped = clampSize(size, widget?.minSize);
     setSizes(prev => {
       const updated = { ...prev, [id]: clamped };
-      localStorage.setItem(SIZE_KEY, JSON.stringify(updated));
-      return updated;
+      const repacked = applyRepack(updated, order);
+      return repacked;
     });
-  }, [defaultWidgets]);
+  }, [defaultWidgets, order, applyRepack]);
 
   const cycleSize = useCallback((id: string) => {
     const widget = defaultWidgets.find(w => w.id === id);
@@ -183,10 +235,10 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
       if (nextIdx < minIdx) nextIdx = minIdx;
       const next = SIZE_CYCLE[nextIdx];
       const updated = { ...prev, [id]: next };
-      localStorage.setItem(SIZE_KEY, JSON.stringify(updated));
-      return updated;
+      const repacked = applyRepack(updated, order);
+      return repacked;
     });
-  }, [defaultWidgets]);
+  }, [defaultWidgets, order, applyRepack]);
 
   const resetLayout = useCallback(() => {
     localStorage.removeItem(VISIBILITY_KEY);
@@ -312,14 +364,6 @@ interface DragState {
   startY: number;
 }
 
-function getGridCols(): number {
-  if (typeof window === "undefined") return 3;
-  const w = window.innerWidth;
-  if (w >= 1024) return 3;
-  if (w >= 640) return 2;
-  return 1;
-}
-
 export function WidgetGrid({
   widgets,
   reorder,
@@ -340,9 +384,12 @@ export function WidgetGrid({
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
 
-  const visibleWidgets = [...widgets]
-    .filter(w => w.visible)
-    .sort((a, b) => a.order - b.order);
+  const visibleWidgets = useMemo(() =>
+    [...widgets]
+      .filter(w => w.visible)
+      .sort((a, b) => a.order - b.order),
+    [widgets]
+  );
 
   const clearDrag = useCallback(() => {
     setDragState(null);
@@ -426,25 +473,6 @@ export function WidgetGrid({
         }
       }
 
-      const newOrder = [...visibleWidgets];
-      const [moved] = newOrder.splice(currentIdx, 1);
-      newOrder.splice(adjustedIdx, 0, moved);
-
-      const totalCols = getGridCols();
-      if (totalCols > 1) {
-        const autoSize = computeAutoSizeForDrop(
-          newOrder.map(w => ({ id: w.id, size: w.size, minSize: w.minSize })),
-          dragState.id,
-          totalCols
-        );
-        if (autoSize) {
-          const finalSize = clampSize(autoSize, moved.minSize);
-          if (finalSize !== moved.size) {
-            setSize(dragState.id, finalSize);
-          }
-        }
-      }
-
       clearDrag();
     };
 
@@ -461,7 +489,7 @@ export function WidgetGrid({
       document.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("blur", onCancel);
     };
-  }, [dragState, dropIndex, visibleWidgets, reorder, moveToIndex, setSize, clearDrag, findDropIndex]);
+  }, [dragState, dropIndex, visibleWidgets, reorder, moveToIndex, clearDrag, findDropIndex]);
 
   const hasMoved = dragState ? Math.hypot(dragState.curX - dragState.startX, dragState.curY - dragState.startY) > 4 : false;
 
