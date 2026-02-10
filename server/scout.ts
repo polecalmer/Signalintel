@@ -260,6 +260,39 @@ If your recommendation includes a player from a BLOCKED club without first remov
 
           validationBlock += `\n### Club assignments are from the FPL API. They are CORRECT.`;
           sections.push(validationBlock);
+
+          const squadElementIds = allPicks.picks.map((p: any) => p.element);
+          try {
+            const historyPromises = squadElementIds.map(async (elId: number) => {
+              try {
+                const res = await fetch(`${FPL_BASE}/element-summary/${elId}/`);
+                if (!res.ok) return null;
+                const data = await res.json();
+                return { elementId: elId, history: data.history || [] };
+              } catch { return null; }
+            });
+            const historyResults = (await Promise.all(historyPromises)).filter(Boolean) as Array<{ elementId: number; history: any[] }>;
+
+            if (historyResults.length > 0) {
+              const gwHistoryLines: string[] = [];
+              for (const { elementId, history } of historyResults) {
+                const el = elementMap[elementId];
+                if (!el || history.length === 0) continue;
+                const gwEntries = history.map((h: any) =>
+                  `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${h.opponent_team ? teamMap[h.opponent_team] || "?" : "?"}(${h.was_home ? "H" : "A"})`
+                );
+                gwHistoryLines.push(`${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}, ID:${elementId}):\n  ${gwEntries.join("\n  ")}`);
+              }
+              if (gwHistoryLines.length > 0) {
+                sections.push(`## GAMEWEEK-BY-GAMEWEEK HISTORY (all squad players)
+Use this to answer questions about player performance splits, teammate correlations (e.g. "how does X score with/without Y"), form streaks, and fixture-specific analysis. Cross-reference minutes: if teammate Y played 0 min in a GW, that's a "without Y" game for player X.
+
+${gwHistoryLines.join("\n\n")}`);
+              }
+            }
+          } catch (e: any) {
+            console.error("[scout] Error fetching GW history:", e.message);
+          }
         }
       } catch {}
     }
@@ -594,6 +627,7 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 ## DATA RULES
 - Only cite facts from the provided data context. Never fabricate stats, clubs, transfers, prices, or results.
 - PRICES: Every player's price is in the data as "£X.Xm". When comparing prices, READ both prices from the data. Do NOT calculate price differences in your head — if you cannot find both prices in the data, do not claim one is cheaper or more expensive than the other. Getting a price comparison wrong destroys user trust.
+- GW-BY-GW HISTORY: You have per-gameweek history for all squad players (points, minutes, goals, assists, opponent). Use this to answer questions about form streaks, fixture-specific performance, and teammate correlations. For "with/without" splits: cross-reference two teammates' minutes — if teammate Y had 0 minutes in a GW, that GW counts as "without Y" for player X. Calculate actual averages from the data.
 - You have live FPL data, Polymarket odds, PL standings, user squad, rival squads, GW projections.
 - Rival squads are actual data — state ownership as fact, not guesses.
 - DGW/BGW: check "UPCOMING GAMEWEEK FIXTURE INTELLIGENCE" section. Only claim DGW/BGW if the data shows it.
@@ -674,7 +708,7 @@ export async function streamScoutResponse(
     chatMessages.push({
       role: "assistant",
       content: squadContext
-        ? "Data loaded. I have your squad, bench, bank, chips, mini-league standings, rival squads, live FPL stats, projections, and market odds. Ready."
+        ? "Data loaded. I have your squad, bench, bank, chips, mini-league standings, rival squads, GW-by-GW player history, live FPL stats, projections, and market odds. Ready."
         : "Data loaded. Live FPL stats, projections, standings, and market odds ready. Go.",
     });
 
