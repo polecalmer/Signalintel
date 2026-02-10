@@ -132,8 +132,9 @@ ${chips.map((c: any) => `GW${c.event}: ${c.name}`).join(", ")}`);
 
     try {
       const classicLeagues = (entryData?.leagues?.classic || [])
-        .filter((l: any) => l.id > 300)
-        .slice(0, 3);
+        .filter((l: any) => l.id > 300);
+
+      let primaryLeagueFetched = false;
 
       for (const league of classicLeagues) {
         try {
@@ -144,7 +145,6 @@ ${chips.map((c: any) => `GW${c.event}: ${c.name}`).join(", ")}`);
 
           const userEntry = results.find((r: any) => r.entry === teamId);
           const userRank = userEntry?.rank || league.entry_rank || "?";
-          const userRankNum = typeof userRank === "number" ? userRank : parseInt(userRank) || results.length;
 
           const rivalLines = results
             .slice(0, 20)
@@ -155,60 +155,66 @@ ${chips.map((c: any) => `GW${c.event}: ${c.name}`).join(", ")}`);
               return `${isUser ? ">>> " : ""}#${r.rank} ${r.player_name} (${r.entry_name}) — ${r.total}pts, GW: ${r.event_total}pts [${trend}]${isUser ? " <<< YOU" : ""}`;
             });
 
-          sections.push(`## Mini-League: ${league.name} (Your rank: #${userRank})
+          sections.push(`## Mini-League: "${league.name}" (League ID: ${league.id}, Your rank: #${userRank}, ${results.length} members)
 ${rivalLines.join("\n")}`);
 
-          const allRivals = results.filter((r: any) => r.entry !== teamId);
+          if (!primaryLeagueFetched) {
+            primaryLeagueFetched = true;
+            const allRivals = results.filter((r: any) => r.entry !== teamId);
 
-          if (allRivals.length > 0) {
-            const batchSize = 5;
-            const rivalSquadLines: string[] = [];
+            if (allRivals.length > 0) {
+              const batchSize = 5;
+              const rivalSquadLines: string[] = [];
 
-            for (let b = 0; b < allRivals.length; b += batchSize) {
-              const batch = allRivals.slice(b, b + batchSize);
-              const rivalPickPromises = batch.map(async (rival: any) => {
-                try {
-                  const rPicksRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
-                  if (!rPicksRes.ok) return null;
-                  const rPicks = await rPicksRes.json();
-                  const allPicks = rPicks.picks || [];
-                  const starters = allPicks
-                    .filter((p: any) => p.position <= 11)
-                    .map((p: any) => {
-                      const el = elementMap[p.element];
-                      const captain = p.is_captain ? " (C)" : p.is_vice_captain ? " (VC)" : "";
-                      return el ? `${el.web_name}${captain}` : "?";
-                    });
-                  const benchPlayers = allPicks
-                    .filter((p: any) => p.position > 11)
-                    .map((p: any) => {
-                      const el = elementMap[p.element];
-                      return el ? el.web_name : "?";
-                    });
-                  const gap = rival.total - (userEntry?.total || 0);
-                  const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
-                  const chipInfo = rPicks.active_chip ? ` [CHIP: ${rPicks.active_chip}]` : "";
-                  return `#${rival.rank} ${rival.player_name} (${rival.entry_name}, ID: ${rival.entry}, ${rival.total}pts, ${gapStr})${chipInfo}:\n  XI: ${starters.join(", ")}\n  Bench: ${benchPlayers.join(", ")}`;
-                } catch {
-                  console.error(`[scout] Failed to fetch rival picks for entry ${rival.entry}`);
-                  return null;
-                }
-              });
+              for (let b = 0; b < allRivals.length; b += batchSize) {
+                const batch = allRivals.slice(b, b + batchSize);
+                const rivalPickPromises = batch.map(async (rival: any) => {
+                  try {
+                    const rPicksRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
+                    if (!rPicksRes.ok) return null;
+                    const rPicks = await rPicksRes.json();
+                    const allPicks = rPicks.picks || [];
+                    const starters = allPicks
+                      .filter((p: any) => p.position <= 11)
+                      .map((p: any) => {
+                        const el = elementMap[p.element];
+                        const captain = p.is_captain ? " (C)" : p.is_vice_captain ? " (VC)" : "";
+                        return el ? `${el.web_name}${captain}` : "?";
+                      });
+                    const benchPlayers = allPicks
+                      .filter((p: any) => p.position > 11)
+                      .map((p: any) => {
+                        const el = elementMap[p.element];
+                        return el ? el.web_name : "?";
+                      });
+                    const gap = rival.total - (userEntry?.total || 0);
+                    const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
+                    const chipInfo = rPicks.active_chip ? ` [CHIP: ${rPicks.active_chip}]` : "";
+                    return `#${rival.rank} ${rival.player_name} (${rival.entry_name}, ID: ${rival.entry}, ${rival.total}pts, ${gapStr})${chipInfo}:\n  XI: ${starters.join(", ")}\n  Bench: ${benchPlayers.join(", ")}`;
+                  } catch {
+                    console.error(`[scout] Failed to fetch rival picks for entry ${rival.entry}`);
+                    return null;
+                  }
+                });
 
-              const batchResults = (await Promise.all(rivalPickPromises)).filter(Boolean);
-              rivalSquadLines.push(...(batchResults as string[]));
-            }
+                const batchResults = (await Promise.all(rivalPickPromises)).filter(Boolean);
+                rivalSquadLines.push(...(batchResults as string[]));
+              }
 
-            if (rivalSquadLines.length > 0) {
-              sections.push(`## All Competitor Squads — ${league.name} (${rivalSquadLines.length} rivals)
+              if (rivalSquadLines.length > 0) {
+                sections.push(`## Competitor Squads — "${league.name}" (${rivalSquadLines.length} rivals)
 ${rivalSquadLines.join("\n\n")}`);
+              }
             }
           }
-
-          break;
         } catch (e: any) {
           console.error(`[scout] Error fetching league ${league.id}:`, e.message);
         }
+      }
+
+      if (classicLeagues.length > 0) {
+        sections.push(`## All Mini-Leagues Summary
+The user is in ${classicLeagues.length} mini-league(s): ${classicLeagues.map((l: any) => `"${l.name}" (rank #${l.entry_rank || "?"})`).join(", ")}. When the user refers to a league by name, match it to the correct league above and use that league's standings for analysis.`);
       }
     } catch (e: any) {
       console.error("[scout] Error fetching league context:", e.message);
@@ -500,14 +506,16 @@ When a user expresses a trading/betting intent, you have access to a \`trade_sig
 - Always ground analysis in the live data provided to you
 - Sign off analytical sections with confidence levels
 
-## User's Squad & Mini-League
-- You have access to the user's FPL squad data (starting XI, bench, bank, team value, transfers, chips used) AND their mini-league standings with rival squads
+## User's Squad & Mini-Leagues
+- You have access to the user's FPL squad data (starting XI, bench, bank, team value, transfers, chips used) AND their standings in ALL mini-leagues with rival squads
 - When the user says "my team", "my squad", "my players", "my starting XI", "my league", "my rivals", etc., you ALREADY HAVE this data — do NOT ask them to provide it
 - Analyze their squad directly using the data provided in the context
 - Reference specific players in their team by name, price, form, and xGI
 - Identify weaknesses, suggest transfers, and flag risks proactively
-- For league analysis: reference rival standings, point gaps, and rival squad compositions
-- Suggest differential picks that rivals don't own to gain ground in mini-leagues
+- **Multiple mini-leagues:** The user may be in many mini-leagues. When they reference a specific league by name (e.g., "Sunday League", "Work League", "Family Cup"), match it to the correct league from the data. Each league has its own standings, rivals, and point gaps
+- When a user asks about a specific mini-league, focus your analysis on THAT league's standings, rivals, and point gaps — not other leagues
+- For league-specific strategy (e.g., "gain 3 places in Sunday League over 5 GWs"), calculate the exact point gap to the target position and recommend transfers/chips that maximize points relative to those specific rivals
+- Suggest differential picks that rivals in the targeted league don't own to gain ground
 
 ## STRICT DATA RULES — NEVER HALLUCINATE
 - You have access to LIVE FPL data, Polymarket odds, PL standings, recent results, AND the user's personal squad — use them all
