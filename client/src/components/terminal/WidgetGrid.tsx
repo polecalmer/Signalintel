@@ -23,13 +23,13 @@ const VISIBILITY_KEY = "bespoke-widget-visibility";
 const ORDER_KEY = "bespoke-widget-order-v3";
 const SIZE_KEY = "bespoke-widget-sizes-v3";
 
-const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg", "full"];
+const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg"];
 
 const SIZE_LABELS: Record<string, string> = {
-  sm: "1×1",
-  md: "1×1+",
-  lg: "2×1",
-  full: "3×1",
+  sm: "1 col",
+  md: "1 col+",
+  lg: "2 col",
+  full: "2 col",
 };
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
@@ -225,15 +225,13 @@ function GridWidget({
   children: React.ReactNode;
 }) {
   const colSpan =
-    widget.size === "full" ? "col-span-full" :
-    widget.size === "lg" ? "col-span-2" :
+    (widget.size === "full" || widget.size === "lg") ? "col-span-2" :
     "col-span-1";
 
   const minHeight =
     widget.size === "sm" ? "min-h-[260px]" :
     widget.size === "md" ? "min-h-[360px]" :
-    widget.size === "lg" ? "min-h-[360px]" :
-    "min-h-[400px]";
+    "min-h-[360px]";
 
   return (
     <div

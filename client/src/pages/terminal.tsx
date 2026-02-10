@@ -130,7 +130,7 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: "projections", title: "Top Projections", icon: <Calculator className="w-3 h-3" />, visible: true, order: 4, size: "md" },
   { id: "xstats", title: "xStats Leaderboard", icon: <BarChart3 className="w-3 h-3" />, visible: true, order: 5, size: "sm" },
   { id: "markets-ticker", title: "Markets Ticker", icon: <TrendingUp className="w-3 h-3" />, visible: true, order: 6, size: "sm" },
-  { id: "intel-feed", title: "Intelligence Feed", icon: <Newspaper className="w-3 h-3" />, visible: false, order: 7, size: "full" },
+  { id: "intel-feed", title: "Intelligence Feed", icon: <Newspaper className="w-3 h-3" />, visible: false, order: 7, size: "lg" },
 ];
 
 function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubResults: Set<number> }) {
