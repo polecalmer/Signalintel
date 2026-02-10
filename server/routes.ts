@@ -334,10 +334,14 @@ export async function registerRoutes(
   app.post("/api/scout/chat/:id", async (req, res) => {
     try {
       const conversationId = parseInt(req.params.id as string);
-      const { content, teamId } = req.body;
-      if (!content?.trim()) return res.status(400).json({ message: "Content required" });
+      const { content, teamId, images } = req.body;
+      const hasImages = Array.isArray(images) && images.length > 0;
+      if (!content?.trim() && !hasImages) return res.status(400).json({ message: "Content or image required" });
 
       const parsedTeamId = teamId ? parseInt(teamId) : undefined;
+      const validatedImages = hasImages
+        ? images.filter((img: any) => img.data && img.mediaType).slice(0, 5)
+        : undefined;
 
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
@@ -345,7 +349,7 @@ export async function registerRoutes(
 
       await streamScoutResponse(
         conversationId,
-        content,
+        content || "",
         (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
         (fullText) => {
           res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
@@ -355,7 +359,8 @@ export async function registerRoutes(
           res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
           res.end();
         },
-        parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined
+        parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined,
+        validatedImages
       );
     } catch (error: any) {
       if (!res.headersSent) {

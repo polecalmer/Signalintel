@@ -15,6 +15,7 @@ import {
   Minimize2,
   Maximize2,
   Command,
+  ImagePlus,
 } from "lucide-react";
 
 interface TradeIntent {
@@ -160,10 +161,36 @@ export function ScoutCommandPalette() {
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string; images?: string[] }>>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [pendingImages, setPendingImages] = useState<Array<{ data: string; mediaType: string; preview: string }>>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const processFile = useCallback((file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 10 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const base64 = result.split(",")[1];
+      setPendingImages(prev => [...prev, { data: base64, mediaType: file.type, preview: result }]);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) processFile(file);
+      }
+    }
+  }, [processFile]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -190,12 +217,13 @@ export function ScoutCommandPalette() {
   }, [localMessages, streamingContent]);
 
   const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || isStreaming) return;
+    const hasImages = pendingImages.length > 0;
+    if ((!content.trim() && !hasImages) || isStreaming) return;
 
     let convId = activeId;
     if (!convId) {
       try {
-        const res = await apiRequest("POST", "/api/scout/conversations", { title: content.slice(0, 50) });
+        const res = await apiRequest("POST", "/api/scout/conversations", { title: content.slice(0, 50) || "Screenshot analysis" });
         const conv = await res.json();
         convId = conv.id;
         setActiveId(conv.id);
@@ -204,8 +232,11 @@ export function ScoutCommandPalette() {
       }
     }
 
-    setLocalMessages(prev => [...prev, { role: "user", content }]);
+    const imagePreviews = pendingImages.map(img => img.preview);
+    const imagePayload = pendingImages.map(img => ({ data: img.data, mediaType: img.mediaType }));
+    setLocalMessages(prev => [...prev, { role: "user", content, images: imagePreviews.length > 0 ? imagePreviews : undefined }]);
     setInput("");
+    setPendingImages([]);
     setIsStreaming(true);
     setStreamingContent("");
 
@@ -214,7 +245,11 @@ export function ScoutCommandPalette() {
       const response = await fetch(`/api/scout/chat/${convId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content, teamId: storedTeamId || undefined }),
+        body: JSON.stringify({
+          content,
+          teamId: storedTeamId || undefined,
+          images: imagePayload.length > 0 ? imagePayload : undefined,
+        }),
       });
 
       const reader = response.body?.getReader();
@@ -266,9 +301,9 @@ export function ScoutCommandPalette() {
       setIsStreaming(false);
       setStreamingContent("");
     }
-  }, [activeId, isStreaming]);
+  }, [activeId, isStreaming, pendingImages]);
 
-  const renderMessage = (msg: { role: string; content: string }, i: number, streaming?: boolean) => {
+  const renderMessage = (msg: { role: string; content: string; images?: string[] }, i: number, streaming?: boolean) => {
     const parsed = parseIntentBlocks(msg.content);
 
     return (
@@ -282,6 +317,13 @@ export function ScoutCommandPalette() {
         <div className={cn("flex-1 max-w-[90%]", msg.role === "user" ? "text-right" : "")}>
           {msg.role === "user" ? (
             <div className="bg-secondary border border-border text-[11px] p-2 inline-block text-left text-foreground">
+              {msg.images && msg.images.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-1.5">
+                  {msg.images.map((src, j) => (
+                    <img key={j} src={src} alt="Screenshot" className="max-w-[120px] max-h-[80px] border border-border object-contain" />
+                  ))}
+                </div>
+              )}
               {msg.content}
             </div>
           ) : (
@@ -401,26 +443,63 @@ export function ScoutCommandPalette() {
       </div>
 
       <div className="p-2 border-t border-border shrink-0">
+        {pendingImages.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-1.5 p-1.5 border border-border bg-secondary/20">
+            {pendingImages.map((img, i) => (
+              <div key={i} className="relative group">
+                <img src={img.preview} alt="Upload" className="h-10 w-auto border border-border object-contain" />
+                <button
+                  data-testid={`button-remove-palette-image-${i}`}
+                  className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-background border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
+                  onClick={() => setPendingImages(prev => prev.filter((_, j) => j !== i))}
+                >
+                  <X className="w-2 h-2" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="relative">
           <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept="image/*"
+            multiple
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files) Array.from(files).forEach(processFile);
+              e.target.value = "";
+            }}
+          />
+          <input
             ref={inputRef}
-            className="w-full bg-background border border-border py-2 pl-3 pr-8 text-[11px] text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
-            placeholder="Ask Scout anything..."
+            className="w-full bg-background border border-border py-2 pl-8 pr-8 text-[11px] text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
+            placeholder={pendingImages.length > 0 ? "Describe your transfer question..." : "Ask Scout anything... (paste screenshots)"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+            onPaste={handlePaste}
             disabled={isStreaming}
             data-testid="input-scout-command"
           />
           <button
+            className="absolute left-1 top-1 p-1 transition-colors text-muted-foreground hover:text-foreground"
+            onClick={() => fileInputRef.current?.click()}
+            title="Upload FPL screenshot"
+            data-testid="button-palette-upload-image"
+          >
+            <ImagePlus className="w-3 h-3" />
+          </button>
+          <button
             className={cn(
               "absolute right-1 top-1 p-1 transition-colors border",
-              input.trim() && !isStreaming
+              (input.trim() || pendingImages.length > 0) && !isStreaming
                 ? "bg-foreground text-background border-foreground hover:opacity-80"
                 : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
             )}
             onClick={() => sendMessage(input)}
-            disabled={!input.trim() || isStreaming}
+            disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
             data-testid="button-send-scout-message"
           >
             <Send className="w-3 h-3" />
@@ -430,7 +509,7 @@ export function ScoutCommandPalette() {
           <span className="text-[8px] text-muted-foreground font-mono">
             <kbd className="border border-border px-0.5">Esc</kbd> close
           </span>
-          <span className="text-[8px] text-muted-foreground font-mono">Powered by Claude + live data</span>
+          <span className="text-[8px] text-muted-foreground font-mono">Upload screenshots or paste images</span>
         </div>
       </div>
     </div>
