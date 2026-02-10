@@ -88,7 +88,10 @@ interface MiniLeagueProps {
 
 export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
   const [view, setView] = useState<"table" | "chart">("table");
-  const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(null);
+  const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(() => {
+    const saved = localStorage.getItem("bespoke-mini-league-id");
+    return saved ? parseInt(saved, 10) : null;
+  });
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const activeLeagueId = selectedLeagueId || leagueId || DEFAULT_LEAGUE_ID;
@@ -109,7 +112,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
           leagues={leagues}
           activeLeagueId={activeLeagueId}
           leagueName={leagueInfo?.name || "Mini-League"}
-          onSelect={(id) => { setSelectedLeagueId(id); }}
+          onSelect={(id) => { setSelectedLeagueId(id); localStorage.setItem("bespoke-mini-league-id", String(id)); }}
         />
         <div className="flex items-center border border-border">
           <button
