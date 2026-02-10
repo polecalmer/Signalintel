@@ -657,7 +657,7 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 ## DATA RULES
 - Only cite facts from the provided data context. Never fabricate stats, clubs, transfers, prices, or results.
 - PRICES: Every player's price is in the data as "£X.Xm". When comparing prices, READ both prices from the data. Do NOT calculate price differences in your head — if you cannot find both prices in the data, do not claim one is cheaper or more expensive than the other. Getting a price comparison wrong destroys user trust.
-- GW-BY-GW HISTORY: You have per-gameweek history for all squad players (points, minutes, goals, assists, opponent). Use this to answer questions about form streaks, fixture-specific performance, and teammate correlations. For "with/without" splits: cross-reference two teammates' minutes — if teammate Y had 0 minutes in a GW, that GW counts as "without Y" for player X. Calculate actual averages from the data.
+- GW-BY-GW HISTORY: You have per-gameweek history for squad players, their key teammates, AND any players mentioned in the conversation (points, minutes, goals, assists, opponent per GW). Use this to answer questions about form streaks, fixture-specific performance, and teammate correlations. For "with/without" splits: cross-reference two teammates' minutes — if teammate Y had 0 minutes in a GW, that GW counts as "without Y" for player X. Calculate actual averages from the data. This data IS available — do not say you don't have it.
 - You have live FPL data, Polymarket odds, PL standings, user squad, rival squads, GW projections.
 - Rival squads are actual data — state ownership as fact, not guesses.
 - DGW/BGW: check "UPCOMING GAMEWEEK FIXTURE INTELLIGENCE" section. Only claim DGW/BGW if the data shows it.
@@ -715,14 +715,72 @@ export async function streamScoutResponse(
     await saveMessage(conversationId, "user", savedContent);
 
     const history = await getConversationMessages(conversationId);
-    const [liveContext, squadContext] = await Promise.all([
+    const [liveContext, squadContext, bootstrap] = await Promise.all([
       buildLiveContext(),
       teamId ? buildSquadContext(teamId) : Promise.resolve(""),
+      getBootstrapData(),
     ]);
 
+    let onDemandHistory = "";
+    if (bootstrap) {
+      const teamMap: Record<number, string> = {};
+      for (const t of bootstrap.teams) teamMap[t.id] = t.short_name;
+      const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+
+      const msgLower = userContent.toLowerCase();
+      const allMessages = await getConversationMessages(conversationId);
+      const recentMsgText = allMessages.slice(-3).map((m: any) => m.content).join(" ").toLowerCase();
+      const searchText = `${msgLower} ${recentMsgText}`;
+
+      const mentionedPlayers = bootstrap.elements.filter((p: any) => {
+        if (p.minutes < 100) return false;
+        const name = p.web_name.toLowerCase();
+        return name.length >= 4 && searchText.includes(name);
+      });
+
+      const alreadyInContext = squadContext.toLowerCase();
+      const newPlayers = mentionedPlayers.filter((p: any) => {
+        const gwLine = `${p.web_name} (${teamMap[p.team]}`;
+        return !alreadyInContext.includes(gwLine.toLowerCase());
+      });
+
+      if (newPlayers.length > 0) {
+        const fetchIds = newPlayers.slice(0, 10).map((p: any) => p.id);
+        try {
+          const results = await Promise.all(fetchIds.map(async (elId: number) => {
+            try {
+              const res = await fetch(`${FPL_BASE}/element-summary/${elId}/`);
+              if (!res.ok) return null;
+              const data = await res.json();
+              return { elementId: elId, history: data.history || [] };
+            } catch { return null; }
+          }));
+
+          const lines: string[] = [];
+          for (const r of results) {
+            if (!r || r.history.length === 0) continue;
+            const el = bootstrap.elements.find((e: any) => e.id === r.elementId);
+            if (!el) continue;
+            const gwEntries = r.history.map((h: any) =>
+              `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${h.opponent_team ? teamMap[h.opponent_team] || "?" : "?"}(${h.was_home ? "H" : "A"})`
+            );
+            lines.push(`${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}, ID:${el.id}):\n  ${gwEntries.join("\n  ")}`);
+          }
+          if (lines.length > 0) {
+            onDemandHistory = `\n\n## ON-DEMAND GW HISTORY (players mentioned in conversation)
+Use this for with/without splits, form analysis, and fixture-specific performance. Cross-reference minutes between teammates to determine with/without splits.
+
+${lines.join("\n\n")}`;
+          }
+        } catch (e: any) {
+          console.error("[scout] Error fetching on-demand history:", e.message);
+        }
+      }
+    }
+
     const fullContext = squadContext
-      ? `${liveContext}\n\n${squadContext}`
-      : liveContext;
+      ? `${liveContext}\n\n${squadContext}${onDemandHistory}`
+      : `${liveContext}${onDemandHistory}`;
 
     type TextBlock = { type: "text"; text: string };
     type ImageBlock = { type: "image"; source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/gif" | "image/webp"; data: string } };
