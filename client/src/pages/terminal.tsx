@@ -123,7 +123,7 @@ function getPercentile(rank: number): string {
 }
 
 const DEFAULT_WIDGETS: WidgetConfig[] = [
-  { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "lg" },
+  { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "lg", minSize: "lg" },
   { id: "gw-status", title: "GW Status", icon: <Activity className="w-3 h-3" />, visible: true, order: 1, size: "sm" },
   { id: "mini-league", title: "Mini-League", icon: <Trophy className="w-3 h-3" />, visible: true, order: 2, size: "sm" },
   { id: "edge-signals", title: "Edge Signals", icon: <Zap className="w-3 h-3" />, visible: true, order: 3, size: "md" },
@@ -282,7 +282,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults }: { picks: any[]; ben
 }
 
 function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () => void }) {
-  const { widgets, toggleWidget, reorder, moveToIndex, cycleSize, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
+  const { widgets, toggleWidget, reorder, moveToIndex, setSize, cycleSize, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
 
   const { data: teamData, isLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -385,6 +385,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
             widgets={widgets}
             reorder={reorder}
             moveToIndex={moveToIndex}
+            setSize={setSize}
             cycleSize={cycleSize}
             renderWidget={renderWidget}
           />
