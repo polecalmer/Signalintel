@@ -2,7 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Loader2, TrendingUp, TrendingDown, Minus, ExternalLink, ArrowRightLeft, Shield, Zap } from "lucide-react";
 import { useLocation } from "wouter";
 
 const TYPE_COLORS: Record<string, string> = {
@@ -18,6 +18,146 @@ const TYPE_COLORS: Record<string, string> = {
   "DGW Alert": "bg-[#8b5cf6]",
   "Market": "bg-[#3b82f6]",
 };
+
+function FplActionCard({ label, icon, url, variant = "default" }: {
+  label: string;
+  icon: React.ReactNode;
+  url: string;
+  variant?: "default" | "urgent" | "transfer" | "dgw";
+}) {
+  const colorMap = {
+    default: "border-foreground/20 bg-foreground/5 hover:bg-foreground/10 text-foreground/80 hover:text-foreground",
+    urgent: "border-red-500/30 bg-red-500/5 hover:bg-red-500/15 text-red-400 hover:text-red-300",
+    transfer: "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 text-emerald-400 hover:text-emerald-300",
+    dgw: "border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/15 text-purple-400 hover:text-purple-300",
+  };
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
+      className={cn(
+        "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+        colorMap[variant]
+      )}
+    >
+      {icon}
+      <span className="font-bold">{label}</span>
+      <ExternalLink className="w-2.5 h-2.5 opacity-50 group-hover:opacity-100 transition-opacity" />
+    </a>
+  );
+}
+
+function getActionCardsForItem(item: any): React.ReactNode[] {
+  const teamId = localStorage.getItem("bespoke-fpl-team-id");
+  const cards: React.ReactNode[] = [];
+
+  if (item.type === "Deadline") {
+    cards.push(
+      <FplActionCard
+        key="lock-team"
+        label="Lock in Your Team"
+        icon={<Shield className="w-3 h-3" />}
+        url={teamId ? `https://fantasy.premierleague.com/my-team` : "https://fantasy.premierleague.com"}
+        variant="urgent"
+      />
+    );
+    cards.push(
+      <FplActionCard
+        key="make-transfers"
+        label="Make Transfers"
+        icon={<ArrowRightLeft className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/transfers"
+        variant="transfer"
+      />
+    );
+  }
+
+  if (item.type === "DGW Alert") {
+    cards.push(
+      <FplActionCard
+        key="plan-dgw"
+        label="Plan DGW Transfers"
+        icon={<Zap className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/transfers"
+        variant="dgw"
+      />
+    );
+    cards.push(
+      <FplActionCard
+        key="set-captain"
+        label="Set Captain"
+        icon={<Shield className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/my-team"
+        variant="dgw"
+      />
+    );
+  }
+
+  if (item.type === "Injured" || item.type === "Doubt") {
+    cards.push(
+      <FplActionCard
+        key="find-replacement"
+        label="Find Replacement"
+        icon={<ArrowRightLeft className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/transfers"
+        variant="urgent"
+      />
+    );
+  }
+
+  if (item.type === "Price Rise" || item.type === "Transfers In") {
+    cards.push(
+      <FplActionCard
+        key="buy-now"
+        label="Buy Before Price Rise"
+        icon={<TrendingUp className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/transfers"
+        variant="transfer"
+      />
+    );
+  }
+
+  if (item.type === "Price Drop" || item.type === "Transfers Out") {
+    cards.push(
+      <FplActionCard
+        key="sell-now"
+        label="Sell Before Price Drop"
+        icon={<TrendingDown className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/transfers"
+        variant="urgent"
+      />
+    );
+  }
+
+  if (item.type === "Hot Streak") {
+    cards.push(
+      <FplActionCard
+        key="transfer-in"
+        label="Transfer In"
+        icon={<ArrowRightLeft className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/transfers"
+        variant="transfer"
+      />
+    );
+  }
+
+  if (item.type === "Summary") {
+    cards.push(
+      <FplActionCard
+        key="view-team"
+        label="View Your Team"
+        icon={<Shield className="w-3 h-3" />}
+        url="https://fantasy.premierleague.com/my-team"
+        variant="default"
+      />
+    );
+  }
+
+  return cards;
+}
 
 function MarketCard({ item }: { item: any }) {
   const [, navigate] = useLocation();
@@ -109,6 +249,8 @@ export function IntelligenceFeed() {
                 return <MarketCard key={item.id} item={item} />;
               }
 
+              const actionCards = getActionCardsForItem(item);
+
               return (
                 <div key={item.id} className="group" data-testid={`feed-item-${item.id}`}>
                   <div className="flex items-baseline gap-2 mb-1 flex-wrap">
@@ -126,6 +268,12 @@ export function IntelligenceFeed() {
                     {item.content}
                   </p>
 
+                  {actionCards.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-2 pl-1 ml-1">
+                      {actionCards}
+                    </div>
+                  )}
+
                   <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
                     {item.time} • GMT
                   </div>
@@ -142,3 +290,5 @@ export function IntelligenceFeed() {
     </div>
   );
 }
+
+export { FplActionCard };
