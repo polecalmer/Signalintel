@@ -19,7 +19,7 @@ Preferred communication style: Simple, everyday language.
 - **Fonts:** Space Grotesk, JetBrains Mono, Inter
 - **Design Language:** Terminal/Bloomberg-inspired aesthetic, dark theme, sharp corners, monospace typography.
 - **Path Aliases:** `@/` for `client/src/`, `@shared/` for `shared/`, `@assets/` for `attached_assets/`.
-- **Customizable Widget Grid:** Free-form absolute-positioned widgets with mouse-based drag-anywhere placement, 8-edge resize, z-index layering, and persistence of positions/sizes in `localStorage`.
+- **Customizable Widget Grid:** Responsive CSS grid layout with drag-to-reorder, preset size cycling (sm/md/lg/full → column spans), widget toggle on/off, and persistent order/size/visibility in `localStorage`. Grid snaps widgets to columns (1/2/3 col responsive) preventing overlap and misalignment.
 
 ### Backend
 - **Runtime:** Node.js with Express 5
