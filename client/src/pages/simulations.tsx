@@ -2145,7 +2145,7 @@ function SimulationsLoginGate({ onLogin }: { onLogin: (id: number) => void }) {
   );
 }
 
-export default function Simulations() {
+function useTeamId() {
   const [teamId, setTeamId] = useState<number | null>(() => {
     const stored = localStorage.getItem(TEAM_ID_KEY);
     if (stored) {
@@ -2155,8 +2155,35 @@ export default function Simulations() {
     return null;
   });
 
+  useEffect(() => {
+    const checkStorage = () => {
+      const stored = localStorage.getItem(TEAM_ID_KEY);
+      if (stored) {
+        const id = parseInt(stored);
+        if (!isNaN(id) && id > 0) setTeamId(prev => prev === id ? prev : id);
+      }
+    };
+    window.addEventListener("storage", checkStorage);
+    window.addEventListener("focus", checkStorage);
+    const interval = setInterval(checkStorage, 2000);
+    return () => {
+      window.removeEventListener("storage", checkStorage);
+      window.removeEventListener("focus", checkStorage);
+      clearInterval(interval);
+    };
+  }, []);
+
+  return [teamId, setTeamId] as const;
+}
+
+export default function Simulations() {
+  const [teamId, setTeamId] = useTeamId();
+
   if (!teamId) {
-    return <SimulationsLoginGate onLogin={(id) => setTeamId(id)} />;
+    return <SimulationsLoginGate onLogin={(id) => {
+      localStorage.setItem(TEAM_ID_KEY, id.toString());
+      setTeamId(id);
+    }} />;
   }
 
   return <SimulationsInner teamId={teamId} />;
