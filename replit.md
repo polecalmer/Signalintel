@@ -74,6 +74,7 @@ Preferred communication style: Simple, everyday language.
     - `zod`, `drizzle-zod`
     - `Radix UI`, `tailwindcss` v4
     - `vaul`, `cmdk`, `embla-carousel-react`, `react-day-picker`, `input-otp`
+- **Opta (Stats Perform):** Optional premium data source for Scout AI. When `OPTA_API_KEY` is set, Scout gets enhanced with Opta's granular match stats, shot-level xG, defensive actions, progressive passing data, and detailed match statistics. Falls back gracefully to FPL API data when Opta is not configured. Service layer in `server/opta.ts`, status endpoint at `/api/opta/status`.
 - **Replit-Specific Dependencies:**
     - `@replit/vite-plugin-runtime-error-modal`
     - `@replit/vite-plugin-cartographer`

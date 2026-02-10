@@ -190,6 +190,11 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/opta/status", async (_req, res) => {
+    const { isOptaEnabled } = await import("./opta");
+    res.json({ enabled: isOptaEnabled(), message: isOptaEnabled() ? "Opta API connected" : "Opta API key not configured — using FPL API data only" });
+  });
+
   app.get("/api/scout/conversations", async (_req, res) => {
     try {
       const convs = await getAllConversations();

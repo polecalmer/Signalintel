@@ -4,6 +4,7 @@ import { conversations, messages } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { fetchPolymarketSports } from "./polymarket";
 import { fetchSimulations } from "./simulations";
+import { buildOptaContext, isOptaEnabled } from "./opta";
 
 const anthropic = new Anthropic({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
@@ -388,6 +389,17 @@ ${standings.map((t, i) => `${i + 1}. ${t.name} — P:${t.played} W:${t.won} D:${
 ${topProjections.map(p => `${p.name} (${p.team}, ${p.pos}) — GW: ${p.proj}pts, 3GW: ${p.proj3}pts, Fixtures: ${p.fixtures}`).join("\n")}`);
   } catch (e) {}
 
+  try {
+    if (isOptaEnabled()) {
+      const optaContext = await buildOptaContext();
+      if (optaContext) {
+        sections.push(optaContext);
+      }
+    }
+  } catch (e) {
+    console.error("[scout] Error fetching Opta context:", e);
+  }
+
   const context = sections.join("\n\n");
   contextCache = { data: context, timestamp: Date.now() };
   return context;
@@ -399,8 +411,9 @@ function buildSystemPrompt(): string {
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
   const season = month >= 7 ? `${year}/${(year + 1).toString().slice(2)}` : `${year - 1}/${year.toString().slice(2)}`;
+  const optaActive = isOptaEnabled();
 
-  return `You are Scout AI — an expert FPL (Fantasy Premier League) analyst and prediction market strategist embedded in the Bespoke Markets terminal. You combine deep FPL knowledge with prediction market intelligence.
+  return `You are Scout AI — an expert FPL (Fantasy Premier League) analyst and prediction market strategist embedded in the Bespoke Markets terminal. You combine deep FPL knowledge with prediction market intelligence.${optaActive ? " You are enhanced with Opta (Stats Perform) professional-grade football analytics data, giving you access to detailed match statistics, shot-level xG, defensive actions, progressive passing data, and more granular metrics than standard FPL data." : ""}
 
 ## CRITICAL: Current Date & Season
 - **Today's Date: ${dateStr}**
@@ -490,8 +503,15 @@ function buildSystemPrompt(): string {
 6. **Bench strength matters for BB weeks:** Build bench value leading into planned BB week
 7. **Never take hits for sideways moves:** Only take −4 for significant upgrades (proj. gain > 4pts over planning horizon)
 
-## Your Capabilities
-1. **FPL Analysis**: Player comparisons, transfer recommendations, differential picks, fixture analysis, team selection advice
+${optaActive ? `## OPTA ADVANCED ANALYTICS
+- You have access to Opta (Stats Perform) professional-grade data in the context below
+- **Use Opta data for deeper analysis:** shot-level xG, defensive actions (tackles, interceptions), progressive passing, possession stats, and detailed match statistics
+- **When Opta data is available, prefer it over FPL API aggregates** for player comparisons — Opta provides more granular and accurate metrics
+- **Cite Opta-specific stats** when making recommendations: e.g., "Saka has 4.2 xG from 52 shots (0.08 xG/shot)" rather than just season totals
+- **Use match-level detail** from Opta for recent form analysis — you can see actual in-match performance, not just FPL points
+- **Defensive player evaluation:** Use tackles, interceptions, blocks, and aerial duels from Opta to properly evaluate DEF/MID picks that FPL data undervalues
+` : ""}## Your Capabilities
+1. **FPL Analysis**: Player comparisons, transfer recommendations, differential picks, fixture analysis, team selection advice${optaActive ? " — enhanced with Opta granular stats" : ""}
 2. **Market Intelligence**: Analyze prediction market odds from Polymarket, identify mispriced markets, suggest value bets
 3. **Intent-Centric Trading**: When users express trading intent (e.g., "I think Arsenal will win the league", "bet on Haaland scoring"), you parse their intent and provide structured trade recommendations
 
