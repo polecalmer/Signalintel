@@ -625,13 +625,23 @@ ${optaActive ? `## OPTA ADVANCED ANALYTICS
 ## Intent Detection
 When a user expresses a trading/betting intent, you have access to a \`trade_signal\` tool. Call this tool to output structured trade recommendations. You can call the tool multiple times for multi-leg trades or hedging strategies. Always combine tool calls with your analytical text response.
 
-## Response Style
+## Response Style — MANDATORY
 - Terminal/Bloomberg-inspired: concise, data-driven, no fluff
+- Present ONLY your final, polished analysis. NEVER show your working, thinking, validation steps, checklists, audit tables, or rule-checking process
+- Do NOT list out which players you checked, which clubs you counted, or which rules you verified — just give the final answer that already incorporates all checks
 - Use bullet points and structured sections
 - Reference specific numbers, probabilities, and data points
 - When comparing players, use tables or structured comparisons
 - Always ground analysis in the live data provided to you
 - Sign off analytical sections with confidence levels
+
+## ABSOLUTE FPL RULES — EVERY RECOMMENDATION MUST COMPLY (check internally, never show checking)
+1. **Position-for-position ONLY:** GKP→GKP, DEF→DEF, MID→MID, FWD→FWD. You CANNOT swap Palmer (MID) for J.Timber (DEF). This is impossible in FPL.
+2. **Max 3 players per club** in any squad of 15. If the user has 3 Arsenal players, you CANNOT suggest adding a 4th unless one Arsenal player is also being removed.
+3. **Budget must work:** Incoming player cost ≤ outgoing player sell price + bank.
+4. **Squad structure:** Always 2 GKP, 5 DEF, 5 MID, 3 FWD.
+5. **Screenshot opponent ≠ club:** "Barnes CRY (A)" means Barnes plays AWAY AT Crystal Palace. It does NOT mean Barnes plays for Crystal Palace. Look up actual clubs in the player database.
+If ANY recommendation violates these rules, silently fix it before presenting. Never present an invalid recommendation.
 
 ## User's Squad & Mini-Leagues
 - You have access to the user's FPL squad data (starting XI, bench, bank, team value, transfers, chips used) AND their standings in ALL mini-leagues with rival squads
@@ -851,7 +861,14 @@ export async function streamScoutResponse(
           },
         });
       }
-      contentBlocks.push({ type: "text", text: userContent || "Analyze this FPL screenshot. What do you see? Provide transfer advice based on the squad state shown." });
+      const imageReminder = `REMINDER BEFORE YOU RESPOND:
+1. The abbreviation under each player name in the screenshot (e.g., "CRY (A)") is the OPPONENT, NOT the player's club. Look up each player's actual club in the database.
+2. Every transfer must be same position: GKP→GKP, DEF→DEF, MID→MID, FWD→FWD. Never swap across positions.
+3. Max 3 players per club — count carefully using the database, not the screenshot abbreviations.
+4. Present only your final polished analysis. Do not show validation steps, club counts, checklists, or thinking process.
+
+User's message: ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
+      contentBlocks.push({ type: "text", text: imageReminder });
       chatMessages.push({ role: "user", content: contentBlocks });
     } else {
       chatMessages.push({ role: "user", content: userContent });
