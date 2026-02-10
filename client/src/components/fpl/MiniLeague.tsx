@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Crown, BarChart3, List, Loader2, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -88,11 +88,11 @@ interface MiniLeagueProps {
 
 export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
   const [view, setView] = useState<"table" | "chart">("table");
+  const [chartType, setChartType] = useState<"winprob" | "gwpoints">("winprob");
   const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(() => {
     const saved = localStorage.getItem("bespoke-mini-league-id");
     return saved ? parseInt(saved, 10) : null;
   });
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const activeLeagueId = selectedLeagueId || leagueId || DEFAULT_LEAGUE_ID;
 
@@ -102,8 +102,42 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
   const standings = leagueData?.standings || [];
   const winProbData = leagueData?.win_probabilities || [];
+  const histories = leagueData?.histories || {};
   const leagueInfo = leagueData?.league;
   const lastGWProbs = winProbData.length > 0 ? winProbData[winProbData.length - 1] : {};
+
+  const gwPointsData = useMemo(() => {
+    if (!standings.length || !Object.keys(histories).length) return [];
+
+    const maxGW = Math.max(
+      ...Object.values(histories).map((h: any) => (h as any[]).length),
+      1
+    );
+
+    const data: Record<string, any>[] = [];
+    for (let gw = 1; gw <= maxGW; gw++) {
+      const row: Record<string, any> = { gw: `GW${gw}` };
+      for (const team of standings) {
+        const teamHistory = histories[team.entry] || [];
+        const gwEntry = teamHistory.find((h: any) => h.event === gw);
+        row[team.entry_name] = gwEntry?.points ?? null;
+      }
+      data.push(row);
+    }
+    return data;
+  }, [standings, histories]);
+
+  const chartLegend = (
+    <div className="flex items-center gap-2 flex-wrap">
+      {standings.slice(0, 4).map((team: any, i: number) => (
+        <div key={team.entry} className="flex items-center gap-1">
+          <div className="w-1.5 h-1.5" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+          <span className="text-[8px] font-mono text-muted-foreground">{team.entry_name.split(' ')[0]}</span>
+        </div>
+      ))}
+      {standings.length > 4 && <span className="text-[8px] font-mono text-muted-foreground">+{standings.length - 4}</span>}
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
@@ -177,66 +211,132 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
         </>
       )}
 
-      {!isLoading && view === "chart" && winProbData.length > 0 && (
+      {!isLoading && view === "chart" && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 border-b border-border bg-secondary/10 flex items-center justify-between">
-            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Win Probability</span>
-            <div className="flex items-center gap-2 flex-wrap">
-              {standings.slice(0, 4).map((team: any, i: number) => (
-                <div key={team.entry} className="flex items-center gap-1">
-                  <div className="w-1.5 h-1.5" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-                  <span className="text-[8px] font-mono text-muted-foreground">{team.entry_name.split(' ')[0]}</span>
-                </div>
-              ))}
-              {standings.length > 4 && <span className="text-[8px] font-mono text-muted-foreground">+{standings.length - 4}</span>}
+          <div className="px-3 py-2 border-b border-border bg-secondary/10 flex items-center justify-between gap-2">
+            <div className="flex items-center border border-border shrink-0">
+              <button
+                data-testid="button-chart-winprob"
+                className={cn("px-2 py-0.5 text-[9px] font-mono uppercase transition-colors", chartType === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                onClick={() => setChartType("winprob")}
+              >
+                Win %
+              </button>
+              <button
+                data-testid="button-chart-gwpoints"
+                className={cn("px-2 py-0.5 text-[9px] font-mono uppercase transition-colors", chartType === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                onClick={() => setChartType("gwpoints")}
+              >
+                GW Pts
+              </button>
             </div>
+            {chartLegend}
           </div>
-          <div className="flex-1 p-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={winProbData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
-                <XAxis
-                  dataKey="gw"
-                  tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                  axisLine={{ stroke: 'hsl(var(--border))' }}
-                  tickLine={false}
-                  interval={3}
-                  height={25}
-                />
-                <YAxis
-                  tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={30}
-                  tickFormatter={(value) => `${value}%`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: 'hsl(var(--background))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: '0px',
-                    fontSize: '10px',
-                    fontFamily: 'var(--font-mono)',
-                    padding: '8px'
-                  }}
-                  labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
-                  formatter={(value: number, name: string) => [`${value}%`, name]}
-                />
-                {standings.map((team: any, i: number) => (
-                  <Line
-                    key={team.entry}
-                    type="monotone"
-                    dataKey={team.entry_name}
-                    stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                    strokeWidth={i < 3 ? 1.5 : 1}
-                    dot={false}
-                    name={team.entry_name}
-                    opacity={i < 5 ? 1 : 0.4}
+
+          {chartType === "winprob" && winProbData.length > 0 && (
+            <div className="flex-1 p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={winProbData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                  <XAxis
+                    dataKey="gw"
+                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                    tickLine={false}
+                    interval={3}
+                    height={25}
                   />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+                  <YAxis
+                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={30}
+                    tickFormatter={(value) => `${value}%`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '0px',
+                      fontSize: '10px',
+                      fontFamily: 'var(--font-mono)',
+                      padding: '8px'
+                    }}
+                    labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
+                    formatter={(value: number, name: string) => [`${value}%`, name]}
+                  />
+                  {standings.map((team: any, i: number) => (
+                    <Line
+                      key={team.entry}
+                      type="monotone"
+                      dataKey={team.entry_name}
+                      stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                      strokeWidth={i < 3 ? 1.5 : 1}
+                      dot={false}
+                      name={team.entry_name}
+                      opacity={i < 5 ? 1 : 0.4}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {chartType === "gwpoints" && gwPointsData.length > 0 && (
+            <div className="flex-1 p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={gwPointsData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                  <XAxis
+                    dataKey="gw"
+                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                    tickLine={false}
+                    interval={3}
+                    height={25}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={30}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '0px',
+                      fontSize: '10px',
+                      fontFamily: 'var(--font-mono)',
+                      padding: '8px'
+                    }}
+                    labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
+                    formatter={(value: number, name: string) => [`${value} pts`, name]}
+                  />
+                  {standings.map((team: any, i: number) => (
+                    <Line
+                      key={team.entry}
+                      type="monotone"
+                      dataKey={team.entry_name}
+                      stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                      strokeWidth={i < 3 ? 1.5 : 1}
+                      dot={false}
+                      name={team.entry_name}
+                      opacity={i < 5 ? 1 : 0.4}
+                      connectNulls
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {chartType === "winprob" && winProbData.length === 0 && (
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px] font-mono">No win probability data available</div>
+          )}
+          {chartType === "gwpoints" && gwPointsData.length === 0 && (
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px] font-mono">No GW points data available</div>
+          )}
         </div>
       )}
     </div>
