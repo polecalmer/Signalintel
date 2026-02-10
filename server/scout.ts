@@ -700,21 +700,18 @@ export async function saveMessage(conversationId: number, role: string, content:
 }
 
 export async function streamScoutResponse(
-  conversationId: number,
+  _conversationId: number,
   userContent: string,
   onChunk: (text: string) => void,
   onDone: (fullText: string) => void,
   onError: (error: string) => void,
   teamId?: number,
-  images?: Array<{ data: string; mediaType: string }>
+  images?: Array<{ data: string; mediaType: string }>,
+  clientHistory?: Array<{ role: string; content: string }>
 ) {
   try {
-    const savedContent = images && images.length > 0
-      ? `${userContent}\n\n[User attached ${images.length} screenshot(s)]`
-      : userContent;
-    await saveMessage(conversationId, "user", savedContent);
+    const history = clientHistory || [];
 
-    const history = await getConversationMessages(conversationId);
     const [liveContext, squadContext, bootstrap] = await Promise.all([
       buildLiveContext(),
       teamId ? buildSquadContext(teamId) : Promise.resolve(""),
@@ -728,8 +725,7 @@ export async function streamScoutResponse(
       const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
 
       const msgLower = userContent.toLowerCase();
-      const allMessages = await getConversationMessages(conversationId);
-      const recentMsgText = allMessages.slice(-3).map((m: any) => m.content).join(" ").toLowerCase();
+      const recentMsgText = history.slice(-3).map((m: any) => m.content).join(" ").toLowerCase();
       const searchText = `${msgLower} ${recentMsgText}`;
 
       const mentionedPlayers = bootstrap.elements.filter((p: any) => {
@@ -800,7 +796,7 @@ ${lines.join("\n\n")}`;
         : "Data loaded. Live FPL stats, projections, standings, and market odds ready. Go.",
     });
 
-    for (const msg of history.slice(0, -1)) {
+    for (const msg of history) {
       chatMessages.push({
         role: msg.role as "user" | "assistant",
         content: msg.content,
@@ -885,7 +881,6 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       }
     }
 
-    await saveMessage(conversationId, "assistant", fullResponse);
     onDone(fullResponse);
   } catch (error: any) {
     console.error("[scout] Error:", error.message);

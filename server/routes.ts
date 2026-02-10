@@ -6,11 +6,6 @@ import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fe
 import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
 import {
-  getAllConversations,
-  getConversation,
-  getConversationMessages,
-  createConversation,
-  deleteConversation,
   streamScoutResponse,
 } from "./scout";
 
@@ -195,46 +190,6 @@ export async function registerRoutes(
     res.json({ enabled: isOptaEnabled(), message: isOptaEnabled() ? "Opta API connected" : "Opta API key not configured — using FPL API data only" });
   });
 
-  app.get("/api/scout/conversations", async (_req, res) => {
-    try {
-      const convs = await getAllConversations();
-      res.json(convs);
-    } catch (error: any) {
-      res.status(500).json({ message: "Failed to fetch conversations" });
-    }
-  });
-
-  app.get("/api/scout/conversations/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id as string);
-      const conv = await getConversation(id);
-      if (!conv) return res.status(404).json({ message: "Not found" });
-      const msgs = await getConversationMessages(id);
-      res.json({ ...conv, messages: msgs });
-    } catch (error: any) {
-      res.status(500).json({ message: "Failed to fetch conversation" });
-    }
-  });
-
-  app.post("/api/scout/conversations", async (req, res) => {
-    try {
-      const { title } = req.body;
-      const conv = await createConversation(title || "New Chat");
-      res.status(201).json(conv);
-    } catch (error: any) {
-      res.status(500).json({ message: "Failed to create conversation" });
-    }
-  });
-
-  app.delete("/api/scout/conversations/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id as string);
-      await deleteConversation(id);
-      res.status(204).send();
-    } catch (error: any) {
-      res.status(500).json({ message: "Failed to delete conversation" });
-    }
-  });
 
   app.post("/api/scout/execute-trade", async (req, res) => {
     try {
@@ -331,10 +286,9 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/scout/chat/:id", async (req, res) => {
+  app.post("/api/scout/chat", async (req, res) => {
     try {
-      const conversationId = parseInt(req.params.id as string);
-      const { content, teamId, images } = req.body;
+      const { content, teamId, images, history } = req.body;
       const hasImages = Array.isArray(images) && images.length > 0;
       if (!content?.trim() && !hasImages) return res.status(400).json({ message: "Content or image required" });
 
@@ -342,13 +296,14 @@ export async function registerRoutes(
       const validatedImages = hasImages
         ? images.filter((img: any) => img.data && img.mediaType).slice(0, 5)
         : undefined;
+      const clientHistory = Array.isArray(history) ? history : [];
 
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
       await streamScoutResponse(
-        conversationId,
+        0,
         content || "",
         (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
         (fullText) => {
@@ -360,7 +315,8 @@ export async function registerRoutes(
           res.end();
         },
         parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined,
-        validatedImages
+        validatedImages,
+        clientHistory
       );
     } catch (error: any) {
       if (!res.headersSent) {

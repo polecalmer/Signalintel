@@ -7,7 +7,6 @@ import {
   Zap,
   Bot,
   Plus,
-  Trash2,
   Loader2,
   MessageSquare,
   X,
@@ -18,23 +17,8 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-
-interface Conversation {
-  id: number;
-  title: string;
-  createdAt: string;
-}
-
-interface ChatMsg {
-  id: number;
-  role: string;
-  content: string;
-  createdAt: string;
-}
 
 interface TradeIntent {
   type: string;
@@ -541,9 +525,7 @@ function MessageBubble({
 }
 
 export default function Scout() {
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [activeId, setActiveId] = useState<number | null>(null);
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -579,80 +561,38 @@ export default function Scout() {
     }
   }, [processFile]);
 
-  const { data: conversations = [] } = useQuery<Conversation[]>({
-    queryKey: ["/api/scout/conversations"],
-  });
-
-  const { data: activeConv } = useQuery<{ messages: ChatMsg[] }>({
-    queryKey: ["/api/scout/conversations", activeId],
-    queryFn: async () => {
-      if (!activeId) return { messages: [] };
-      const res = await fetch(`/api/scout/conversations/${activeId}`);
-      return res.json();
-    },
-    enabled: !!activeId,
-  });
-
-  useEffect(() => {
-    if (activeConv?.messages) {
-      setLocalMessages(activeConv.messages.map(m => ({ role: m.role, content: m.content })));
-    }
-  }, [activeConv]);
-
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [localMessages, streamingContent]);
-
-  const createConvMutation = useMutation({
-    mutationFn: async (title: string) => {
-      const res = await apiRequest("POST", "/api/scout/conversations", { title });
-      return res.json();
-    },
-    onSuccess: (data: Conversation) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
-      setActiveId(data.id);
-      setLocalMessages([]);
-    },
-  });
-
-  const deleteConvMutation = useMutation({
-    mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/scout/conversations/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
-      if (activeId) setActiveId(null);
-      setLocalMessages([]);
-    },
-  });
 
   const sendMessage = useCallback(async (content: string) => {
     const hasImages = pendingImages.length > 0;
     if ((!content.trim() && !hasImages) || isStreaming) return;
 
-    let convId = activeId;
-    if (!convId) {
-      const conv = await createConvMutation.mutateAsync(content.slice(0, 50) || "Screenshot analysis");
-      convId = conv.id;
-    }
-
     const imagePreviews = pendingImages.map(img => img.preview);
     const imagePayload = pendingImages.map(img => ({ data: img.data, mediaType: img.mediaType }));
-    setLocalMessages(prev => [...prev, { role: "user", content, images: imagePreviews.length > 0 ? imagePreviews : undefined }]);
+    const newUserMsg = { role: "user" as const, content, images: imagePreviews.length > 0 ? imagePreviews : undefined };
+    const updatedMessages = [...localMessages, newUserMsg];
+    setLocalMessages(updatedMessages);
     setInput("");
     setPendingImages([]);
     setIsStreaming(true);
     setStreamingContent("");
 
+    const historyForServer = updatedMessages
+      .filter(m => !m.images)
+      .map(m => ({ role: m.role, content: m.content }));
+
     try {
       const storedTeamId = localStorage.getItem("bespoke-fpl-team-id");
-      const response = await fetch(`/api/scout/chat/${convId}`, {
+      const response = await fetch("/api/scout/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content,
           teamId: storedTeamId || undefined,
           images: imagePayload.length > 0 ? imagePayload : undefined,
+          history: historyForServer,
         }),
       });
 
@@ -671,7 +611,6 @@ export default function Scout() {
             setLocalMessages(prev => [...prev, { role: "assistant", content: fullText }]);
             setStreamingContent("");
             setIsStreaming(false);
-            queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
           }
           break;
         }
@@ -692,8 +631,6 @@ export default function Scout() {
               setLocalMessages(prev => [...prev, { role: "assistant", content: json.text }]);
               setStreamingContent("");
               setIsStreaming(false);
-              queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations"] });
-              queryClient.invalidateQueries({ queryKey: ["/api/scout/conversations", convId] });
             } else if (json.type === "error") {
               receivedDone = true;
               setLocalMessages(prev => [...prev, { role: "assistant", content: `Error: ${json.text}` }]);
@@ -708,7 +645,7 @@ export default function Scout() {
       setIsStreaming(false);
       setStreamingContent("");
     }
-  }, [activeId, isStreaming, createConvMutation, queryClient, pendingImages]);
+  }, [isStreaming, localMessages, pendingImages]);
 
   const handleExecuteIntent = useCallback((intent: TradeIntent) => {
     setTradeIntent(intent);
@@ -724,55 +661,6 @@ export default function Scout() {
   return (
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
-        <div className="w-56 border-r border-border flex flex-col shrink-0">
-          <div className="p-3 border-b border-border flex items-center justify-between">
-            <span className="text-[10px] font-mono font-bold text-foreground uppercase tracking-wider">History</span>
-            <Button
-              data-testid="button-new-chat"
-              size="icon"
-              variant="ghost"
-              className="h-6 w-6 text-muted-foreground hover:text-foreground"
-              onClick={() => { setActiveId(null); setLocalMessages([]); }}
-            >
-              <Plus className="w-3 h-3" />
-            </Button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
-            {conversations.map((conv) => (
-              <div
-                key={conv.id}
-                data-testid={`conversation-item-${conv.id}`}
-                className={cn(
-                  "group flex items-center justify-between p-2 cursor-pointer border transition-colors",
-                  activeId === conv.id
-                    ? "bg-secondary/50 border-border"
-                    : "border-transparent hover:bg-secondary/30 hover:border-border"
-                )}
-                onClick={() => { setActiveId(conv.id); setStreamingContent(""); }}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="text-[11px] text-foreground truncate">{conv.title}</div>
-                  <div className="text-[9px] text-muted-foreground font-mono">
-                    {new Date(conv.createdAt).toLocaleDateString()}
-                  </div>
-                </div>
-                <button
-                  data-testid={`button-delete-conversation-${conv.id}`}
-                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-500 transition-all"
-                  onClick={(e) => { e.stopPropagation(); deleteConvMutation.mutate(conv.id); }}
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-            ))}
-            {conversations.length === 0 && (
-              <div className="text-[10px] text-muted-foreground text-center py-8 font-mono">
-                No conversations yet
-              </div>
-            )}
-          </div>
-        </div>
-
         <div className="flex-1 flex flex-col min-w-0">
           <div className="h-10 border-b border-border flex items-center px-4 justify-between">
             <div className="flex items-center gap-2">
@@ -780,9 +668,22 @@ export default function Scout() {
               <span className="font-bold text-sm text-foreground">Scout AI</span>
               <span className="text-[9px] font-mono text-muted-foreground border border-border px-1.5 py-0.5">CLAUDE</span>
             </div>
-            <div className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              LIVE DATA
+            <div className="flex items-center gap-2">
+              {localMessages.length > 0 && (
+                <Button
+                  data-testid="button-new-chat"
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[9px] font-mono text-muted-foreground hover:text-foreground"
+                  onClick={() => { setLocalMessages([]); setStreamingContent(""); }}
+                >
+                  <Plus className="w-3 h-3 mr-1" /> NEW
+                </Button>
+              )}
+              <div className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                LIVE DATA
+              </div>
             </div>
           </div>
 
@@ -918,7 +819,7 @@ export default function Scout() {
       {tradeIntent && (
         <TradePanel
           intent={tradeIntent}
-          conversationId={activeId}
+          conversationId={null}
           onClose={() => setTradeIntent(null)}
           onSuccess={(result) => {
             setLocalMessages(prev => [...prev, {
