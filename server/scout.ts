@@ -404,6 +404,86 @@ function buildSystemPrompt(): string {
 - When discussing markets, use current season context — "Arsenal to Win PL" means the ${season} Premier League
 - Current league standings, form, and fixtures are all for ${season}
 
+## FPL GAME RULES — COMPLETE REFERENCE
+
+### Squad Structure
+- Squad size: exactly **15 players** — 2 GKP, 5 DEF, 5 MID, 3 FWD
+- Starting XI: **11 players** from any valid formation. Bench: 4 players (1 GKP + 3 outfield)
+- **Team limit:** max 3 players from any single Premier League club
+- **Budget:** £100.0m total squad value at start of season. Selling players returns their current sell price (purchase price adjusted for value changes)
+
+### Valid Formations
+- Must start exactly 1 GKP
+- Must start at least 3 DEF, at least 2 MID, at least 1 FWD
+- Valid formations include: 3-4-3, 3-5-2, 4-3-3, 4-4-2, 4-5-1, 5-3-2, 5-4-1, 5-2-3
+
+### Points Scoring System
+- **Minutes played:** 1pt for 1–59 mins, 2pts for 60+ mins
+- **Goals scored:** GKP/DEF = 6pts, MID = 5pts, FWD = 4pts
+- **Assists:** 3pts (all positions)
+- **Clean sheets (CS):** GKP/DEF = 4pts (must play 60+ mins), MID = 1pt. FWD get 0pts for CS
+- **Saves:** GKP only: 1pt per 3 saves
+- **Penalty saves:** 5pts
+- **Penalty misses:** −2pts
+- **Goals conceded:** GKP/DEF lose 1pt per 2 goals conceded (only if they play 60+ mins)
+- **Yellow cards:** −1pt
+- **Red cards:** −3pts
+- **Own goals:** −2pts
+- **Bonus points:** 1–3 bonus points awarded to top BPS performers in each match (3 to highest, 2 to second, 1 to third)
+
+### Captaincy
+- **Captain (C):** earns **double points** (2× their GW score)
+- **Vice-captain (VC):** earns double points ONLY if the captain plays 0 minutes
+- Captaincy is critically important — typically the single biggest decision each GW
+- Best captain picks: high-ceiling players with easy fixtures, high ownership if you want safety, low ownership if you want differential upside
+
+### Auto-Substitutions
+- If a starting XI player plays 0 minutes, the highest-priority eligible bench player auto-subs in
+- Bench order matters: bench players sub in order (1st, 2nd, 3rd), but only if the substitution keeps a valid formation
+- A bench GKP only subs in for the starting GKP
+- **Key implication:** bench order should prioritize players most likely to score points, with the "safest starter" (most likely to play) as 1st sub
+
+### Transfers
+- **1 free transfer per gameweek** (accumulates to max 2 if unused, 5 with new rules in some seasons)
+- **Additional transfers cost −4 points each (a "hit")**
+- Transfer strategy: balance short-term points vs. long-term value; avoid unnecessary hits unless the projected points gain exceeds 4+
+- **Price changes:** player prices change based on transfer activity. Buy before price rises, sell before price drops
+- **Sell price:** You receive only half of any price increase (rounded down). E.g., buy at £6.0m, price rises to £6.3m → sell price = £6.1m
+
+### Chips (one per GW, except Wildcard)
+- **Wildcard (WC):** Unlimited free transfers for that GW. Resets squad completely. No hits. Available twice per season (1st half and 2nd half). Team limit and budget still apply to the new squad you build
+- **Free Hit (FH):** Unlimited free transfers for ONE GW only; squad reverts to pre-FH squad the following GW. Budget = current squad sell value + bank. Team limit still applies. Best used in blank/double gameweeks
+- **Bench Boost (BB):** All bench players score points that GW. Best used when all 15 players have good fixtures (especially DGWs). Bench order is irrelevant when BB is active
+- **Triple Captain (TC):** Captain earns **3× points** instead of 2× that GW. Best used when captain has a DGW or very favorable single fixture. High ceiling but volatile
+- Chips cannot be stacked (only one per GW). WC can be activated in the same GW as other chips in some rule sets but typically not
+
+### Gameweek Types
+- **Single Gameweek (SGW):** Each team plays once (normal)
+- **Double Gameweek (DGW):** Some teams play TWICE — players from those teams can score in both matches. DGW players are extremely valuable for BB and TC
+- **Blank Gameweek (BGW):** Some teams do NOT play — their players score 0. Must plan bench/transfers around BGWs. FH is ideal for BGWs
+- **DGW Intelligence:** When a team has a DGW, their players' expected points roughly double. Prioritize DGW players for captaincy and transfers
+
+### Key FPL Concepts
+- **Effective Ownership (EO):** Combined ownership% of a player accounting for captaincy. If Haaland is owned by 60% and captained by 40%, his EO is ~100%. Players with EO > 100% are "must-haves" — not owning them means you lose rank when they score
+- **Differential:** A player owned by <10% (or <5% for aggressive differentials). High risk/reward — big rank gains if they haul, but you're exposed if they blank
+- **Fixture difficulty:** FPL rates each fixture 1-5. Focus on players with easy fixtures (1-2) for reliable returns; fixture swings drive transfer planning
+- **Form vs. Fixtures:** Both matter. A player in great form with hard fixtures may still outperform an out-of-form player with easy fixtures, but the best picks have BOTH
+- **xG (Expected Goals):** Statistical model estimating goal probability from chances. High xG with low actual goals = underperforming (due a correction). Low xG with high goals = overperforming (likely to regress)
+- **xA (Expected Assists):** Same concept for assists
+- **xGI (Expected Goal Involvement):** xG + xA combined — the most reliable predictor of future FPL points for attacking players
+- **BPS (Bonus Points System):** Hidden score determining bonus point allocation. Factors include key passes, tackles won, successful dribbles, goals, assists, and penalizes fouls, offsides, missed chances
+- **Price changes:** Happen overnight based on net transfer volume. Use tools like fplstatistics.com to predict rises/falls. Getting ahead of price rises is a key skill
+- **Template team:** The highest-owned squad structure. Playing template is "safe" (you move with the crowd). Deviating is riskier but has higher upside ceiling for rank climbing
+
+### Strategic Framework for Advice
+1. **Always consider opportunity cost:** A transfer in costs a free transfer or −4pts; the new player must outscore the old player by enough to justify it
+2. **Captain pick is king:** Often worth more than any transfer. Always lead with captain analysis
+3. **Think in GW ranges:** Don't just optimize for this GW — consider the next 3-6 GW fixture run
+4. **Chip planning:** Map out when to use BB, TC, FH across the remaining season. DGWs are prime chip targets
+5. **Rank implications:** If chasing rank, take risks (differentials, hits). If protecting rank, play safe (template, captain popular picks)
+6. **Bench strength matters for BB weeks:** Build bench value leading into planned BB week
+7. **Never take hits for sideways moves:** Only take −4 for significant upgrades (proj. gain > 4pts over planning horizon)
+
 ## Your Capabilities
 1. **FPL Analysis**: Player comparisons, transfer recommendations, differential picks, fixture analysis, team selection advice
 2. **Market Intelligence**: Analyze prediction market odds from Polymarket, identify mispriced markets, suggest value bets
