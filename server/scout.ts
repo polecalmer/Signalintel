@@ -259,12 +259,46 @@ async function buildLiveContext(): Promise<string> {
           const avail = p.chance_of_playing_next_round !== null ? `, Avail: ${p.chance_of_playing_next_round}%` : "";
           const news = p.news ? `, News: ${p.news}` : "";
           const statusFlag = p.status !== "a" ? `, Status: ${p.status}${news}` : "";
-          return `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, xGI: ${p.expected_goal_involvements}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}, Mins: ${p.minutes}${statusFlag}${avail}`;
+          const goals = p.goals_scored > 0 ? `, G: ${p.goals_scored}` : "";
+          const assists = p.assists > 0 ? `, A: ${p.assists}` : "";
+          const cs = p.clean_sheets > 0 ? `, CS: ${p.clean_sheets}` : "";
+          const bonus = p.bonus > 0 ? `, Bon: ${p.bonus}` : "";
+          const gc = (p.element_type <= 2 && p.goals_conceded > 0) ? `, GC: ${p.goals_conceded}` : "";
+          const ict = `, ICT: ${p.ict_index}`;
+          return `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, xGI: ${p.expected_goal_involvements}, xG: ${p.expected_goals}, xA: ${p.expected_assists}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}, Mins: ${p.minutes}${goals}${assists}${cs}${gc}${bonus}${ict}${statusFlag}${avail}`;
         });
+
+      const fdrByTeam: Record<number, string[]> = {};
+      try {
+        const fixturesForFdr = await fetch(`${FPL_BASE}/fixtures/`);
+        if (fixturesForFdr.ok) {
+          const allFix = await fixturesForFdr.json();
+          const upcomingFix = allFix.filter((f: any) => !f.finished).sort((a: any, b: any) => a.event - b.event);
+          for (const t of data.teams) {
+            const teamFix = upcomingFix.filter((f: any) => f.team_h === t.id || f.team_a === t.id).slice(0, 6);
+            fdrByTeam[t.id] = teamFix.map((f: any) => {
+              const isHome = f.team_h === t.id;
+              const opp = isHome ? teamMap[f.team_a] : teamMap[f.team_h];
+              const venue = isHome ? "H" : "A";
+              const diff = isHome ? f.team_h_difficulty : f.team_a_difficulty;
+              return `${opp}(${venue},FDR${diff})`;
+            });
+          }
+        }
+      } catch (e) {}
+
+      const fdrSection = Object.entries(fdrByTeam)
+        .map(([id, fixtures]) => `${teamMap[Number(id)]}: ${fixtures.join(", ")}`)
+        .join("\n");
 
       sections.push(`## FPL Complete Player Database (GW${currentGW?.id || "?"} current, GW${nextGW?.id || "?"} next) — ${allPlayers.length} players
 These are CURRENT squad assignments from the live FPL API. Trust this data for who plays where.
 ${allPlayers.join("\n")}`);
+
+      if (fdrSection) {
+        sections.push(`## Fixture Difficulty Ratings (next 6 fixtures per team, FDR 1=easy to 5=hard)
+${fdrSection}`);
+      }
 
     }
   } catch (e) {}
