@@ -258,13 +258,14 @@ function GridWidget({
           </span>
         </div>
         <button
-          onClick={(e) => { e.stopPropagation(); onCycleSize(widget.id); }}
-          className="flex items-center gap-1 text-[8px] font-mono text-muted-foreground/40 hover:text-muted-foreground transition-colors px-1"
-          title="Cycle widget size"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onCycleSize(widget.id); }}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-secondary/20 hover:bg-secondary/50 hover:border-foreground/30 text-muted-foreground hover:text-foreground transition-all px-2 py-0.5 cursor-pointer"
+          title="Click to resize"
           data-testid={`widget-resize-${widget.id}`}
         >
-          {widget.size === "sm" ? <Maximize2 className="w-2.5 h-2.5" /> : <Minimize2 className="w-2.5 h-2.5" />}
-          <span>{SIZE_LABELS[widget.size]}</span>
+          {widget.size === "lg" ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+          <span className="uppercase font-bold">{SIZE_LABELS[widget.size]}</span>
         </button>
       </div>
 
