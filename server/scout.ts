@@ -239,16 +239,27 @@ The user is in ${classicLeagues.length} mini-league(s): ${classicLeagues.map((l:
           }
           const clubLines = Object.entries(clubCount)
             .sort((a, b) => b[1].length - a[1].length)
-            .map(([club, players]) => `  ${club}: ${players.length}/3 — ${players.join(", ")}${players.length >= 3 ? " [FULL - CANNOT ADD MORE]" : ""}`);
+            .map(([club, players]) => `  ${club}: ${players.length}/3 — ${players.join(", ")}${players.length >= 3 ? " [FULL]" : ""}`);
           
           const lockedClubs = Object.entries(clubCount).filter(([, p]) => p.length >= 3).map(([c]) => c);
           
-          sections.push(`## PRE-COMPUTED SQUAD VALIDATION (verified server-side — trust these numbers)
+          let validationBlock = `## PRE-COMPUTED SQUAD VALIDATION (verified server-side — trust these numbers)
 ### Club Counts (max 3 per club):
 ${clubLines.join("\n")}
-${lockedClubs.length > 0 ? `\n### LOCKED CLUBS (at 3/3 limit): ${lockedClubs.join(", ")} — CANNOT add any more players from these clubs unless removing one first` : ""}
-### Position Counts: GKP: ${posCount.GKP}, DEF: ${posCount.DEF}, MID: ${posCount.MID}, FWD: ${posCount.FWD}
-### Note: These club assignments come from the FPL API, not screenshots. They are CORRECT.`);
+### Position Counts: GKP: ${posCount.GKP}, DEF: ${posCount.DEF}, MID: ${posCount.MID}, FWD: ${posCount.FWD}`;
+
+          if (lockedClubs.length > 0) {
+            validationBlock += `
+
+### TRANSFER BLACKLIST — CRITICAL
+The following clubs are at 3/3. You MUST NOT recommend bringing in ANY player from these clubs unless you FIRST recommend selling one of their existing players from that club:
+${lockedClubs.map(c => `  BLOCKED: ${c} (3/3) — players: ${clubCount[c].join(", ")}`).join("\n")}
+
+If your recommendation includes a player from a BLOCKED club without first removing one from the same club, your recommendation is INVALID. Check every suggested player against this list before outputting.`;
+          }
+
+          validationBlock += `\n### Club assignments are from the FPL API. They are CORRECT.`;
+          sections.push(validationBlock);
         }
       } catch {}
     }
@@ -567,12 +578,12 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 - If you spot an issue with the squad, state it calmly in one line then move to the solution
 
 ## HARD CONSTRAINTS (validate internally — never expose validation)
-- Transfers: same position only. GKP to GKP, DEF to DEF, MID to MID, FWD to FWD. No exceptions.
-- Max 3 per club in any 15-player squad. The "PRE-COMPUTED SQUAD VALIDATION" section has server-verified club counts. TRUST those numbers. LOCKED clubs cannot accept more players unless you remove one first.
+- CLUB LIMIT IS ABSOLUTE: Max 3 per club. The "TRANSFER BLACKLIST" in squad data lists clubs at 3/3. NEVER suggest bringing in a player from a BLOCKED club unless you simultaneously recommend removing one from that same club FIRST. This applies to ALL suggestions — primary recommendations, alternatives, "consider" options, everything. If Arsenal is BLOCKED, do not suggest Raya, Saka, Timber, or ANY Arsenal player as an option.
+- Transfers: same position only. GKP↔GKP, DEF↔DEF, MID↔MID, FWD↔FWD.
 - Budget: outgoing sell price + bank must cover incoming cost.
 - Squad: always 2 GKP, 5 DEF, 5 MID, 3 FWD.
-- Free Hit / Wildcard: team limits STILL APPLY.
-- If any recommendation violates these, fix it silently before outputting. Never present an invalid move.
+- Free Hit / Wildcard: club and position limits STILL APPLY.
+- Before outputting ANY player recommendation, check their club against the TRANSFER BLACKLIST. If blocked, pick someone else.
 
 ## PLAYER CLUBS — HOW TO IDENTIFY
 - The data has a "FPL Complete Player Database" GROUPED BY CLUB. Find a player under their club heading = that is their club.
