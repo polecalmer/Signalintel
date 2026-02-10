@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 interface SimFixture {
   id: number;
@@ -2066,78 +2067,28 @@ type SimTab = "projections" | "transfers" | "leakage" | "squad";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
-function SimulationsLoginGate({ onLogin }: { onLogin: (id: number) => void }) {
-  const [inputValue, setInputValue] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = parseInt(inputValue.trim());
-    if (isNaN(id) || id < 1) {
-      setError("Please enter a valid FPL Team ID (a number).");
-      return;
-    }
-    setError("");
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/fpl/team/${id}`);
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.message || "Team not found. Check your ID and try again.");
-        setLoading(false);
-        return;
-      }
-      localStorage.setItem(TEAM_ID_KEY, id.toString());
-      onLogin(id);
-    } catch {
-      setError("Failed to connect. Please try again.");
-    }
-    setLoading(false);
-  };
-
+function SimulationsLoginGate() {
+  const [, navigate] = useLocation();
   return (
     <TerminalLayout>
       <div className="flex items-center justify-center h-full bg-background">
-        <div className="w-full max-w-md p-8 border border-border bg-background">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold font-serif text-foreground mb-2">TRANSFERS & SQUAD</h1>
-            <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Connect your FPL team to plan transfers</p>
+        <div className="w-full max-w-md p-8 border border-border bg-background text-center">
+          <div className="w-12 h-12 border border-border flex items-center justify-center mb-4 bg-secondary mx-auto">
+            <Calculator className="w-6 h-6 text-foreground" />
           </div>
-          <div className="border border-border p-6 mb-6">
-            <div className="text-[10px] font-mono uppercase text-muted-foreground mb-4 tracking-wider">Enter your FPL Team ID to continue</div>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono uppercase text-muted-foreground mb-1.5 block">Team ID</label>
-                <input
-                  data-testid="input-sim-team-id"
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  placeholder="e.g. 1234567"
-                  className="w-full bg-background border border-border px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-foreground transition-colors"
-                  autoFocus
-                />
-              </div>
-              {error && (
-                <div className="flex items-center gap-2 text-destructive text-xs font-mono">
-                  <X className="w-3 h-3 shrink-0" />
-                  {error}
-                </div>
-              )}
-              <button
-                data-testid="button-sim-login"
-                type="submit"
-                disabled={loading}
-                className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm font-mono uppercase flex items-center justify-center gap-2"
-              >
-                {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Connecting...</> : "Connect"}
-              </button>
-            </form>
-          </div>
-          <div className="text-[10px] font-mono text-muted-foreground text-center space-y-1">
-            <p>Find your Team ID in the FPL app URL:</p>
-            <p className="text-foreground">fantasy.premierleague.com/entry/<span className="text-emerald-400">YOUR_ID</span>/event/25</p>
+          <h1 className="text-xl font-bold font-serif text-foreground mb-2">TRANSFERS & SQUAD</h1>
+          <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-6">Login required to access transfer planning and squad tools</p>
+          <div className="border border-border p-5 mb-6">
+            <p className="text-[11px] text-muted-foreground font-mono leading-relaxed mb-4">
+              Connect your FPL team on the Terminal page to unlock transfer planning, squad testing, leakage detection, and player projections.
+            </p>
+            <button
+              data-testid="button-goto-terminal"
+              onClick={() => navigate("/")}
+              className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm font-mono uppercase flex items-center justify-center gap-2"
+            >
+              Go to Terminal to Login
+            </button>
           </div>
         </div>
       </div>
@@ -2180,10 +2131,7 @@ export default function Simulations() {
   const [teamId, setTeamId] = useTeamId();
 
   if (!teamId) {
-    return <SimulationsLoginGate onLogin={(id) => {
-      localStorage.setItem(TEAM_ID_KEY, id.toString());
-      setTeamId(id);
-    }} />;
+    return <SimulationsLoginGate />;
   }
 
   return <SimulationsInner teamId={teamId} />;

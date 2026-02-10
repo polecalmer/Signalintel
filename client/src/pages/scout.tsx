@@ -683,9 +683,16 @@ export default function Scout() {
                   <Bot className="w-6 h-6 text-foreground" />
                 </div>
                 <h2 className="text-sm font-bold text-foreground mb-1">Scout AI Terminal</h2>
-                <p className="text-[11px] text-muted-foreground text-center mb-6 font-mono leading-relaxed">
+                <p className="text-[11px] text-muted-foreground text-center mb-4 font-mono leading-relaxed">
                   FPL analysis + prediction market intelligence. Ask about players, fixtures, markets, or express trading intent to get actionable trade cards.
                 </p>
+                {!localStorage.getItem("bespoke-fpl-team-id") && (
+                  <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2 mb-4 text-center">
+                    <p className="text-[10px] font-mono text-amber-400/90">
+                      Login on Terminal to get personalised analysis on your team and mini-leagues, and your unique FPL style
+                    </p>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2 w-full">
                   {quickPrompts.map((prompt, i) => (
                     <button
