@@ -228,10 +228,10 @@ function GridWidget({
     (widget.size === "full" || widget.size === "lg") ? "col-span-2" :
     "col-span-1";
 
-  const minHeight =
-    widget.size === "sm" ? "min-h-[260px]" :
-    widget.size === "md" ? "min-h-[360px]" :
-    "min-h-[360px]";
+  const heightClass =
+    widget.size === "sm" ? "min-h-[180px] max-h-[320px]" :
+    widget.size === "md" ? "min-h-[220px] max-h-[400px]" :
+    "min-h-[260px] max-h-[500px]";
 
   return (
     <div
@@ -243,7 +243,7 @@ function GridWidget({
       className={cn(
         "bg-background border border-border flex flex-col overflow-hidden transition-all",
         colSpan,
-        minHeight
+        heightClass
       )}
     >
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none cursor-grab active:cursor-grabbing">
