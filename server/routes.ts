@@ -312,6 +312,25 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/scout/quick-rec", async (req, res) => {
+    try {
+      const { playerName, teamShort, position, price } = req.body;
+      if (!playerName) return res.status(400).json({ message: "playerName required" });
+
+      const { getQuickReplacement } = await import("./scout");
+      const recommendation = await getQuickReplacement(
+        playerName,
+        teamShort || "",
+        position || "",
+        price || "6.0"
+      );
+      res.json({ recommendation });
+    } catch (error: any) {
+      console.error("[quick-rec] Error:", error.message);
+      res.status(500).json({ message: "Failed to get recommendation" });
+    }
+  });
+
   app.post("/api/scout/chat/:id", async (req, res) => {
     try {
       const conversationId = parseInt(req.params.id as string);

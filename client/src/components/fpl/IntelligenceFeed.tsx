@@ -1,8 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, TrendingUp, TrendingDown, Minus, ExternalLink, ArrowRightLeft, Shield, Zap } from "lucide-react";
+import { Loader2, TrendingUp, TrendingDown, Minus, ExternalLink, ArrowRightLeft, Shield, Zap, Bot, X } from "lucide-react";
 import { useLocation } from "wouter";
 
 const TYPE_COLORS: Record<string, string> = {
@@ -19,12 +19,13 @@ const TYPE_COLORS: Record<string, string> = {
   "Market": "bg-[#3b82f6]",
 };
 
-function FplActionCard({ label, icon, url, variant = "default", internal }: {
+function FplActionCard({ label, icon, url, variant = "default", internal, onClick }: {
   label: string;
   icon: React.ReactNode;
-  url: string;
+  url?: string;
   variant?: "default" | "urgent" | "transfer" | "dgw";
   internal?: boolean;
+  onClick?: () => void;
 }) {
   const [, navigate] = useLocation();
   const colorMap = {
@@ -34,10 +35,26 @@ function FplActionCard({ label, icon, url, variant = "default", internal }: {
     dgw: "border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/15 text-purple-400 hover:text-purple-300",
   };
 
+  if (onClick) {
+    return (
+      <button
+        onClick={onClick}
+        data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+          colorMap[variant]
+        )}
+      >
+        {icon}
+        <span className="font-bold">{label}</span>
+      </button>
+    );
+  }
+
   if (internal) {
     return (
       <button
-        onClick={() => navigate(url)}
+        onClick={() => url && navigate(url)}
         data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
         className={cn(
           "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
@@ -68,8 +85,97 @@ function FplActionCard({ label, icon, url, variant = "default", internal }: {
   );
 }
 
+function parsePlayerFromTitle(title: string): { name: string; team: string } {
+  const match = title.match(/^(.+?)\s*\((\w+)\)/);
+  if (match) return { name: match[1].trim(), team: match[2].trim() };
+  return { name: title.split("—")[0].trim(), team: "" };
+}
+
+function parsePositionFromContent(content: string): string {
+  const lower = content.toLowerCase();
+  if (lower.includes("goalkeeper") || lower.includes("gkp")) return "GKP";
+  if (lower.includes("defender") || lower.includes("def")) return "DEF";
+  if (lower.includes("midfielder") || lower.includes("mid")) return "MID";
+  if (lower.includes("forward") || lower.includes("fwd") || lower.includes("striker")) return "FWD";
+  return "";
+}
+
+function parsePriceFromContent(content: string): string {
+  const match = content.match(/£([\d.]+)m/);
+  return match ? match[1] : "6.0";
+}
+
+function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void }) {
+  const { name, team } = parsePlayerFromTitle(item.title);
+  const position = parsePositionFromContent(item.content);
+  const price = parsePriceFromContent(item.content);
+
+  const { data, isLoading, error } = useQuery<{ recommendation: string }>({
+    queryKey: ["quick-rec", name, team],
+    queryFn: async () => {
+      const res = await fetch("/api/scout/quick-rec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerName: name, teamShort: team, position, price }),
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  return (
+    <div className="mt-2 border border-border bg-background relative" data-testid="replacement-popup">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10">
+        <div className="flex items-center gap-1.5">
+          <Bot className="w-3 h-3 text-foreground" />
+          <span className="text-[9px] font-mono uppercase font-bold tracking-wider text-foreground">Scout Recommendation</span>
+        </div>
+        <button
+          onClick={onClose}
+          className="p-0.5 hover:bg-secondary/30 transition-colors"
+          data-testid="button-close-replacement"
+        >
+          <X className="w-3 h-3 text-muted-foreground" />
+        </button>
+      </div>
+
+      <div className="px-3 py-2.5">
+        {isLoading && (
+          <div className="flex items-center gap-2 text-muted-foreground py-3">
+            <Loader2 className="w-3 h-3 animate-spin" />
+            <span className="text-[10px] font-mono">Analyzing replacements for {name}...</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="text-[10px] font-mono text-red-400 py-2">
+            Scout is unavailable right now. Try the full Scout chat instead.
+          </div>
+        )}
+
+        {data?.recommendation && (
+          <div className="text-[11px] text-foreground/90 font-serif leading-relaxed whitespace-pre-wrap">
+            {data.recommendation}
+          </div>
+        )}
+      </div>
+
+      {data?.recommendation && (
+        <div className="px-3 py-2 border-t border-border/30 flex gap-2">
+          <FplActionCard
+            label="Make Transfer"
+            icon={<ArrowRightLeft className="w-3 h-3" />}
+            url="https://fantasy.premierleague.com/transfers"
+            variant="transfer"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function getActionCardsForItem(item: any): React.ReactNode[] {
-  const teamId = localStorage.getItem("bespoke-fpl-team-id");
   const cards: React.ReactNode[] = [];
 
   if (item.type === "Deadline") {
@@ -78,7 +184,7 @@ function getActionCardsForItem(item: any): React.ReactNode[] {
         key="lock-team"
         label="Lock in Your Team"
         icon={<Shield className="w-3 h-3" />}
-        url={teamId ? `https://fantasy.premierleague.com/my-team` : "https://fantasy.premierleague.com"}
+        url="https://fantasy.premierleague.com/my-team"
         variant="urgent"
       />
     );
@@ -110,19 +216,6 @@ function getActionCardsForItem(item: any): React.ReactNode[] {
         icon={<Shield className="w-3 h-3" />}
         url="https://fantasy.premierleague.com/my-team"
         variant="dgw"
-      />
-    );
-  }
-
-  if (item.type === "Injured" || item.type === "Doubt") {
-    cards.push(
-      <FplActionCard
-        key="find-replacement"
-        label="Find Replacement"
-        icon={<ArrowRightLeft className="w-3 h-3" />}
-        url="/scout"
-        variant="urgent"
-        internal
       />
     );
   }
@@ -176,6 +269,53 @@ function getActionCardsForItem(item: any): React.ReactNode[] {
   }
 
   return cards;
+}
+
+function FeedItem({ item }: { item: any }) {
+  const [showRec, setShowRec] = useState(false);
+  const isInjuryItem = item.type === "Injured" || item.type === "Doubt";
+  const actionCards = getActionCardsForItem(item);
+
+  return (
+    <div className="group" data-testid={`feed-item-${item.id}`}>
+      <div className="flex items-baseline gap-2 mb-1 flex-wrap">
+        <span className={cn(
+          "font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent shrink-0",
+          TYPE_COLORS[item.type] || "bg-[#c8d6e5]"
+        )}>
+          {item.source}
+        </span>
+        <span className="text-foreground/80 font-bold">[{item.type}]</span>
+        <span className="text-foreground font-bold font-serif">{item.title}</span>
+      </div>
+
+      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border ml-1 mb-2 font-serif">
+        {item.content}
+      </p>
+
+      <div className="flex flex-wrap gap-1.5 mb-2 pl-1 ml-1">
+        {isInjuryItem && (
+          <FplActionCard
+            label={showRec ? "Hide Recommendation" : "Find Replacement"}
+            icon={showRec ? <X className="w-3 h-3" /> : <Bot className="w-3 h-3" />}
+            variant="urgent"
+            onClick={() => setShowRec(!showRec)}
+          />
+        )}
+        {actionCards}
+      </div>
+
+      {showRec && isInjuryItem && (
+        <div className="pl-1 ml-1 mb-2">
+          <ReplacementPopup item={item} onClose={() => setShowRec(false)} />
+        </div>
+      )}
+
+      <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
+        {item.time} • GMT
+      </div>
+    </div>
+  );
 }
 
 function MarketCard({ item }: { item: any }) {
@@ -267,37 +407,7 @@ export function IntelligenceFeed() {
               if (item.type === "Market") {
                 return <MarketCard key={item.id} item={item} />;
               }
-
-              const actionCards = getActionCardsForItem(item);
-
-              return (
-                <div key={item.id} className="group" data-testid={`feed-item-${item.id}`}>
-                  <div className="flex items-baseline gap-2 mb-1 flex-wrap">
-                    <span className={cn(
-                      "font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent shrink-0",
-                      TYPE_COLORS[item.type] || "bg-[#c8d6e5]"
-                    )}>
-                      {item.source}
-                    </span>
-                    <span className="text-foreground/80 font-bold">[{item.type}]</span>
-                    <span className="text-foreground font-bold font-serif">{item.title}</span>
-                  </div>
-
-                  <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border ml-1 mb-2 font-serif">
-                    {item.content}
-                  </p>
-
-                  {actionCards.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-2 pl-1 ml-1">
-                      {actionCards}
-                    </div>
-                  )}
-
-                  <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
-                    {item.time} • GMT
-                  </div>
-                </div>
-              );
+              return <FeedItem key={item.id} item={item} />;
             })}
 
             <div className="text-center py-4">
