@@ -253,20 +253,31 @@ async function buildLiveContext(): Promise<string> {
 
       const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
 
-      const allPlayers = [...data.elements]
-        .sort((a: any, b: any) => b.total_points - a.total_points)
-        .map((p: any) => {
-          const avail = p.chance_of_playing_next_round !== null ? `, Avail: ${p.chance_of_playing_next_round}%` : "";
-          const news = p.news ? `, News: ${p.news}` : "";
-          const statusFlag = p.status !== "a" ? `, Status: ${p.status}${news}` : "";
-          const goals = p.goals_scored > 0 ? `, G: ${p.goals_scored}` : "";
-          const assists = p.assists > 0 ? `, A: ${p.assists}` : "";
-          const cs = p.clean_sheets > 0 ? `, CS: ${p.clean_sheets}` : "";
-          const bonus = p.bonus > 0 ? `, Bon: ${p.bonus}` : "";
-          const gc = (p.element_type <= 2 && p.goals_conceded > 0) ? `, GC: ${p.goals_conceded}` : "";
-          const ict = `, ICT: ${p.ict_index}`;
-          return `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, xGI: ${p.expected_goal_involvements}, xG: ${p.expected_goals}, xA: ${p.expected_assists}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}, Mins: ${p.minutes}${goals}${assists}${cs}${gc}${bonus}${ict}${statusFlag}${avail}`;
-        });
+      const formatPlayer = (p: any) => {
+        const avail = p.chance_of_playing_next_round !== null ? `, Avail: ${p.chance_of_playing_next_round}%` : "";
+        const news = p.news ? `, News: ${p.news}` : "";
+        const statusFlag = p.status !== "a" ? `, Status: ${p.status}${news}` : "";
+        const goals = p.goals_scored > 0 ? `, G: ${p.goals_scored}` : "";
+        const assists = p.assists > 0 ? `, A: ${p.assists}` : "";
+        const cs = p.clean_sheets > 0 ? `, CS: ${p.clean_sheets}` : "";
+        const bonus = p.bonus > 0 ? `, Bon: ${p.bonus}` : "";
+        const gc = (p.element_type <= 2 && p.goals_conceded > 0) ? `, GC: ${p.goals_conceded}` : "";
+        const ict = `, ICT: ${p.ict_index}`;
+        return `  ${p.web_name} (${posMap[p.element_type]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, xGI: ${p.expected_goal_involvements}, xG: ${p.expected_goals}, xA: ${p.expected_assists}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}, Mins: ${p.minutes}${goals}${assists}${cs}${gc}${bonus}${ict}${statusFlag}${avail}`;
+      };
+
+      const playersByTeam: Record<number, any[]> = {};
+      for (const p of data.elements) {
+        if (!playersByTeam[p.team]) playersByTeam[p.team] = [];
+        playersByTeam[p.team].push(p);
+      }
+
+      const teamSections: string[] = [];
+      for (const t of data.teams) {
+        const players = (playersByTeam[t.id] || []).sort((a: any, b: any) => b.total_points - a.total_points);
+        const topPlayers = players.filter((p: any) => p.minutes > 0 || p.status !== "a").slice(0, 20);
+        teamSections.push(`### ${t.name} (${t.short_name})\n${topPlayers.map(formatPlayer).join("\n")}`);
+      }
 
       const fdrByTeam: Record<number, string[]> = {};
       try {
@@ -291,9 +302,9 @@ async function buildLiveContext(): Promise<string> {
         .map(([id, fixtures]) => `${teamMap[Number(id)]}: ${fixtures.join(", ")}`)
         .join("\n");
 
-      sections.push(`## FPL Complete Player Database (GW${currentGW?.id || "?"} current, GW${nextGW?.id || "?"} next) — ${allPlayers.length} players
-These are CURRENT squad assignments from the live FPL API. Trust this data for who plays where.
-${allPlayers.join("\n")}`);
+      sections.push(`## FPL Complete Player Database — GROUPED BY CLUB (GW${currentGW?.id || "?"} current, GW${nextGW?.id || "?"} next)
+These are CURRENT squad assignments from the live FPL API. Players are listed UNDER THEIR CLUB. To find which club a player belongs to, find them in the team section below. If a player is listed under "Arsenal (ARS)", they play for Arsenal — this is authoritative.
+${teamSections.join("\n\n")}`);
 
       if (fdrSection) {
         sections.push(`## Fixture Difficulty Ratings (next 6 fixtures per team, FDR 1=easy to 5=hard)

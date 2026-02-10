@@ -1,0 +1,156 @@
+⚠️ CRITICAL ISSUE DETECTED
+YOU'RE WASTING YOUR FREE HIT
+
+Looking at your regular squad vs this FH team, you've essentially made sideways moves instead of capitalizing on the DGW26 opportunity. Here's why this is a problem:
+
+---
+
+📊 COMPARISON: REGULAR SQUAD vs FH TEAM
+Players You KEPT (minimal change):
+**Gabriel** ✅ (DGW — good)
+**Guéhi** ✅
+**Semenyo** ✅
+**Enzo** ✅
+**Haaland** ✅
+**João Pedro** ✅
+Players You CHANGED (questionable value):
+❌ Pickford → Dúbravka (CRY A) — **Downgrade**, worse fixture
+❌ Tarkowski → Saliba (BRE A, WOL A) — **DGW defender, OK**
+❌ Bruno G. → B.Fernandes (WHU A) — **Lateral move**, single fixture
+❌ Rogers → Zubimendi (BRE A, WOL A) — **Downgrade for DGW coverage**
+❌ Kroupi.Jr → Palmer (LEE H) — **Upgrade, but single fixture**
+❌ Wilson, James, Senesi → Alderete, Barnes, Bogarde (bench fodder)
+---
+
+🚨 MAJOR PROBLEMS WITH THIS FH
+1. **Arsenal Overload Without Max DGW Exploitation**
+You have FIVE Arsenal players (Saliba, Gabriel, Zubimendi, Palmer, João Pedro... wait, Palmer is Chelsea, João Pedro is Chelsea).
+
+CORRECTED Arsenal count:
+
+Saliba (DGW: BRE A, WOL A)
+Gabriel (DGW: BRE A, WOL A)
+Zubimendi (DGW: BRE A, WOL A)
+That's 3 Arsenal — you're NOT at the team limit, but you're missing the best Arsenal DGW assets:
+
+Missing:
+
+❌ **Gyökeres (£8.8m, 8.0 GW26 proj)** — Arsenal's DGW striker, projected **15.6pts over 3GW**
+❌ **Rice (£7.5m, 7.9 GW26 proj)** — Higher projected than Zubimendi
+❌ **J.Timber (£6.4m, 8.1 GW26 proj)** — Elite DGW defender, better than Saliba for value
+2. **Single Gameweek Premium Picks**
+**B.Fernandes (WHU A)** — Single fixture, £9.8m
+**Palmer (LEE H)** — Single fixture, £10.5m
+**Haaland (FUL H)** — Single fixture, £14.9m
+On a Free Hit, you should be loading DGW players to maximize points. You're spending £35.2m on three single-fixture premiums when you could diversify into Arsenal DGW stack + Wolves DGW.
+
+3. **Wolves DGW Completely Ignored**
+Wolves play TWICE in GW26:
+
+NFO (A)
+ARS (H)
+Available Wolves DGW assets you're ignoring:
+
+❌ **Tolu (£5.4m, FWD, 5.3 GW26 proj)** — Cheap DGW forward enabler
+❌ Even a **Wolves DEF at £4.2-4.4m** would give you DGW bench cover
+You have ZERO Wolves players. That's leaving points on the table.
+
+4. **Bench is Dead Weight**
+**Darlow (CHE A)** — Burnley GKP, terrible fixture
+**Alderete (LIV H)** — Sunderland DEF, tough fixture
+**Barnes (CRY A)** — Newcastle MID, single fixture, unlikely to play
+**Bogarde (BHA H)** — Aston Villa DEF, bench fodder
+On a Free Hit, your bench should still have playing DGW assets in case of late team news. You've filled it with dead wood.
+
+---
+
+✅ WHAT A PROPER FH26 TEAM LOOKS LIKE
+**Core Principles:**
+1. Max out Arsenal DGW (3 players at team limit)
+
+2. Include Wolves DGW (1-2 cheap enablers)
+
+3. Keep essential single-fixture premiums (Haaland, Palmer OK)
+
+4. Bench = playing DGW players for flexibility
+
+**OPTIMIZED FH26 TEMPLATE:**
+GKP: Raya (ARS, DGW) — £5.9m
+
+DEF: Gabriel (ARS, DGW), J.Timber (ARS, DGW), Chalobah (CHE), Cucurella (CHE)
+
+MID: Rice (ARS, DGW), Palmer (CHE), B.Fernandes (MUN), Enzo (CHE), Mbeumo (MUN)
+
+FWD: Haaland (MCI), Gyökeres (ARS, DGW)
+
+Bench: Henderson (CRY), Tolu (WOL, DGW), Mukiele (SUN), Alderete (SUN)
+
+Key differences:
+
+✅ **Raya over Dúbravka** — DGW GKP with 2 clean sheet chances
+✅ **J.Timber over Saliba** — Better value, same DGW
+✅ **Rice over Zubimendi** — Higher ceiling
+✅ **Gyökeres over João Pedro** — DGW forward vs single fixture
+✅ **Mbeumo in** — Form monster (8.8 GW25), good fixture
+✅ **Tolu on bench** — DGW cover, playing
+---
+
+🎯 RECOMMENDATION
+**Option A: Rework This FH (if deadline allows)**
+CRITICAL CHANGES:
+
+1. OUT: Dúbravka, Saliba, Zubimendi, João Pedro
+
+IN: Raya, J.Timber, Rice, Gyökeres
+
+*(Keeps Arsenal at 3, adds DGW firepower)*
+
+2. OUT: Barnes, Bogarde
+
+IN: Tolu (WOL DGW), Mukiele (SUN, playing bench)
+
+3. Consider: Downgrade B.Fernandes → Mbeumo (saves £1.2m, better form)
+
+Projected gain: +15-20pts from DGW optimization
+
+---
+
+**Option B: CANCEL This FH (Seriously Consider)**
+Your regular squad for GW26 already has:
+
+Pickford (EVE vs BOU) — decent fixture
+Tarkowski (EVE vs BOU) — CS chance
+Gabriel (ARS, DGW) — ✅ elite
+Guéhi (MCI, CRY vs BUR) — OK
+Bruno G. (NEW vs TOT) — tough but explosive
+Semenyo (MCI, FUL H) — good fixture
+Enzo (CHE vs LEE) — great fixture
+Rogers (AVL vs BHA) — decent
+Haaland (MCI, FUL H) — essential
+João Pedro (CHE vs LEE) — great fixture
+Kroupi.Jr (BOU, EVE A) — OK
+Your regular team projects ~55-60pts in GW26 without FH.
+
+This FH team projects ~65-70pts — that's only a +10pt gain, and you're burning your most valuable chip.
+
+Better FH targets:
+
+**GW31 (BGW)** — Arsenal, Man City, Crystal Palace, Wolves all BLANK. You'd need FH to field 11 players.
+**Future DGW** — Wait for a bigger DGW slate (e.g., GW34-36 often have 4-6 teams doubling)
+---
+
+📉 VERDICT
+Rating: 4/10 — Wasteful use of Free Hit
+
+Issues:
+
+❌ Minimal improvement over regular squad
+❌ Ignores Wolves DGW entirely
+❌ Suboptimal Arsenal DGW picks (Saliba > J.Timber, Zubimendi > Rice)
+❌ Dead bench (should be playing DGW assets)
+❌ No clear strategic advantage vs. just taking hits
+Save your FH for GW31 BGW (4 teams blank, including Arsenal + City) or a future mega-DGW.
+
+If you're committed to this FH, rework it heavily using the template above. You're leaving 15-20pts on the pitch with this structure.
+
+Confidence: HIGH — The data is clear: this FH doesn't justify burning the chip.
