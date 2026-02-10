@@ -221,8 +221,7 @@ The user is in ${classicLeagues.length} mini-league(s): ${classicLeagues.map((l:
       console.error("[scout] Error fetching league context:", e.message);
     }
 
-    if (sections.length > 0 && picksRes?.ok) {
-      const picks = await (picksRes as any).clone?.() ? picksRes : { ok: true };
+    if (sections.length > 0) {
       try {
         const allPicks = (await fetch(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).then(r => r.ok ? r.json() : null));
         if (allPicks?.picks) {
@@ -262,32 +261,63 @@ If your recommendation includes a player from a BLOCKED club without first remov
           sections.push(validationBlock);
 
           const squadElementIds = allPicks.picks.map((p: any) => p.element);
-          try {
-            const historyPromises = squadElementIds.map(async (elId: number) => {
-              try {
-                const res = await fetch(`${FPL_BASE}/element-summary/${elId}/`);
-                if (!res.ok) return null;
-                const data = await res.json();
-                return { elementId: elId, history: data.history || [] };
-              } catch { return null; }
-            });
-            const historyResults = (await Promise.all(historyPromises)).filter(Boolean) as Array<{ elementId: number; history: any[] }>;
+          const squadClubIds: number[] = [];
+          for (const pick of allPicks.picks) {
+            const el = elementMap[pick.element];
+            if (el && !squadClubIds.includes(el.team)) squadClubIds.push(el.team);
+          }
 
-            if (historyResults.length > 0) {
-              const gwHistoryLines: string[] = [];
-              for (const { elementId, history } of historyResults) {
+          const teammateIds: number[] = [];
+          for (const clubId of squadClubIds) {
+            const clubPlayers = bootstrap.elements
+              .filter((p: any) => p.team === clubId && p.minutes > 200 && !squadElementIds.includes(p.id))
+              .sort((a: any, b: any) => b.total_points - a.total_points)
+              .slice(0, 3);
+            for (const p of clubPlayers) {
+              teammateIds.push(p.id);
+            }
+          }
+
+          const allIdsToFetch = [...squadElementIds, ...teammateIds];
+
+          try {
+            const batchSize = 10;
+            const allHistoryResults: Array<{ elementId: number; history: any[] }> = [];
+            for (let i = 0; i < allIdsToFetch.length; i += batchSize) {
+              const batch = allIdsToFetch.slice(i, i + batchSize);
+              const batchResults = await Promise.all(batch.map(async (elId: number) => {
+                try {
+                  const res = await fetch(`${FPL_BASE}/element-summary/${elId}/`);
+                  if (!res.ok) return null;
+                  const data = await res.json();
+                  return { elementId: elId, history: data.history || [] };
+                } catch { return null; }
+              }));
+              allHistoryResults.push(...(batchResults.filter(Boolean) as Array<{ elementId: number; history: any[] }>));
+            }
+
+            if (allHistoryResults.length > 0) {
+              const squadLines: string[] = [];
+              const teammateLines: string[] = [];
+              for (const { elementId, history } of allHistoryResults) {
                 const el = elementMap[elementId];
                 if (!el || history.length === 0) continue;
                 const gwEntries = history.map((h: any) =>
                   `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${h.opponent_team ? teamMap[h.opponent_team] || "?" : "?"}(${h.was_home ? "H" : "A"})`
                 );
-                gwHistoryLines.push(`${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}, ID:${elementId}):\n  ${gwEntries.join("\n  ")}`);
+                const line = `${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}, ID:${elementId}):\n  ${gwEntries.join("\n  ")}`;
+                if (squadElementIds.includes(elementId)) {
+                  squadLines.push(line);
+                } else {
+                  teammateLines.push(line);
+                }
               }
-              if (gwHistoryLines.length > 0) {
-                sections.push(`## GAMEWEEK-BY-GAMEWEEK HISTORY (all squad players)
+              const allLines = [...squadLines, ...teammateLines];
+              if (allLines.length > 0) {
+                sections.push(`## GAMEWEEK-BY-GAMEWEEK HISTORY (squad players + key teammates from same clubs)
 Use this to answer questions about player performance splits, teammate correlations (e.g. "how does X score with/without Y"), form streaks, and fixture-specific analysis. Cross-reference minutes: if teammate Y played 0 min in a GW, that's a "without Y" game for player X.
 
-${gwHistoryLines.join("\n\n")}`);
+${allLines.join("\n\n")}`);
               }
             }
           } catch (e: any) {
