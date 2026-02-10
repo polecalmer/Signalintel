@@ -17,20 +17,74 @@ export interface WidgetConfig {
   visible: boolean;
   order: number;
   size: "sm" | "md" | "lg" | "full";
+  minSize?: "sm" | "md" | "lg";
 }
 
 const VISIBILITY_KEY = "bespoke-widget-visibility";
 const ORDER_KEY = "bespoke-widget-order-v3";
-const SIZE_KEY = "bespoke-widget-sizes-v3";
+const SIZE_KEY = "bespoke-widget-sizes-v4";
 
 const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg"];
 
 const SIZE_LABELS: Record<string, string> = {
   sm: "1 col",
-  md: "1 col+",
+  md: "1 col",
   lg: "2 col",
   full: "2 col",
 };
+
+function sizeToSpan(size: string): number {
+  return (size === "lg" || size === "full") ? 2 : 1;
+}
+
+function clampSize(size: WidgetConfig["size"], minSize?: string): WidgetConfig["size"] {
+  if (!minSize) return size;
+  const sizeIdx = SIZE_CYCLE.indexOf(size);
+  const minIdx = SIZE_CYCLE.indexOf(minSize as any);
+  if (minIdx < 0) return size;
+  if (sizeIdx < minIdx) return SIZE_CYCLE[minIdx];
+  return size;
+}
+
+function computeAutoSizeForDrop(
+  orderedWidgets: { id: string; size: WidgetConfig["size"]; minSize?: string }[],
+  droppedId: string,
+  totalCols: number
+): WidgetConfig["size"] | null {
+  let col = 0;
+  let rowMembers: { id: string; span: number }[] = [];
+
+  const flush = (): WidgetConfig["size"] | null => {
+    const dropped = rowMembers.find(w => w.id === droppedId);
+    if (!dropped) return null;
+    const othersSpan = rowMembers.filter(w => w.id !== droppedId).reduce((s, w) => s + w.span, 0);
+    const available = totalCols - othersSpan;
+    if (available <= 0) return null;
+    if (available >= 2) return "lg";
+    return "sm";
+  };
+
+  for (const w of orderedWidgets) {
+    const span = w.id === droppedId ? 1 : sizeToSpan(w.size);
+
+    if (col + span > totalCols) {
+      const result = flush();
+      if (result !== null) return result;
+      col = 0;
+      rowMembers = [];
+    }
+
+    rowMembers.push({ id: w.id, span });
+    col += span;
+  }
+
+  if (rowMembers.length > 0) {
+    const result = flush();
+    if (result !== null) return result;
+  }
+
+  return null;
+}
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
   const [visibility, setVisibility] = useState<Record<string, boolean>>(() => {
@@ -54,7 +108,15 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
   const [sizes, setSizes] = useState<Record<string, WidgetConfig["size"]>>(() => {
     try {
       const stored = localStorage.getItem(SIZE_KEY);
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        const enforced: Record<string, WidgetConfig["size"]> = {};
+        for (const [id, size] of Object.entries(parsed)) {
+          const widget = defaultWidgets.find(w => w.id === id);
+          enforced[id] = clampSize(size as WidgetConfig["size"], widget?.minSize);
+        }
+        return enforced;
+      }
     } catch {}
     const s: Record<string, WidgetConfig["size"]> = {};
     defaultWidgets.forEach(w => { s[w.id] = w.size; });
@@ -64,7 +126,7 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
   const widgets = defaultWidgets.map(w => ({
     ...w,
     visible: visibility[w.id] ?? w.visible,
-    size: sizes[w.id] ?? w.size,
+    size: clampSize(sizes[w.id] ?? w.size, w.minSize),
     order: order.indexOf(w.id) >= 0 ? order.indexOf(w.id) : w.order,
   }));
 
@@ -99,16 +161,32 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     });
   }, []);
 
+  const setSize = useCallback((id: string, size: WidgetConfig["size"]) => {
+    const widget = defaultWidgets.find(w => w.id === id);
+    const clamped = clampSize(size, widget?.minSize);
+    setSizes(prev => {
+      const updated = { ...prev, [id]: clamped };
+      localStorage.setItem(SIZE_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  }, [defaultWidgets]);
+
   const cycleSize = useCallback((id: string) => {
+    const widget = defaultWidgets.find(w => w.id === id);
+    const minSize = widget?.minSize || "sm";
+    const minIdx = SIZE_CYCLE.indexOf(minSize);
+
     setSizes(prev => {
       const current = prev[id] || "sm";
-      const idx = SIZE_CYCLE.indexOf(current);
-      const next = SIZE_CYCLE[(idx + 1) % SIZE_CYCLE.length];
+      const currentIdx = SIZE_CYCLE.indexOf(current);
+      let nextIdx = (currentIdx + 1) % SIZE_CYCLE.length;
+      if (nextIdx < minIdx) nextIdx = minIdx;
+      const next = SIZE_CYCLE[nextIdx];
       const updated = { ...prev, [id]: next };
       localStorage.setItem(SIZE_KEY, JSON.stringify(updated));
       return updated;
     });
-  }, []);
+  }, [defaultWidgets]);
 
   const resetLayout = useCallback(() => {
     localStorage.removeItem(VISIBILITY_KEY);
@@ -127,6 +205,7 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     toggleWidget,
     reorder,
     moveToIndex,
+    setSize,
     cycleSize,
     resetLayout,
   };
@@ -233,16 +312,26 @@ interface DragState {
   startY: number;
 }
 
+function getGridCols(): number {
+  if (typeof window === "undefined") return 3;
+  const w = window.innerWidth;
+  if (w >= 1024) return 3;
+  if (w >= 640) return 2;
+  return 1;
+}
+
 export function WidgetGrid({
   widgets,
   reorder,
   moveToIndex,
+  setSize,
   cycleSize,
   renderWidget,
 }: {
   widgets: WidgetConfig[];
   reorder: (fromId: string, toId: string) => void;
   moveToIndex: (fromId: string, toIndex: number) => void;
+  setSize: (id: string, size: WidgetConfig["size"]) => void;
   cycleSize: (id: string) => void;
   renderWidget: (id: string) => React.ReactNode;
 }) {
@@ -318,20 +407,44 @@ export function WidgetGrid({
     };
 
     const onUp = () => {
-      if (dragState && dropIndex !== null) {
-        const currentIdx = visibleWidgets.findIndex(w => w.id === dragState.id);
-        const adjustedIdx = dropIndex > currentIdx ? dropIndex - 1 : dropIndex;
-        if (adjustedIdx !== currentIdx && adjustedIdx >= 0) {
-          const allIds = visibleWidgets.map(w => w.id);
-          allIds.splice(currentIdx, 1);
-          const targetId = allIds[Math.min(adjustedIdx, allIds.length - 1)];
-          if (targetId) {
-            reorder(dragState.id, targetId);
-          } else {
-            moveToIndex(dragState.id, allIds.length);
+      if (!dragState) { clearDrag(); return; }
+
+      const hasDragged = Math.hypot(dragState.curX - dragState.startX, dragState.curY - dragState.startY) > 4;
+      if (!hasDragged || dropIndex === null) { clearDrag(); return; }
+
+      const currentIdx = visibleWidgets.findIndex(w => w.id === dragState.id);
+      const adjustedIdx = dropIndex > currentIdx ? dropIndex - 1 : dropIndex;
+
+      if (adjustedIdx !== currentIdx && adjustedIdx >= 0) {
+        const allIds = visibleWidgets.map(w => w.id);
+        allIds.splice(currentIdx, 1);
+        const targetId = allIds[Math.min(adjustedIdx, allIds.length - 1)];
+        if (targetId) {
+          reorder(dragState.id, targetId);
+        } else {
+          moveToIndex(dragState.id, allIds.length);
+        }
+      }
+
+      const newOrder = [...visibleWidgets];
+      const [moved] = newOrder.splice(currentIdx, 1);
+      newOrder.splice(adjustedIdx, 0, moved);
+
+      const totalCols = getGridCols();
+      if (totalCols > 1) {
+        const autoSize = computeAutoSizeForDrop(
+          newOrder.map(w => ({ id: w.id, size: w.size, minSize: w.minSize })),
+          dragState.id,
+          totalCols
+        );
+        if (autoSize) {
+          const finalSize = clampSize(autoSize, moved.minSize);
+          if (finalSize !== moved.size) {
+            setSize(dragState.id, finalSize);
           }
         }
       }
+
       clearDrag();
     };
 
@@ -348,7 +461,7 @@ export function WidgetGrid({
       document.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("blur", onCancel);
     };
-  }, [dragState, dropIndex, visibleWidgets, reorder, moveToIndex, clearDrag, findDropIndex]);
+  }, [dragState, dropIndex, visibleWidgets, reorder, moveToIndex, setSize, clearDrag, findDropIndex]);
 
   const hasMoved = dragState ? Math.hypot(dragState.curX - dragState.startX, dragState.curY - dragState.startY) > 4 : false;
 
