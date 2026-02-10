@@ -370,6 +370,68 @@ ${standings.map((t, i) => `${i + 1}. ${t.name} — P:${t.played} W:${t.won} D:${
         if (recentFixtures.length > 0) {
           sections.push(`## Recent Results (last 15 matches)\n${recentFixtures.join("\n")}`);
         }
+
+        const upcomingGWs = data.events
+          .filter((e: any) => !e.finished)
+          .sort((a: any, b: any) => a.id - b.id)
+          .slice(0, 6);
+
+        if (upcomingGWs.length > 0) {
+          const dgwBgwLines: string[] = [];
+
+          for (const gw of upcomingGWs) {
+            const gwFixtures = allFixtures.filter((f: any) => f.event === gw.id);
+            const teamFixtureCount: Record<number, { count: number; opponents: string[] }> = {};
+
+            for (const t of data.teams) {
+              teamFixtureCount[t.id] = { count: 0, opponents: [] };
+            }
+
+            for (const f of gwFixtures) {
+              teamFixtureCount[f.team_h].count++;
+              teamFixtureCount[f.team_h].opponents.push(`${teamMap[f.team_a]} (H)`);
+              teamFixtureCount[f.team_a].count++;
+              teamFixtureCount[f.team_a].opponents.push(`${teamMap[f.team_h]} (A)`);
+            }
+
+            const dgwTeams = Object.entries(teamFixtureCount)
+              .filter(([, v]) => v.count >= 2)
+              .map(([id, v]) => `${teamFullMap[Number(id)]} (${teamMap[Number(id)]}) — ${v.count} fixtures: ${v.opponents.join(", ")}`);
+
+            const bgwTeams = Object.entries(teamFixtureCount)
+              .filter(([, v]) => v.count === 0)
+              .map(([id]) => `${teamFullMap[Number(id)]} (${teamMap[Number(id)]})`);
+
+            const totalFixtures = gwFixtures.length;
+            const isCurrent = gw.is_current;
+            const isNext = gw.is_next;
+            const gwLabel = isCurrent ? `GW${gw.id} (CURRENT)` : isNext ? `GW${gw.id} (NEXT)` : `GW${gw.id}`;
+            const deadline = new Date(gw.deadline_time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+            let gwType = "SGW (Single Gameweek)";
+            if (dgwTeams.length > 0 && bgwTeams.length > 0) {
+              gwType = "MIXED — has both DGW and BGW teams";
+            } else if (dgwTeams.length > 0) {
+              gwType = `DGW (Double Gameweek) — ${dgwTeams.length} team(s) play twice`;
+            } else if (bgwTeams.length > 0) {
+              gwType = `BGW (Blank Gameweek) — ${bgwTeams.length} team(s) do NOT play`;
+            }
+
+            const gwFixtureList = gwFixtures.map((f: any) => `  ${teamMap[f.team_h]} vs ${teamMap[f.team_a]}`).join("\n");
+
+            let gwSection = `### ${gwLabel} — ${gwType} | Deadline: ${deadline} | ${totalFixtures} fixtures`;
+            if (dgwTeams.length > 0) {
+              gwSection += `\n**DGW TEAMS (play twice — high value for chips/captaincy):**\n${dgwTeams.map(t => `  🔥 ${t}`).join("\n")}`;
+            }
+            if (bgwTeams.length > 0) {
+              gwSection += `\n**BGW TEAMS (do NOT play — score 0 points):**\n${bgwTeams.map(t => `  ⚠️ ${t}`).join("\n")}`;
+            }
+            gwSection += `\n**All fixtures:**\n${gwFixtureList}`;
+            dgwBgwLines.push(gwSection);
+          }
+
+          sections.push(`## 🔍 UPCOMING GAMEWEEK FIXTURE INTELLIGENCE (next ${upcomingGWs.length} GWs)\nThis is LIVE fixture data from the FPL API. Use this to determine DGW/BGW/SGW status for chip planning.\n\n${dgwBgwLines.join("\n\n")}`);
+        }
       }
     }
   } catch (e) {}
@@ -536,6 +598,14 @@ When a user expresses a trading/betting intent, you have access to a \`trade_sig
 - When a user asks about a specific mini-league, focus your analysis on THAT league's standings, rivals, and point gaps — not other leagues
 - For league-specific strategy (e.g., "gain 3 places in Sunday League over 5 GWs"), calculate the exact point gap to the target position and recommend transfers/chips that maximize points relative to those specific rivals
 - Suggest differential picks that rivals in the targeted league don't own to gain ground
+
+## CRITICAL: DGW/BGW DETECTION — USE REAL DATA ONLY
+- You have the "UPCOMING GAMEWEEK FIXTURE INTELLIGENCE" section in your data context. This shows the ACTUAL fixture count per team per gameweek from the FPL API
+- **BEFORE making ANY claim about whether a GW is a DGW, BGW, or SGW, you MUST check this section.** If a GW has teams listed under "DGW TEAMS", it IS a DGW. If not, it is NOT
+- **NEVER guess or assume a GW is DGW/BGW/SGW.** Only state what the fixture data shows
+- **For chip recommendations (FH, BB, TC, WC):** Always reference the specific upcoming DGW/BGW gameweeks from the data. If there are no upcoming DGWs in the data, say so — do NOT claim "no DGW this week" unless you've verified it
+- **If a user asks about Free Hit timing:** Check which upcoming GWs have DGW or BGW teams and recommend accordingly, citing the exact teams and fixtures
+- **If DGW data is available for a GW the user asks about:** Lead with that information prominently — DGW status is the single most important factor for chip decisions
 
 ## STRICT DATA RULES — NEVER HALLUCINATE OR ASSUME
 - You have access to LIVE FPL data, Polymarket odds, PL standings, recent results, the user's personal squad, AND the ACTUAL squads of ALL rivals in ALL mini-leagues — use them all
