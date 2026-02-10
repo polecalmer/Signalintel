@@ -19,18 +19,36 @@ const TYPE_COLORS: Record<string, string> = {
   "Market": "bg-[#3b82f6]",
 };
 
-function FplActionCard({ label, icon, url, variant = "default" }: {
+function FplActionCard({ label, icon, url, variant = "default", internal }: {
   label: string;
   icon: React.ReactNode;
   url: string;
   variant?: "default" | "urgent" | "transfer" | "dgw";
+  internal?: boolean;
 }) {
+  const [, navigate] = useLocation();
   const colorMap = {
     default: "border-foreground/20 bg-foreground/5 hover:bg-foreground/10 text-foreground/80 hover:text-foreground",
     urgent: "border-red-500/30 bg-red-500/5 hover:bg-red-500/15 text-red-400 hover:text-red-300",
     transfer: "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 text-emerald-400 hover:text-emerald-300",
     dgw: "border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/15 text-purple-400 hover:text-purple-300",
   };
+
+  if (internal) {
+    return (
+      <button
+        onClick={() => navigate(url)}
+        data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+          colorMap[variant]
+        )}
+      >
+        {icon}
+        <span className="font-bold">{label}</span>
+      </button>
+    );
+  }
 
   return (
     <a
@@ -102,8 +120,9 @@ function getActionCardsForItem(item: any): React.ReactNode[] {
         key="find-replacement"
         label="Find Replacement"
         icon={<ArrowRightLeft className="w-3 h-3" />}
-        url="https://fantasy.premierleague.com/transfers"
+        url="/scout"
         variant="urgent"
+        internal
       />
     );
   }
