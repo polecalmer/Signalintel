@@ -228,10 +228,13 @@ function GridWidget({
     (widget.size === "full" || widget.size === "lg") ? "col-span-2" :
     "col-span-1";
 
-  const heightClass =
-    widget.size === "sm" ? "min-h-[180px] max-h-[320px]" :
-    widget.size === "md" ? "min-h-[220px] max-h-[400px]" :
-    "min-h-[260px] max-h-[500px]";
+  const isUncapped = widget.id === "pitch";
+
+  const heightClass = isUncapped
+    ? ""
+    : widget.size === "sm" ? "min-h-[180px] max-h-[320px]" :
+      widget.size === "md" ? "min-h-[220px] max-h-[400px]" :
+      "min-h-[260px] max-h-[500px]";
 
   return (
     <div
