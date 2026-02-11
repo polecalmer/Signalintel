@@ -443,7 +443,7 @@ ${fdrSection}`);
         marketLines.push(`### ${eventTitle} (Total Vol: $${totalVol.toLocaleString()})`);
         for (const m of relevantMarkets) {
           const chg = m.change_pct ? (parseFloat(String(m.change_pct)) > 0 ? `+${m.change_pct}` : `${m.change_pct}`) : "0%";
-          marketLines.push(`  ${m.name} — YES: ${(m.yes_price * 100).toFixed(1)}%, NO: ${(m.no_price * 100).toFixed(1)}%, Vol: $${(m.volume || 0).toLocaleString()}, Chg: ${chg}`);
+          marketLines.push(`  [ID:${m.id}] ${m.name} — YES: ${(m.yes_price * 100).toFixed(1)}%, NO: ${(m.no_price * 100).toFixed(1)}%, Vol: $${(m.volume || 0).toLocaleString()}, Chg: ${chg}`);
         }
       }
 
@@ -826,17 +826,20 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
 
     const tradeSignalTool = {
       name: "trade_signal" as const,
-      description: "Output a structured trade recommendation when the user expresses trading or betting intent. Call this tool alongside your text analysis.",
+      description: "Output a structured trade recommendation when the user asks about prediction markets or expresses trading/betting intent. Always call this tool when discussing specific markets. Include the market_id from the [ID:xxx] prefix in the market data.",
       input_schema: {
         type: "object" as const,
         properties: {
           type: { type: "string" as const, enum: ["BUY_YES", "BUY_NO", "SELL", "HEDGE", "COMPARE"], description: "Type of trade signal" },
           market: { type: "string" as const, description: "Exact market name or closest match from available Polymarket markets" },
+          market_id: { type: "string" as const, description: "The market ID from the [ID:xxx] prefix in the market data context. Required for rendering interactive market cards." },
+          yes_price: { type: "number" as const, description: "Current YES price as a decimal (e.g. 0.65 for 65%)" },
+          no_price: { type: "number" as const, description: "Current NO price as a decimal (e.g. 0.35 for 35%)" },
           confidence: { type: "string" as const, enum: ["LOW", "MEDIUM", "HIGH"], description: "Confidence level" },
           edge: { type: "string" as const, description: "Estimated edge percentage, e.g. '+5.2%'" },
           reasoning: { type: "string" as const, description: "One-line reasoning for this trade signal" },
         },
-        required: ["type", "market", "confidence", "edge", "reasoning"],
+        required: ["type", "market", "market_id", "confidence", "edge", "reasoning"],
       },
     };
 
@@ -872,7 +875,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
           try {
             const parsed = JSON.parse(currentToolInput);
             toolCalls.push(parsed);
-            const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
+            const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
             fullResponse += intentBlock;
             onChunk(intentBlock);
           } catch {}

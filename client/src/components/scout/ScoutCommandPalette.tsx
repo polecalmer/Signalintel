@@ -113,41 +113,49 @@ function renderMarkdown(text: string) {
   return elements;
 }
 
-function MiniIntentCard({ data }: { data: Record<string, string> }) {
+function MiniMarketCard({ data }: { data: Record<string, string> }) {
   const [, navigate] = useLocation();
   const intentType = (data.type || "").toUpperCase();
   const confidence = (data.confidence || "").toUpperCase();
+  const yesPrice = parseFloat(data.yes_price) || 0;
+  const noPrice = parseFloat(data.no_price) || 0;
 
-  const typeColors: Record<string, string> = {
-    BUY_YES: "border-emerald-500/50 bg-emerald-500/5",
-    BUY_NO: "border-red-500/50 bg-red-500/5",
-    SELL: "border-orange-500/50 bg-orange-500/5",
-    HEDGE: "border-blue-500/50 bg-blue-500/5",
-    COMPARE: "border-purple-500/50 bg-purple-500/5",
+  const confColors: Record<string, string> = {
+    HIGH: "text-emerald-400",
+    MEDIUM: "text-yellow-400",
+    LOW: "text-red-400",
   };
 
   return (
-    <div className={cn("border p-2 my-2", typeColors[intentType] || "border-border bg-secondary/30")}>
-      <div className="flex items-center justify-between mb-1">
+    <div className="border border-border bg-background my-2 overflow-hidden">
+      <div className="px-2 py-1.5 border-b border-border flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Zap className="w-2.5 h-2.5 text-foreground" />
           <span className="text-[9px] font-mono uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
         </div>
-        <span className={cn("text-[9px] font-mono font-bold",
-          confidence === "HIGH" ? "text-emerald-400" :
-          confidence === "MEDIUM" ? "text-yellow-400" : "text-red-400"
-        )}>{confidence}</span>
+        <span className={cn("text-[8px] font-mono font-bold", confColors[confidence] || "text-muted-foreground")}>{confidence}</span>
       </div>
-      <div className="text-[10px] font-medium text-foreground">{data.market}</div>
-      {data.edge && (
-        <div className="text-[9px] font-mono text-muted-foreground mt-0.5">Edge: <span className="text-foreground font-bold">{data.edge}</span></div>
-      )}
-      <button
-        className="mt-1.5 flex items-center gap-1 text-[9px] font-mono text-muted-foreground hover:text-foreground transition-colors"
-        onClick={() => navigate("/markets")}
-      >
-        <ExternalLink className="w-2.5 h-2.5" /> View Markets
-      </button>
+      <div className="px-2 py-1.5">
+        <div className="text-[10px] font-medium text-foreground">{data.market}</div>
+        {data.edge && (
+          <div className="text-[9px] font-mono text-muted-foreground mt-0.5">Edge: <span className="text-foreground font-bold">{data.edge}</span></div>
+        )}
+        <div className="flex items-center gap-1.5 mt-1.5">
+          {(yesPrice > 0 || noPrice > 0) && (
+            <>
+              <span className="text-[9px] font-mono font-bold text-emerald-400">YES {yesPrice > 0 ? `${(yesPrice * 100).toFixed(0)}¢` : "—"}</span>
+              <span className="text-[9px] font-mono text-muted-foreground">/</span>
+              <span className="text-[9px] font-mono font-bold text-red-400">NO {noPrice > 0 ? `${(noPrice * 100).toFixed(0)}¢` : "—"}</span>
+            </>
+          )}
+          <button
+            className="ml-auto flex items-center gap-1 text-[8px] font-mono text-muted-foreground hover:text-foreground transition-colors"
+            onClick={() => navigate("/markets")}
+          >
+            <ExternalLink className="w-2 h-2" /> Markets
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -321,7 +329,7 @@ export function ScoutCommandPalette() {
             <div className="space-y-0">
               {parsed.map((part, j) =>
                 part.type === "intent" ? (
-                  <MiniIntentCard key={j} data={part.data} />
+                  <MiniMarketCard key={j} data={part.data} />
                 ) : (
                   <div key={j}>{renderMarkdown(part.content)}</div>
                 )
