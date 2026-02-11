@@ -542,7 +542,7 @@ export function WidgetGrid({
     <div
       ref={containerRef}
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 auto-rows-min items-start [grid-auto-flow:dense]",
+        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 items-start [grid-auto-flow:dense] [grid-auto-rows:auto]",
         drag && hasMoved && "select-none"
       )}
     >
@@ -551,9 +551,9 @@ export function WidgetGrid({
         const showDropBefore = hasMoved && dropIndex === i && dragIdx !== i && dragIdx !== i - 1;
         const showDropAfter = hasMoved && dropIndex === visibleWidgets.length && i === visibleWidgets.length - 1 && dragIdx !== i;
 
-        const colSpan =
-          (w.size === "full" || w.size === "lg") ? "col-span-2" :
-          "col-span-1";
+        const isWide = w.size === "full" || w.size === "lg";
+        const colSpan = isWide ? "col-span-2" : "col-span-1";
+        const rowSpan = isWide ? "row-span-2" : "";
 
         return (
           <React.Fragment key={w.id}>
@@ -569,6 +569,7 @@ export function WidgetGrid({
               className={cn(
                 "bg-background border overflow-hidden transition-all duration-150 w-full",
                 colSpan,
+                rowSpan,
                 isBeingDragged
                   ? "opacity-25 border-dashed border-muted-foreground/20 scale-[0.98]"
                   : "border-border"
