@@ -656,43 +656,47 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                       <div className="flex items-center justify-center h-full text-muted-foreground text-sm font-mono animate-pulse">Loading price history from Polymarket...</div>
                     ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                       <LineChart data={chartData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                       <LineChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
+                          <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={true} horizontal={true} strokeDasharray="" />
                           <XAxis 
                              dataKey="label" 
-                             tick={{fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)'}} 
-                             axisLine={{stroke: 'hsl(var(--border))'}} 
+                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)'}} 
+                             axisLine={{stroke: 'rgba(255,255,255,0.08)'}} 
                              tickLine={false}
                              interval={Math.floor(chartData.length / 6)}
-                             height={30}
+                             height={25}
                           />
                           <YAxis 
                              domain={['auto', 'auto']} 
                              orientation="right" 
-                             tick={{fontSize: 11, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)'}} 
-                             axisLine={false} 
+                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)'}} 
+                             axisLine={{stroke: 'rgba(255,255,255,0.08)'}} 
                              tickLine={false}
-                             width={45}
+                             width={40}
                              tickFormatter={(value) => `${value}%`}
                           />
                           <Tooltip 
                              contentStyle={{
-                                background: 'hsl(var(--background))', 
-                                border: '1px solid hsl(var(--border))', 
+                                background: 'rgba(0,0,0,0.92)', 
+                                border: '1px solid rgba(255,255,255,0.12)', 
                                 borderRadius: '0px',
-                                fontSize: '11px',
-                                fontFamily: 'var(--font-mono)'
+                                fontSize: '10px',
+                                fontFamily: 'var(--font-mono)',
+                                padding: '6px 8px',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                              }}
                              labelStyle={{ display: 'none' }}
+                             itemStyle={{ color: 'rgba(255,255,255,0.8)' }}
                              formatter={(value: number, name: string) => [`${value}%`, name]}
                           />
                           
                           <Line 
-                             type="monotone" 
+                             type="linear" 
                              dataKey="price" 
-                             stroke={chartMode === "YES" ? "#10b981" : "#f43f5e"}
-                             strokeWidth={1.5} 
+                             stroke={chartMode === "YES" ? "#00d4aa" : "#ff6b6b"}
+                             strokeWidth={1.2} 
                              dot={false}
+                             activeDot={{ r: 2.5, strokeWidth: 0, fill: chartMode === "YES" ? "#00d4aa" : "#ff6b6b" }}
                              name={chartMode === "YES" ? "Yes" : "No"}
                           />
                        </LineChart>

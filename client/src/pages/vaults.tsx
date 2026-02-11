@@ -20,9 +20,9 @@ import { cn } from "@/lib/utils";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell, Legend } from "recharts";
 
 const LINE_COLORS = [
-  "#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#f43f5e",
-  "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#6366f1",
-  "#14b8a6", "#e11d48", "#a855f7",
+  "#00d4aa", "#4a9eff", "#ff9f43", "#a78bfa", "#ff6b6b",
+  "#48dbfb", "#f368e0", "#7bed9f", "#ff7f50", "#778beb",
+  "#55efc4", "#fd79a8", "#c56cf0",
 ];
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
@@ -304,11 +304,11 @@ function LeagueDetailView({ league, onBack }: {
                       <div className="p-4" style={{ height: 280 }}>
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={barData} barCategoryGap="20%" barGap={1}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                            <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} horizontal={true} strokeDasharray="" />
                             <XAxis
                               dataKey="name"
-                              tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                               tickLine={false}
                               height={30}
                               interval={0}
@@ -316,22 +316,22 @@ function LeagueDetailView({ league, onBack }: {
                               textAnchor="end"
                             />
                             <YAxis
-                              tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                               tickLine={false}
-                              width={35}
-                              label={{ value: 'Points', angle: -90, position: 'insideLeft', style: { fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                              width={30}
                             />
                             <Tooltip
                               contentStyle={{
-                                background: 'hsl(var(--background))',
-                                border: '1px solid hsl(var(--border))',
+                                background: 'rgba(0,0,0,0.92)',
+                                border: '1px solid rgba(255,255,255,0.12)',
                                 borderRadius: '0px',
-                                fontSize: '10px',
+                                fontSize: '9px',
                                 fontFamily: 'var(--font-mono)',
-                                padding: '8px'
+                                padding: '6px 8px',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                               }}
-                              labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
+                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
                               formatter={(value: number, name: string) => {
                                 const idx = gwKeys.indexOf(name);
                                 return [`${value} pts`, gwLabels[idx] || name];
@@ -385,50 +385,52 @@ function LeagueDetailView({ league, onBack }: {
                       {analyticsChart === "winprob" && winProbData.length > 0 && (
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={winProbData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                            <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={true} horizontal={true} strokeDasharray="" />
                             <XAxis
                               dataKey="gw"
-                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                               tickLine={false}
                               interval={1}
-                              height={30}
-                              label={{ value: 'Gameweek', position: 'insideBottom', offset: -5, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                              height={25}
                             />
                             <YAxis
-                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                               tickLine={false}
-                              width={40}
+                              width={35}
                               tickFormatter={(value) => `${value}%`}
-                              label={{ value: 'Win Probability', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                              domain={['dataMin - 1', 'dataMax + 1']}
                             />
                             <Tooltip
                               contentStyle={{
-                                background: 'hsl(var(--background))',
-                                border: '1px solid hsl(var(--border))',
+                                background: 'rgba(0,0,0,0.92)',
+                                border: '1px solid rgba(255,255,255,0.12)',
                                 borderRadius: '0px',
-                                fontSize: '11px',
+                                fontSize: '10px',
                                 fontFamily: 'var(--font-mono)',
-                                padding: '10px',
+                                padding: '8px 10px',
                                 maxHeight: '300px',
                                 overflowY: 'auto',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                               }}
-                              labelStyle={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '12px' }}
+                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                              itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
                               formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
+                              separator=" "
                               itemSorter={(item: any) => -(item.value || 0)}
                             />
                             {standings.map((team: any, i: number) => (
                               <Line
                                 key={team.entry}
-                                type="monotone"
+                                type="linear"
                                 dataKey={team.entry_name}
                                 stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                                strokeWidth={i < 3 ? 2.5 : 1.5}
+                                strokeWidth={i === 0 ? 1.5 : 0.8}
                                 dot={false}
-                                activeDot={{ r: 4, strokeWidth: 0 }}
+                                activeDot={{ r: 2.5, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
                                 name={team.entry_name}
-                                opacity={i < 5 ? 1 : 0.5}
+                                opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
                               />
                             ))}
                           </LineChart>
@@ -436,50 +438,52 @@ function LeagueDetailView({ league, onBack }: {
                       )}
                       {analyticsChart === "gwpoints" && gwPointsData.length > 0 && (
                         <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={gwPointsData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                          <LineChart data={gwPointsData} margin={{ top: 10, right: 15, left: 0, bottom: 5 }}>
+                            <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={true} horizontal={true} strokeDasharray="" />
                             <XAxis
                               dataKey="gw"
-                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                               tickLine={false}
                               interval={1}
-                              height={30}
-                              label={{ value: 'Gameweek', position: 'insideBottom', offset: -5, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                              height={25}
                             />
                             <YAxis
-                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                               tickLine={false}
-                              width={40}
-                              label={{ value: 'Points', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                              width={35}
+                              domain={['dataMin - 5', 'dataMax + 5']}
                             />
                             <Tooltip
                               contentStyle={{
-                                background: 'hsl(var(--background))',
-                                border: '1px solid hsl(var(--border))',
+                                background: 'rgba(0,0,0,0.92)',
+                                border: '1px solid rgba(255,255,255,0.12)',
                                 borderRadius: '0px',
-                                fontSize: '11px',
+                                fontSize: '10px',
                                 fontFamily: 'var(--font-mono)',
-                                padding: '10px',
+                                padding: '8px 10px',
                                 maxHeight: '300px',
                                 overflowY: 'auto',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                               }}
-                              labelStyle={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '12px' }}
-                              formatter={(value: number, name: string) => [`${value} pts`, name]}
+                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                              itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
+                              formatter={(value: number, name: string) => [`${value}`, name]}
+                              separator=" "
                               itemSorter={(item: any) => -(item.value || 0)}
                             />
                             {standings.map((team: any, i: number) => (
                               <Line
                                 key={team.entry}
-                                type="monotone"
+                                type="linear"
                                 dataKey={team.entry_name}
                                 stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                                strokeWidth={i < 3 ? 2.5 : 1.5}
+                                strokeWidth={i === 0 ? 1.5 : 0.8}
                                 dot={false}
-                                activeDot={{ r: 4, strokeWidth: 0 }}
+                                activeDot={{ r: 2.5, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
                                 name={team.entry_name}
-                                opacity={i < 5 ? 1 : 0.5}
+                                opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
                                 connectNulls
                               />
                             ))}
