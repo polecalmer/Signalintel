@@ -10,7 +10,7 @@ import Terminal from "@/pages/terminal";
 import Vaults from "@/pages/vaults";
 import Markets from "@/pages/markets";
 import Scout from "@/pages/scout";
-import Research from "@/pages/research";
+import Analysis from "@/pages/research";
 import Simulations from "@/pages/simulations";
 import History from "@/pages/history";
 
@@ -19,7 +19,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Terminal} />
       <Route path="/markets" component={Markets} /> 
-      <Route path="/research" component={Research} />
+      <Route path="/research" component={Analysis} />
       <Route path="/simulations" component={Simulations} />
       <Route path="/history" component={History} />
       <Route path="/scout" component={Scout} /> 

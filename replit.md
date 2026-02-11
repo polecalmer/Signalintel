@@ -44,7 +44,7 @@ Preferred communication style: Simple, everyday language.
 ### Pages Structure
 - `/`: Terminal (Main dashboard)
 - `/markets`: Markets (Trading interface)
-- `/research`: Research (FPL research feed)
+- `/research`: Analysis (Squad intelligence & research feed, requires Team ID login)
 - `/simulations`: Transfers & Squad (Match/gameweek simulations, Transfer Planner, Leakage Detector, Squad Test Mode)
 - `/history`: History (Historical player data)
 - `/scout`: Scout (AI chat assistant)

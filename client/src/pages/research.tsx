@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
+import { TeamIdGate } from "@/components/fpl/TeamIdGate";
+
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
 function ContextRow({ data, type }: { data: any; type: "TEAM" | "RIVAL" }) {
@@ -302,19 +304,10 @@ function InsightPanel({ item }: { item: any }) {
   );
 }
 
-export default function Research() {
+function AnalysisDashboard({ teamId }: { teamId: number }) {
   const [feedTab, setFeedTab] = useState("Relevance Feed");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const [teamId, setTeamId] = useState<number | null>(null);
-
-  useEffect(() => {
-    const stored = localStorage.getItem(TEAM_ID_KEY);
-    if (stored) {
-      const id = parseInt(stored);
-      if (!isNaN(id) && id > 0) setTeamId(id);
-    }
-  }, []);
 
   const { data: researchItems = [], isLoading: researchLoading } = useQuery<any[]>({
     queryKey: ["/api/fpl/research"],
@@ -356,10 +349,10 @@ export default function Research() {
             </div>
             <div>
               <h1 className="text-sm font-semibold text-foreground font-serif">
-                Intelligence Terminal
+                Analysis Terminal
               </h1>
               <p className="text-[10px] text-muted-foreground font-mono">
-                Context-Aware Research & Data
+                Squad Intelligence & Research
               </p>
             </div>
           </div>
@@ -408,7 +401,7 @@ export default function Research() {
               ) : squadImpact.length === 0 ? (
                 <div className="p-3 text-center">
                   <p className="text-[10px] text-muted-foreground font-mono">
-                    {teamId ? "No squad data available" : "Enter your Team ID on Terminal page to see squad impact"}
+                    No squad data available
                   </p>
                 </div>
               ) : (
@@ -544,4 +537,22 @@ export default function Research() {
       </div>
     </TerminalLayout>
   );
+}
+
+export default function Analysis() {
+  const [teamId, setTeamId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(TEAM_ID_KEY);
+    if (stored) {
+      const id = parseInt(stored);
+      if (!isNaN(id) && id > 0) setTeamId(id);
+    }
+  }, []);
+
+  if (!teamId) {
+    return <TeamIdGate onLogin={(id) => setTeamId(id)} title="BESPOKE ANALYSIS" subtitle="Squad Intelligence & Research" />;
+  }
+
+  return <AnalysisDashboard teamId={teamId} />;
 }
