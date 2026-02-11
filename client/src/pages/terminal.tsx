@@ -44,7 +44,7 @@ function getPercentile(rank: number): string {
 }
 
 const DEFAULT_WIDGETS: WidgetConfig[] = [
-  { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "lg", minSize: "lg" },
+  { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "lg" },
   { id: "gw-status", title: "GW Status", icon: <Activity className="w-3 h-3" />, visible: true, order: 1, size: "sm" },
   { id: "mini-league", title: "Mini-League", icon: <Trophy className="w-3 h-3" />, visible: true, order: 2, size: "sm" },
   { id: "edge-signals", title: "Edge Signals", icon: <Zap className="w-3 h-3" />, visible: true, order: 3, size: "md" },
