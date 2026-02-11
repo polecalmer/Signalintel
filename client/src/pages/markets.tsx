@@ -399,50 +399,50 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
          {/* Discovery Header */}
-         <div className="h-16 border-b border-border flex items-center justify-between px-6 shrink-0 bg-background">
-            <div className="flex items-center gap-6">
+         <div className="border-b border-border shrink-0 bg-background px-3 sm:px-6 py-3 sm:py-0 sm:h-16 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
+            <div className="flex items-center gap-4 sm:gap-6">
                <div>
-                  <h1 className="text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
+                  <h1 className="text-lg sm:text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
+                  <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground font-mono mt-0.5 sm:mt-1 flex-wrap">
                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                     <span>Live Soccer Markets from Polymarket</span>
+                     <span>Live from Polymarket</span>
                      <span className="text-foreground">•</span>
-                     <span>Total Volume: {formatVolumeDisplay(totalVolume)}</span>
+                     <span>Vol: {formatVolumeDisplay(totalVolume)}</span>
                      <span className="text-foreground">•</span>
-                     <span>Active Markets: {activeCount}</span>
+                     <span>{activeCount} Active</span>
                   </div>
                </div>
             </div>
             
-            <div className="flex items-center gap-3">
-               <div className="relative">
+            <div className="flex items-center gap-2 sm:gap-3">
+               <div className="relative flex-1 sm:flex-initial">
                   <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
                   <input 
                      data-testid="input-search-markets"
-                     className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" 
+                     className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-full sm:w-64 sm:focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" 
                      placeholder="Search markets..." 
                      value={searchTerm}
                      onChange={(e) => setSearchTerm(e.target.value)}
                   />
                </div>
-               <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary" onClick={() => { toast({ title: "Market Filters", description: "Advanced filtering by volume, category, and date range will be available in a future update." }); }}>
-                  <Filter className="w-3.5 h-3.5 mr-2" /> Filters
+               <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary shrink-0" onClick={() => { toast({ title: "Market Filters", description: "Advanced filtering by volume, category, and date range will be available in a future update." }); }}>
+                  <Filter className="w-3.5 h-3.5 sm:mr-2" /> <span className="hidden sm:inline">Filters</span>
                </Button>
             </div>
          </div>
 
          {/* Main Content Area */}
-         <div className="flex-1 overflow-auto p-6 flex flex-col">
+         <div className="flex-1 overflow-auto p-3 sm:p-6 flex flex-col">
             
             {/* View Filters */}
-            <div className="flex gap-3 mb-6 shrink-0 border-b border-border pb-4 flex-wrap">
+            <div className="flex gap-2 sm:gap-3 mb-4 sm:mb-6 shrink-0 border-b border-border pb-3 sm:pb-4 overflow-x-auto no-scrollbar">
                {CATEGORY_TABS.map((tab) => (
                   <button 
                      key={tab.category}
                      data-testid={`button-category-${tab.category}`}
                      onClick={() => { setActiveCategory(tab.category); setNameFilter(null); }}
                      className={cn(
-                        "text-sm font-bold font-serif px-5 py-2.5 transition-all border uppercase tracking-wider",
+                        "text-xs sm:text-sm font-bold font-serif px-3 sm:px-5 py-2 sm:py-2.5 transition-all border uppercase tracking-wider whitespace-nowrap shrink-0",
                         activeCategory === tab.category && !nameFilter
                            ? "bg-black text-white border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] translate-x-[-1px] translate-y-[-1px]" 
                            : "bg-white text-black border-black hover:bg-black hover:text-white"
@@ -473,7 +473,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
             )}
 
             {/* Treemap */}
-            <div className="flex-1 border border-border bg-background relative min-h-[400px]">
+            <div className="flex-1 border border-border bg-background relative min-h-[250px] sm:min-h-[400px]">
 
                {isLoading ? (
                   <div className="flex items-center justify-center h-full">
@@ -548,30 +548,30 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
       <div className="flex flex-col h-full bg-background text-foreground font-mono overflow-hidden transition-colors duration-300">
         
         {/* Top Header Bar */}
-        <div className="h-12 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
-           <div className="flex items-center gap-4">
-              <button data-testid="button-back" onClick={onBack} className="p-1 hover:bg-secondary border border-transparent hover:border-border transition-colors mr-2">
+        <div className="border-b border-border bg-background shrink-0 px-3 sm:px-4 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between">
+           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+              <button data-testid="button-back" onClick={onBack} className="p-1 hover:bg-secondary border border-transparent hover:border-border transition-colors shrink-0">
                  <ArrowLeft className="w-4 h-4 text-muted-foreground" />
               </button>
               {market?.icon && (
-              <div className="w-8 h-8 bg-secondary/50 flex items-center justify-center border border-border overflow-hidden">
-                 <img src={market.icon} className="w-5 h-5 object-contain" alt="market icon" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-secondary/50 flex items-center justify-center border border-border overflow-hidden shrink-0">
+                 <img src={market.icon} className="w-4 h-4 sm:w-5 sm:h-5 object-contain" alt="market icon" />
               </div>
               )}
-              <div>
+              <div className="min-w-0 flex-1">
                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm text-foreground font-serif">{market?.name || "Loading..."}</span>
-                    <span className="bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground border border-border font-mono uppercase">{market?.category || "..."}</span>
+                    <span className="font-medium text-xs sm:text-sm text-foreground font-serif truncate">{market?.name || "Loading..."}</span>
+                    <span className="bg-secondary px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-muted-foreground border border-border font-mono uppercase shrink-0">{market?.category || "..."}</span>
                  </div>
-                 <div className="text-xs text-muted-foreground mt-0.5 font-mono">{market?.event_title || "Loading..."}</div>
+                 <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 font-mono truncate">{market?.event_title || "Loading..."}</div>
               </div>
-              <div className="flex gap-1 ml-4 h-7">
-                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-3 text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}%` : "--"}</button>
-                 <button className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 px-3 text-xs font-medium border border-rose-500/20 transition-colors font-mono">NO {market ? `${market.no_price}%` : "--"}</button>
+              <div className="flex gap-1 shrink-0 h-7">
+                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-2 sm:px-3 text-[10px] sm:text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}%` : "--"}</button>
+                 <button className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 px-2 sm:px-3 text-[10px] sm:text-xs font-medium border border-rose-500/20 transition-colors font-mono">NO {market ? `${market.no_price}%` : "--"}</button>
               </div>
            </div>
 
-           <div className="flex items-center gap-8 text-[11px] text-muted-foreground font-mono">
+           <div className="hidden lg:flex items-center gap-8 text-[11px] text-muted-foreground font-mono">
               <div className="flex flex-col">
                  <span className="text-[10px] font-medium text-muted-foreground/70 mb-0.5 uppercase">End Date</span>
                  <span className="text-foreground font-medium tabular-nums">{market?.end_date || "--"}</span>
@@ -586,7 +586,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               </div>
            </div>
 
-           <div className="flex items-center gap-2">
+           <div className="hidden sm:flex items-center gap-2">
               {market?.slug && (
                 <a 
                   href={`https://polymarket.com/event/${market.event_slug}`}
@@ -603,38 +603,38 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
         </div>
 
         {/* Main Workspace */}
-        <div className="flex flex-1 min-h-0">
+        <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-auto lg:overflow-hidden">
            {/* Left Section (Chart + Bottom Panel) */}
            <div className="flex flex-col flex-1 min-w-0">
               {/* Chart Section */}
               <div className="flex-[3] border-b border-border relative bg-background flex flex-col">
                  {/* Chart Toolbar */}
-                 <div className="h-10 border-b border-border flex items-center px-4 gap-4 bg-background">
-                    <div className="flex items-center bg-background p-0.5 border border-border">
+                 <div className="h-10 border-b border-border flex items-center px-2 sm:px-4 gap-2 sm:gap-4 bg-background overflow-x-auto no-scrollbar">
+                    <div className="flex items-center bg-background p-0.5 border border-border shrink-0">
                        {["1H", "4H", "1D", "1W", "1M", "ALL"].map((tf) => (
                           <button 
                              key={tf} 
                              data-testid={`button-timeframe-${tf}`}
                              onClick={() => setTimeframe(tf)}
-                             className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", timeframe === tf ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                             className={cn("px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-all font-mono", timeframe === tf ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
                           >{tf}</button>
                        ))}
                     </div>
-                    <div className="w-px h-4 bg-border" />
-                    <div className="flex items-center bg-background p-0.5 border border-border">
+                    <div className="w-px h-4 bg-border shrink-0" />
+                    <div className="flex items-center bg-background p-0.5 border border-border shrink-0">
                        <button 
                           data-testid="button-chart-yes"
                           onClick={() => setChartMode("YES")}
-                          className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", chartMode === "YES" ? "bg-emerald-500/20 text-emerald-600 border border-emerald-500/30" : "text-muted-foreground hover:text-foreground border border-transparent")}
+                          className={cn("px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-all font-mono", chartMode === "YES" ? "bg-emerald-500/20 text-emerald-600 border border-emerald-500/30" : "text-muted-foreground hover:text-foreground border border-transparent")}
                        >YES</button>
                        <button 
                           data-testid="button-chart-no"
                           onClick={() => setChartMode("NO")}
-                          className={cn("px-3 py-1 text-[11px] font-medium transition-all font-mono", chartMode === "NO" ? "bg-rose-500/20 text-rose-500 border border-rose-500/30" : "text-muted-foreground hover:text-foreground border border-transparent")}
+                          className={cn("px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-all font-mono", chartMode === "NO" ? "bg-rose-500/20 text-rose-500 border border-rose-500/30" : "text-muted-foreground hover:text-foreground border border-transparent")}
                        >NO</button>
                     </div>
-                    <div className="w-px h-4 bg-border" />
-                    <div className="flex items-center gap-1">
+                    <div className="w-px h-4 bg-border shrink-0 hidden sm:block" />
+                    <div className="hidden sm:flex items-center gap-1 shrink-0">
                        <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium transition-colors font-mono uppercase" onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
@@ -767,7 +767,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
            </div>
 
            {/* Right Section (Market Info + Trade Ticket) */}
-           <div className="flex shrink-0 border-l border-border w-[320px] bg-background">
+           <div className="flex shrink-0 border-t lg:border-t-0 lg:border-l border-border w-full lg:w-[320px] bg-background">
                <div className="flex flex-col w-full h-full">
                   <div className="h-1/2 flex flex-col border-b border-border min-h-0">
                      <MarketInfoPanel market={market} />

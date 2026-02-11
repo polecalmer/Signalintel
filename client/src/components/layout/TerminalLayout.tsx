@@ -30,10 +30,11 @@ interface NavItemProps {
   label: string;
   active?: boolean;
   collapsed?: boolean;
+  onClick?: () => void;
 }
 
-const NavItem = ({ href, icon: Icon, label, active, collapsed }: NavItemProps) => (
-  <Link href={href} className={cn(
+const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavItemProps) => (
+  <Link href={href} onClick={onClick} className={cn(
       "flex items-center gap-3 px-4 py-3 transition-all duration-150 group cursor-pointer border-b border-transparent mx-0 rounded-none",
       active 
         ? "bg-secondary text-foreground border-b-foreground font-bold" 
@@ -45,9 +46,21 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed }: NavItemProps) =
   </Link>
 );
 
+const NAV_ITEMS = [
+  { href: "/", icon: LayoutDashboard, label: "Terminal" },
+  { href: "/markets", icon: TrendingUp, label: "Markets" },
+  { href: "/research", icon: FileText, label: "Research" },
+  { href: "/simulations", icon: Calculator, label: "Transfers & Squad" },
+  { href: "/history", icon: Database, label: "Player Data" },
+  { href: "/scout", icon: Radar, label: "Scout AI" },
+  { href: "/vaults", icon: Trophy, label: "Mini-Leagues" },
+  { href: "/portfolio", icon: Wallet, label: "Portfolio" },
+];
+
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('bespoke-dark-mode');
@@ -66,48 +79,94 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
     localStorage.setItem('bespoke-dark-mode', String(isDark));
   }, [isDark]);
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileMenuOpen]);
+
   return (
     <div className="min-h-screen bg-background text-foreground font-mono selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
       
-      {/* Wireframe Header (Screenshot Aesthetic) */}
-      <header className="h-12 bg-background border-b border-border flex items-center justify-between px-4 shrink-0 z-50 transition-colors duration-300">
-         <div className="flex items-center gap-4">
+      <header className="h-12 bg-background border-b border-border flex items-center justify-between px-3 sm:px-4 shrink-0 z-50 transition-colors duration-300">
+         <div className="flex items-center gap-2 sm:gap-4">
+            <button 
+              className="md:hidden p-1.5 -ml-1 hover:bg-secondary transition-colors"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              data-testid="button-mobile-menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
             <div className="flex items-center gap-2">
-               <div className="w-6 h-6 border border-foreground flex items-center justify-center">
-                  <div className="w-4 h-4 bg-foreground transform rotate-45" />
+               <div className="w-5 h-5 sm:w-6 sm:h-6 border border-foreground flex items-center justify-center">
+                  <div className="w-3 h-3 sm:w-4 sm:h-4 bg-foreground transform rotate-45" />
                </div>
-               <span className="font-serif font-medium text-lg tracking-tight text-foreground">Bespoke Markets</span>
-               <span className="text-[10px] uppercase border border-foreground px-1 font-mono text-foreground">Beta</span>
+               <span className="font-serif font-medium text-base sm:text-lg tracking-tight text-foreground">Bespoke</span>
+               <span className="hidden sm:inline font-serif font-medium text-base sm:text-lg tracking-tight text-foreground">Markets</span>
+               <span className="text-[9px] sm:text-[10px] uppercase border border-foreground px-1 font-mono text-foreground">Beta</span>
             </div>
          </div>
 
-         <div className="flex items-center gap-4">
+         <div className="flex items-center gap-2 sm:gap-4">
              <button 
                onClick={() => setIsDark(!isDark)}
                className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
              >
                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
              </button>
-             <div className="h-6 w-px bg-foreground" />
-             <Menu className="w-5 h-5 cursor-pointer text-foreground" />
+             <div className="hidden sm:block h-6 w-px bg-foreground" />
+             <button className="hidden md:block" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
+               <Menu className="w-5 h-5 cursor-pointer text-foreground" />
+             </button>
          </div>
       </header>
 
+      {mobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 top-12 z-40" onClick={() => setMobileMenuOpen(false)}>
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+          <nav 
+            className="absolute left-0 top-0 bottom-0 w-64 bg-background border-r border-border flex flex-col overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex-1 py-2">
+              {NAV_ITEMS.map(item => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  icon={item.icon}
+                  label={item.label}
+                  active={location === item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                />
+              ))}
+            </div>
+          </nav>
+        </div>
+      )}
+
       <div className="flex flex-1 overflow-hidden">
-        {/* Wireframe Sidebar */}
         <aside className={cn(
-          "bg-background border-r border-border flex flex-col transition-all duration-300",
+          "hidden md:flex bg-background border-r border-border flex-col transition-all duration-300",
           sidebarCollapsed ? "w-14" : "w-52"
         )}>
           <div className="flex-1 py-4 space-y-0">
-            <NavItem href="/" icon={LayoutDashboard} label="Terminal" active={location === "/"} collapsed={sidebarCollapsed} />
-            <NavItem href="/markets" icon={TrendingUp} label="Markets" active={location === "/markets"} collapsed={sidebarCollapsed} />
-            <NavItem href="/research" icon={FileText} label="Research" active={location === "/research"} collapsed={sidebarCollapsed} />
-            <NavItem href="/simulations" icon={Calculator} label="Transfers & Squad" active={location === "/simulations"} collapsed={sidebarCollapsed} />
-            <NavItem href="/history" icon={Database} label="Player Data" active={location === "/history"} collapsed={sidebarCollapsed} />
-            <NavItem href="/scout" icon={Radar} label="Scout AI" active={location === "/scout"} collapsed={sidebarCollapsed} />
-            <NavItem href="/vaults" icon={Trophy} label="Mini-Leagues" active={location === "/vaults"} collapsed={sidebarCollapsed} />
-            <NavItem href="/portfolio" icon={Wallet} label="Portfolio" active={location === "/portfolio"} collapsed={sidebarCollapsed} />
+            {NAV_ITEMS.map(item => (
+              <NavItem
+                key={item.href}
+                href={item.href}
+                icon={item.icon}
+                label={item.label}
+                active={location === item.href}
+                collapsed={sidebarCollapsed}
+              />
+            ))}
           </div>
 
           <button 
@@ -118,7 +177,6 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
           </button>
         </aside>
 
-        {/* Main Content */}
         <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
             {children}
         </main>

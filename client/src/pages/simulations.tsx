@@ -1688,31 +1688,31 @@ function SquadTestMode({ players }: { players: PlayerProjection[] }) {
   return (
     <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
-          <div className="flex items-center gap-3">
-            <Users className="w-3 h-3 text-muted-foreground/50" />
-            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Squad Test Mode</span>
+        <div className="border-b border-border px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 sm:flex sm:items-center sm:justify-between shrink-0 space-y-1 sm:space-y-0">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <Users className="w-3 h-3 text-muted-foreground/50 hidden sm:block" />
+            <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Squad Test</span>
             {liveLoaded && !userEdited && (
-              <span className="text-[8px] font-mono text-green-500/80 border border-green-500/30 px-1.5 py-0.5 bg-green-500/5">LIVE SQUAD</span>
+              <span className="text-[7px] sm:text-[8px] font-mono text-green-500/80 border border-green-500/30 px-1 sm:px-1.5 py-0.5 bg-green-500/5">LIVE SQUAD</span>
             )}
             {!teamId && (
-              <span className="text-[8px] font-mono text-amber-500/80 border border-amber-500/30 px-1.5 py-0.5 bg-amber-500/5">NO TEAM ID</span>
+              <span className="text-[7px] sm:text-[8px] font-mono text-amber-500/80 border border-amber-500/30 px-1 sm:px-1.5 py-0.5 bg-amber-500/5">NO TEAM ID</span>
             )}
             {violations.length > 0 && (
-              <span className="text-[8px] font-mono text-rose-400 border border-rose-500/30 px-1.5 py-0.5 bg-rose-500/5" data-testid="badge-violations">{violations.length} VIOLATION{violations.length > 1 ? "S" : ""}</span>
+              <span className="text-[7px] sm:text-[8px] font-mono text-rose-400 border border-rose-500/30 px-1 sm:px-1.5 py-0.5 bg-rose-500/5" data-testid="badge-violations">{violations.length} VIOLATION{violations.length > 1 ? "S" : ""}</span>
             )}
             {violations.length === 0 && squad.length === 15 && (
-              <span className="text-[8px] font-mono text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 bg-emerald-500/5" data-testid="badge-valid">VALID</span>
+              <span className="text-[7px] sm:text-[8px] font-mono text-emerald-400 border border-emerald-500/30 px-1 sm:px-1.5 py-0.5 bg-emerald-500/5" data-testid="badge-valid">VALID</span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex border border-border">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex border border-border shrink-0">
               {(Object.keys(FORMATIONS) as Formation[]).map(f => (
                 <button
                   key={f}
                   data-testid={`formation-${f}`}
                   className={cn(
-                    "text-[8px] font-mono px-2 py-0.5 transition-colors border-r border-border last:border-r-0",
+                    "text-[7px] sm:text-[8px] font-mono px-1.5 sm:px-2 py-0.5 transition-colors border-r border-border last:border-r-0",
                     formation === f ? "bg-foreground text-background font-bold" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20"
                   )}
                   onClick={() => changeFormation(f)}
@@ -2160,25 +2160,25 @@ function SimulationsInner({ teamId }: { teamId: number }) {
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
-        <div className="h-12 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-1.5 bg-secondary border border-border">
-              <Calculator className="w-4 h-4 text-foreground" />
+        <div className="border-b border-border bg-background shrink-0 px-3 sm:px-6 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="p-1 sm:p-1.5 bg-secondary border border-border">
+              <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
             </div>
             <div>
-              <h1 className="text-sm font-semibold text-foreground font-mono uppercase tracking-wider">GW Simulator</h1>
-              <p className="text-[9px] text-muted-foreground font-mono uppercase">
-                {data ? `GW${data.gameweeks?.[0] ?? ""}–${data.gameweeks?.[data.gameweeks.length - 1] ?? ""} · DEFCON + Poisson · ${data.player_projections.length} players` : "Loading..."}
+              <h1 className="text-xs sm:text-sm font-semibold text-foreground font-mono uppercase tracking-wider">GW Simulator</h1>
+              <p className="text-[8px] sm:text-[9px] text-muted-foreground font-mono uppercase">
+                {data ? `GW${data.gameweeks?.[0] ?? ""}–${data.gameweeks?.[data.gameweeks.length - 1] ?? ""} · ${data.player_projections.length} players` : "Loading..."}
               </p>
             </div>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="flex border border-border">
+          <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar">
+            <div className="flex border border-border shrink-0">
               <button
                 data-testid="tab-projections"
                 className={cn(
-                  "text-[9px] font-mono px-3 py-1.5 transition-colors uppercase tracking-wider flex items-center gap-1.5",
+                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
                   activeTab === "projections"
                     ? "bg-secondary/50 text-foreground"
                     : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
@@ -2186,12 +2186,13 @@ function SimulationsInner({ teamId }: { teamId: number }) {
                 onClick={() => setActiveTab("projections")}
               >
                 <Filter className="w-3 h-3" />
-                Projections
+                <span className="hidden sm:inline">Projections</span>
+                <span className="sm:hidden">Proj</span>
               </button>
               <button
                 data-testid="tab-transfers"
                 className={cn(
-                  "text-[9px] font-mono px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1.5",
+                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
                   activeTab === "transfers"
                     ? "bg-secondary/50 text-foreground"
                     : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
@@ -2199,12 +2200,13 @@ function SimulationsInner({ teamId }: { teamId: number }) {
                 onClick={() => setActiveTab("transfers")}
               >
                 <ArrowRightLeft className="w-3 h-3" />
-                Transfer Planner
+                <span className="hidden sm:inline">Transfer Planner</span>
+                <span className="sm:hidden">Transfers</span>
               </button>
               <button
                 data-testid="tab-leakage"
                 className={cn(
-                  "text-[9px] font-mono px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1.5",
+                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
                   activeTab === "leakage"
                     ? "bg-secondary/50 text-foreground"
                     : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
@@ -2217,7 +2219,7 @@ function SimulationsInner({ teamId }: { teamId: number }) {
               <button
                 data-testid="tab-squad"
                 className={cn(
-                  "text-[9px] font-mono px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1.5",
+                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
                   activeTab === "squad"
                     ? "bg-secondary/50 text-foreground"
                     : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
@@ -2225,11 +2227,12 @@ function SimulationsInner({ teamId }: { teamId: number }) {
                 onClick={() => setActiveTab("squad")}
               >
                 <Users className="w-3 h-3" />
-                Squad Test
+                <span className="hidden sm:inline">Squad Test</span>
+                <span className="sm:hidden">Squad</span>
               </button>
             </div>
             {data && activeTab === "projections" && (
-              <div className="flex items-center gap-2 bg-secondary/30 border border-border px-3 py-1">
+              <div className="hidden sm:flex items-center gap-2 bg-secondary/30 border border-border px-3 py-1 shrink-0">
                 <span className="text-[9px] text-muted-foreground font-mono uppercase">Top 15 Avg:</span>
                 <span className="text-sm font-mono font-bold text-foreground tabular-nums">{data.gw_avg_projected}</span>
                 <span className="text-[9px] text-muted-foreground font-mono">pts</span>
@@ -2250,10 +2253,10 @@ function SimulationsInner({ teamId }: { teamId: number }) {
             <span className="text-[10px] font-mono text-red-400">Failed to load simulation data</span>
           </div>
         ) : data ? (
-          <div className="flex flex-1 overflow-hidden">
+          <div className="flex flex-col sm:flex-row flex-1 overflow-hidden">
             
             {activeTab === "projections" && (
-              <div className="w-64 border-r border-border bg-background flex flex-col shrink-0">
+              <div className="hidden sm:flex w-64 border-r border-border bg-background flex-col shrink-0">
                 <div className="p-3 border-b border-border">
                   <div className="flex justify-between items-center mb-2">
                     <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">

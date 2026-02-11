@@ -907,7 +907,7 @@ export default function Scout() {
                     </p>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 w-full">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
                   {quickPrompts.map((prompt, i) => (
                     <button
                       key={i}

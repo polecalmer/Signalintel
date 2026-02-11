@@ -289,3 +289,11 @@
   opacity: 1 !important;
   border-radius: 0 !important;
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
