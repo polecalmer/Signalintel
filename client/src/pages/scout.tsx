@@ -334,158 +334,213 @@ function MarketCard({
     }
   };
 
+  const displayYes = yesPrice > 0 ? (yesPrice * 100).toFixed(0) : (lastPrice || "—");
+  const displayNo = noPrice > 0 ? (noPrice * 100).toFixed(0) : (100 - (lastPrice || 0) || "—");
+  const pctChange = chartData.length > 1 ? lastPrice - firstPrice : 0;
+
   return (
-    <div data-testid="market-card" className="border border-border bg-background my-3 overflow-hidden">
-      <div className="px-3 py-2 border-b border-border flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="w-3.5 h-3.5 text-foreground" />
-          <span className="text-[10px] font-mono uppercase font-bold text-foreground tracking-wider">{intentType.replace("_", " ")}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {data.edge && (
-            <span className="text-[9px] font-mono text-muted-foreground">
-              Edge: <span className="text-foreground font-bold">{data.edge}</span>
-            </span>
-          )}
-          <span className={cn("text-[9px] font-mono font-bold px-1.5 py-0.5 border border-current/20", confColors[confidence] || "text-muted-foreground")}>
-            {confidence}
-          </span>
-        </div>
-      </div>
+    <div data-testid="market-card" className="my-3 rounded-xl overflow-hidden relative group" style={{
+      background: "linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)",
+      backdropFilter: "blur(20px)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      boxShadow: "0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05)",
+    }}>
+      <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{
+        background: "linear-gradient(135deg, rgba(16,185,129,0.04) 0%, rgba(59,130,246,0.04) 50%, rgba(168,85,247,0.04) 100%)",
+      }} />
 
-      <div className="px-3 pt-2 pb-1">
-        <div className="text-xs font-medium text-foreground leading-tight">{data.market}</div>
-        {data.reasoning && (
-          <div className="text-[10px] text-muted-foreground mt-1 font-mono italic">{data.reasoning}</div>
-        )}
-      </div>
-
-      {(chartData.length > 2 || loadingChart) && (
-        <div className="px-3 py-1">
-          {loadingChart ? (
-            <div className="h-[60px] flex items-center justify-center">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+      <div className="relative z-10">
+        <div className="px-4 py-2.5 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+          <div className="flex items-center gap-2.5">
+            <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{
+              background: intentType.includes("YES") ? "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))" :
+                          intentType.includes("NO") ? "linear-gradient(135deg, rgba(239,68,68,0.2), rgba(239,68,68,0.05))" :
+                          "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))",
+              border: "1px solid rgba(255,255,255,0.1)",
+            }}>
+              <BarChart3 className="w-3 h-3 text-foreground/80" />
             </div>
-          ) : (
-            <div className="h-[60px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id={`mcGrad-${marketId}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={priceUp ? "#10b981" : "#ef4444"} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={priceUp ? "#10b981" : "#ef4444"} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <YAxis domain={["dataMin - 2", "dataMax + 2"]} hide />
-                  <Area
-                    type="monotone"
-                    dataKey="price"
-                    stroke={priceUp ? "#10b981" : "#ef4444"}
-                    strokeWidth={1.5}
-                    fill={`url(#mcGrad-${marketId})`}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="px-3 pb-2">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="flex-1 text-center py-1 border border-border bg-secondary/30">
-            <div className="text-[8px] font-mono text-muted-foreground uppercase">YES</div>
-            <div className="text-sm font-mono font-bold text-emerald-400">
-              {yesPrice > 0 ? `${(yesPrice * 100).toFixed(0)}¢` : `${lastPrice || "—"}¢`}
-            </div>
+            <span className="text-[10px] font-semibold uppercase text-foreground/70 tracking-[0.15em]">{intentType.replace("_", " ")}</span>
           </div>
-          <div className="flex-1 text-center py-1 border border-border bg-secondary/30">
-            <div className="text-[8px] font-mono text-muted-foreground uppercase">NO</div>
-            <div className="text-sm font-mono font-bold text-red-400">
-              {noPrice > 0 ? `${(noPrice * 100).toFixed(0)}¢` : `${100 - (lastPrice || 0) || "—"}¢`}
-            </div>
-          </div>
-        </div>
-
-        {showBetPanel === null ? (
-          <div className="flex gap-1.5">
-            <button
-              data-testid="button-bet-yes"
-              className="flex-1 py-2 text-[10px] font-mono uppercase font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center justify-center gap-1.5"
-              onClick={() => setShowBetPanel("yes")}
-            >
-              <TrendingUp className="w-3 h-3" /> Bet YES
-            </button>
-            <button
-              data-testid="button-bet-no"
-              className="flex-1 py-2 text-[10px] font-mono uppercase font-bold bg-red-600 hover:bg-red-700 text-white transition-colors flex items-center justify-center gap-1.5"
-              onClick={() => setShowBetPanel("no")}
-            >
-              <TrendingUp className="w-3 h-3 rotate-180" /> Bet NO
-            </button>
-          </div>
-        ) : (
-          <div className="border border-border p-2 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className={cn("text-[10px] font-mono uppercase font-bold", showBetPanel === "yes" ? "text-emerald-400" : "text-red-400")}>
-                {showBetPanel === "yes" ? "BUY YES" : "BUY NO"}
+          <div className="flex items-center gap-2.5">
+            {data.edge && (
+              <span className="text-[10px] font-mono" style={{ color: "rgba(255,255,255,0.4)" }}>
+                Edge <span className="text-emerald-400 font-bold">{data.edge}</span>
               </span>
-              <button onClick={() => setShowBetPanel(null)} className="text-muted-foreground hover:text-foreground">
-                <X className="w-3 h-3" />
+            )}
+            <span className={cn(
+              "text-[9px] font-bold px-2 py-0.5 rounded-full",
+              confidence === "HIGH" ? "bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30" :
+              confidence === "MEDIUM" ? "bg-yellow-500/15 text-yellow-400 ring-1 ring-yellow-500/30" :
+              "bg-red-500/15 text-red-400 ring-1 ring-red-500/30"
+            )}>
+              {confidence}
+            </span>
+          </div>
+        </div>
+
+        <div className="px-4 pt-3 pb-1.5">
+          <div className="text-[13px] font-semibold text-foreground/90 leading-snug tracking-tight">{data.market}</div>
+          {data.reasoning && (
+            <div className="text-[10px] mt-1.5 leading-relaxed" style={{ color: "rgba(255,255,255,0.35)" }}>{data.reasoning}</div>
+          )}
+        </div>
+
+        {(chartData.length > 2 || loadingChart) && (
+          <div className="px-4 pt-1 pb-0.5">
+            {loadingChart ? (
+              <div className="h-[56px] flex items-center justify-center">
+                <Loader2 className="w-4 h-4 animate-spin text-foreground/20" />
+              </div>
+            ) : (
+              <div className="h-[56px] relative">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id={`mcGrad-${marketId}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={priceUp ? "#10b981" : "#ef4444"} stopOpacity={0.25} />
+                        <stop offset="100%" stopColor={priceUp ? "#10b981" : "#ef4444"} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <YAxis domain={["dataMin - 2", "dataMax + 2"]} hide />
+                    <Area
+                      type="monotone"
+                      dataKey="price"
+                      stroke={priceUp ? "#34d399" : "#f87171"}
+                      strokeWidth={2}
+                      fill={`url(#mcGrad-${marketId})`}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+                {pctChange !== 0 && (
+                  <div className={cn("absolute top-0 right-0 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md", priceUp ? "text-emerald-400 bg-emerald-500/10" : "text-red-400 bg-red-500/10")}>
+                    {priceUp ? "+" : ""}{pctChange}¢
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="px-4 pb-3 pt-1.5">
+          <div className="flex items-stretch gap-2 mb-2.5">
+            <div className="flex-1 rounded-lg py-2 px-3 text-center relative overflow-hidden" style={{
+              background: "linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0.02) 100%)",
+              border: "1px solid rgba(16,185,129,0.15)",
+            }}>
+              <div className="text-[8px] font-semibold uppercase tracking-[0.2em] text-emerald-400/60 mb-0.5">Yes</div>
+              <div className="text-lg font-bold text-emerald-400 font-mono tabular-nums leading-none">
+                {displayYes}<span className="text-[10px] font-normal text-emerald-400/50 ml-0.5">¢</span>
+              </div>
+            </div>
+            <div className="flex-1 rounded-lg py-2 px-3 text-center relative overflow-hidden" style={{
+              background: "linear-gradient(135deg, rgba(239,68,68,0.08) 0%, rgba(239,68,68,0.02) 100%)",
+              border: "1px solid rgba(239,68,68,0.15)",
+            }}>
+              <div className="text-[8px] font-semibold uppercase tracking-[0.2em] text-red-400/60 mb-0.5">No</div>
+              <div className="text-lg font-bold text-red-400 font-mono tabular-nums leading-none">
+                {displayNo}<span className="text-[10px] font-normal text-red-400/50 ml-0.5">¢</span>
+              </div>
+            </div>
+          </div>
+
+          {showBetPanel === null ? (
+            <div className="flex gap-2">
+              <button
+                data-testid="button-bet-yes"
+                className="flex-1 py-2.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider text-white transition-all duration-200 flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-emerald-500/20 hover:scale-[1.02] active:scale-[0.98]"
+                style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+                onClick={() => setShowBetPanel("yes")}
+              >
+                <TrendingUp className="w-3.5 h-3.5" /> Bet Yes
+              </button>
+              <button
+                data-testid="button-bet-no"
+                className="flex-1 py-2.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider text-white transition-all duration-200 flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98]"
+                style={{ background: "linear-gradient(135deg, #dc2626, #ef4444)" }}
+                onClick={() => setShowBetPanel("no")}
+              >
+                <TrendingUp className="w-3.5 h-3.5 rotate-180" /> Bet No
               </button>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="flex-1 flex items-center bg-background border border-border px-2 py-1">
-                <span className="text-[10px] font-mono text-muted-foreground">$</span>
-                <input
-                  data-testid="input-bet-amount"
-                  type="number"
-                  value={betAmount}
-                  onChange={(e) => setBetAmount(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="flex-1 bg-transparent text-right text-[11px] font-mono text-foreground outline-none ml-1 w-16"
-                />
-              </div>
-              {[25, 50, 100].map(amt => (
-                <button
-                  key={amt}
-                  data-testid={`button-quick-bet-${amt}`}
-                  onClick={() => setBetAmount(amt)}
-                  className={cn(
-                    "px-2 py-1 text-[9px] font-mono border transition-colors",
-                    betAmount === amt
-                      ? "bg-foreground text-background border-foreground"
-                      : "bg-background text-muted-foreground border-border hover:bg-secondary"
-                  )}
-                >
-                  ${amt}
+          ) : (
+            <div className="rounded-lg p-3 space-y-2.5" style={{
+              background: "rgba(255,255,255,0.02)",
+              border: "1px solid rgba(255,255,255,0.08)",
+            }}>
+              <div className="flex items-center justify-between">
+                <span className={cn("text-[11px] font-bold uppercase tracking-wider", showBetPanel === "yes" ? "text-emerald-400" : "text-red-400")}>
+                  {showBetPanel === "yes" ? "Buy Yes" : "Buy No"}
+                </span>
+                <button onClick={() => setShowBetPanel(null)} className="w-5 h-5 rounded-full flex items-center justify-center text-foreground/30 hover:text-foreground/60 hover:bg-white/5 transition-all">
+                  <X className="w-3 h-3" />
                 </button>
-              ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 flex items-center rounded-lg px-3 py-1.5" style={{
+                  background: "rgba(0,0,0,0.3)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}>
+                  <span className="text-[11px] font-mono text-foreground/30">$</span>
+                  <input
+                    data-testid="input-bet-amount"
+                    type="number"
+                    value={betAmount}
+                    onChange={(e) => setBetAmount(Math.max(0, parseInt(e.target.value) || 0))}
+                    className="flex-1 bg-transparent text-right text-sm font-mono font-bold text-foreground outline-none ml-1 w-16"
+                  />
+                </div>
+                {[25, 50, 100].map(amt => (
+                  <button
+                    key={amt}
+                    data-testid={`button-quick-bet-${amt}`}
+                    onClick={() => setBetAmount(amt)}
+                    className={cn(
+                      "px-2.5 py-1.5 text-[10px] font-mono font-bold rounded-md transition-all duration-150",
+                      betAmount === amt
+                        ? "bg-foreground/90 text-background shadow-md"
+                        : "text-foreground/40 hover:text-foreground/70 hover:bg-white/5"
+                    )}
+                    style={betAmount !== amt ? { border: "1px solid rgba(255,255,255,0.08)" } : undefined}
+                  >
+                    ${amt}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center justify-between text-[10px] font-mono px-1" style={{ color: "rgba(255,255,255,0.35)" }}>
+                <span>Est. payout</span>
+                <span className="text-foreground/80 font-bold">
+                  ${showBetPanel === "yes"
+                    ? (yesPrice > 0 ? (betAmount / yesPrice).toFixed(2) : "—")
+                    : (noPrice > 0 ? (betAmount / noPrice).toFixed(2) : "—")}
+                </span>
+              </div>
+              <button
+                data-testid="button-confirm-bet"
+                className={cn(
+                  "w-full py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider text-white transition-all duration-200 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]",
+                  isExecuting && "opacity-70 cursor-not-allowed"
+                )}
+                style={{
+                  background: showBetPanel === "yes"
+                    ? "linear-gradient(135deg, #059669, #10b981)"
+                    : "linear-gradient(135deg, #dc2626, #ef4444)",
+                  boxShadow: showBetPanel === "yes"
+                    ? "0 4px 16px rgba(16,185,129,0.25)"
+                    : "0 4px 16px rgba(239,68,68,0.25)",
+                }}
+                onClick={() => handleBet(showBetPanel)}
+                disabled={isExecuting || betAmount <= 0}
+              >
+                {isExecuting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                {isExecuting ? "Executing..." : `Confirm ${showBetPanel === "yes" ? "Yes" : "No"} — $${betAmount}`}
+              </button>
+              <p className="text-[8px] text-center font-mono" style={{ color: "rgba(255,255,255,0.2)" }}>Simulated trading. No real funds.</p>
             </div>
-            <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
-              <span>Est. payout</span>
-              <span className="text-foreground font-bold">
-                ${showBetPanel === "yes"
-                  ? (yesPrice > 0 ? (betAmount / yesPrice).toFixed(2) : "—")
-                  : (noPrice > 0 ? (betAmount / noPrice).toFixed(2) : "—")}
-              </span>
-            </div>
-            <button
-              data-testid="button-confirm-bet"
-              className={cn(
-                "w-full py-1.5 text-[10px] font-mono uppercase font-bold text-white transition-colors flex items-center justify-center gap-1.5",
-                showBetPanel === "yes" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-red-600 hover:bg-red-700"
-              )}
-              onClick={() => handleBet(showBetPanel)}
-              disabled={isExecuting || betAmount <= 0}
-            >
-              {isExecuting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-              {isExecuting ? "Executing..." : `Confirm ${showBetPanel.toUpperCase()} — $${betAmount}`}
-            </button>
-            <p className="text-[7px] text-center text-muted-foreground font-mono">Simulated trading. No real funds.</p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

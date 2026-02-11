@@ -127,29 +127,38 @@ function MiniMarketCard({ data }: { data: Record<string, string> }) {
   };
 
   return (
-    <div className="border border-border bg-background my-2 overflow-hidden">
-      <div className="px-2 py-1.5 border-b border-border flex items-center justify-between">
+    <div className="my-2 rounded-lg overflow-hidden relative group" style={{
+      background: "linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      boxShadow: "0 2px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)",
+    }}>
+      <div className="px-2.5 py-1.5 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <div className="flex items-center gap-1.5">
-          <Zap className="w-2.5 h-2.5 text-foreground" />
-          <span className="text-[9px] font-mono uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
+          <Zap className="w-2.5 h-2.5 text-foreground/70" />
+          <span className="text-[9px] font-semibold uppercase text-foreground/60 tracking-[0.12em]">{intentType.replace("_", " ")}</span>
         </div>
-        <span className={cn("text-[8px] font-mono font-bold", confColors[confidence] || "text-muted-foreground")}>{confidence}</span>
+        <span className={cn(
+          "text-[8px] font-bold px-1.5 py-0.5 rounded-full",
+          confidence === "HIGH" ? "bg-emerald-500/15 text-emerald-400" :
+          confidence === "MEDIUM" ? "bg-yellow-500/15 text-yellow-400" :
+          "bg-red-500/15 text-red-400"
+        )}>{confidence}</span>
       </div>
-      <div className="px-2 py-1.5">
-        <div className="text-[10px] font-medium text-foreground">{data.market}</div>
+      <div className="px-2.5 py-2">
+        <div className="text-[10px] font-semibold text-foreground/85">{data.market}</div>
         {data.edge && (
-          <div className="text-[9px] font-mono text-muted-foreground mt-0.5">Edge: <span className="text-foreground font-bold">{data.edge}</span></div>
+          <div className="text-[9px] font-mono mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>Edge <span className="text-emerald-400 font-bold">{data.edge}</span></div>
         )}
-        <div className="flex items-center gap-1.5 mt-1.5">
+        <div className="flex items-center gap-2 mt-1.5">
           {(yesPrice > 0 || noPrice > 0) && (
             <>
-              <span className="text-[9px] font-mono font-bold text-emerald-400">YES {yesPrice > 0 ? `${(yesPrice * 100).toFixed(0)}¢` : "—"}</span>
-              <span className="text-[9px] font-mono text-muted-foreground">/</span>
-              <span className="text-[9px] font-mono font-bold text-red-400">NO {noPrice > 0 ? `${(noPrice * 100).toFixed(0)}¢` : "—"}</span>
+              <span className="text-[10px] font-mono font-bold text-emerald-400">{yesPrice > 0 ? `${(yesPrice * 100).toFixed(0)}¢` : "—"}</span>
+              <span className="text-[8px]" style={{ color: "rgba(255,255,255,0.15)" }}>/</span>
+              <span className="text-[10px] font-mono font-bold text-red-400">{noPrice > 0 ? `${(noPrice * 100).toFixed(0)}¢` : "—"}</span>
             </>
           )}
           <button
-            className="ml-auto flex items-center gap-1 text-[8px] font-mono text-muted-foreground hover:text-foreground transition-colors"
+            className="ml-auto flex items-center gap-1 text-[8px] font-semibold text-foreground/30 hover:text-foreground/60 transition-colors"
             onClick={() => navigate("/markets")}
           >
             <ExternalLink className="w-2 h-2" /> Markets
