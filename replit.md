@@ -16,7 +16,7 @@ Preferred communication style: Simple, everyday language.
 - **UI Components:** shadcn/ui (New York style) built on Radix UI with Tailwind CSS v4
 - **Data Fetching:** TanStack React Query
 - **Charts:** Recharts
-- **Fonts:** Space Grotesk, JetBrains Mono, Inter
+- **Fonts:** JetBrains Mono (unified single font across entire app)
 - **Design Language:** Terminal/Bloomberg-inspired aesthetic, dark theme, sharp corners, monospace typography.
 - **Path Aliases:** `@/` for `client/src/`, `@shared/` for `shared/`, `@assets/` for `attached_assets/`.
 - **Customizable Widget Grid:** Responsive CSS grid layout with drag-to-reorder, preset size cycling (sm/md/lg/full → column spans), widget toggle on/off, and persistent order/size/visibility in `localStorage`. Grid snaps widgets to columns (1/2/3 col responsive) preventing overlap and misalignment.

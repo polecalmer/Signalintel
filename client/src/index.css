@@ -42,10 +42,10 @@
   --color-pl-green: hsl(158 82% 40%);
   --color-poly-blue: hsl(215 90% 50%); 
 
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-serif: 'Times New Roman', serif;
+  --font-sans: 'JetBrains Mono', monospace;
+  --font-serif: 'JetBrains Mono', monospace;
   --font-mono: 'JetBrains Mono', monospace;
-  --font-display: 'Times New Roman', serif;
+  --font-display: 'JetBrains Mono', monospace;
 }
 
 :root {
