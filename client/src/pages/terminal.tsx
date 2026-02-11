@@ -148,6 +148,9 @@ function XStatsWidget() {
 }
 
 function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: any[]; bench: any[]; bank: number; autoSubResults: Set<number>; teamData: any }) {
+  const { data: simData } = useQuery<any>({ queryKey: ["/api/simulations"] });
+  const projections: any[] = simData?.projections || [];
+
   const gwStarters = picks.filter((p: any) => p.position <= 11);
   const gwBench = picks.filter((p: any) => p.position > 11);
   const gwPlayersPlayed = gwStarters.filter((p: any) => p.minutes > 0).length;
@@ -158,9 +161,27 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
   const gwTotalBonus = gwStarters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
   const gwTransferCost = teamData?.gw_history?.event_transfers_cost || 0;
   const gwCurrentLiveScore = gwLivePoints - gwTransferCost;
-  const gwAvgPts = gwPlayersPlayed > 0 ? gwLivePoints / gwPlayersPlayed : 4;
-  const gwEstRemaining = gwPlayersLeft > 0 ? Math.round(gwAvgPts * gwPlayersLeft) : 0;
-  const gwEstFinal = gwCurrentLiveScore + gwAutoSubPoints + gwEstRemaining;
+
+  const gwEstFinal = (() => {
+    if (projections.length === 0) {
+      const gwAvgPts = gwPlayersPlayed > 0 ? gwLivePoints / gwPlayersPlayed : 4;
+      const gwEstRemaining = gwPlayersLeft > 0 ? Math.round(gwAvgPts * gwPlayersLeft) : 0;
+      return gwCurrentLiveScore + gwAutoSubPoints + gwEstRemaining;
+    }
+    const projMap = new Map(projections.map((p: any) => [p.id, p]));
+    let projected = 0;
+    for (const p of gwStarters) {
+      if (p.has_played) {
+        projected += (p.event_points || 0) * (p.multiplier || 1);
+      } else {
+        const proj = projMap.get(p.element);
+        projected += (proj?.projected_pts || 0) * (p.multiplier || 1);
+      }
+    }
+    projected += gwAutoSubPoints;
+    projected -= gwTransferCost;
+    return Math.round(projected * 10) / 10;
+  })();
 
   return (
     <div className="space-y-0">
