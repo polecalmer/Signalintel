@@ -8,6 +8,7 @@ import {
   Check,
   Maximize2,
   Minimize2,
+  GripHorizontal,
 } from "lucide-react";
 
 export interface WidgetConfig {
@@ -22,7 +23,7 @@ export interface WidgetConfig {
 
 const VISIBILITY_KEY = "bespoke-widget-visibility-v3";
 const ORDER_KEY = "bespoke-widget-order-v5";
-const SIZE_KEY = "bespoke-widget-sizes-v7";
+const SIZE_KEY = "bespoke-widget-sizes-v8";
 
 const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg"];
 
@@ -56,55 +57,6 @@ function getGridCols(): number {
   if (w >= 1024) return 3;
   if (w >= 640) return 2;
   return 1;
-}
-
-function repackSizes(
-  widgets: { id: string; size: WidgetConfig["size"]; minSize?: string }[],
-  totalCols: number
-): Record<string, WidgetConfig["size"]> {
-  if (totalCols <= 1) return {};
-
-  const updates: Record<string, WidgetConfig["size"]> = {};
-  let col = 0;
-  let rowWidgets: { id: string; span: number; minSize?: string }[] = [];
-
-  const flushRow = () => {
-    if (rowWidgets.length === 0) return;
-    const used = rowWidgets.reduce((s, w) => s + w.span, 0);
-    const remaining = totalCols - used;
-    if (remaining > 0) {
-      const last = rowWidgets[rowWidgets.length - 1];
-      const newSpan = Math.min(last.span + remaining, 2);
-      if (newSpan !== last.span) {
-        const newSize = spanToSize(newSpan);
-        const clamped = clampSize(newSize, last.minSize);
-        updates[last.id] = clamped;
-        last.span = sizeToSpan(clamped);
-      }
-    }
-  };
-
-  for (const w of widgets) {
-    const span = sizeToSpan(w.size);
-
-    if (col + span > totalCols) {
-      flushRow();
-      col = 0;
-      rowWidgets = [];
-    }
-
-    rowWidgets.push({ id: w.id, span, minSize: w.minSize });
-    col += span;
-
-    if (col >= totalCols) {
-      flushRow();
-      col = 0;
-      rowWidgets = [];
-    }
-  }
-
-  flushRow();
-  return updates;
 }
 
 export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
@@ -144,36 +96,9 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
     return s;
   });
 
-  const applyRepack = useCallback((currentSizes: Record<string, WidgetConfig["size"]>, currentOrder: string[]) => {
-    const totalCols = getGridCols();
-    if (totalCols <= 1) return currentSizes;
-
-    const visibleOrdered = currentOrder
-      .filter(id => {
-        const vis = visibility[id];
-        const def = defaultWidgets.find(w => w.id === id);
-        return vis ?? def?.visible ?? false;
-      })
-      .map(id => {
-        const def = defaultWidgets.find(w => w.id === id);
-        return {
-          id,
-          size: clampSize(currentSizes[id] ?? def?.size ?? "sm", def?.minSize),
-          minSize: def?.minSize,
-        };
-      });
-
-    const updates = repackSizes(visibleOrdered, totalCols);
-    if (Object.keys(updates).length === 0) return currentSizes;
-
-    const merged = { ...currentSizes, ...updates };
-    localStorage.setItem(SIZE_KEY, JSON.stringify(merged));
-    return merged;
-  }, [defaultWidgets, visibility]);
-
   useEffect(() => {
-    setSizes(prev => applyRepack(prev, order));
-  }, [order, visibility]);
+    localStorage.setItem(SIZE_KEY, JSON.stringify(sizes));
+  }, [sizes]);
 
   const widgets = defaultWidgets.map(w => ({
     ...w,
@@ -216,12 +141,8 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
   const setSize = useCallback((id: string, size: WidgetConfig["size"]) => {
     const widget = defaultWidgets.find(w => w.id === id);
     const clamped = clampSize(size, widget?.minSize);
-    setSizes(prev => {
-      const updated = { ...prev, [id]: clamped };
-      const repacked = applyRepack(updated, order);
-      return repacked;
-    });
-  }, [defaultWidgets, order, applyRepack]);
+    setSizes(prev => ({ ...prev, [id]: clamped }));
+  }, [defaultWidgets]);
 
   const cycleSize = useCallback((id: string) => {
     const widget = defaultWidgets.find(w => w.id === id);
@@ -230,15 +151,12 @@ export function useWidgetLayout(defaultWidgets: WidgetConfig[]) {
 
     setSizes(prev => {
       const current = prev[id] || "sm";
-      const currentIdx = SIZE_CYCLE.indexOf(current);
-      let nextIdx = (currentIdx + 1) % SIZE_CYCLE.length;
-      if (nextIdx < minIdx) nextIdx = minIdx;
-      const next = SIZE_CYCLE[nextIdx];
-      const updated = { ...prev, [id]: next };
-      const repacked = applyRepack(updated, order);
-      return repacked;
+      const currentSpan = sizeToSpan(current);
+      const nextSize = currentSpan >= 2 ? "sm" : "lg";
+      const clamped = clampSize(nextSize as WidgetConfig["size"], widget?.minSize);
+      return { ...prev, [id]: clamped };
     });
-  }, [defaultWidgets, order, applyRepack]);
+  }, [defaultWidgets]);
 
   const resetLayout = useCallback(() => {
     localStorage.removeItem(VISIBILITY_KEY);
@@ -365,6 +283,15 @@ interface DragData {
   dropIdx: number | null;
 }
 
+interface ResizeData {
+  id: string;
+  startX: number;
+  startWidth: number;
+  currentX: number;
+  originalSize: WidgetConfig["size"];
+  previewSize: WidgetConfig["size"] | null;
+}
+
 export function WidgetGrid({
   widgets,
   reorder,
@@ -383,8 +310,11 @@ export function WidgetGrid({
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const dragRef = useRef<DragData | null>(null);
+  const resizeRef = useRef<ResizeData | null>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const [, forceRender] = useState(0);
+  const [resizingId, setResizingId] = useState<string | null>(null);
+  const [resizePreview, setResizePreview] = useState<WidgetConfig["size"] | null>(null);
 
   const visibleWidgets = useMemo(() =>
     [...widgets]
@@ -400,6 +330,8 @@ export function WidgetGrid({
   reorderRef.current = reorder;
   const moveToIndexRef = useRef(moveToIndex);
   moveToIndexRef.current = moveToIndex;
+  const setSizeRef = useRef(setSize);
+  setSizeRef.current = setSize;
 
   const findDropIndex = useCallback((clientX: number, clientY: number, dragId: string): number => {
     const vw = visibleWidgetsRef.current;
@@ -431,7 +363,7 @@ export function WidgetGrid({
 
   const handlePointerDown = useCallback((e: React.PointerEvent, id: string) => {
     const target = e.target as HTMLElement;
-    if (target.closest("button")) return;
+    if (target.closest("button") || target.closest("[data-resize-handle]")) return;
 
     e.preventDefault();
     e.stopPropagation();
@@ -533,6 +465,87 @@ export function WidgetGrid({
     window.addEventListener("blur", cancelDrag);
   }, [findDropIndex]);
 
+  const handleResizePointerDown = useCallback((e: React.PointerEvent, id: string, currentSize: WidgetConfig["size"]) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const el = widgetRefs.current.get(id);
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    const handleEl = e.currentTarget as HTMLElement;
+    const pointerId = e.pointerId;
+    handleEl.setPointerCapture(pointerId);
+
+    resizeRef.current = {
+      id,
+      startX: e.clientX,
+      startWidth: rect.width,
+      currentX: e.clientX,
+      originalSize: currentSize,
+      previewSize: null,
+    };
+    setResizingId(id);
+    setResizePreview(null);
+
+    const gridCols = getGridCols();
+    const containerWidth = containerRef.current?.getBoundingClientRect().width || rect.width * 2;
+    const colWidth = containerWidth / gridCols;
+
+    const onMove = (ev: PointerEvent) => {
+      const resize = resizeRef.current;
+      if (!resize) return;
+      ev.preventDefault();
+      resize.currentX = ev.clientX;
+
+      const deltaX = ev.clientX - resize.startX;
+      const currentSpan = sizeToSpan(resize.originalSize);
+
+      let newSize: WidgetConfig["size"] = resize.originalSize;
+      if (currentSpan === 1 && deltaX > colWidth * 0.3) {
+        newSize = "lg";
+      } else if (currentSpan === 2 && deltaX < -colWidth * 0.3) {
+        newSize = "sm";
+      }
+
+      if (newSize !== resize.previewSize) {
+        resize.previewSize = newSize;
+        setResizePreview(newSize);
+      }
+    };
+
+    const finishResize = () => {
+      cleanup();
+      const resize = resizeRef.current;
+      if (resize && resize.previewSize && resize.previewSize !== resize.originalSize) {
+        setSizeRef.current(resize.id, resize.previewSize);
+      }
+      resizeRef.current = null;
+      setResizingId(null);
+      setResizePreview(null);
+    };
+
+    const cancelResize = () => {
+      cleanup();
+      resizeRef.current = null;
+      setResizingId(null);
+      setResizePreview(null);
+    };
+
+    const cleanup = () => {
+      try { handleEl.releasePointerCapture(pointerId); } catch {}
+      handleEl.removeEventListener("pointermove", onMove);
+      handleEl.removeEventListener("pointerup", finishResize);
+      handleEl.removeEventListener("pointercancel", cancelResize);
+      handleEl.removeEventListener("lostpointercapture", finishResize);
+    };
+
+    handleEl.addEventListener("pointermove", onMove);
+    handleEl.addEventListener("pointerup", finishResize);
+    handleEl.addEventListener("pointercancel", cancelResize);
+    handleEl.addEventListener("lostpointercapture", finishResize);
+  }, []);
+
   const drag = dragRef.current;
   const hasMoved = drag ? Math.hypot(drag.curX - drag.startX, drag.curY - drag.startY) > 4 : false;
   const dragIdx = drag ? visibleWidgets.findIndex(w => w.id === drag.id) : -1;
@@ -543,7 +556,8 @@ export function WidgetGrid({
       ref={containerRef}
       className={cn(
         "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 items-start [grid-auto-flow:dense] [grid-auto-rows:auto]",
-        drag && hasMoved && "select-none"
+        (drag && hasMoved) && "select-none",
+        resizingId && "select-none"
       )}
     >
       {visibleWidgets.map((w, i) => {
@@ -551,9 +565,11 @@ export function WidgetGrid({
         const showDropBefore = hasMoved && dropIndex === i && dragIdx !== i && dragIdx !== i - 1;
         const showDropAfter = hasMoved && dropIndex === visibleWidgets.length && i === visibleWidgets.length - 1 && dragIdx !== i;
 
-        const isWide = w.size === "full" || w.size === "lg";
-        const colSpan = isWide ? "col-span-2" : "col-span-1";
-        const rowSpan = isWide ? "row-span-2" : "";
+        const effectiveSize = (resizingId === w.id && resizePreview) ? resizePreview : w.size;
+        const isWide = effectiveSize === "full" || effectiveSize === "lg";
+        const colSpan = isWide ? "sm:col-span-2" : "col-span-1";
+        const rowSpan = isWide ? "sm:row-span-2" : "";
+        const isResizing = resizingId === w.id;
 
         return (
           <React.Fragment key={w.id}>
@@ -567,12 +583,15 @@ export function WidgetGrid({
               ref={(el) => { if (el) widgetRefs.current.set(w.id, el); }}
               data-testid={`widget-${w.id}`}
               className={cn(
-                "bg-background border overflow-hidden transition-all duration-150 w-full",
+                "bg-background border overflow-hidden w-full relative group/widget",
                 colSpan,
                 rowSpan,
                 isBeingDragged
                   ? "opacity-25 border-dashed border-muted-foreground/20 scale-[0.98]"
-                  : "border-border"
+                  : isResizing
+                    ? "border-emerald-500/60 shadow-lg shadow-emerald-500/10"
+                    : "border-border",
+                isResizing ? "" : "transition-all duration-200"
               )}
             >
               <div
@@ -590,20 +609,45 @@ export function WidgetGrid({
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); cycleSize(w.id); }}
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-secondary/30 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2.5 py-1 cursor-pointer active:scale-95"
-                  title="Click to resize"
+                  title="Click to toggle size"
                   data-testid={`widget-resize-${w.id}`}
                 >
-                  {w.size === "lg" ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-                  <span className="uppercase font-bold">{SIZE_LABELS[w.size]}</span>
+                  {isWide ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+                  <span className="uppercase font-bold">{SIZE_LABELS[effectiveSize]}</span>
                 </button>
               </div>
 
               <div className={cn(
                 "overflow-auto",
-                w.id === "intel-feed" ? "" : 
+                w.id === "intel-feed" ? "" :
                 w.id === "pitch" ? "max-h-[600px]" : "max-h-[400px]"
               )}>
                 {renderWidget(w.id)}
+              </div>
+
+              {isResizing && resizePreview && resizePreview !== w.size && (
+                <div className="absolute inset-0 bg-emerald-500/5 border-2 border-emerald-500/40 pointer-events-none z-10 flex items-center justify-center">
+                  <div className="bg-background/90 border border-emerald-500/60 px-3 py-1.5 backdrop-blur-sm">
+                    <span className="text-[11px] font-mono font-bold text-emerald-400 uppercase">
+                      {resizePreview === "lg" ? "Expand to 2 columns" : "Shrink to 1 column"}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div
+                data-resize-handle
+                className={cn(
+                  "absolute top-0 right-0 w-3 h-full cursor-ew-resize z-20 flex items-center justify-end",
+                  "opacity-0 group-hover/widget:opacity-100 transition-opacity",
+                  isResizing && "opacity-100"
+                )}
+                onPointerDown={(e) => handleResizePointerDown(e, w.id, w.size)}
+              >
+                <div className={cn(
+                  "w-1 h-12 rounded-full transition-colors mr-0.5",
+                  isResizing ? "bg-emerald-500" : "bg-muted-foreground/30 group-hover/widget:bg-emerald-500/60"
+                )} />
               </div>
             </div>
 
