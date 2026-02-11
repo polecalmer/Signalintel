@@ -49,7 +49,7 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavIte
 const NAV_ITEMS = [
   { href: "/", icon: LayoutDashboard, label: "Terminal" },
   { href: "/markets", icon: TrendingUp, label: "Markets" },
-  { href: "/research", icon: FileText, label: "Research" },
+  { href: "/research", icon: FileText, label: "Analysis" },
   { href: "/simulations", icon: Calculator, label: "Transfers & Squad" },
   { href: "/history", icon: Database, label: "Player Data" },
   { href: "/scout", icon: Radar, label: "Scout AI" },
