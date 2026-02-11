@@ -20,9 +20,9 @@ export interface WidgetConfig {
   minSize?: "sm" | "md" | "lg";
 }
 
-const VISIBILITY_KEY = "bespoke-widget-visibility-v2";
-const ORDER_KEY = "bespoke-widget-order-v4";
-const SIZE_KEY = "bespoke-widget-sizes-v6";
+const VISIBILITY_KEY = "bespoke-widget-visibility-v3";
+const ORDER_KEY = "bespoke-widget-order-v5";
+const SIZE_KEY = "bespoke-widget-sizes-v7";
 
 const SIZE_CYCLE: WidgetConfig["size"][] = ["sm", "md", "lg"];
 
@@ -542,7 +542,7 @@ export function WidgetGrid({
     <div
       ref={containerRef}
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 auto-rows-min items-start",
+        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 auto-rows-min items-start [grid-auto-flow:dense]",
         drag && hasMoved && "select-none"
       )}
     >
@@ -587,8 +587,8 @@ export function WidgetGrid({
                 </div>
                 <button
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); cycleSize(w.id); }}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-secondary/20 hover:bg-secondary/50 hover:border-foreground/30 text-muted-foreground hover:text-foreground transition-all px-2 py-0.5 cursor-pointer"
+                  onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-secondary/30 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2.5 py-1 cursor-pointer active:scale-95"
                   title="Click to resize"
                   data-testid={`widget-resize-${w.id}`}
                 >
@@ -599,7 +599,8 @@ export function WidgetGrid({
 
               <div className={cn(
                 "overflow-auto",
-                w.id === "pitch" || w.id === "intel-feed" ? "" : "max-h-[400px]"
+                w.id === "intel-feed" ? "" : 
+                w.id === "pitch" ? "max-h-[600px]" : "max-h-[400px]"
               )}>
                 {renderWidget(w.id)}
               </div>
