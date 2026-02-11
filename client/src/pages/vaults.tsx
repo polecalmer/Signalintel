@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -111,6 +111,7 @@ function LeagueDetailView({ league, onBack }: {
   onBack: () => void;
 }) {
   const [detailTab, setDetailTab] = useState("Overview");
+  const [analyticsChart, setAnalyticsChart] = useState<"winprob" | "gwpoints">("winprob");
   const { toast } = useToast();
 
   const { data: leagueData, isLoading, error } = useQuery<any>({
@@ -130,6 +131,22 @@ function LeagueDetailView({ league, onBack }: {
   const currentGW = winProbData.length;
   const lastGWProbs = winProbData.length > 0 ? winProbData[winProbData.length - 1] : {};
   const estLastTotal = estSorted.length > 0 ? (estSorted[estSorted.length - 1]?.est_total ?? estSorted[estSorted.length - 1]?.total ?? 0) : 0;
+
+  const gwPointsData = useMemo(() => {
+    if (!standings.length || !Object.keys(histories).length) return [];
+    const maxGW = Math.max(...Object.values(histories).map((h: any[]) => h.length), 1);
+    const data: Record<string, any>[] = [];
+    for (let gw = 1; gw <= maxGW; gw++) {
+      const row: Record<string, any> = { gw: `GW${gw}` };
+      for (const team of standings) {
+        const teamHistory = histories[team.entry] || [];
+        const gwEntry = teamHistory.find((h: any) => h.event === gw);
+        row[team.entry_name] = gwEntry?.points ?? null;
+      }
+      data.push(row);
+    }
+    return data;
+  }, [standings, histories]);
 
   const kpiData = [
     { label: "League", value: leagueInfo?.name || league.name, change: `${standings.length} managers` },
@@ -330,10 +347,30 @@ function LeagueDetailView({ league, onBack }: {
                   );
                 })()}
 
-                {winProbData.length > 0 && (
+                {(winProbData.length > 0 || gwPointsData.length > 0) && (
                   <div className="bg-background border border-border flex flex-col">
                     <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
-                      <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Implied Win Probability by Gameweek</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">
+                          {analyticsChart === "winprob" ? "Implied Win Probability by Gameweek" : "GW Points by Gameweek"}
+                        </span>
+                        <div className="flex items-center border border-border">
+                          <button
+                            data-testid="button-vaults-chart-winprob"
+                            className={`px-2 py-0.5 text-[9px] font-mono uppercase transition-colors ${analyticsChart === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                            onClick={() => setAnalyticsChart("winprob")}
+                          >
+                            Win %
+                          </button>
+                          <button
+                            data-testid="button-vaults-chart-gwpoints"
+                            className={`px-2 py-0.5 text-[9px] font-mono uppercase transition-colors ${analyticsChart === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                            onClick={() => setAnalyticsChart("gwpoints")}
+                          >
+                            GW Pts
+                          </button>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-3 flex-wrap">
                         {standings.slice(0, 5).map((team: any, i: number) => (
                           <div key={team.entry} className="flex items-center gap-1">
@@ -345,56 +382,116 @@ function LeagueDetailView({ league, onBack }: {
                       </div>
                     </div>
                     <div className="p-4" style={{ height: 520 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={winProbData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
-                          <XAxis
-                            dataKey="gw"
-                            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                            axisLine={{ stroke: 'hsl(var(--border))' }}
-                            tickLine={false}
-                            interval={1}
-                            height={30}
-                            label={{ value: 'Gameweek', position: 'insideBottom', offset: -5, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
-                          />
-                          <YAxis
-                            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
-                            axisLine={{ stroke: 'hsl(var(--border))' }}
-                            tickLine={false}
-                            width={40}
-                            tickFormatter={(value) => `${value}%`}
-                            label={{ value: 'Win Probability', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              background: 'hsl(var(--background))',
-                              border: '1px solid hsl(var(--border))',
-                              borderRadius: '0px',
-                              fontSize: '11px',
-                              fontFamily: 'var(--font-mono)',
-                              padding: '10px',
-                              maxHeight: '300px',
-                              overflowY: 'auto',
-                            }}
-                            labelStyle={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '12px' }}
-                            formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
-                            itemSorter={(item: any) => -(item.value || 0)}
-                          />
-                          {standings.map((team: any, i: number) => (
-                            <Line
-                              key={team.entry}
-                              type="monotone"
-                              dataKey={team.entry_name}
-                              stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                              strokeWidth={i < 3 ? 2.5 : 1.5}
-                              dot={false}
-                              activeDot={{ r: 4, strokeWidth: 0 }}
-                              name={team.entry_name}
-                              opacity={i < 5 ? 1 : 0.5}
+                      {analyticsChart === "winprob" && winProbData.length > 0 && (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={winProbData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                            <XAxis
+                              dataKey="gw"
+                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tickLine={false}
+                              interval={1}
+                              height={30}
+                              label={{ value: 'Gameweek', position: 'insideBottom', offset: -5, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
                             />
-                          ))}
-                        </LineChart>
-                      </ResponsiveContainer>
+                            <YAxis
+                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tickLine={false}
+                              width={40}
+                              tickFormatter={(value) => `${value}%`}
+                              label={{ value: 'Win Probability', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                background: 'hsl(var(--background))',
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: '0px',
+                                fontSize: '11px',
+                                fontFamily: 'var(--font-mono)',
+                                padding: '10px',
+                                maxHeight: '300px',
+                                overflowY: 'auto',
+                              }}
+                              labelStyle={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '12px' }}
+                              formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
+                              itemSorter={(item: any) => -(item.value || 0)}
+                            />
+                            {standings.map((team: any, i: number) => (
+                              <Line
+                                key={team.entry}
+                                type="monotone"
+                                dataKey={team.entry_name}
+                                stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                                strokeWidth={i < 3 ? 2.5 : 1.5}
+                                dot={false}
+                                activeDot={{ r: 4, strokeWidth: 0 }}
+                                name={team.entry_name}
+                                opacity={i < 5 ? 1 : 0.5}
+                              />
+                            ))}
+                          </LineChart>
+                        </ResponsiveContainer>
+                      )}
+                      {analyticsChart === "gwpoints" && gwPointsData.length > 0 && (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={gwPointsData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
+                            <XAxis
+                              dataKey="gw"
+                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tickLine={false}
+                              interval={1}
+                              height={30}
+                              label={{ value: 'Gameweek', position: 'insideBottom', offset: -5, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                            />
+                            <YAxis
+                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+                              axisLine={{ stroke: 'hsl(var(--border))' }}
+                              tickLine={false}
+                              width={40}
+                              label={{ value: 'Points', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' } }}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                background: 'hsl(var(--background))',
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: '0px',
+                                fontSize: '11px',
+                                fontFamily: 'var(--font-mono)',
+                                padding: '10px',
+                                maxHeight: '300px',
+                                overflowY: 'auto',
+                              }}
+                              labelStyle={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '12px' }}
+                              formatter={(value: number, name: string) => [`${value} pts`, name]}
+                              itemSorter={(item: any) => -(item.value || 0)}
+                            />
+                            {standings.map((team: any, i: number) => (
+                              <Line
+                                key={team.entry}
+                                type="monotone"
+                                dataKey={team.entry_name}
+                                stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                                strokeWidth={i < 3 ? 2.5 : 1.5}
+                                dot={false}
+                                activeDot={{ r: 4, strokeWidth: 0 }}
+                                name={team.entry_name}
+                                opacity={i < 5 ? 1 : 0.5}
+                                connectNulls
+                              />
+                            ))}
+                          </LineChart>
+                        </ResponsiveContainer>
+                      )}
+                      {analyticsChart === "winprob" && winProbData.length === 0 && (
+                        <div className="h-full flex items-center justify-center text-muted-foreground text-[10px] font-mono">No win probability data available</div>
+                      )}
+                      {analyticsChart === "gwpoints" && gwPointsData.length === 0 && (
+                        <div className="h-full flex items-center justify-center text-muted-foreground text-[10px] font-mono">No GW points data available</div>
+                      )}
                     </div>
                   </div>
                 )}
