@@ -854,12 +854,22 @@ export default function Scout() {
     setTradeIntent(intent);
   }, []);
 
-  const quickPrompts = [
-    "Which prediction markets have edge right now?",
-    "Compare Salah vs Palmer for the next 3 gameweeks",
-    "Best differentials under 10% ownership to target?",
-    "Build me a wildcard team for the next 5 GWs",
-  ];
+  const teamId = localStorage.getItem("bespoke-fpl-team-id");
+  const [quickPrompts, setQuickPrompts] = useState<string[]>([]);
+  const [promptsKey, setPromptsKey] = useState(0);
+
+  useEffect(() => {
+    const url = teamId ? `/api/fpl/scout-prompts?teamId=${teamId}` : `/api/fpl/scout-prompts`;
+    fetch(url)
+      .then(r => r.json())
+      .then(data => setQuickPrompts(data.prompts || []))
+      .catch(() => setQuickPrompts([
+        "Which prediction markets have edge right now?",
+        "Best differentials under 10% ownership to target?",
+        "Compare the top premium midfielders for the next 3 GWs",
+        "Build me a wildcard team for the next 5 GWs",
+      ]));
+  }, [promptsKey]);
 
   return (
     <TerminalLayout>
@@ -878,7 +888,7 @@ export default function Scout() {
                   size="sm"
                   variant="ghost"
                   className="h-6 px-2 text-[9px] font-mono text-muted-foreground hover:text-foreground"
-                  onClick={() => { setLocalMessages([]); setStreamingContent(""); }}
+                  onClick={() => { setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }}
                 >
                   <Plus className="w-3 h-3 mr-1" /> NEW
                 </Button>
@@ -900,7 +910,7 @@ export default function Scout() {
                 <p className="text-[11px] text-muted-foreground text-center mb-4 font-mono leading-relaxed">
                   FPL analysis + prediction market intelligence. Ask about players, fixtures, markets, or express trading intent to get actionable trade cards.
                 </p>
-                {!localStorage.getItem("bespoke-fpl-team-id") && (
+                {!teamId && (
                   <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2 mb-4 text-center">
                     <p className="text-[10px] font-mono text-amber-400/90">
                       Login on Terminal to get personalised analysis on your team and mini-leagues, and your unique FPL style

@@ -1533,3 +1533,120 @@ function formatNumber(n: number): string {
   if (n >= 1000) return (n / 1000).toFixed(0) + "k";
   return n.toString();
 }
+
+export async function generateScoutPrompts(teamId?: number): Promise<string[]> {
+  const { players, currentGW } = await fetchFPLPlayers();
+  const activePlayers = players.filter(p => p.minutes > 0);
+
+  const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = <T>(arr: T[]): T[] => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  const topForm = activePlayers.filter(p => p.form > 4).sort((a, b) => b.form - a.form);
+  const risingStars = activePlayers.filter(p => p.ownership_pct < 10 && p.form > 3).sort((a, b) => b.form - a.form);
+  const premiumMids = activePlayers.filter(p => p.position === "MID" && p.price >= 9).sort((a, b) => b.total_points - a.total_points);
+  const premiumFwds = activePlayers.filter(p => p.position === "FWD" && p.price >= 8).sort((a, b) => b.total_points - a.total_points);
+  const budgetGems = activePlayers.filter(p => p.price <= 5.5 && p.ppg > 3).sort((a, b) => b.ppg - a.ppg);
+  const xGOverperformers = activePlayers.filter(p => p.goals > 0 && p.xG > 0 && p.goals > p.xG * 1.4).sort((a, b) => (b.goals - b.xG) - (a.goals - a.xG));
+  const xGUnderperformers = activePlayers.filter(p => p.xG > 2 && p.goals < p.xG * 0.7).sort((a, b) => (b.xG - b.goals) - (a.xG - a.goals));
+  const transferredIn = activePlayers.filter(p => p.transfers_in > 0).sort((a, b) => b.transfers_in - a.transfers_in);
+  const transferredOut = activePlayers.filter(p => p.transfers_out > 0).sort((a, b) => b.transfers_out - a.transfers_out);
+  const highOwnership = activePlayers.filter(p => p.ownership_pct > 30).sort((a, b) => b.ownership_pct - a.ownership_pct);
+  const captainCandidates = activePlayers.filter(p => p.form > 5 && p.price >= 7).sort((a, b) => b.form - a.form);
+  const formDroppers = activePlayers.filter(p => p.ownership_pct > 15 && p.form < 2 && p.total_points > 40).sort((a, b) => a.form - b.form);
+
+  const comparisonPrompts: string[] = [];
+  if (premiumMids.length >= 2) {
+    const [a, b] = shuffle(premiumMids.slice(0, 6));
+    comparisonPrompts.push(`Compare ${a.name} vs ${b.name} — who's the better pick for the next 3 GWs?`);
+  }
+  if (premiumFwds.length >= 2) {
+    const [a, b] = shuffle(premiumFwds.slice(0, 5));
+    comparisonPrompts.push(`${a.name} or ${b.name}? Break down their form, fixtures, and value`);
+  }
+  if (topForm.length >= 2) {
+    const [a, b] = shuffle(topForm.slice(0, 8));
+    comparisonPrompts.push(`Head to head: ${a.name} (${a.form} form) vs ${b.name} (${b.form} form) — who do I start?`);
+  }
+
+  const differentialPrompts: string[] = [];
+  if (risingStars.length > 0) {
+    const p = pick(risingStars.slice(0, 5));
+    differentialPrompts.push(`${p.name} is on ${p.form} form at only ${p.ownership_pct}% ownership — is this a genuine differential?`);
+  }
+  differentialPrompts.push(`Best differentials under 5% ownership to target for GW ${currentGW + 1}?`);
+  if (budgetGems.length > 0) {
+    const p = pick(budgetGems.slice(0, 5));
+    differentialPrompts.push(`${p.name} at £${p.price.toFixed(1)}m is averaging ${p.ppg} PPG — hidden value or trap?`);
+  }
+
+  const deepAnalysisPrompts: string[] = [];
+  if (xGOverperformers.length > 0) {
+    const p = pick(xGOverperformers.slice(0, 4));
+    deepAnalysisPrompts.push(`${p.name} has ${p.goals} goals from ${p.xG.toFixed(1)} xG — is this overperformance sustainable or due for regression?`);
+  }
+  if (xGUnderperformers.length > 0) {
+    const p = pick(xGUnderperformers.slice(0, 4));
+    deepAnalysisPrompts.push(`${p.name} has only ${p.goals} goals despite ${p.xG.toFixed(1)} xG — buy-low candidate or underlying issue?`);
+  }
+  if (formDroppers.length > 0) {
+    const p = pick(formDroppers.slice(0, 4));
+    deepAnalysisPrompts.push(`${p.name} (${p.ownership_pct}% owned) has dropped to ${p.form} form — hold, sell, or bench?`);
+  }
+  deepAnalysisPrompts.push(`Which premium assets are showing signs of xG regression this season?`);
+  deepAnalysisPrompts.push(`Run a points-per-million analysis — who's the most efficient asset at each price bracket right now?`);
+  if (transferredIn.length > 0) {
+    const p = transferredIn[0];
+    deepAnalysisPrompts.push(`${p.name} is the most transferred-in player this GW (${formatNumber(p.transfers_in)}) — bandwagon or genuine pick?`);
+  }
+
+  const strategyPrompts: string[] = [];
+  strategyPrompts.push(`Build me a wildcard squad for the next 5 GWs with fixture analysis`);
+  if (captainCandidates.length > 0) {
+    const top3 = captainCandidates.slice(0, 3).map(p => p.name).join(", ");
+    strategyPrompts.push(`Captain pick for GW ${currentGW + 1}: ${top3} — rank them with reasoning`);
+  }
+  if (highOwnership.length > 0) {
+    const p = pick(highOwnership.slice(0, 5));
+    strategyPrompts.push(`${p.name} is at ${p.ownership_pct}% ownership — what's the risk of not owning them?`);
+  }
+  strategyPrompts.push(`What's the optimal chip strategy from here to end of season?`);
+
+  const teamSpecificPrompts: string[] = [];
+  if (teamId) {
+    teamSpecificPrompts.push(`Analyse my squad — where am I leaking points and what transfers should I prioritise?`);
+    teamSpecificPrompts.push(`Rate my team out of 10 and suggest the single most impactful transfer I can make`);
+    teamSpecificPrompts.push(`How does my team compare to the top 10k template? Where am I differentiated?`);
+    teamSpecificPrompts.push(`Which of my players have the worst upcoming fixtures and need rotating?`);
+  }
+
+  const pool = [
+    ...shuffle(comparisonPrompts).slice(0, 1),
+    ...shuffle(differentialPrompts).slice(0, 1),
+    ...shuffle(deepAnalysisPrompts).slice(0, 1),
+    ...shuffle(strategyPrompts).slice(0, 1),
+    ...(teamSpecificPrompts.length > 0 ? shuffle(teamSpecificPrompts).slice(0, 1) : []),
+  ];
+
+  const result = shuffle(pool).slice(0, 4);
+
+  if (result.length < 4) {
+    const fallbacks = [
+      `Who are the best FPL assets for GW ${currentGW + 1}?`,
+      `Which prediction markets have edge right now?`,
+      `What are the key fixture swings coming up in the next 5 GWs?`,
+      `Identify the most over-owned players who could hurt my rank`,
+    ];
+    while (result.length < 4) {
+      result.push(fallbacks[result.length]);
+    }
+  }
+
+  return result;
+}
