@@ -45,7 +45,7 @@ function getPercentile(rank: number): string {
 
 const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "lg" },
-  { id: "gw-status", title: "GW Status", icon: <Activity className="w-3 h-3" />, visible: true, order: 1, size: "sm" },
+  { id: "gw-status", title: "GW Status", icon: <Activity className="w-3 h-3" />, visible: false, order: 1, size: "sm" },
   { id: "mini-league", title: "Mini-League", icon: <Trophy className="w-3 h-3" />, visible: true, order: 2, size: "sm" },
   { id: "edge-signals", title: "Edge Signals", icon: <Zap className="w-3 h-3" />, visible: true, order: 3, size: "md" },
   { id: "projections", title: "Top Projections", icon: <Calculator className="w-3 h-3" />, visible: true, order: 4, size: "md" },
@@ -147,11 +147,59 @@ function XStatsWidget() {
   );
 }
 
-function PitchWidget({ picks, bench, bank, autoSubResults }: { picks: any[]; bench: any[]; bank: number; autoSubResults: Set<number> }) {
+function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: any[]; bench: any[]; bank: number; autoSubResults: Set<number>; teamData: any }) {
+  const gwStarters = picks.filter((p: any) => p.position <= 11);
+  const gwBench = picks.filter((p: any) => p.position > 11);
+  const gwPlayersPlayed = gwStarters.filter((p: any) => p.minutes > 0).length;
+  const gwPlayersFixtureStarted = gwStarters.filter((p: any) => p.has_played).length;
+  const gwPlayersLeft = gwStarters.length - gwPlayersFixtureStarted;
+  const gwLivePoints = gwStarters.reduce((sum: number, p: any) => sum + (p.event_points || 0) * (p.multiplier || 1), 0);
+  const gwAutoSubPoints = gwBench.filter((p: any) => autoSubResults.has(p.element)).reduce((sum: number, p: any) => sum + (p.event_points || 0), 0);
+  const gwTotalBonus = gwStarters.reduce((sum: number, p: any) => sum + (p.bonus || 0) * (p.multiplier || 1), 0);
+  const gwTransferCost = teamData?.gw_history?.event_transfers_cost || 0;
+  const gwCurrentLiveScore = gwLivePoints - gwTransferCost;
+  const gwAvgPts = gwPlayersPlayed > 0 ? gwLivePoints / gwPlayersPlayed : 4;
+  const gwEstRemaining = gwPlayersLeft > 0 ? Math.round(gwAvgPts * gwPlayersLeft) : 0;
+  const gwEstFinal = gwCurrentLiveScore + gwAutoSubPoints + gwEstRemaining;
+
   return (
     <div className="space-y-0">
-      <div className="p-1">
+      <div className="p-1 relative">
         <Pitch picks={picks} />
+        <div className="absolute bottom-2 right-2 bg-background/90 backdrop-blur-sm border border-border/60 px-2.5 py-1.5 flex items-center gap-3" data-testid="gw-status-overlay">
+          <div className="flex flex-col items-center">
+            <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Played</span>
+            <span className="text-xs font-mono font-bold tabular-nums text-foreground">{gwPlayersPlayed}/{gwStarters.length}</span>
+          </div>
+          <div className="w-px h-5 bg-border/40" />
+          <div className="flex flex-col items-center">
+            <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Live</span>
+            <span className="text-xs font-mono font-bold tabular-nums text-foreground">{gwCurrentLiveScore}</span>
+          </div>
+          {gwTotalBonus > 0 && (
+            <>
+              <div className="w-px h-5 bg-border/40" />
+              <div className="flex flex-col items-center">
+                <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Bonus</span>
+                <span className="text-xs font-mono font-bold tabular-nums text-emerald-400">+{gwTotalBonus}</span>
+              </div>
+            </>
+          )}
+          {gwTransferCost > 0 && (
+            <>
+              <div className="w-px h-5 bg-border/40" />
+              <div className="flex flex-col items-center">
+                <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Hit</span>
+                <span className="text-xs font-mono font-bold tabular-nums text-red-400">-{gwTransferCost}</span>
+              </div>
+            </>
+          )}
+          <div className="w-px h-5 bg-border/40" />
+          <div className="flex flex-col items-center">
+            <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Est</span>
+            <span className="text-xs font-mono font-bold tabular-nums text-foreground">~{gwEstFinal}</span>
+          </div>
+        </div>
       </div>
 
       <div className="p-3 border-t border-border">
@@ -233,7 +281,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   const renderWidget = (id: string) => {
     switch (id) {
       case "pitch":
-        return <PitchWidget picks={picks} bench={bench} bank={bank} autoSubResults={autoSubResults} />;
+        return <PitchWidget picks={picks} bench={bench} bank={bank} autoSubResults={autoSubResults} teamData={teamData} />;
       case "gw-status":
         return <GWStatusWidget teamData={teamData} autoSubResults={autoSubResults} />;
       case "mini-league":

@@ -20,7 +20,7 @@ export interface WidgetConfig {
   minSize?: "sm" | "md" | "lg";
 }
 
-const VISIBILITY_KEY = "bespoke-widget-visibility-v3";
+const VISIBILITY_KEY = "bespoke-widget-visibility-v4";
 const ORDER_KEY = "bespoke-widget-order-v5";
 const COLS_KEY = "bespoke-widget-cols-v1";
 const ROWS_KEY = "bespoke-widget-rows-v1";
