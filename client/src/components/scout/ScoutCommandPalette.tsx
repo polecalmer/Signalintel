@@ -372,8 +372,8 @@ export function ScoutCommandPalette() {
       className={cn(
         "fixed z-50 flex flex-col bg-background border border-border shadow-2xl transition-all duration-200",
         isExpanded
-          ? "inset-4 sm:inset-8"
-          : "bottom-4 right-4 w-[420px] h-[520px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)]"
+          ? "inset-2 sm:inset-4 md:inset-8"
+          : "inset-2 sm:bottom-4 sm:right-4 sm:inset-auto sm:w-[420px] sm:h-[520px] sm:max-w-[calc(100vw-2rem)] sm:max-h-[calc(100vh-2rem)]"
       )}
       data-testid="scout-command-palette"
     >

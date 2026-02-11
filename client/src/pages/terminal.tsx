@@ -335,16 +335,16 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full overflow-hidden bg-background text-foreground transition-colors duration-300 relative">
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-4 py-3 shrink-0">
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-3 sm:px-4 py-2 sm:py-3 shrink-0">
           <div className="flex justify-between items-center">
-            <div className="flex items-center gap-3">
-              <h1 className="text-base font-bold font-serif uppercase tracking-wider text-foreground">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <h1 className="text-sm sm:text-base font-bold font-serif uppercase tracking-wider text-foreground shrink-0">
                 GW {currentGW || "\u2014"}
               </h1>
-              <span className="text-muted-foreground/30 font-mono">|</span>
-              <span className="text-xs font-mono text-muted-foreground">{teamData?.entry?.name || "Loading..."}</span>
+              <span className="text-muted-foreground/30 font-mono hidden sm:inline">|</span>
+              <span className="text-[10px] sm:text-xs font-mono text-muted-foreground truncate">{teamData?.entry?.name || "Loading..."}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <WidgetDropdown
                 widgets={widgets}
                 onToggle={toggleWidget}
@@ -353,34 +353,34 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
               <Button
                 variant="outline"
                 size="sm"
-                className="h-6 border-border text-[10px] rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground px-2"
+                className="h-6 border-border text-[9px] sm:text-[10px] rounded-none font-mono uppercase hover:bg-secondary text-muted-foreground hover:text-foreground px-1.5 sm:px-2"
                 onClick={onLogout}
               >
-                <LogOut className="w-3 h-3 mr-1.5" /> Change Team
+                <LogOut className="w-3 h-3 sm:mr-1.5" /> <span className="hidden sm:inline">Change Team</span>
               </Button>
             </div>
           </div>
-          <div className="flex items-center gap-0 mt-2">
-            <div className="flex-1 flex items-center gap-2 px-2 py-1.5 border border-border bg-secondary/5">
-              <span className="text-[9px] font-mono uppercase text-muted-foreground">Overall</span>
-              <span className="text-sm font-serif font-bold text-foreground tabular-nums">{teamData?.entry?.overall_rank ? formatRankShort(teamData.entry.overall_rank) : "\u2014"}</span>
-              <span className="text-[9px] font-mono text-muted-foreground">{teamData?.entry?.overall_points ?? "\u2014"} pts</span>
-              {teamData?.entry?.overall_rank && <span className="text-[8px] font-mono text-muted-foreground/70">{getPercentile(teamData.entry.overall_rank)}</span>}
+          <div className="flex items-center gap-0 mt-1.5 sm:mt-2 overflow-x-auto no-scrollbar">
+            <div className="flex-1 flex items-center gap-1.5 sm:gap-2 px-1.5 sm:px-2 py-1 sm:py-1.5 border border-border bg-secondary/5 min-w-0">
+              <span className="text-[8px] sm:text-[9px] font-mono uppercase text-muted-foreground shrink-0">Overall</span>
+              <span className="text-xs sm:text-sm font-serif font-bold text-foreground tabular-nums">{teamData?.entry?.overall_rank ? formatRankShort(teamData.entry.overall_rank) : "\u2014"}</span>
+              <span className="text-[8px] sm:text-[9px] font-mono text-muted-foreground hidden sm:inline">{teamData?.entry?.overall_points ?? "\u2014"} pts</span>
+              {teamData?.entry?.overall_rank && <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground/70 hidden sm:inline">{getPercentile(teamData.entry.overall_rank)}</span>}
             </div>
-            <div className="flex-1 flex items-center gap-2 px-2 py-1.5 border border-border border-l-0 bg-secondary/5">
-              <span className="text-[9px] font-mono uppercase text-muted-foreground">GW</span>
-              <span className="text-sm font-serif font-bold text-foreground tabular-nums">{teamData?.entry?.gw_rank ? formatRankShort(teamData.entry.gw_rank) : "\u2014"}</span>
-              <span className="text-[9px] font-mono text-muted-foreground">{teamData?.entry?.gw_points ?? "\u2014"} pts</span>
-              {teamData?.entry?.gw_rank && <span className="text-[8px] font-mono text-emerald-500/80">{getPercentile(teamData.entry.gw_rank)}</span>}
+            <div className="flex-1 flex items-center gap-1.5 sm:gap-2 px-1.5 sm:px-2 py-1 sm:py-1.5 border border-border border-l-0 bg-secondary/5 min-w-0">
+              <span className="text-[8px] sm:text-[9px] font-mono uppercase text-muted-foreground shrink-0">GW</span>
+              <span className="text-xs sm:text-sm font-serif font-bold text-foreground tabular-nums">{teamData?.entry?.gw_rank ? formatRankShort(teamData.entry.gw_rank) : "\u2014"}</span>
+              <span className="text-[8px] sm:text-[9px] font-mono text-muted-foreground hidden sm:inline">{teamData?.entry?.gw_points ?? "\u2014"} pts</span>
+              {teamData?.entry?.gw_rank && <span className="text-[7px] sm:text-[8px] font-mono text-emerald-500/80 hidden sm:inline">{getPercentile(teamData.entry.gw_rank)}</span>}
             </div>
-            <div className="flex items-center gap-2 px-2 py-1.5 border border-border border-l-0 bg-secondary/5">
-              <span className="text-[9px] font-mono uppercase text-muted-foreground">Value</span>
-              <span className="text-sm font-serif font-bold text-foreground tabular-nums">{"\u00A3"}{teamValue.toFixed(1)}m</span>
+            <div className="flex items-center gap-1.5 sm:gap-2 px-1.5 sm:px-2 py-1 sm:py-1.5 border border-border border-l-0 bg-secondary/5 shrink-0">
+              <span className="text-[8px] sm:text-[9px] font-mono uppercase text-muted-foreground">Value</span>
+              <span className="text-xs sm:text-sm font-serif font-bold text-foreground tabular-nums">{"\u00A3"}{teamValue.toFixed(1)}m</span>
             </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4">
           <WidgetGrid
             widgets={widgets}
             reorder={reorder}
