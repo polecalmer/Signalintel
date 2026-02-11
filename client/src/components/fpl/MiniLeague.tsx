@@ -234,7 +234,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
           </div>
 
           {chartType === "winprob" && winProbData.length > 0 && (
-            <div className="flex-1 p-2">
+            <div className="p-2" style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={winProbData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
@@ -283,7 +283,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
           )}
 
           {chartType === "gwpoints" && gwPointsData.length > 0 && (
-            <div className="flex-1 p-2">
+            <div className="p-2" style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={gwPointsData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.4} />
