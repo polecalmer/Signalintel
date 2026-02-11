@@ -164,42 +164,42 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
 
   return (
     <div className="space-y-0">
-      <div className="p-1 relative">
-        <Pitch picks={picks} />
-        <div className="absolute bottom-2 right-2 bg-background/90 backdrop-blur-sm border border-border/60 px-2.5 py-1.5 flex items-center gap-3" data-testid="gw-status-overlay">
-          <div className="flex flex-col items-center">
-            <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Played</span>
-            <span className="text-xs font-mono font-bold tabular-nums text-foreground">{gwPlayersPlayed}/{gwStarters.length}</span>
-          </div>
-          <div className="w-px h-5 bg-border/40" />
-          <div className="flex flex-col items-center">
-            <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Live</span>
-            <span className="text-xs font-mono font-bold tabular-nums text-foreground">{gwCurrentLiveScore}</span>
-          </div>
-          {gwTotalBonus > 0 && (
-            <>
-              <div className="w-px h-5 bg-border/40" />
-              <div className="flex flex-col items-center">
-                <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Bonus</span>
-                <span className="text-xs font-mono font-bold tabular-nums text-emerald-400">+{gwTotalBonus}</span>
-              </div>
-            </>
-          )}
-          {gwTransferCost > 0 && (
-            <>
-              <div className="w-px h-5 bg-border/40" />
-              <div className="flex flex-col items-center">
-                <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Hit</span>
-                <span className="text-xs font-mono font-bold tabular-nums text-red-400">-{gwTransferCost}</span>
-              </div>
-            </>
-          )}
-          <div className="w-px h-5 bg-border/40" />
-          <div className="flex flex-col items-center">
-            <span className="text-[7px] font-mono uppercase text-muted-foreground/70">Est</span>
-            <span className="text-xs font-mono font-bold tabular-nums text-foreground">~{gwEstFinal}</span>
-          </div>
+      <div className="flex items-center gap-2 px-3 py-1 border-b border-border/30 bg-secondary/5 overflow-x-auto no-scrollbar" data-testid="gw-status-bar">
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-[8px] font-mono uppercase text-muted-foreground/60">Played</span>
+          <span className="text-[11px] font-mono font-bold tabular-nums text-foreground">{gwPlayersPlayed}/{gwStarters.length}</span>
         </div>
+        <div className="w-px h-3.5 bg-border/30 shrink-0" />
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-[8px] font-mono uppercase text-muted-foreground/60">Live</span>
+          <span className="text-[11px] font-mono font-bold tabular-nums text-foreground">{gwCurrentLiveScore}</span>
+        </div>
+        {gwTotalBonus > 0 && (
+          <>
+            <div className="w-px h-3.5 bg-border/30 shrink-0" />
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[8px] font-mono uppercase text-muted-foreground/60">Bonus</span>
+              <span className="text-[11px] font-mono font-bold tabular-nums text-emerald-400">+{gwTotalBonus}</span>
+            </div>
+          </>
+        )}
+        {gwTransferCost > 0 && (
+          <>
+            <div className="w-px h-3.5 bg-border/30 shrink-0" />
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[8px] font-mono uppercase text-muted-foreground/60">Hit</span>
+              <span className="text-[11px] font-mono font-bold tabular-nums text-red-400">-{gwTransferCost}</span>
+            </div>
+          </>
+        )}
+        <div className="w-px h-3.5 bg-border/30 shrink-0" />
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-[8px] font-mono uppercase text-muted-foreground/60">Est</span>
+          <span className="text-[11px] font-mono font-bold tabular-nums text-foreground">~{gwEstFinal}</span>
+        </div>
+      </div>
+      <div className="p-1">
+        <Pitch picks={picks} />
       </div>
 
       <div className="p-3 border-t border-border">
