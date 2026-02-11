@@ -185,6 +185,23 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/fpl/scout-prompts", async (req, res) => {
+    try {
+      const teamId = req.query.teamId ? parseInt(req.query.teamId as string) : undefined;
+      const { generateScoutPrompts } = await import("./fpl");
+      const prompts = await generateScoutPrompts(teamId && !isNaN(teamId) ? teamId : undefined);
+      res.json({ prompts });
+    } catch (error: any) {
+      console.error("[fpl] Error generating scout prompts:", error.message);
+      res.json({ prompts: [
+        "Which prediction markets have edge right now?",
+        "Best differentials under 10% ownership to target?",
+        "Compare the top premium midfielders for the next 3 GWs",
+        "Build me a wildcard team for the next 5 GWs",
+      ]});
+    }
+  });
+
   app.get("/api/opta/status", async (_req, res) => {
     const { isOptaEnabled } = await import("./opta");
     res.json({ enabled: isOptaEnabled(), message: isOptaEnabled() ? "Opta API connected" : "Opta API key not configured — using FPL API data only" });
