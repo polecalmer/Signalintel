@@ -513,11 +513,19 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           const el = elementMap[pick.element];
           if (!el) return `Unknown (ID: ${pick.element})`;
           const cap = pick.is_captain ? " (C)" : pick.is_vice_captain ? " (VC)" : "";
-          return `${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}) — £${(el.now_cost / 10).toFixed(1)}m, Form: ${el.form}, Pts: ${el.total_points}${cap}`;
+          const currentPrice = (el.now_cost / 10).toFixed(1);
+          const sellPrice = pick.selling_price ? (pick.selling_price / 10).toFixed(1) : currentPrice;
+          const purchasePrice = pick.purchase_price ? (pick.purchase_price / 10).toFixed(1) : currentPrice;
+          const priceInfo = pick.selling_price ? `Buy: £${purchasePrice}m, Sell: £${sellPrice}m, Current: £${currentPrice}m` : `£${currentPrice}m`;
+          return `${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}) — ${priceInfo}, Form: ${el.form}, Pts: ${el.total_points}${cap}`;
         };
 
+        const totalSellValue = lineup.reduce((sum: number, pick: any) => {
+          return sum + (pick.selling_price || elementMap[pick.element]?.now_cost || 0);
+        }, 0);
+
         const gwLabel = fhUsedThisGW ? `GW${picksGW} (pre-FH underlying squad)` : `GW${gwId}`;
-        sections.push(`Starting XI (${gwLabel}):\n${starters.map(formatPick).join("\n")}\n\nBench:\n${bench.map(formatPick).join("\n")}\n\nChip Active This GW: ${fhUsedThisGW ? `Free Hit (GW${gwId})` : picks.active_chip || "None"}`);
+        sections.push(`Starting XI (${gwLabel}):\n${starters.map(formatPick).join("\n")}\n\nBench:\n${bench.map(formatPick).join("\n")}\n\nChip Active This GW: ${fhUsedThisGW ? `Free Hit (GW${gwId})` : picks.active_chip || "None"}\n\nTotal Squad Sell Value: £${(totalSellValue / 10).toFixed(1)}m (this is what you'd get if you sold everyone — NOT the same as current market value)`);
 
         const clubCount: Record<string, string[]> = {};
         const posCount: Record<string, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
