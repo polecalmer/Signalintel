@@ -741,6 +741,8 @@ Call multiple tools if needed. For transfer advice: ALWAYS call get_user_team fi
 - When analyzing mini-leagues, ONLY reference managers and squads that appear in the tool results. Do NOT invent squad compositions, ownership patterns, or template claims.
 - Do NOT say "your differential doesn't appear in any top-5 team" unless you have verified ALL top-5 squads from tool data.
 - Ownership percentages from get_ownership_eo are GLOBAL ownership across all managers, NOT top 10k or elite ownership. State this clearly if relevant.
+- BLANK GAMEWEEKS: If a gameweek shows "FIXTURES NOT YET ANNOUNCED" or 0 fixtures, that means fixtures have NOT been scheduled yet — it does NOT mean it is a confirmed blank gameweek. NEVER tell the user their players will "blank" or score "zero points" based on unannounced fixtures. Only reference confirmed BGWs where specific teams are listed as blanking while other teams play.
+- CHIP USAGE: Only state chip usage facts that come directly from tool data. Do NOT assume or fabricate which chips a user has used or has available unless the tool explicitly returned that information.
 
 ## TRADING INTENT
 When users express betting intent, call get_prediction_markets first, then use the trade_signal tool for structured output alongside your text.`;

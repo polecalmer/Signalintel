@@ -782,15 +782,23 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         const dgwTeams = Object.entries(teamFixCount).filter(([, v]) => v.count >= 2).map(([id, v]) => `${teamFullMap[Number(id)]} — ${v.count} fixtures: ${v.opponents.join(", ")}`);
         const bgwTeams = Object.entries(teamFixCount).filter(([, v]) => v.count === 0).map(([id]) => teamFullMap[Number(id)]);
 
+        const allTeamsHaveZero = Object.values(teamFixCount).every(v => v.count === 0);
+        const fixturesNotAnnounced = gwFix.length === 0;
+
         let gwType = "SGW";
-        if (dgwTeams.length > 0 && bgwTeams.length > 0) gwType = "MIXED (DGW+BGW)";
+        if (fixturesNotAnnounced || allTeamsHaveZero) gwType = "FIXTURES NOT YET ANNOUNCED";
+        else if (dgwTeams.length > 0 && bgwTeams.length > 0) gwType = "MIXED (DGW+BGW)";
         else if (dgwTeams.length > 0) gwType = "DGW";
         else if (bgwTeams.length > 0) gwType = "BGW";
 
         const deadline = new Date(gw.deadline_time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
         let section = `GW${gw.id} ${gw.is_current ? "(CURRENT)" : gw.is_next ? "(NEXT)" : ""} — ${gwType} | Deadline: ${deadline} | ${gwFix.length} fixtures`;
-        if (dgwTeams.length > 0) section += `\nDGW Teams: ${dgwTeams.join("; ")}`;
-        if (bgwTeams.length > 0) section += `\nBGW Teams: ${bgwTeams.join(", ")}`;
+        if (fixturesNotAnnounced) {
+          section += `\n⚠ NO FIXTURES LISTED — this means fixtures have NOT been announced yet, NOT that it is a confirmed blank gameweek. Do NOT treat this as a BGW.`;
+        } else {
+          if (dgwTeams.length > 0) section += `\nDGW Teams: ${dgwTeams.join("; ")}`;
+          if (bgwTeams.length > 0) section += `\nBGW Teams (confirmed): ${bgwTeams.join(", ")}`;
+        }
         sections.push(section);
       }
       return sections.join("\n\n");
