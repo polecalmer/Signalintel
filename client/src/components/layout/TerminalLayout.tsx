@@ -19,10 +19,20 @@ import {
   Calculator,
   Database,
   Moon,
-  Sun
+  Sun,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+function getSessionId() {
+  let id = sessionStorage.getItem("bespoke-session-id");
+  if (!id) {
+    id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    sessionStorage.setItem("bespoke-session-id", id);
+  }
+  return id;
+}
 
 interface NavItemProps {
   href: string;
@@ -55,6 +65,7 @@ const NAV_ITEMS = [
   { href: "/scout", icon: Radar, label: "Scout AI" },
   { href: "/vaults", icon: Trophy, label: "Mini-Leagues" },
   { href: "/portfolio", icon: Wallet, label: "Portfolio" },
+  { href: "/status", icon: BarChart3, label: "Status" },
 ];
 
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
@@ -81,6 +92,25 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    const sid = getSessionId();
+    fetch("/api/status/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: sid, page: location }),
+    }).catch(() => {});
+
+    const interval = setInterval(() => {
+      fetch("/api/status/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: sid }),
+      }).catch(() => {});
+    }, 60000);
+
+    return () => clearInterval(interval);
   }, [location]);
 
   useEffect(() => {
