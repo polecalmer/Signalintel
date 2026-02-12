@@ -1019,11 +1019,11 @@ export function classifyIntent(message: string, hasTeamId: boolean): IntentClass
 export function getModelForIntent(intent: IntentClassification): string {
   switch (intent) {
     case "simple_lookup":
-      return "claude-haiku-4-5";
+      return "claude-opus-4-6";
     case "comparative_analysis":
-      return "claude-sonnet-4-5";
+      return "claude-opus-4-6";
     case "complex_strategy":
-      return "claude-sonnet-4-5";
+      return "claude-opus-4-6";
   }
 }
 
