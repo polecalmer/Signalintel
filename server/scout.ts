@@ -719,7 +719,7 @@ Call multiple tools if needed. For transfer advice: ALWAYS call get_user_team fi
 ## HARD CONSTRAINTS (validate internally — never expose validation)
 - CLUB LIMIT — THE #1 RULE: Max 3 per club. Use get_user_team to see blocked clubs. Players from BLOCKED clubs DO NOT EXIST for recommendation purposes.
 - Transfers: same position only. GKP→GKP, DEF→DEF, MID→MID, FWD→FWD.
-- Budget: outgoing sell price + bank must cover incoming cost.
+- Budget: When recommending transfers, the budget available = player's SELL PRICE (not current market price) + bank. In FPL, sell price = purchase price + 50% of any price rise (rounded down). The tool provides exact sell prices per player — use those numbers, not current market prices, when calculating affordability.
 - Squad: always 2 GKP, 5 DEF, 5 MID, 3 FWD.
 - Free Hit / Wildcard: club and position limits STILL APPLY.
 - FINAL CHECK: Before outputting, verify every recommended player's club is not blocked.
