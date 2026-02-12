@@ -172,119 +172,40 @@ function MarketInfoPanel({ market }: { market: any }) {
   );
 }
 
-function TradeTicket() {
-  const [side, setSide] = useState<'yes' | 'no'>('yes');
-  const [orderType, setOrderType] = useState<'market' | 'limit' | 'pro'>('market');
-  const [amount, setAmount] = useState(0);
-  const { toast } = useToast();
+function TradeRedirectPanel({ market }: { market?: any }) {
+  const polymarketUrl = market?.event_slug 
+    ? `https://polymarket.com/event/${market.event_slug}` 
+    : "https://polymarket.com";
   
   return (
     <div className="flex-1 bg-background flex flex-col h-full font-mono border-l border-border shrink-0">
-      {/* Top Tabs */}
-      <div className="grid grid-cols-2 border-b border-border">
-         <button 
-            data-testid="button-buy-tab"
-            onClick={() => setSide('yes')}
-            className={cn("py-3 text-xs font-semibold font-mono uppercase transition-colors", side === 'yes' ? "text-foreground bg-secondary/30 border-t-2 border-foreground" : "text-muted-foreground hover:text-foreground border-t-2 border-transparent")}
-         >Buy [Y]</button>
-         <button 
-            data-testid="button-sell-tab"
-            onClick={() => setSide('no')}
-            className={cn("py-3 text-xs font-semibold font-mono uppercase transition-colors", side === 'no' ? "text-foreground bg-secondary/30 border-t-2 border-foreground" : "text-muted-foreground hover:text-foreground border-t-2 border-transparent")}
-         >Sell [Y]</button>
+      <div className="border-b border-border py-3 px-4">
+         <span className="text-xs font-semibold font-mono uppercase text-foreground">Trade</span>
       </div>
 
-      <div className="p-4 flex flex-col h-full overflow-y-auto">
-         {/* Order Type Tabs */}
-         <div className="flex gap-6 border-b border-border pb-2 mb-4">
-            {(["market", "limit", "pro"] as const).map(type => (
-               <button 
-                  key={type}
-                  data-testid={`button-order-${type}`}
-                  onClick={() => setOrderType(type)}
-                  className={cn(
-                     "text-xs font-medium pb-2 -mb-2.5 transition-colors font-mono uppercase",
-                     type === 'pro' ? "flex items-center gap-1" : "",
-                     orderType === type ? "font-semibold text-foreground border-b-2 border-foreground" : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
-                  )}
-               >
-                  {type} {type === 'pro' && <ChevronDown className="w-3 h-3"/>}
-               </button>
-            ))}
-         </div>
-
-         {/* Inputs */}
-         <div className="space-y-4">
-            <div className="space-y-1.5">
-               <div className="flex justify-between text-[11px] text-muted-foreground font-medium font-mono uppercase">
-                  <span>Shares</span>
-                  <span>Bal: <span className="text-foreground">$2,450.20</span></span>
-               </div>
-               <div className="bg-background border border-border px-3 py-2.5 flex justify-between items-center hover:border-foreground transition-colors cursor-text group">
-                  <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors font-mono">{amount > 0 ? amount : "--"} {side === 'yes' ? 'Yes' : 'No'}</span>
-                  <span className="text-sm text-foreground font-mono">${amount}</span>
-               </div>
+      <div className="p-4 flex flex-col h-full items-center justify-center text-center">
+         <div className="space-y-4 max-w-[240px]">
+            <div className="w-10 h-10 mx-auto bg-secondary/50 flex items-center justify-center border border-border">
+               <Globe className="w-5 h-5 text-muted-foreground" />
             </div>
-            
-            {/* Quick Amount Buttons */}
-            <div className="grid grid-cols-4 gap-2">
-               {[10, 50, 200, 1000].map(amt => (
-                  <button 
-                     key={amt} 
-                     data-testid={`button-amount-${amt}`}
-                     onClick={() => setAmount(prev => prev + amt)}
-                     className="bg-background hover:bg-secondary border border-border py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors font-mono"
-                  >
-                     +${amt}
-                  </button>
-               ))}
-            </div>
-
-            {/* Leverage Slider */}
-            <div className="pt-2">
-               <div className="h-px bg-border relative mb-6 mt-2">
-                  <div className="absolute w-2 h-2 bg-foreground rounded-none -top-1 shadow-sm cursor-pointer border border-foreground hover:scale-110 transition-transform"></div>
-                  <span className="absolute right-0 -top-5 text-[10px] text-muted-foreground font-medium font-mono">0%</span>
-               </div>
-            </div>
-            
-            {/* Advanced Options */}
-            <div className="flex justify-between items-center py-2 border-t border-border">
-               <span className="text-[11px] text-muted-foreground font-medium font-mono uppercase">Take Profit / Stop Loss</span>
-               <button className="text-[10px] bg-secondary hover:bg-secondary/80 px-2 py-1 text-foreground border border-border transition-colors font-mono uppercase" onClick={() => { toast({ title: "Take Profit / Stop Loss", description: "Automated exit conditions require a connected trading account." }); }}>+ Add</button>
-            </div>
-         </div>
-
-         {/* Bottom Section */}
-         <div className="mt-auto space-y-3 pt-4">
             <div className="space-y-2">
-               <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-muted-foreground font-mono uppercase">Est. Payout</span>
-                  <span className="text-[11px] text-emerald-600 font-mono font-medium">--</span>
-               </div>
-               <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-muted-foreground font-mono uppercase">Total Cost</span>
-                  <span className="text-[11px] text-foreground font-mono font-medium">--</span>
-               </div>
+               <p className="text-xs text-foreground font-medium font-mono">Trade on Polymarket</p>
+               <p className="text-[10px] text-muted-foreground font-mono leading-relaxed">
+                  Place bets directly on Polymarket's platform. We provide the analysis — they handle the trading.
+               </p>
             </div>
-
-            <Button 
-               data-testid="button-place-order"
-               className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-none text-sm mt-2 font-mono uppercase"
-               onClick={() => {
-                  if (amount <= 0) {
-                     toast({ title: "Enter an amount", description: "Select a trade amount before placing an order." });
-                     return;
-                  }
-                  toast({ title: "Order Submitted", description: `${side === 'yes' ? 'Buy' : 'Sell'} ${orderType} order for $${amount} placed.` });
-                  setAmount(0);
-               }}
+            <a
+               data-testid="link-trade-polymarket"
+               href={polymarketUrl}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="flex items-center justify-center gap-2 w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm font-mono uppercase transition-colors"
             >
-               Place Order
-            </Button>
-            
-            <p className="text-[9px] text-center text-muted-foreground mt-2 font-mono">
-               By trading, you agree to our <span className="underline cursor-pointer hover:text-foreground">Terms</span> & <span className="underline cursor-pointer hover:text-foreground">Privacy</span>
+               <Globe className="w-4 h-4" />
+               Open Polymarket
+            </a>
+            <p className="text-[9px] text-muted-foreground font-mono">
+               Opens in a new tab
             </p>
          </div>
       </div>
@@ -621,8 +542,8 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                  <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 font-mono truncate">{market?.event_title || "Loading..."}</div>
               </div>
               <div className="flex gap-1 shrink-0 h-7">
-                 <button className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 px-2 sm:px-3 text-[10px] sm:text-xs font-semibold border border-emerald-500/20 transition-colors font-mono">YES {market ? `${market.yes_price}%` : "--"}</button>
-                 <button className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 px-2 sm:px-3 text-[10px] sm:text-xs font-medium border border-rose-500/20 transition-colors font-mono">NO {market ? `${market.no_price}%` : "--"}</button>
+                 <span className="bg-emerald-500/10 text-emerald-600 px-2 sm:px-3 text-[10px] sm:text-xs font-semibold border border-emerald-500/20 font-mono flex items-center" data-testid="text-yes-price">YES {market ? `${market.yes_price}%` : "--"}</span>
+                 <span className="bg-rose-500/10 text-rose-500 px-2 sm:px-3 text-[10px] sm:text-xs font-medium border border-rose-500/20 font-mono flex items-center" data-testid="text-no-price">NO {market ? `${market.no_price}%` : "--"}</span>
               </div>
            </div>
 
@@ -879,7 +800,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                      <MarketInfoPanel market={market} />
                   </div>
                   <div className="h-1/2 flex flex-col min-h-0">
-                     <TradeTicket />
+                     <TradeRedirectPanel market={market} />
                   </div>
                </div>
            </div>

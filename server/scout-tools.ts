@@ -1,0 +1,1057 @@
+import { fetchPolymarketSports } from "./polymarket";
+import { fetchSimulations } from "./simulations";
+
+const FPL_BASE = "https://fantasy.premierleague.com/api";
+
+let bootstrapCache: { data: any; timestamp: number } | null = null;
+const CACHE_TTL = 5 * 60 * 1000;
+
+async function getBootstrap(): Promise<any> {
+  if (bootstrapCache && Date.now() - bootstrapCache.timestamp < CACHE_TTL) {
+    return bootstrapCache.data;
+  }
+  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  bootstrapCache = { data, timestamp: Date.now() };
+  return data;
+}
+
+function buildMaps(bootstrap: any) {
+  const teamMap: Record<number, string> = {};
+  const teamFullMap: Record<number, string> = {};
+  for (const t of bootstrap.teams) {
+    teamMap[t.id] = t.short_name;
+    teamFullMap[t.id] = t.name;
+  }
+  const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+  const elementMap: Record<number, any> = {};
+  for (const el of bootstrap.elements) elementMap[el.id] = el;
+  const currentGW = bootstrap.events.find((e: any) => e.is_current);
+  const nextGW = bootstrap.events.find((e: any) => e.is_next);
+  return { teamMap, teamFullMap, posMap, elementMap, currentGW, nextGW };
+}
+
+export const scoutToolDefinitions = [
+  {
+    name: "get_player_stats" as const,
+    description: "Look up detailed stats for one or more FPL players by name. Returns price, form, points, xG, xA, xGI, ownership, ICT, goals, assists, clean sheets, bonus, status, news, and upcoming fixtures. Use this for any question about specific players.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        player_names: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "List of player surnames or web_names to look up (e.g. ['Salah', 'Palmer', 'Haaland'])"
+        }
+      },
+      required: ["player_names"]
+    }
+  },
+  {
+    name: "get_player_history" as const,
+    description: "Get gameweek-by-gameweek history for specific players. Returns points, minutes, goals, assists, clean sheets, bonus per GW with opponent info. Use for form analysis, with/without splits, fixture-specific performance.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        player_names: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Player surnames to get GW history for"
+        }
+      },
+      required: ["player_names"]
+    }
+  },
+  {
+    name: "get_fixture_difficulty" as const,
+    description: "Get upcoming fixture difficulty ratings for specified teams. Returns next 6 fixtures with opponent and FDR (1=easy to 5=hard). Also detects DGW/BGW status.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_names: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Team short names (e.g. ['ARS', 'LIV', 'MCI']) or full names"
+        }
+      },
+      required: ["team_names"]
+    }
+  },
+  {
+    name: "get_user_team" as const,
+    description: "Get the user's current FPL squad including starting XI, bench, captain, bank, team value, chips available, recent transfers, and squad validation (club counts, position counts, transfer blacklist).",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_id: {
+          type: "number" as const,
+          description: "The FPL team ID"
+        }
+      },
+      required: ["team_id"]
+    }
+  },
+  {
+    name: "get_mini_league" as const,
+    description: "Get mini-league standings, rival squads, and gap analysis for a specific league. Returns rankings, points, GW scores, and actual squad compositions of competitors.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_id: {
+          type: "number" as const,
+          description: "The user's FPL team ID (to identify their leagues)"
+        },
+        league_name: {
+          type: "string" as const,
+          description: "Optional league name to filter. If empty, returns all leagues."
+        }
+      },
+      required: ["team_id"]
+    }
+  },
+  {
+    name: "get_injury_news" as const,
+    description: "Get all players with injury/doubt status, news, and chance of playing. Filters to players who are flagged (not fully available).",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_filter: {
+          type: "string" as const,
+          description: "Optional team short name to filter injuries for a specific club (e.g. 'ARS')"
+        }
+      },
+      required: []
+    }
+  },
+  {
+    name: "get_ownership_eo" as const,
+    description: "Get ownership percentages, transfer activity, and effective ownership data for players. Useful for differential picks and captaincy analysis.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        player_names: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Player names to check ownership for. Leave empty for top owned players."
+        },
+        top_n: {
+          type: "number" as const,
+          description: "Number of top owned players to return if no names specified. Default 20."
+        }
+      },
+      required: []
+    }
+  },
+  {
+    name: "compare_players" as const,
+    description: "Compare two or more players side-by-side on key metrics: price, form, points, xGI, xG, xA, ownership, ICT, upcoming fixtures. Use for transfer decisions.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        player_names: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Players to compare (2-5 names)"
+        }
+      },
+      required: ["player_names"]
+    }
+  },
+  {
+    name: "get_standings_results" as const,
+    description: "Get current Premier League table and recent match results. Returns full standings with points, GD, form, and latest results.",
+    input_schema: {
+      type: "object" as const,
+      properties: {},
+      required: []
+    }
+  },
+  {
+    name: "get_gw_projections" as const,
+    description: "Get projected points for the upcoming gameweek. Returns top projected players with 1GW and 3GW projections and fixture info.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        top_n: {
+          type: "number" as const,
+          description: "Number of top projections to return. Default 30."
+        }
+      },
+      required: []
+    }
+  },
+  {
+    name: "get_prediction_markets" as const,
+    description: "Get live Polymarket prediction market odds for football/soccer events. Returns market names, YES/NO prices, volume, and price changes.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        search: {
+          type: "string" as const,
+          description: "Optional search term to filter markets (e.g. 'Arsenal', 'Champions League')"
+        }
+      },
+      required: []
+    }
+  },
+  {
+    name: "get_transfer_suggestions" as const,
+    description: "Get transfer suggestions for a position at a budget. Returns top available players filtered by position and price, sorted by form.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        position: {
+          type: "string" as const,
+          enum: ["GKP", "DEF", "MID", "FWD"],
+          description: "Position to find replacements for"
+        },
+        max_price: {
+          type: "number" as const,
+          description: "Maximum price in millions (e.g. 8.5)"
+        },
+        exclude_teams: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Team short names to exclude (clubs at 3/3 limit)"
+        }
+      },
+      required: ["position", "max_price"]
+    }
+  },
+  {
+    name: "get_dgw_bgw_intel" as const,
+    description: "Get Double Gameweek and Blank Gameweek intelligence for upcoming gameweeks. Shows which teams play twice, which blank, fixture lists, and deadlines.",
+    input_schema: {
+      type: "object" as const,
+      properties: {},
+      required: []
+    }
+  },
+  {
+    name: "predict_rival_transfers" as const,
+    description: "Analyze rival managers in a mini-league to predict their likely transfers based on squad weaknesses, injured players, fixture difficulty, and transfer patterns.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_id: {
+          type: "number" as const,
+          description: "The user's FPL team ID"
+        },
+        league_name: {
+          type: "string" as const,
+          description: "Optional league name to focus on"
+        }
+      },
+      required: ["team_id"]
+    }
+  },
+  {
+    name: "get_chip_tracker" as const,
+    description: "Track which chips each rival in a mini-league has used and which they still have available. Critical for chip strategy planning.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_id: {
+          type: "number" as const,
+          description: "The user's FPL team ID"
+        }
+      },
+      required: ["team_id"]
+    }
+  },
+  {
+    name: "get_effective_ownership" as const,
+    description: "Calculate effective ownership (EO) of players within a specific mini-league. Shows how many rivals own each player and captaincy rates. Key for differential strategy.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_id: {
+          type: "number" as const,
+          description: "The user's FPL team ID"
+        },
+        league_name: {
+          type: "string" as const,
+          description: "Optional league name to focus on"
+        }
+      },
+      required: ["team_id"]
+    }
+  },
+  {
+    name: "trade_signal" as const,
+    description: "Output a structured trade recommendation when the user asks about prediction markets or expresses trading/betting intent. Include the market_id from the [ID:xxx] prefix in the market data.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        type: { type: "string" as const, enum: ["BUY_YES", "BUY_NO", "SELL", "HEDGE", "COMPARE"], description: "Type of trade signal" },
+        market: { type: "string" as const, description: "Exact market name" },
+        market_id: { type: "string" as const, description: "The market ID from context" },
+        yes_price: { type: "number" as const, description: "Current YES price as decimal" },
+        no_price: { type: "number" as const, description: "Current NO price as decimal" },
+        confidence: { type: "string" as const, enum: ["LOW", "MEDIUM", "HIGH"], description: "Confidence level" },
+        edge: { type: "string" as const, description: "Estimated edge percentage" },
+        reasoning: { type: "string" as const, description: "One-line reasoning" },
+      },
+      required: ["type", "market", "market_id", "confidence", "edge", "reasoning"],
+    },
+  },
+];
+
+function findPlayers(bootstrap: any, names: string[]): any[] {
+  const { teamMap, posMap } = buildMaps(bootstrap);
+  const results: any[] = [];
+  for (const name of names) {
+    const lower = name.toLowerCase();
+    const matches = bootstrap.elements.filter((p: any) => {
+      const webName = p.web_name.toLowerCase();
+      const fullName = `${p.first_name} ${p.second_name}`.toLowerCase();
+      return webName === lower || fullName.includes(lower) || webName.includes(lower);
+    });
+    const sorted = matches.sort((a: any, b: any) => b.total_points - a.total_points);
+    if (sorted.length > 0) {
+      const p = sorted[0];
+      results.push({
+        id: p.id,
+        name: p.web_name,
+        full_name: `${p.first_name} ${p.second_name}`,
+        club: teamMap[p.team],
+        position: posMap[p.element_type],
+        price: (p.now_cost / 10).toFixed(1),
+        form: p.form,
+        ppg: p.points_per_game,
+        total_points: p.total_points,
+        goals: p.goals_scored,
+        assists: p.assists,
+        clean_sheets: p.clean_sheets,
+        minutes: p.minutes,
+        xG: p.expected_goals,
+        xA: p.expected_assists,
+        xGI: p.expected_goal_involvements,
+        ownership: `${p.selected_by_percent}%`,
+        ict: p.ict_index,
+        influence: p.influence,
+        creativity: p.creativity,
+        threat: p.threat,
+        bonus: p.bonus,
+        bps: p.bps,
+        status: p.status,
+        news: p.news || "",
+        chance_next: p.chance_of_playing_next_round,
+        transfers_in: p.transfers_in_event,
+        transfers_out: p.transfers_out_event,
+        starts: p.starts,
+        event_points: p.event_points,
+      });
+    }
+  }
+  return results;
+}
+
+function resolveTeams(bootstrap: any, names: string[]): number[] {
+  const ids: number[] = [];
+  for (const name of names) {
+    const lower = name.toLowerCase();
+    const team = bootstrap.teams.find((t: any) =>
+      t.short_name.toLowerCase() === lower || t.name.toLowerCase().includes(lower)
+    );
+    if (team) ids.push(team.id);
+  }
+  return ids;
+}
+
+export async function executeScoutTool(toolName: string, input: any): Promise<string> {
+  const bootstrap = await getBootstrap();
+  if (!bootstrap) return "FPL API unavailable.";
+
+  const { teamMap, teamFullMap, posMap, elementMap, currentGW, nextGW } = buildMaps(bootstrap);
+  const gwId = currentGW?.id || 1;
+
+  switch (toolName) {
+    case "get_player_stats": {
+      const players = findPlayers(bootstrap, input.player_names || []);
+      if (players.length === 0) return `No players found matching: ${(input.player_names || []).join(", ")}`;
+
+      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`).catch(() => null);
+      let fdrData: Record<number, string[]> = {};
+      if (fixturesRes?.ok) {
+        const allFix = await fixturesRes.json();
+        const upcoming = allFix.filter((f: any) => !f.finished).sort((a: any, b: any) => a.event - b.event);
+        for (const p of players) {
+          const teamId = bootstrap.elements.find((el: any) => el.web_name === p.name)?.team;
+          if (teamId) {
+            const teamFix = upcoming.filter((f: any) => f.team_h === teamId || f.team_a === teamId).slice(0, 5);
+            fdrData[teamId] = teamFix.map((f: any) => {
+              const isHome = f.team_h === teamId;
+              const opp = isHome ? teamMap[f.team_a] : teamMap[f.team_h];
+              const diff = isHome ? f.team_h_difficulty : f.team_a_difficulty;
+              return `${opp}(${isHome ? "H" : "A"},FDR${diff})`;
+            });
+          }
+        }
+      }
+
+      return players.map(p => {
+        const teamId = bootstrap.elements.find((el: any) => el.web_name === p.name)?.team;
+        const fixtures = teamId && fdrData[teamId] ? `Next fixtures: ${fdrData[teamId].join(", ")}` : "";
+        return `${p.name} (${p.club}, ${p.position}) — £${p.price}m
+  Form: ${p.form}, PPG: ${p.ppg}, Pts: ${p.total_points}, Mins: ${p.minutes}
+  xG: ${p.xG}, xA: ${p.xA}, xGI: ${p.xGI}
+  G: ${p.goals}, A: ${p.assists}, CS: ${p.clean_sheets}, Bon: ${p.bonus}
+  Own: ${p.ownership}, ICT: ${p.ict}, BPS: ${p.bps}
+  Transfers: +${p.transfers_in} / -${p.transfers_out}
+  Status: ${p.status === "a" ? "Available" : `${p.status} — ${p.news}`}${p.chance_next !== null ? `, ${p.chance_next}% chance next GW` : ""}
+  ${fixtures}`;
+      }).join("\n\n");
+    }
+
+    case "get_player_history": {
+      const names = input.player_names || [];
+      const players = findPlayers(bootstrap, names);
+      if (players.length === 0) return `No players found matching: ${names.join(", ")}`;
+
+      const results: string[] = [];
+      for (const p of players) {
+        try {
+          const res = await fetch(`${FPL_BASE}/element-summary/${p.id}/`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const history = (data.history || []).map((h: any) =>
+            `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${teamMap[h.opponent_team] || "?"}(${h.was_home ? "H" : "A"})`
+          );
+          results.push(`${p.name} (${p.club}, ${p.position}):\n  ${history.join("\n  ")}`);
+        } catch {}
+      }
+      return results.join("\n\n") || "No history data available.";
+    }
+
+    case "get_fixture_difficulty": {
+      const teamIds = resolveTeams(bootstrap, input.team_names || []);
+      if (teamIds.length === 0) return `No teams found matching: ${(input.team_names || []).join(", ")}`;
+
+      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      if (!fixturesRes.ok) return "Could not fetch fixtures.";
+      const allFix = await fixturesRes.json();
+      const upcoming = allFix.filter((f: any) => !f.finished).sort((a: any, b: any) => a.event - b.event);
+
+      const results: string[] = [];
+      for (const tid of teamIds) {
+        const teamFix = upcoming.filter((f: any) => f.team_h === tid || f.team_a === tid).slice(0, 6);
+        const lines = teamFix.map((f: any) => {
+          const isHome = f.team_h === tid;
+          const opp = isHome ? teamFullMap[f.team_a] : teamFullMap[f.team_h];
+          const diff = isHome ? f.team_h_difficulty : f.team_a_difficulty;
+          return `GW${f.event}: ${opp} (${isHome ? "H" : "A"}) — FDR ${diff}`;
+        });
+
+        const gwCounts: Record<number, number> = {};
+        for (const f of teamFix) {
+          gwCounts[f.event] = (gwCounts[f.event] || 0) + 1;
+        }
+        const dgwGWs = Object.entries(gwCounts).filter(([, c]) => c >= 2).map(([gw]) => `GW${gw}`);
+        const dgwNote = dgwGWs.length > 0 ? ` [DGW: ${dgwGWs.join(", ")}]` : "";
+
+        results.push(`${teamFullMap[tid]} (${teamMap[tid]})${dgwNote}:\n  ${lines.join("\n  ")}`);
+      }
+      return results.join("\n\n");
+    }
+
+    case "get_user_team": {
+      const teamId = input.team_id;
+      if (!teamId) return "No team ID provided.";
+
+      const [entryRes, picksRes, historyRes, transfersRes] = await Promise.all([
+        fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
+        fetch(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).catch(() => null),
+        fetch(`${FPL_BASE}/entry/${teamId}/history/`).catch(() => null),
+        fetch(`${FPL_BASE}/entry/${teamId}/transfers/`).catch(() => null),
+      ]);
+
+      const sections: string[] = [];
+
+      if (entryRes?.ok) {
+        const e = await entryRes.json();
+        sections.push(`Manager: ${e.player_first_name} ${e.player_last_name} — "${e.name}"
+Overall Rank: ${e.summary_overall_rank?.toLocaleString() || "N/A"}, Points: ${e.summary_overall_points || 0}
+GW Points: ${e.summary_event_points || 0}
+Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.last_deadline_bank || 0) / 10).toFixed(1)}m`);
+      }
+
+      if (picksRes?.ok) {
+        const picks = await picksRes.json();
+        const lineup = picks.picks || [];
+        const starters = lineup.filter((p: any) => p.position <= 11);
+        const bench = lineup.filter((p: any) => p.position > 11);
+
+        const formatPick = (pick: any) => {
+          const el = elementMap[pick.element];
+          if (!el) return `Unknown (ID: ${pick.element})`;
+          const cap = pick.is_captain ? " (C)" : pick.is_vice_captain ? " (VC)" : "";
+          return `${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}) — £${(el.now_cost / 10).toFixed(1)}m, Form: ${el.form}, Pts: ${el.total_points}${cap}`;
+        };
+
+        sections.push(`Starting XI:\n${starters.map(formatPick).join("\n")}\n\nBench:\n${bench.map(formatPick).join("\n")}\n\nChip Active: ${picks.active_chip || "None"}`);
+
+        const clubCount: Record<string, string[]> = {};
+        const posCount: Record<string, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
+        for (const pick of lineup) {
+          const el = elementMap[pick.element];
+          if (!el) continue;
+          const club = teamMap[el.team] || "???";
+          const pos = posMap[el.element_type] || "???";
+          if (!clubCount[club]) clubCount[club] = [];
+          clubCount[club].push(`${el.web_name} (${pos})`);
+          if (posCount[pos] !== undefined) posCount[pos]++;
+        }
+
+        const clubLines = Object.entries(clubCount)
+          .sort((a, b) => b[1].length - a[1].length)
+          .map(([club, players]) => `${club}: ${players.length}/3 — ${players.join(", ")}${players.length >= 3 ? " [FULL]" : ""}`);
+        const lockedClubs = Object.entries(clubCount).filter(([, p]) => p.length >= 3).map(([c]) => c);
+
+        sections.push(`Squad Validation:\nClub Counts: ${clubLines.join("; ")}\nPositions: GKP:${posCount.GKP} DEF:${posCount.DEF} MID:${posCount.MID} FWD:${posCount.FWD}${lockedClubs.length > 0 ? `\nBLOCKED CLUBS (3/3 — cannot add): ${lockedClubs.join(", ")}` : ""}`);
+      }
+
+      if (transfersRes?.ok) {
+        const transfers = await transfersRes.json();
+        const recent = (transfers as any[]).slice(0, 10);
+        if (recent.length > 0) {
+          sections.push(`Recent Transfers:\n${recent.map((t: any) => {
+            const pIn = elementMap[t.element_in];
+            const pOut = elementMap[t.element_out];
+            return `GW${t.event}: OUT ${pOut?.web_name || "?"} (£${(t.element_out_cost / 10).toFixed(1)}m) → IN ${pIn?.web_name || "?"} (£${(t.element_in_cost / 10).toFixed(1)}m)`;
+          }).join("\n")}`);
+        }
+      }
+
+      if (historyRes?.ok) {
+        const history = await historyRes.json();
+        const chips = history.chips || [];
+        const allChips = ["wildcard", "freehit", "bboost", "3xc"];
+        const used = chips.map((c: any) => `${c.name} (GW${c.event})`);
+        const remaining = allChips.filter(ch => !chips.some((c: any) => c.name === ch));
+        sections.push(`Chips Used: ${used.length > 0 ? used.join(", ") : "None"}\nChips Available: ${remaining.length > 0 ? remaining.join(", ") : "All used"}`);
+      }
+
+      return sections.join("\n\n") || "Could not fetch team data.";
+    }
+
+    case "get_mini_league": {
+      const teamId = input.team_id;
+      if (!teamId) return "No team ID provided.";
+
+      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      if (!entryRes?.ok) return "Could not fetch team data.";
+      const entryData = await entryRes.json();
+
+      const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
+      if (classicLeagues.length === 0) return "No private mini-leagues found.";
+
+      const targetLeagues = input.league_name
+        ? classicLeagues.filter((l: any) => l.name.toLowerCase().includes(input.league_name.toLowerCase()))
+        : classicLeagues;
+
+      if (targetLeagues.length === 0) return `No league found matching "${input.league_name}". Available: ${classicLeagues.map((l: any) => l.name).join(", ")}`;
+
+      const sections: string[] = [];
+      for (const league of targetLeagues.slice(0, 3)) {
+        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        if (!standingsRes?.ok) continue;
+        const standingsData = await standingsRes.json();
+        const results = standingsData.standings?.results || [];
+        const userEntry = results.find((r: any) => r.entry === teamId);
+
+        const lines = results.slice(0, 20).map((r: any) => {
+          const isUser = r.entry === teamId;
+          return `${isUser ? ">>> " : ""}#${r.rank} ${r.player_name} (${r.entry_name}) — ${r.total}pts, GW: ${r.event_total}pts${isUser ? " <<< YOU" : ""}`;
+        });
+
+        sections.push(`"${league.name}" (Your rank: #${userEntry?.rank || league.entry_rank || "?"}, ${results.length} members)\n${lines.join("\n")}`);
+
+        const rivals = results.filter((r: any) => r.entry !== teamId).slice(0, 10);
+        const rivalLines: string[] = [];
+        for (const rival of rivals) {
+          try {
+            const rRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
+            if (!rRes.ok) continue;
+            const rPicks = await rRes.json();
+            const xi = (rPicks.picks || []).filter((p: any) => p.position <= 11).map((p: any) => {
+              const el = elementMap[p.element];
+              const cap = p.is_captain ? "(C)" : "";
+              return el ? `${el.web_name}${cap}` : "?";
+            });
+            const gap = rival.total - (userEntry?.total || 0);
+            const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
+            rivalLines.push(`#${rival.rank} ${rival.player_name} (${gapStr}): ${xi.join(", ")}`);
+          } catch {}
+        }
+        if (rivalLines.length > 0) {
+          sections.push(`Rival Squads:\n${rivalLines.join("\n")}`);
+        }
+      }
+      return sections.join("\n\n");
+    }
+
+    case "get_injury_news": {
+      const flagged = bootstrap.elements
+        .filter((p: any) => p.status !== "a" && p.minutes > 0)
+        .sort((a: any, b: any) => b.total_points - a.total_points);
+
+      const filtered = input.team_filter
+        ? flagged.filter((p: any) => teamMap[p.team]?.toLowerCase() === input.team_filter.toLowerCase())
+        : flagged;
+
+      return filtered.slice(0, 40).map((p: any) =>
+        `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — Status: ${p.status}, ${p.news || "No details"}${p.chance_of_playing_next_round !== null ? `, ${p.chance_of_playing_next_round}% next GW` : ""}`
+      ).join("\n") || "No flagged players found.";
+    }
+
+    case "get_ownership_eo": {
+      if (input.player_names && input.player_names.length > 0) {
+        const players = findPlayers(bootstrap, input.player_names);
+        return players.map(p =>
+          `${p.name} (${p.club}) — Own: ${p.ownership}, Transfers: +${p.transfers_in}/-${p.transfers_out}, Form: ${p.form}`
+        ).join("\n") || "No players found.";
+      }
+      const topN = input.top_n || 20;
+      const sorted = [...bootstrap.elements]
+        .sort((a: any, b: any) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent))
+        .slice(0, topN);
+      return sorted.map((p: any) =>
+        `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — Own: ${p.selected_by_percent}%, +${p.transfers_in_event}/-${p.transfers_out_event}, Pts: ${p.total_points}`
+      ).join("\n");
+    }
+
+    case "compare_players": {
+      const players = findPlayers(bootstrap, input.player_names || []);
+      if (players.length < 2) return `Need at least 2 players to compare. Found: ${players.map((p: any) => p.name).join(", ")}`;
+
+      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`).catch(() => null);
+      let fdrData: Record<number, string[]> = {};
+      if (fixturesRes?.ok) {
+        const allFix = await fixturesRes.json();
+        const upcoming = allFix.filter((f: any) => !f.finished).sort((a: any, b: any) => a.event - b.event);
+        for (const p of players) {
+          const tid = bootstrap.elements.find((el: any) => el.web_name === p.name)?.team;
+          if (tid) {
+            fdrData[tid] = upcoming.filter((f: any) => f.team_h === tid || f.team_a === tid).slice(0, 5).map((f: any) => {
+              const isHome = f.team_h === tid;
+              return `${isHome ? teamMap[f.team_a] : teamMap[f.team_h]}(${isHome ? "H" : "A"})`;
+            });
+          }
+        }
+      }
+
+      const header = `COMPARISON: ${players.map(p => p.name).join(" vs ")}`;
+      const rows = [
+        ["Metric", ...players.map(p => p.name)],
+        ["Club", ...players.map(p => p.club)],
+        ["Position", ...players.map(p => p.position)],
+        ["Price", ...players.map(p => `£${p.price}m`)],
+        ["Form", ...players.map(p => p.form)],
+        ["PPG", ...players.map(p => p.ppg)],
+        ["Total Pts", ...players.map(p => String(p.total_points))],
+        ["xGI", ...players.map(p => p.xGI)],
+        ["xG", ...players.map(p => p.xG)],
+        ["xA", ...players.map(p => p.xA)],
+        ["Goals", ...players.map(p => String(p.goals))],
+        ["Assists", ...players.map(p => String(p.assists))],
+        ["Ownership", ...players.map(p => p.ownership)],
+        ["ICT", ...players.map(p => p.ict)],
+        ["Bonus", ...players.map(p => String(p.bonus))],
+        ["Minutes", ...players.map(p => String(p.minutes))],
+        ["Fixtures", ...players.map(p => {
+          const tid = bootstrap.elements.find((el: any) => el.web_name === p.name)?.team;
+          return tid && fdrData[tid] ? fdrData[tid].join(", ") : "N/A";
+        })],
+      ];
+
+      return `${header}\n\n${rows.map(r => r.join(" | ")).join("\n")}`;
+    }
+
+    case "get_standings_results": {
+      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      if (!fixturesRes.ok) return "Could not fetch fixtures.";
+      const allFixtures = await fixturesRes.json();
+      const finished = allFixtures.filter((f: any) => f.finished && f.team_h_score !== null);
+
+      const table: Record<number, { played: number; won: number; drawn: number; lost: number; gf: number; ga: number; pts: number }> = {};
+      for (const t of bootstrap.teams) table[t.id] = { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, pts: 0 };
+
+      for (const f of finished) {
+        const h = f.team_h, a = f.team_a, hg = f.team_h_score, ag = f.team_a_score;
+        if (!table[h] || !table[a]) continue;
+        table[h].played++; table[a].played++;
+        table[h].gf += hg; table[h].ga += ag; table[a].gf += ag; table[a].ga += hg;
+        if (hg > ag) { table[h].won++; table[h].pts += 3; table[a].lost++; }
+        else if (hg < ag) { table[a].won++; table[a].pts += 3; table[h].lost++; }
+        else { table[h].drawn++; table[a].drawn++; table[h].pts++; table[a].pts++; }
+      }
+
+      const standings = Object.entries(table)
+        .map(([id, s]) => ({ name: teamFullMap[Number(id)] || "?", short: teamMap[Number(id)] || "?", ...s, gd: s.gf - s.ga }))
+        .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+
+      const recent = finished.sort((a: any, b: any) => b.event - a.event).slice(0, 10)
+        .map((f: any) => `GW${f.event}: ${teamMap[f.team_h]} ${f.team_h_score}-${f.team_a_score} ${teamMap[f.team_a]}`);
+
+      return `PL Standings (GW${gwId}):\n${standings.map((t, i) => `${i + 1}. ${t.name} — P:${t.played} W:${t.won} D:${t.drawn} L:${t.lost} GF:${t.gf} GA:${t.ga} GD:${t.gd > 0 ? "+" : ""}${t.gd} Pts:${t.pts}`).join("\n")}\n\nRecent Results:\n${recent.join("\n")}`;
+    }
+
+    case "get_gw_projections": {
+      try {
+        const sims = await fetchSimulations();
+        const topN = input.top_n || 30;
+        const projs = sims.player_projections.slice(0, topN);
+        return `GW${sims.gameweek} Projections (Top ${topN}):\n${projs.map((p: any) =>
+          `${p.name} (${p.team_short}, ${p.position}) — GW: ${p.projected_pts}pts, 3GW: ${p.projected_3gw}pts, Fix: ${p.fixtures_3gw.join(", ")}`
+        ).join("\n")}`;
+      } catch {
+        return "Projections unavailable.";
+      }
+    }
+
+    case "get_prediction_markets": {
+      try {
+        const markets = await fetchPolymarketSports();
+        const filtered = input.search
+          ? markets.filter((m: any) => {
+              const s = input.search.toLowerCase();
+              return (m.name || "").toLowerCase().includes(s) || (m.event_title || "").toLowerCase().includes(s);
+            })
+          : markets;
+
+        const relevant = filtered.filter((m: any) => m.yes_price > 0.005).sort((a: any, b: any) => b.volume - a.volume).slice(0, 30);
+        return relevant.map((m: any) => {
+          const chg = m.change_pct ? (parseFloat(String(m.change_pct)) > 0 ? `+${m.change_pct}` : `${m.change_pct}`) : "0%";
+          return `[ID:${m.id}] ${m.name} — YES: ${(m.yes_price * 100).toFixed(1)}%, NO: ${(m.no_price * 100).toFixed(1)}%, Vol: $${(m.volume || 0).toLocaleString()}, Chg: ${chg}`;
+        }).join("\n") || "No markets found.";
+      } catch {
+        return "Markets unavailable.";
+      }
+    }
+
+    case "get_transfer_suggestions": {
+      const posId: Record<string, number> = { GKP: 1, DEF: 2, MID: 3, FWD: 4 };
+      const pid = posId[input.position] || 0;
+      const maxPrice = input.max_price || 99;
+      const excludeTeams = (input.exclude_teams || []).map((t: string) => t.toLowerCase());
+
+      const candidates = bootstrap.elements
+        .filter((p: any) => {
+          if (pid && p.element_type !== pid) return false;
+          if (p.status !== "a") return false;
+          if ((p.now_cost / 10) > maxPrice) return false;
+          if (excludeTeams.includes(teamMap[p.team]?.toLowerCase())) return false;
+          return p.minutes > 0;
+        })
+        .sort((a: any, b: any) => parseFloat(b.form) - parseFloat(a.form))
+        .slice(0, 20);
+
+      return candidates.map((p: any) =>
+        `${p.web_name} (${teamMap[p.team]}, ${posMap[p.element_type]}) — £${(p.now_cost / 10).toFixed(1)}m, Form: ${p.form}, PPG: ${p.points_per_game}, Own: ${p.selected_by_percent}%, Pts: ${p.total_points}, xGI: ${p.expected_goal_involvements}`
+      ).join("\n") || "No candidates found.";
+    }
+
+    case "get_dgw_bgw_intel": {
+      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      if (!fixturesRes.ok) return "Could not fetch fixtures.";
+      const allFix = await fixturesRes.json();
+
+      const upcomingGWs = bootstrap.events.filter((e: any) => !e.finished).sort((a: any, b: any) => a.id - b.id).slice(0, 6);
+      const sections: string[] = [];
+
+      for (const gw of upcomingGWs) {
+        const gwFix = allFix.filter((f: any) => f.event === gw.id);
+        const teamFixCount: Record<number, { count: number; opponents: string[] }> = {};
+        for (const t of bootstrap.teams) teamFixCount[t.id] = { count: 0, opponents: [] };
+
+        for (const f of gwFix) {
+          teamFixCount[f.team_h].count++;
+          teamFixCount[f.team_h].opponents.push(`${teamMap[f.team_a]} (H)`);
+          teamFixCount[f.team_a].count++;
+          teamFixCount[f.team_a].opponents.push(`${teamMap[f.team_h]} (A)`);
+        }
+
+        const dgwTeams = Object.entries(teamFixCount).filter(([, v]) => v.count >= 2).map(([id, v]) => `${teamFullMap[Number(id)]} — ${v.count} fixtures: ${v.opponents.join(", ")}`);
+        const bgwTeams = Object.entries(teamFixCount).filter(([, v]) => v.count === 0).map(([id]) => teamFullMap[Number(id)]);
+
+        let gwType = "SGW";
+        if (dgwTeams.length > 0 && bgwTeams.length > 0) gwType = "MIXED (DGW+BGW)";
+        else if (dgwTeams.length > 0) gwType = "DGW";
+        else if (bgwTeams.length > 0) gwType = "BGW";
+
+        const deadline = new Date(gw.deadline_time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        let section = `GW${gw.id} ${gw.is_current ? "(CURRENT)" : gw.is_next ? "(NEXT)" : ""} — ${gwType} | Deadline: ${deadline} | ${gwFix.length} fixtures`;
+        if (dgwTeams.length > 0) section += `\nDGW Teams: ${dgwTeams.join("; ")}`;
+        if (bgwTeams.length > 0) section += `\nBGW Teams: ${bgwTeams.join(", ")}`;
+        sections.push(section);
+      }
+      return sections.join("\n\n");
+    }
+
+    case "predict_rival_transfers": {
+      const teamId = input.team_id;
+      if (!teamId) return "No team ID provided.";
+
+      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      if (!entryRes?.ok) return "Could not fetch team data.";
+      const entryData = await entryRes.json();
+      const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
+
+      const targetLeagues = input.league_name
+        ? classicLeagues.filter((l: any) => l.name.toLowerCase().includes(input.league_name.toLowerCase()))
+        : classicLeagues.slice(0, 2);
+
+      const results: string[] = [];
+      for (const league of targetLeagues) {
+        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        if (!standingsRes?.ok) continue;
+        const data = await standingsRes.json();
+        const rivals = (data.standings?.results || []).filter((r: any) => r.entry !== teamId).slice(0, 5);
+
+        for (const rival of rivals) {
+          try {
+            const [picksRes, histRes] = await Promise.all([
+              fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`),
+              fetch(`${FPL_BASE}/entry/${rival.entry}/history/`),
+            ]);
+            if (!picksRes.ok) continue;
+            const picks = await picksRes.json();
+            const squad = (picks.picks || []).map((p: any) => elementMap[p.element]).filter(Boolean);
+
+            const injured = squad.filter((p: any) => p.status !== "a");
+            const lowForm = squad.filter((p: any) => parseFloat(p.form) < 3.0 && p.minutes > 200).sort((a: any, b: any) => parseFloat(a.form) - parseFloat(b.form));
+
+            let transferBudget = "Unknown";
+            if (histRes.ok) {
+              const hist = await histRes.json();
+              const totalHits = (hist.current || []).reduce((s: number, e: any) => s + (e.event_transfers_cost || 0), 0);
+              transferBudget = `${totalHits} pts in hits this season`;
+            }
+
+            const predictions: string[] = [];
+            if (injured.length > 0) {
+              predictions.push(`Likely OUT: ${injured.map((p: any) => `${p.web_name} (${p.status}, ${p.news || "flagged"})`).join(", ")}`);
+            }
+            if (lowForm.length > 0) {
+              predictions.push(`Vulnerable (low form): ${lowForm.slice(0, 3).map((p: any) => `${p.web_name} (form: ${p.form})`).join(", ")}`);
+            }
+
+            results.push(`#${rival.rank} ${rival.player_name} (${rival.total}pts, Hit profile: ${transferBudget}):\n  ${predictions.join("\n  ") || "No obvious transfer signals"}`);
+          } catch {}
+        }
+      }
+      return results.length > 0 ? `Rival Transfer Predictions:\n\n${results.join("\n\n")}` : "Could not analyze rival transfers.";
+    }
+
+    case "get_chip_tracker": {
+      const teamId = input.team_id;
+      if (!teamId) return "No team ID provided.";
+
+      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      if (!entryRes?.ok) return "Could not fetch team data.";
+      const entryData = await entryRes.json();
+      const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
+
+      const results: string[] = [];
+      for (const league of classicLeagues.slice(0, 2)) {
+        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        if (!standingsRes?.ok) continue;
+        const data = await standingsRes.json();
+        const members = (data.standings?.results || []).slice(0, 15);
+
+        const chipLines: string[] = [];
+        for (const member of members) {
+          try {
+            const histRes = await fetch(`${FPL_BASE}/entry/${member.entry}/history/`);
+            if (!histRes.ok) continue;
+            const hist = await histRes.json();
+            const chips = hist.chips || [];
+            const allChips = ["wildcard", "freehit", "bboost", "3xc"];
+            const used = chips.map((c: any) => `${c.name}(GW${c.event})`);
+            const remaining = allChips.filter(ch => !chips.some((c: any) => c.name === ch));
+            const isUser = member.entry === teamId;
+            chipLines.push(`${isUser ? ">>> " : ""}#${member.rank} ${member.player_name} — Used: ${used.length > 0 ? used.join(", ") : "none"} | Available: ${remaining.join(", ")}${isUser ? " <<< YOU" : ""}`);
+          } catch {}
+        }
+
+        results.push(`"${league.name}" Chip Tracker:\n${chipLines.join("\n")}`);
+      }
+      return results.join("\n\n") || "Could not fetch chip data.";
+    }
+
+    case "get_effective_ownership": {
+      const teamId = input.team_id;
+      if (!teamId) return "No team ID provided.";
+
+      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      if (!entryRes?.ok) return "Could not fetch team data.";
+      const entryData = await entryRes.json();
+      const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
+
+      const targetLeagues = input.league_name
+        ? classicLeagues.filter((l: any) => l.name.toLowerCase().includes(input.league_name.toLowerCase()))
+        : classicLeagues.slice(0, 2);
+
+      const results: string[] = [];
+      for (const league of targetLeagues) {
+        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        if (!standingsRes?.ok) continue;
+        const data = await standingsRes.json();
+        const members = (data.standings?.results || []).slice(0, 20);
+
+        const playerOwnership: Record<number, { count: number; captained: number; name: string; club: string; pos: string }> = {};
+        const totalManagers = members.length;
+
+        for (const member of members) {
+          try {
+            const picksRes = await fetch(`${FPL_BASE}/entry/${member.entry}/event/${gwId}/picks/`);
+            if (!picksRes.ok) continue;
+            const picks = await picksRes.json();
+            for (const pick of (picks.picks || []).filter((p: any) => p.position <= 11)) {
+              const el = elementMap[pick.element];
+              if (!el) continue;
+              if (!playerOwnership[pick.element]) {
+                playerOwnership[pick.element] = { count: 0, captained: 0, name: el.web_name, club: teamMap[el.team], pos: posMap[el.element_type] };
+              }
+              playerOwnership[pick.element].count++;
+              if (pick.is_captain) playerOwnership[pick.element].captained++;
+            }
+          } catch {}
+        }
+
+        const sorted = Object.values(playerOwnership)
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 20);
+
+        const lines = sorted.map(p => {
+          const eo = ((p.count / totalManagers) * 100 + (p.captained / totalManagers) * 100).toFixed(1);
+          return `${p.name} (${p.club}, ${p.pos}) — EO: ${eo}%, Owned: ${p.count}/${totalManagers} (${((p.count / totalManagers) * 100).toFixed(0)}%), Cap: ${p.captained}`;
+        });
+
+        results.push(`"${league.name}" Effective Ownership (${totalManagers} managers):\n${lines.join("\n")}`);
+      }
+      return results.join("\n\n") || "Could not calculate EO.";
+    }
+
+    default:
+      return `Unknown tool: ${toolName}`;
+  }
+}
+
+export type IntentClassification = "simple_lookup" | "comparative_analysis" | "complex_strategy";
+
+export function classifyIntent(message: string, hasTeamId: boolean): IntentClassification {
+  const lower = message.toLowerCase();
+
+  const complexPatterns = [
+    /\b(strategy|plan|wildcard|free\s*hit|bench\s*boost|triple\s*cap|chip|season|long[\s-]?term)\b/,
+    /\b(rank|climb|catch|gap|mini[\s-]?league|rival|opponent|differential|template)\b/,
+    /\b(dgw|bgw|double|blank|gameweek\s*plan|schedule|rotation)\b/,
+    /\b(captain|captaincy)\b.*\b(strategy|analysis|options)\b/,
+    /\b(best|optimal|ideal)\b.*\b(squad|team|lineup|formation)\b/,
+    /\b(multiple|several|which)\b.*\b(transfer|move|change)\b/,
+  ];
+
+  const comparativePatterns = [
+    /\bvs\b|\bversus\b|\bcompare\b|\bcomparison\b/,
+    /\b(or|better|worse|prefer|replace|swap|instead|alternative)\b/,
+    /\bshould\s+i\s+(get|buy|sell|keep|transfer|pick|start|bench|captain)\b/,
+    /\b(transfer|sell|drop|remove)\b.*\b(for|with|to|replace)\b/,
+    /\bwho\b.*\b(better|best|pick|start|captain)\b/,
+  ];
+
+  for (const p of complexPatterns) {
+    if (p.test(lower)) return "complex_strategy";
+  }
+
+  if (hasTeamId && /\b(my\s+team|my\s+squad|advice|suggest|recommend|what\s+should)\b/.test(lower)) {
+    return "complex_strategy";
+  }
+
+  for (const p of comparativePatterns) {
+    if (p.test(lower)) return "comparative_analysis";
+  }
+
+  return "simple_lookup";
+}
+
+export function getModelForIntent(intent: IntentClassification): string {
+  switch (intent) {
+    case "simple_lookup":
+      return "claude-haiku-4-5";
+    case "comparative_analysis":
+      return "claude-sonnet-4-5";
+    case "complex_strategy":
+      return "claude-sonnet-4-5";
+  }
+}
+
+export interface FirewallResult {
+  passed: boolean;
+  flags: string[];
+  cleanedResponse: string;
+}
+
+export function runHallucinationFirewall(response: string, toolResults: string[]): FirewallResult {
+  const flags: string[] = [];
+  let cleaned = response;
+  const allToolData = toolResults.join("\n").toLowerCase();
+
+  const pricePattern = /£(\d+\.\d)m/g;
+  let match;
+  while ((match = pricePattern.exec(response)) !== null) {
+    const price = match[1];
+    if (!allToolData.includes(`£${price}m`) && !allToolData.includes(`${price}m`)) {
+      flags.push(`Unverified price: £${price}m`);
+    }
+  }
+
+  const goalPattern = /(\d+)\s*goals?\b/gi;
+  while ((match = goalPattern.exec(response)) !== null) {
+    const count = match[1];
+    if (parseInt(count) > 0 && !allToolData.includes(`g: ${count}`) && !allToolData.includes(`${count}g`) && !allToolData.includes(`goals: ${count}`)) {
+      flags.push(`Unverified goal count: ${count}`);
+    }
+  }
+
+  const assistPattern = /(\d+)\s*assists?\b/gi;
+  while ((match = assistPattern.exec(response)) !== null) {
+    const count = match[1];
+    if (parseInt(count) > 0 && !allToolData.includes(`a: ${count}`) && !allToolData.includes(`${count}a`) && !allToolData.includes(`assists: ${count}`)) {
+      flags.push(`Unverified assist count: ${count}`);
+    }
+  }
+
+  const pctPattern = /(\d+\.?\d*)%\s*(owned|ownership|selected)/gi;
+  while ((match = pctPattern.exec(response)) !== null) {
+    const pct = match[1];
+    if (!allToolData.includes(`${pct}%`) && !allToolData.includes(`own: ${pct}`)) {
+      flags.push(`Unverified ownership: ${pct}%`);
+    }
+  }
+
+  const narrativePatterns = [
+    /historically\s+(tend|have|punch|grind|struggle)/gi,
+    /compact\s+defensive\s+setup/gi,
+    /traditionally\s+(strong|weak|poor)/gi,
+    /known\s+for\s+(their|being)/gi,
+  ];
+
+  for (const pattern of narrativePatterns) {
+    if (pattern.test(response)) {
+      flags.push(`Narrative language detected: possible fabrication`);
+    }
+  }
+
+  if (flags.length > 0) {
+    console.log(`[firewall] ${flags.length} flags: ${flags.join("; ")}`);
+  }
+
+  return {
+    passed: flags.length === 0,
+    flags,
+    cleanedResponse: cleaned,
+  };
+}

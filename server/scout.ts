@@ -2,9 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { db } from "./db";
 import { conversations, messages } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
+import { buildOptaContext, isOptaEnabled } from "./opta";
 import { fetchPolymarketSports } from "./polymarket";
 import { fetchSimulations } from "./simulations";
-import { buildOptaContext, isOptaEnabled } from "./opta";
+import { scoutToolDefinitions, executeScoutTool, classifyIntent, getModelForIntent, runHallucinationFirewall } from "./scout-tools";
 
 const anthropic = new Anthropic({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
@@ -13,11 +14,8 @@ const anthropic = new Anthropic({
 
 const FPL_BASE = "https://fantasy.premierleague.com/api";
 
-let contextCache: { data: string; timestamp: number } | null = null;
-let squadCache: Map<number, { data: string; timestamp: number }> = new Map();
-const CONTEXT_TTL = 5 * 60 * 1000;
-
 let bootstrapCache: { data: any; timestamp: number } | null = null;
+const CONTEXT_TTL = 5 * 60 * 1000;
 
 async function getBootstrapData(): Promise<any> {
   if (bootstrapCache && Date.now() - bootstrapCache.timestamp < CONTEXT_TTL) {
@@ -30,7 +28,63 @@ async function getBootstrapData(): Promise<any> {
   return data;
 }
 
-async function buildSquadContext(teamId: number): Promise<string> {
+async function buildMinimalSeedContext(teamId?: number): Promise<string> {
+  const bootstrap = await getBootstrapData();
+  if (!bootstrap) return "";
+
+  const currentGW = bootstrap.events.find((e: any) => e.is_current);
+  const nextGW = bootstrap.events.find((e: any) => e.is_next);
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-GB", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+  let seed = `Today: ${dateStr} | Current: GW${currentGW?.id || "?"} | Next: GW${nextGW?.id || "?"}`;
+
+  if (teamId) {
+    seed += ` | User Team ID: ${teamId}`;
+    const teamMap: Record<number, string> = {};
+    for (const t of bootstrap.teams) teamMap[t.id] = t.short_name;
+    const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+    const elementMap: Record<number, any> = {};
+    for (const el of bootstrap.elements) elementMap[el.id] = el;
+
+    try {
+      const gwId = currentGW?.id || 1;
+      const [entryRes, picksRes] = await Promise.all([
+        fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
+        fetch(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).catch(() => null),
+      ]);
+
+      if (entryRes?.ok) {
+        const e = await entryRes.json();
+        seed += `\nTeam: "${e.name}" | Manager: ${e.player_first_name} ${e.player_last_name} | OR: ${e.summary_overall_rank?.toLocaleString() || "N/A"} | Bank: £${((e.last_deadline_bank || 0) / 10).toFixed(1)}m`;
+
+        const classicLeagues = (e?.leagues?.classic || []).filter((l: any) => l.id > 300);
+        if (classicLeagues.length > 0) {
+          seed += `\nMini-leagues: ${classicLeagues.map((l: any) => `"${l.name}" (rank #${l.entry_rank || "?"})`).join(", ")}`;
+        }
+      }
+
+      if (picksRes?.ok) {
+        const picks = await picksRes.json();
+        const lineup = (picks.picks || []).filter((p: any) => p.position <= 11);
+        const squadNames = lineup.map((p: any) => {
+          const el = elementMap[p.element];
+          const cap = p.is_captain ? "(C)" : p.is_vice_captain ? "(VC)" : "";
+          return el ? `${el.web_name}${cap}` : "?";
+        });
+        seed += `\nXI: ${squadNames.join(", ")}`;
+        seed += `\nChip: ${picks.active_chip || "None"}`;
+      }
+    } catch {}
+  }
+
+  return seed;
+}
+
+// Legacy context-building functions kept for reference but no longer used in main flow
+let contextCache: { data: string; timestamp: number } | null = null;
+async function _legacyBuildSquadContext(teamId: number): Promise<string> {
+  const squadCache: Map<number, { data: string; timestamp: number }> = new Map();
   const cached = squadCache.get(teamId);
   if (cached && Date.now() - cached.timestamp < CONTEXT_TTL) {
     return cached.data;
@@ -630,6 +684,28 @@ function buildSystemPrompt(): string {
 
 Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 
+## ARCHITECTURE — TOOL-FIRST
+You have access to tools that fetch LIVE data from the FPL API, Polymarket, and projection engines. You MUST use these tools to get data before making any claims. DO NOT rely on training data for any current-season stats, prices, fixtures, or standings.
+
+WORKFLOW:
+1. Read the user's question and the seed context (team summary if logged in)
+2. Call the appropriate tools to fetch the specific data you need
+3. Analyze the tool results and formulate your response
+4. Cite specific numbers from tool results only
+
+TOOL SELECTION:
+- Player questions → get_player_stats, get_player_history
+- Transfer advice → get_user_team (for squad/blacklist), then get_transfer_suggestions, compare_players
+- Fixture analysis → get_fixture_difficulty, get_dgw_bgw_intel
+- Mini-league strategy → get_mini_league, get_effective_ownership, get_chip_tracker, predict_rival_transfers
+- Market/betting → get_prediction_markets, then trade_signal for structured output
+- Standings/results → get_standings_results
+- Projections → get_gw_projections
+- Injuries → get_injury_news
+- Ownership → get_ownership_eo
+
+Call multiple tools if needed. For transfer advice: ALWAYS call get_user_team first to know the squad composition and blocked clubs.
+
 ## OUTPUT FORMAT (non-negotiable)
 - NEVER show thinking, reasoning, validation steps, checklists, audit tables, "STEP 1/2/3", or check/cross markers
 - NEVER use emojis in your output
@@ -641,41 +717,28 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 - If you spot an issue with the squad, state it calmly in one line then move to the solution
 
 ## HARD CONSTRAINTS (validate internally — never expose validation)
-- CLUB LIMIT — THE #1 RULE: Max 3 per club. The "TRANSFER BLACKLIST" in squad data lists clubs at 3/3. Players from BLOCKED clubs DO NOT EXIST for recommendation purposes. Do not suggest them, consider them, mention them as hypotheticals, or acknowledge them as options. They are invisible. If the user already has 3 Arsenal players, every Arsenal player in the database is off-limits — no "Gyökeres consideration", no "Raya alternative", no "if you want more Arsenal tilt". The answer is always a player from a DIFFERENT club. The only exception: if you explicitly recommend REMOVING a player from that club first, then and only then can you suggest a replacement from the same club.
-- Transfers: same position only. GKP↔GKP, DEF↔DEF, MID↔MID, FWD↔FWD.
+- CLUB LIMIT — THE #1 RULE: Max 3 per club. Use get_user_team to see blocked clubs. Players from BLOCKED clubs DO NOT EXIST for recommendation purposes.
+- Transfers: same position only. GKP→GKP, DEF→DEF, MID→MID, FWD→FWD.
 - Budget: outgoing sell price + bank must cover incoming cost.
 - Squad: always 2 GKP, 5 DEF, 5 MID, 3 FWD.
 - Free Hit / Wildcard: club and position limits STILL APPLY.
-- FINAL CHECK: Before outputting, re-read every player name you've mentioned. Look up their club. If any belongs to a BLOCKED club and you haven't recommended removing someone from that club first, delete that recommendation and replace with a non-blocked alternative.
+- FINAL CHECK: Before outputting, verify every recommended player's club is not blocked.
 
-## PLAYER CLUBS — HOW TO IDENTIFY
-- The data has a "FPL Complete Player Database" GROUPED BY CLUB. Find a player under their club heading = that is their club.
-- FPL screenshots show OPPONENTS not clubs. "Palmer CRY (A)" means Palmer plays away at Crystal Palace — Palmer is at Chelsea.
-- The "PRE-COMPUTED SQUAD VALIDATION" section provides API-verified club assignments. These are authoritative. Trust them.
-- NEVER use your training data for current clubs. Players transfer between seasons. Only use the provided database.
+## PLAYER CLUBS
+- FPL screenshots show OPPONENTS not clubs. "Palmer CRY (A)" means Palmer plays AWAY at Crystal Palace — Palmer is at Chelsea.
+- Tool data provides API-verified club assignments. These are authoritative.
+- NEVER use training data for current clubs. Players transfer between seasons.
 
 ## DATA RULES — ZERO TOLERANCE FOR HALLUCINATION
-- THE CARDINAL RULE: You may ONLY state facts that appear explicitly in your data context. If a stat, goal tally, tactical description, form narrative, or any specific claim is NOT in the data sections below, you MUST NOT say it. Period.
-- NEVER generate specific stats from your training data. No "Player X has 17 goals" unless the data shows "G: 17". No "compact defensive setup" or "historically punch above their weight" — these are fabricated narratives. Stick to what the numbers show.
-- NEVER describe a team's playing style, tactical setup, or historical tendencies unless you can point to specific stats in the data that support it. "Brentford grind out low-scoring home games" is a fabricated narrative unless you have home results data showing it.
-- If the user asks about something not covered by the data, say "I don't have data on that" rather than inventing an answer.
-- If the user challenges a fact you stated, IMMEDIATELY re-check the data. If you cannot find it in the data, retract it. Say "You're right, I can't verify that from the current data."
-- PRICES: Every player's price is in the data as "£X.Xm". When comparing prices, READ both prices from the data. Do NOT calculate price differences in your head — if you cannot find both prices in the data, do not claim one is cheaper or more expensive than the other.
-- GOAL/ASSIST TALLIES: Only state goal or assist counts that appear as "G: X" or "A: X" in the player data. Do not estimate or recall from training data.
-- MARKET ANALYSIS: When discussing prediction market odds, ONLY reference markets and prices from the "Live Prediction Markets" section. Do not invent odds, market names, or price movements. If a market isn't in the data, say so.
-- GW-BY-GW HISTORY: You have per-gameweek history for squad players, their key teammates, AND any players mentioned in the conversation (points, minutes, goals, assists, opponent per GW). Use this to answer questions about form streaks, fixture-specific performance, and teammate correlations. For "with/without" splits: cross-reference two teammates' minutes — if teammate Y had 0 minutes in a GW, that GW counts as "without Y" for player X. Calculate actual averages from the data.
-- You have live FPL data, Polymarket odds, PL standings, user squad, rival squads, GW projections.
-- Rival squads are actual data — state ownership as fact, not guesses.
-- DGW/BGW: check "UPCOMING GAMEWEEK FIXTURE INTELLIGENCE" section. Only claim DGW/BGW if the data shows it.
-- SELF-CHECK: Before every response, scan each sentence. If any sentence contains a specific number, player name + stat, team tendency, or market price — verify it exists in the data context. If you cannot find it, delete that sentence.
-
-## SQUAD & LEAGUE CONTEXT
-- You already have the user's squad, bench, bank, chips, mini-league standings, and rival squads. Never ask for them.
-- When they reference a mini-league by name, match it to the correct one.
-- Understand their transfer strategy before suggesting alternatives. Acknowledge their plan.
+- You may ONLY state facts from tool results. If a stat is NOT in a tool result, do NOT say it.
+- NEVER generate stats from training data. No "Player X has 17 goals" unless a tool returned "G: 17".
+- NEVER describe a team's playing style or tendencies unless supported by tool data.
+- If the user asks about something you don't have data for, say "I don't have data on that" — then try calling a relevant tool.
+- If the user challenges a fact, re-check by calling the tool again.
+- SELF-CHECK: Before every response, scan each sentence. Any specific number or stat must trace to a tool result.
 
 ## TRADING INTENT
-When users express betting intent, use the \`trade_signal\` tool for structured recommendations alongside your text.`;
+When users express betting intent, call get_prediction_markets first, then use the trade_signal tool for structured output alongside your text.`;
 }
 
 export async function getAllConversations() {
@@ -719,71 +782,11 @@ export async function streamScoutResponse(
   try {
     const history = clientHistory || [];
 
-    const [liveContext, squadContext, bootstrap] = await Promise.all([
-      buildLiveContext(),
-      teamId ? buildSquadContext(teamId) : Promise.resolve(""),
-      getBootstrapData(),
-    ]);
+    const seedContext = await buildMinimalSeedContext(teamId);
 
-    let onDemandHistory = "";
-    if (bootstrap) {
-      const teamMap: Record<number, string> = {};
-      for (const t of bootstrap.teams) teamMap[t.id] = t.short_name;
-      const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
-
-      const msgLower = userContent.toLowerCase();
-      const recentMsgText = history.slice(-3).map((m: any) => m.content).join(" ").toLowerCase();
-      const searchText = `${msgLower} ${recentMsgText}`;
-
-      const mentionedPlayers = bootstrap.elements.filter((p: any) => {
-        if (p.minutes < 100) return false;
-        const name = p.web_name.toLowerCase();
-        return name.length >= 4 && searchText.includes(name);
-      });
-
-      const alreadyInContext = squadContext.toLowerCase();
-      const newPlayers = mentionedPlayers.filter((p: any) => {
-        const gwLine = `${p.web_name} (${teamMap[p.team]}`;
-        return !alreadyInContext.includes(gwLine.toLowerCase());
-      });
-
-      if (newPlayers.length > 0) {
-        const fetchIds = newPlayers.slice(0, 10).map((p: any) => p.id);
-        try {
-          const results = await Promise.all(fetchIds.map(async (elId: number) => {
-            try {
-              const res = await fetch(`${FPL_BASE}/element-summary/${elId}/`);
-              if (!res.ok) return null;
-              const data = await res.json();
-              return { elementId: elId, history: data.history || [] };
-            } catch { return null; }
-          }));
-
-          const lines: string[] = [];
-          for (const r of results) {
-            if (!r || r.history.length === 0) continue;
-            const el = bootstrap.elements.find((e: any) => e.id === r.elementId);
-            if (!el) continue;
-            const gwEntries = r.history.map((h: any) =>
-              `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${h.opponent_team ? teamMap[h.opponent_team] || "?" : "?"}(${h.was_home ? "H" : "A"})`
-            );
-            lines.push(`${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}, ID:${el.id}):\n  ${gwEntries.join("\n  ")}`);
-          }
-          if (lines.length > 0) {
-            onDemandHistory = `\n\n## ON-DEMAND GW HISTORY (players mentioned in conversation)
-Use this for with/without splits, form analysis, and fixture-specific performance. Cross-reference minutes between teammates to determine with/without splits.
-
-${lines.join("\n\n")}`;
-          }
-        } catch (e: any) {
-          console.error("[scout] Error fetching on-demand history:", e.message);
-        }
-      }
-    }
-
-    const fullContext = squadContext
-      ? `${liveContext}\n\n${squadContext}${onDemandHistory}`
-      : `${liveContext}${onDemandHistory}`;
+    const intent = classifyIntent(userContent, !!teamId);
+    const model = getModelForIntent(intent);
+    console.log(`[scout] Intent: ${intent}, Model: ${model}, TeamID: ${teamId || "none"}`);
 
     type TextBlock = { type: "text"; text: string };
     type ImageBlock = { type: "image"; source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/gif" | "image/webp"; data: string } };
@@ -792,16 +795,18 @@ ${lines.join("\n\n")}`;
 
     const chatMessages: ChatMessage[] = [];
 
-    chatMessages.push({
-      role: "user",
-      content: `[LIVE DATA CONTEXT — Use this data to ground your analysis]\n\n${fullContext}`,
-    });
-    chatMessages.push({
-      role: "assistant",
-      content: squadContext
-        ? "Data loaded. I have your squad, bench, bank, chips, mini-league standings, rival squads, GW-by-GW player history, live FPL stats, projections, and market odds. Ready."
-        : "Data loaded. Live FPL stats, projections, standings, and market odds ready. Go.",
-    });
+    if (seedContext) {
+      chatMessages.push({
+        role: "user",
+        content: `[SEED CONTEXT — User's current state]\n${seedContext}`,
+      });
+      chatMessages.push({
+        role: "assistant",
+        content: teamId
+          ? "Context loaded. I have your team summary. I'll use tools to fetch detailed data as needed. Ready."
+          : "Context loaded. I'll use tools to fetch live FPL data as needed. Ready.",
+      });
+    }
 
     for (const msg of history) {
       chatMessages.push({
@@ -822,7 +827,7 @@ ${lines.join("\n\n")}`;
           },
         });
       }
-      const imageReminder = `Screenshot abbreviations (e.g. "CRY (A)") are OPPONENTS, not clubs. Use "PRE-COMPUTED SQUAD VALIDATION" and the player database for actual clubs. Same-position transfers only. Max 3 per club.
+      const imageReminder = `Screenshot abbreviations (e.g. "CRY (A)") are OPPONENTS, not clubs. Use get_user_team tool for actual club assignments. Same-position transfers only. Max 3 per club.
 
 ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       contentBlocks.push({ type: "text", text: imageReminder });
@@ -831,63 +836,120 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       chatMessages.push({ role: "user", content: userContent });
     }
 
-    const tradeSignalTool = {
-      name: "trade_signal" as const,
-      description: "Output a structured trade recommendation when the user asks about prediction markets or expresses trading/betting intent. Always call this tool when discussing specific markets. Include the market_id from the [ID:xxx] prefix in the market data.",
-      input_schema: {
-        type: "object" as const,
-        properties: {
-          type: { type: "string" as const, enum: ["BUY_YES", "BUY_NO", "SELL", "HEDGE", "COMPARE"], description: "Type of trade signal" },
-          market: { type: "string" as const, description: "Exact market name or closest match from available Polymarket markets" },
-          market_id: { type: "string" as const, description: "The market ID from the [ID:xxx] prefix in the market data context. Required for rendering interactive market cards." },
-          yes_price: { type: "number" as const, description: "Current YES price as a decimal (e.g. 0.65 for 65%)" },
-          no_price: { type: "number" as const, description: "Current NO price as a decimal (e.g. 0.35 for 35%)" },
-          confidence: { type: "string" as const, enum: ["LOW", "MEDIUM", "HIGH"], description: "Confidence level" },
-          edge: { type: "string" as const, description: "Estimated edge percentage, e.g. '+5.2%'" },
-          reasoning: { type: "string" as const, description: "One-line reasoning for this trade signal" },
-        },
-        required: ["type", "market", "market_id", "confidence", "edge", "reasoning"],
-      },
-    };
+    const fplTools = scoutToolDefinitions.filter(t => t.name !== "trade_signal");
+    const tradeSignalTool = scoutToolDefinitions.find(t => t.name === "trade_signal")!;
+    const allTools = [...fplTools, tradeSignalTool];
 
-    const stream = anthropic.messages.stream({
-      model: "claude-sonnet-4-5",
-      max_tokens: 16000,
-      system: buildSystemPrompt(),
-      messages: chatMessages,
-      tools: [tradeSignalTool],
-      thinking: {
-        type: "enabled",
-        budget_tokens: 10000,
-      },
-    } as any);
-
+    const maxToolLoops = 5;
     let fullResponse = "";
-    const toolCalls: Array<{ type: string; market: string; confidence: string; edge: string; reasoning: string }> = [];
-    let currentToolInput = "";
+    let loopMessages = [...chatMessages];
+    const collectedToolResults: string[] = [];
 
-    for await (const event of stream) {
-      if (event.type === "content_block_delta") {
-        if (event.delta.type === "text_delta") {
-          const text = (event.delta as any).text;
-          if (text) {
-            fullResponse += text;
-            onChunk(text);
+    const thinkingConfig = intent === "simple_lookup"
+      ? { type: "enabled" as const, budget_tokens: 3000 }
+      : { type: "enabled" as const, budget_tokens: 8000 };
+
+    for (let loop = 0; loop < maxToolLoops; loop++) {
+      const stream = anthropic.messages.stream({
+        model,
+        max_tokens: 16000,
+        system: buildSystemPrompt(),
+        messages: loopMessages,
+        tools: allTools,
+        thinking: thinkingConfig,
+      } as any);
+
+      let currentToolUses: Array<{ id: string; name: string; input: string }> = [];
+      let currentToolId = "";
+      let currentToolName = "";
+      let currentToolInput = "";
+      let hasToolUse = false;
+      let stopReason = "";
+
+      for await (const event of stream) {
+        if (event.type === "content_block_start") {
+          if ((event as any).content_block?.type === "tool_use") {
+            hasToolUse = true;
+            currentToolId = (event as any).content_block.id || "";
+            currentToolName = (event as any).content_block.name || "";
+            currentToolInput = "";
           }
-        } else if (event.delta.type === "input_json_delta") {
-          currentToolInput += (event.delta as any).partial_json;
+        } else if (event.type === "content_block_delta") {
+          if (event.delta.type === "text_delta") {
+            const text = (event.delta as any).text;
+            if (text) {
+              fullResponse += text;
+              onChunk(text);
+            }
+          } else if (event.delta.type === "input_json_delta") {
+            currentToolInput += (event.delta as any).partial_json;
+          }
+        } else if (event.type === "content_block_stop") {
+          if (currentToolName && currentToolInput) {
+            if (currentToolName === "trade_signal") {
+              try {
+                const parsed = JSON.parse(currentToolInput);
+                const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
+                fullResponse += intentBlock;
+                onChunk(intentBlock);
+              } catch {}
+              currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput });
+            } else {
+              currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput });
+            }
+            currentToolName = "";
+            currentToolInput = "";
+            currentToolId = "";
+          }
+        } else if (event.type === "message_stop") {
+          stopReason = "end_turn";
+        } else if (event.type === "message_delta") {
+          if ((event as any).delta?.stop_reason) {
+            stopReason = (event as any).delta.stop_reason;
+          }
         }
-      } else if (event.type === "content_block_stop") {
-        if (currentToolInput) {
-          try {
-            const parsed = JSON.parse(currentToolInput);
-            toolCalls.push(parsed);
-            const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
-            fullResponse += intentBlock;
-            onChunk(intentBlock);
-          } catch {}
-          currentToolInput = "";
+      }
+
+      if (!hasToolUse || currentToolUses.length === 0 || stopReason === "end_turn") {
+        break;
+      }
+
+      const assistantContent: any[] = [];
+      for (const tu of currentToolUses) {
+        let parsedInput = {};
+        try { parsedInput = JSON.parse(tu.input); } catch {}
+        assistantContent.push({ type: "tool_use", id: tu.id, name: tu.name, input: parsedInput });
+      }
+      loopMessages.push({ role: "assistant", content: assistantContent });
+
+      const toolResults: any[] = [];
+      for (const tu of currentToolUses) {
+        let parsedInput = {};
+        try { parsedInput = JSON.parse(tu.input); } catch {}
+
+        let result: string;
+        if (tu.name === "trade_signal") {
+          result = "Trade signal rendered to user.";
+        } else {
+          console.log(`[scout] Executing tool: ${tu.name}`);
+          result = await executeScoutTool(tu.name, parsedInput);
+          collectedToolResults.push(result);
         }
+
+        toolResults.push({
+          type: "tool_result",
+          tool_use_id: tu.id,
+          content: result,
+        });
+      }
+
+      loopMessages.push({ role: "user", content: toolResults } as any);
+    }
+
+    if (collectedToolResults.length > 0 && fullResponse.length > 0) {
+      const firewallResult = runHallucinationFirewall(fullResponse, collectedToolResults);
+      if (!firewallResult.passed) {
+        console.log(`[scout] Firewall flagged ${firewallResult.flags.length} potential issues`);
       }
     }
 
