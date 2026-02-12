@@ -466,9 +466,8 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
       const teamId = input.team_id;
       if (!teamId) return "No team ID provided.";
 
-      const [entryRes, picksRes, historyRes, transfersRes] = await Promise.all([
+      const [entryRes, historyRes, transfersRes] = await Promise.all([
         fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
-        fetch(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).catch(() => null),
         fetch(`${FPL_BASE}/entry/${teamId}/history/`).catch(() => null),
         fetch(`${FPL_BASE}/entry/${teamId}/transfers/`).catch(() => null),
       ]);
@@ -481,6 +480,27 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
 Overall Rank: ${e.summary_overall_rank?.toLocaleString() || "N/A"}, Points: ${e.summary_overall_points || 0}
 GW Points: ${e.summary_event_points || 0}
 Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.last_deadline_bank || 0) / 10).toFixed(1)}m`);
+      }
+
+      let chips: any[] = [];
+      if (historyRes?.ok) {
+        const history = await historyRes.json();
+        chips = history.chips || [];
+      }
+
+      const fhUsedThisGW = chips.some((c: any) => c.name === "freehit" && c.event === gwId);
+      let picksGW = gwId;
+      let fhWarning = "";
+
+      if (fhUsedThisGW && gwId > 1) {
+        picksGW = gwId - 1;
+        fhWarning = `⚠ FREE HIT was active in GW${gwId}. The squad shown below is from GW${picksGW} (pre-FH), which is the ACTUAL underlying squad that reverts for GW${gwId + 1}. The FH team is temporary and irrelevant for future planning.`;
+      }
+
+      const picksRes = await fetch(`${FPL_BASE}/entry/${teamId}/event/${picksGW}/picks/`).catch(() => null);
+
+      if (fhWarning) {
+        sections.push(fhWarning);
       }
 
       if (picksRes?.ok) {
@@ -496,7 +516,8 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           return `${el.web_name} (${teamMap[el.team]}, ${posMap[el.element_type]}) — £${(el.now_cost / 10).toFixed(1)}m, Form: ${el.form}, Pts: ${el.total_points}${cap}`;
         };
 
-        sections.push(`Starting XI:\n${starters.map(formatPick).join("\n")}\n\nBench:\n${bench.map(formatPick).join("\n")}\n\nChip Active: ${picks.active_chip || "None"}`);
+        const gwLabel = fhUsedThisGW ? `GW${picksGW} (pre-FH underlying squad)` : `GW${gwId}`;
+        sections.push(`Starting XI (${gwLabel}):\n${starters.map(formatPick).join("\n")}\n\nBench:\n${bench.map(formatPick).join("\n")}\n\nChip Active This GW: ${fhUsedThisGW ? `Free Hit (GW${gwId})` : picks.active_chip || "None"}`);
 
         const clubCount: Record<string, string[]> = {};
         const posCount: Record<string, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
@@ -530,14 +551,10 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         }
       }
 
-      if (historyRes?.ok) {
-        const history = await historyRes.json();
-        const chips = history.chips || [];
-        const allChips = ["wildcard", "freehit", "bboost", "3xc"];
-        const used = chips.map((c: any) => `${c.name} (GW${c.event})`);
-        const remaining = allChips.filter(ch => !chips.some((c: any) => c.name === ch));
-        sections.push(`Chips Used: ${used.length > 0 ? used.join(", ") : "None"}\nChips Available: ${remaining.length > 0 ? remaining.join(", ") : "All used"}`);
-      }
+      const allChips = ["wildcard", "freehit", "bboost", "3xc"];
+      const used = chips.map((c: any) => `${c.name} (GW${c.event})`);
+      const remaining = allChips.filter(ch => !chips.some((c: any) => c.name === ch));
+      sections.push(`Chips Used: ${used.length > 0 ? used.join(", ") : "None"}\nChips Available: ${remaining.length > 0 ? remaining.join(", ") : "All used"}`);
 
       return sections.join("\n\n") || "Could not fetch team data.";
     }
