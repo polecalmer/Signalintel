@@ -1071,6 +1071,13 @@ export function runHallucinationFirewall(response: string, toolResults: string[]
     }
   }
 
+  const wrongPositionPattern = /WRONG POSITION|different position type|can't swap.*position|cannot swap.*position/gi;
+  if (wrongPositionPattern.test(response)) {
+    const positionNames = ["GKP", "DEF", "MID", "FWD"];
+    const playersInResponse = response.match(/\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\b/g) || [];
+    flags.push(`Position mismatch claim detected — verify both players' positions from tool data before claiming incompatibility`);
+  }
+
   const narrativePatterns = [
     /historically\s+(tend|have|punch|grind|struggle)/gi,
     /compact\s+defensive\s+setup/gi,
