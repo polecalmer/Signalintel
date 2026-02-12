@@ -393,6 +393,16 @@ export async function registerRoutes(
     res.json({ ok: true });
   });
 
+  app.post("/api/admin/login", (req, res) => {
+    const { password } = req.body;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword) return res.status(500).json({ message: "Admin password not configured" });
+    if (password === adminPassword) {
+      return res.json({ ok: true });
+    }
+    return res.status(401).json({ message: "Invalid password" });
+  });
+
   app.get("/api/status", (_req, res) => {
     res.json(getStatus());
   });
