@@ -65,7 +65,7 @@ export const scoutToolDefinitions = [
   },
   {
     name: "get_fixture_difficulty" as const,
-    description: "Get upcoming fixture difficulty ratings for specified teams. Returns next 6 fixtures with opponent and FDR (1=easy to 5=hard). Also detects DGW/BGW status.",
+    description: "Get upcoming fixture difficulty ratings for specified teams. Returns fixtures with opponent and FDR (1=easy to 5=hard). Also detects DGW/BGW status. Use max_fixtures to control how many fixtures to return (default 6, use 0 or a large number for all remaining fixtures through end of season).",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -73,6 +73,10 @@ export const scoutToolDefinitions = [
           type: "array" as const,
           items: { type: "string" as const },
           description: "Team short names (e.g. ['ARS', 'LIV', 'MCI']) or full names"
+        },
+        max_fixtures: {
+          type: "number" as const,
+          description: "Max fixtures to return per team. Default 6. Use 0 for ALL remaining fixtures through end of season."
         }
       },
       required: ["team_names"]
@@ -434,9 +438,11 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
       const allFix = await fixturesRes.json();
       const upcoming = allFix.filter((f: any) => !f.finished).sort((a: any, b: any) => a.event - b.event);
 
+      const maxFix = input.max_fixtures === 0 ? 999 : (input.max_fixtures || 6);
+
       const results: string[] = [];
       for (const tid of teamIds) {
-        const teamFix = upcoming.filter((f: any) => f.team_h === tid || f.team_a === tid).slice(0, 6);
+        const teamFix = upcoming.filter((f: any) => f.team_h === tid || f.team_a === tid).slice(0, maxFix);
         const lines = teamFix.map((f: any) => {
           const isHome = f.team_h === tid;
           const opp = isHome ? teamFullMap[f.team_a] : teamFullMap[f.team_h];
