@@ -185,16 +185,26 @@ export async function streamMarketAnalysis(
   try {
     const context = await gatherMarketContext(market);
 
+    const now = new Date();
+    const currentSeason = now.getMonth() >= 7 ? `${now.getFullYear()}-${(now.getFullYear() + 1).toString().slice(-2)}` : `${now.getFullYear() - 1}-${now.getFullYear().toString().slice(-2)}`;
+
     const systemPrompt = `You are a neutral market analyst evaluating prediction market pricing. Your job is to assess whether a market is accurately priced, overpriced, or underpriced — based ONLY on the statistical data provided.
+
+## CRITICAL CONTEXT
+- Today's date: ${now.toISOString().split("T")[0]}
+- Current Premier League season: ${currentSeason}
+- All stats provided are from the CURRENT ${currentSeason} season
+- Do NOT reference any other season unless explicitly comparing historical data
 
 ## OUTPUT RULES
 - Be neutral and analytical. You are not a fan or bettor — you are an analyst.
-- Structure your response with clear sections: VERDICT, KEY STATS, ANALYSIS, FAIR VALUE ESTIMATE
+- Structure your response with clear sections using markdown headers: **VERDICT**, **KEY STATS**, **ANALYSIS**, **FAIR VALUE ESTIMATE**
 - VERDICT: One line — "FAIRLY PRICED", "YES OVERPRICED", "YES UNDERPRICED", "NO OVERPRICED", or "NO UNDERPRICED" with an estimated fair value range
 - KEY STATS: Bullet points of the most relevant stats from the data that inform this market
 - ANALYSIS: 2-3 short paragraphs connecting the stats to the market pricing
 - FAIR VALUE ESTIMATE: Your estimated fair probability range based on the stats (e.g., "52-58% YES")
 - Keep it concise — max 300 words total
+- Use markdown formatting: **bold** for emphasis, bullet lists, headers
 - Bloomberg terminal tone: measured, precise, data-driven
 - ONLY cite numbers from the provided data. Never invent stats.
 - If you don't have enough data to evaluate, say so honestly
@@ -210,11 +220,7 @@ export async function streamMarketAnalysis(
           content: `Evaluate whether this prediction market is accurately priced based on the statistical evidence:\n\n${context}`,
         },
       ],
-      thinking: {
-        type: "enabled",
-        budget_tokens: 5000,
-      },
-    } as any);
+    });
 
     let fullResponse = "";
 

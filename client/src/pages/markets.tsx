@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -743,8 +744,8 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                         )}
                         {analysis && (
                           <div ref={analysisRef} className="space-y-2">
-                            <div className="text-xs text-muted-foreground leading-relaxed font-mono whitespace-pre-wrap">
-                              {analysis}
+                            <div className="text-xs text-muted-foreground leading-relaxed font-mono prose prose-invert prose-xs max-w-none [&_h2]:text-[11px] [&_h2]:text-foreground [&_h2]:uppercase [&_h2]:tracking-wider [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-[11px] [&_h3]:text-foreground [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:text-xs [&_p]:text-muted-foreground [&_p]:leading-relaxed [&_p]:mb-2 [&_ul]:text-xs [&_ul]:text-muted-foreground [&_li]:text-xs [&_strong]:text-foreground [&_hr]:border-border [&_hr]:my-3">
+                              <ReactMarkdown>{analysis}</ReactMarkdown>
                             </div>
                             {(analysisGenerated || (!analysisLoading && analysis)) && (
                               <div className="flex items-center justify-between pt-3 border-t border-border">
