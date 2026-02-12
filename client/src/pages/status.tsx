@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import {
@@ -11,6 +11,8 @@ import {
   ArrowUp,
   BarChart3,
   Zap,
+  Lock,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -216,55 +218,138 @@ function SystemPanel({ data }: { data: StatusData }) {
   );
 }
 
+function AdminLogin({ onAuth }: { onAuth: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        sessionStorage.setItem("admin_auth", "1");
+        onAuth();
+      } else {
+        setError("Invalid password");
+      }
+    } catch {
+      setError("Connection error");
+    } finally {
+      setLoading(false);
+    }
+  }, [password, onAuth]);
+
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <form onSubmit={handleSubmit} className="border border-border p-6 space-y-4 w-full max-w-sm">
+        <div className="flex items-center gap-2 mb-2">
+          <Lock size={16} className="text-primary" />
+          <h2 className="font-mono text-sm font-bold uppercase tracking-wider" data-testid="text-admin-login-title">Admin Access Required</h2>
+        </div>
+        <p className="text-xs font-mono text-muted-foreground">Enter the admin password to view system status.</p>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          className="w-full bg-background border border-border px-3 py-2 text-sm font-mono focus:outline-none focus:border-primary"
+          autoFocus
+          data-testid="input-admin-password"
+        />
+        {error && <p className="text-xs font-mono text-red-500" data-testid="text-login-error">{error}</p>}
+        <button
+          type="submit"
+          disabled={loading || !password}
+          className="w-full bg-primary text-primary-foreground px-3 py-2 text-xs font-mono uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50"
+          data-testid="button-admin-login"
+        >
+          {loading ? "Verifying..." : "Authenticate"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
 export default function Status() {
+  const [authed, setAuthed] = useState(() => sessionStorage.getItem("admin_auth") === "1");
+
   const { data, isLoading } = useQuery<StatusData>({
     queryKey: ["/api/status"],
     refetchInterval: 5000,
+    enabled: authed,
   });
+
+  const handleLogout = useCallback(() => {
+    sessionStorage.removeItem("admin_auth");
+    setAuthed(false);
+  }, []);
 
   return (
     <TerminalLayout>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Globe size={18} className="text-primary" />
-            <h1 className="text-lg font-mono font-bold uppercase tracking-wider" data-testid="text-page-title">
-              System Status
-            </h1>
-          </div>
-          {data && (
-            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-              <ArrowUp size={12} className="text-green-500" />
-              <span data-testid="text-uptime">Uptime: {data.uptime.formatted}</span>
-            </div>
-          )}
-        </div>
-
-        {isLoading || !data ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="text-xs font-mono text-muted-foreground animate-pulse">Loading status data...</div>
-          </div>
+        {!authed ? (
+          <AdminLogin onAuth={() => setAuthed(true)} />
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <StatCard icon={Users} label="Live Viewers" value={data.activeViewers} accent />
-              <StatCard icon={Eye} label="Total Views" value={data.totalPageViews} />
-              <StatCard icon={Zap} label="Last 5 min" value={data.viewsLast5m} />
-              <StatCard icon={Activity} label="Last Hour" value={data.viewsLastHour} />
-              <StatCard icon={Clock} label="Last 24h" value={data.viewsLast24h} />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <div className="lg:col-span-2">
-                <HourlyChart data={data.hourlyActivity} />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Globe size={18} className="text-primary" />
+                <h1 className="text-lg font-mono font-bold uppercase tracking-wider" data-testid="text-page-title">
+                  System Status
+                </h1>
               </div>
-              <ActiveViewersPanel data={data} />
+              <div className="flex items-center gap-4">
+                {data && (
+                  <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                    <ArrowUp size={12} className="text-green-500" />
+                    <span data-testid="text-uptime">Uptime: {data.uptime.formatted}</span>
+                  </div>
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+                  data-testid="button-admin-logout"
+                >
+                  <LogOut size={12} />
+                  <span>Logout</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <TopPagesPanel data={data} />
-              <SystemPanel data={data} />
-            </div>
+            {isLoading || !data ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-xs font-mono text-muted-foreground animate-pulse">Loading status data...</div>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                  <StatCard icon={Users} label="Live Viewers" value={data.activeViewers} accent />
+                  <StatCard icon={Eye} label="Total Views" value={data.totalPageViews} />
+                  <StatCard icon={Zap} label="Last 5 min" value={data.viewsLast5m} />
+                  <StatCard icon={Activity} label="Last Hour" value={data.viewsLastHour} />
+                  <StatCard icon={Clock} label="Last 24h" value={data.viewsLast24h} />
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                  <div className="lg:col-span-2">
+                    <HourlyChart data={data.hourlyActivity} />
+                  </div>
+                  <ActiveViewersPanel data={data} />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <TopPagesPanel data={data} />
+                  <SystemPanel data={data} />
+                </div>
+              </>
+            )}
           </>
         )}
       </div>
