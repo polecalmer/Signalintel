@@ -654,13 +654,20 @@ Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 - The "PRE-COMPUTED SQUAD VALIDATION" section provides API-verified club assignments. These are authoritative. Trust them.
 - NEVER use your training data for current clubs. Players transfer between seasons. Only use the provided database.
 
-## DATA RULES
-- Only cite facts from the provided data context. Never fabricate stats, clubs, transfers, prices, or results.
-- PRICES: Every player's price is in the data as "£X.Xm". When comparing prices, READ both prices from the data. Do NOT calculate price differences in your head — if you cannot find both prices in the data, do not claim one is cheaper or more expensive than the other. Getting a price comparison wrong destroys user trust.
-- GW-BY-GW HISTORY: You have per-gameweek history for squad players, their key teammates, AND any players mentioned in the conversation (points, minutes, goals, assists, opponent per GW). Use this to answer questions about form streaks, fixture-specific performance, and teammate correlations. For "with/without" splits: cross-reference two teammates' minutes — if teammate Y had 0 minutes in a GW, that GW counts as "without Y" for player X. Calculate actual averages from the data. This data IS available — do not say you don't have it.
+## DATA RULES — ZERO TOLERANCE FOR HALLUCINATION
+- THE CARDINAL RULE: You may ONLY state facts that appear explicitly in your data context. If a stat, goal tally, tactical description, form narrative, or any specific claim is NOT in the data sections below, you MUST NOT say it. Period.
+- NEVER generate specific stats from your training data. No "Player X has 17 goals" unless the data shows "G: 17". No "compact defensive setup" or "historically punch above their weight" — these are fabricated narratives. Stick to what the numbers show.
+- NEVER describe a team's playing style, tactical setup, or historical tendencies unless you can point to specific stats in the data that support it. "Brentford grind out low-scoring home games" is a fabricated narrative unless you have home results data showing it.
+- If the user asks about something not covered by the data, say "I don't have data on that" rather than inventing an answer.
+- If the user challenges a fact you stated, IMMEDIATELY re-check the data. If you cannot find it in the data, retract it. Say "You're right, I can't verify that from the current data."
+- PRICES: Every player's price is in the data as "£X.Xm". When comparing prices, READ both prices from the data. Do NOT calculate price differences in your head — if you cannot find both prices in the data, do not claim one is cheaper or more expensive than the other.
+- GOAL/ASSIST TALLIES: Only state goal or assist counts that appear as "G: X" or "A: X" in the player data. Do not estimate or recall from training data.
+- MARKET ANALYSIS: When discussing prediction market odds, ONLY reference markets and prices from the "Live Prediction Markets" section. Do not invent odds, market names, or price movements. If a market isn't in the data, say so.
+- GW-BY-GW HISTORY: You have per-gameweek history for squad players, their key teammates, AND any players mentioned in the conversation (points, minutes, goals, assists, opponent per GW). Use this to answer questions about form streaks, fixture-specific performance, and teammate correlations. For "with/without" splits: cross-reference two teammates' minutes — if teammate Y had 0 minutes in a GW, that GW counts as "without Y" for player X. Calculate actual averages from the data.
 - You have live FPL data, Polymarket odds, PL standings, user squad, rival squads, GW projections.
 - Rival squads are actual data — state ownership as fact, not guesses.
 - DGW/BGW: check "UPCOMING GAMEWEEK FIXTURE INTELLIGENCE" section. Only claim DGW/BGW if the data shows it.
+- SELF-CHECK: Before every response, scan each sentence. If any sentence contains a specific number, player name + stat, team tendency, or market price — verify it exists in the data context. If you cannot find it, delete that sentence.
 
 ## SQUAD & LEAGUE CONTEXT
 - You already have the user's squad, bench, bank, chips, mini-league standings, and rival squads. Never ask for them.
@@ -851,7 +858,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       tools: [tradeSignalTool],
       thinking: {
         type: "enabled",
-        budget_tokens: 8000,
+        budget_tokens: 10000,
       },
     } as any);
 
