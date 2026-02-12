@@ -17,7 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell, Legend } from "recharts";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const LINE_COLORS = [
   "#00d4aa", "#4a9eff", "#ff9f43", "#a78bfa", "#ff6b6b",
@@ -272,76 +272,97 @@ function LeagueDetailView({ league, onBack }: {
                   </div>
                 </div>
                 {(() => {
-                  const firstHist = histories[standings[0]?.entry] || [];
-                  const gwSlice = firstHist.slice(-3);
-                  const gwKeys = gwSlice.map((g: any) => `gw${g.event}`);
-                  const gwLabels = gwSlice.map((g: any) => `GW${g.event}`);
-                  const gwColors = ["#6366f1", "#3b82f6", "#10b981"];
+                  const heatmap: Record<number, any[]> = leagueData?.squad_heatmap || {};
 
-                  const barData = standings.map((s: any) => {
-                    const hist = histories[s.entry] || [];
-                    const last3 = hist.slice(-3);
-                    const row: any = { name: s.entry_name.length > 12 ? s.entry_name.split(' ')[0] : s.entry_name };
-                    last3.forEach((gw: any, gi: number) => {
-                      row[gwKeys[gi]] = gw.points;
-                    });
-                    return row;
-                  });
+                  function getHeatBg(pts: number, mins: number): string {
+                    if (mins === 0) return "rgba(255,255,255,0.03)";
+                    if (pts <= 1) return "rgba(255,255,255,0.06)";
+                    if (pts <= 3) return "rgba(0,212,170,0.15)";
+                    if (pts <= 5) return "rgba(0,212,170,0.30)";
+                    if (pts <= 8) return "rgba(0,212,170,0.50)";
+                    if (pts <= 12) return "rgba(0,212,170,0.70)";
+                    return "rgba(0,212,170,0.90)";
+                  }
+
+                  function getHeatText(pts: number, mins: number): string {
+                    if (mins === 0) return "rgba(255,255,255,0.2)";
+                    if (pts <= 1) return "rgba(255,255,255,0.35)";
+                    if (pts <= 5) return "rgba(255,255,255,0.7)";
+                    return "rgba(255,255,255,0.95)";
+                  }
 
                   return (
                     <div className="bg-background border border-border flex flex-col">
                       <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
-                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Last 3 Gameweek Points</span>
-                        <div className="flex items-center gap-3">
-                          {gwLabels.map((label: string, i: number) => (
-                            <div key={label} className="flex items-center gap-1">
-                              <div className="w-2 h-2" style={{ backgroundColor: gwColors[i] }} />
-                              <span className="text-[9px] font-mono text-muted-foreground">{label}</span>
+                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Squad Heatmap — Live GW</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[8px] font-mono text-muted-foreground/50">PTS:</span>
+                          {[
+                            { label: "0", bg: "rgba(255,255,255,0.03)" },
+                            { label: "1-3", bg: "rgba(0,212,170,0.15)" },
+                            { label: "4-5", bg: "rgba(0,212,170,0.30)" },
+                            { label: "6+", bg: "rgba(0,212,170,0.50)" },
+                            { label: "9+", bg: "rgba(0,212,170,0.70)" },
+                            { label: "13+", bg: "rgba(0,212,170,0.90)" },
+                          ].map((item) => (
+                            <div key={item.label} className="flex items-center gap-0.5">
+                              <div className="w-2 h-2" style={{ backgroundColor: item.bg }} />
+                              <span className="text-[7px] font-mono text-muted-foreground/40">{item.label}</span>
                             </div>
                           ))}
                         </div>
                       </div>
-                      <div className="p-4" style={{ height: 280 }}>
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={barData} barCategoryGap="20%" barGap={1}>
-                            <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} horizontal={true} strokeDasharray="" />
-                            <XAxis
-                              dataKey="name"
-                              tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                              tickLine={false}
-                              height={30}
-                              interval={0}
-                              angle={-30}
-                              textAnchor="end"
-                            />
-                            <YAxis
-                              tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
-                              axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                              tickLine={false}
-                              width={30}
-                            />
-                            <Tooltip
-                              contentStyle={{
-                                background: 'rgba(0,0,0,0.92)',
-                                border: '1px solid rgba(255,255,255,0.12)',
-                                borderRadius: '0px',
-                                fontSize: '9px',
-                                fontFamily: 'var(--font-mono)',
-                                padding: '6px 8px',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                              }}
-                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-                              formatter={(value: number, name: string) => {
-                                const idx = gwKeys.indexOf(name);
-                                return [`${value} pts`, gwLabels[idx] || name];
-                              }}
-                            />
-                            {gwKeys.map((key: string, i: number) => (
-                              <Bar key={key} dataKey={key} fill={gwColors[i]} name={key} radius={[2, 2, 0, 0]} />
-                            ))}
-                          </BarChart>
-                        </ResponsiveContainer>
+                      <div className="divide-y divide-border/30">
+                        {standings.map((team: any, teamIdx: number) => {
+                          const picks: any[] = heatmap[team.entry] || [];
+                          const teamTotal = picks.reduce((s: number, p: any) => s + p.total, 0);
+                          return (
+                            <div key={team.entry} data-testid={`heatmap-row-${team.entry}`} className="hover:bg-secondary/5 transition-colors">
+                              <div className="flex items-center justify-between px-4 py-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 shrink-0">{team.rank}</span>
+                                  <span className="text-[10px] font-bold text-foreground truncate font-serif">{team.entry_name}</span>
+                                </div>
+                                <span className="text-[10px] font-mono font-bold tabular-nums shrink-0" style={{ color: LINE_COLORS[teamIdx % LINE_COLORS.length] }}>
+                                  {picks.length > 0 ? `${teamTotal}` : `${team.event_total}`} pts
+                                </span>
+                              </div>
+                              {picks.length > 0 ? (
+                                <div className="px-4 pb-2">
+                                  <div className="grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${Math.min(picks.length, 11)}, 1fr)` }}>
+                                    {picks.map((pick: any, idx: number) => (
+                                      <div
+                                        key={idx}
+                                        data-testid={`heatmap-cell-${team.entry}-${idx}`}
+                                        className={cn(
+                                          "flex flex-col items-center justify-center py-1 px-0.5 transition-all",
+                                          pick.total > 5 && "ring-1 ring-[#00d4aa]/40"
+                                        )}
+                                        style={{ backgroundColor: getHeatBg(pick.total, pick.minutes) }}
+                                        title={`${pick.web_name}${pick.is_captain ? " (C)" : ""}: ${pick.live_points} pts${pick.est_bonus > 0 ? ` + ${pick.est_bonus} est. bonus` : ""}${pick.multiplier > 1 ? ` ×${pick.multiplier}` : ""}${pick.minutes === 0 ? " — Not played" : ""}`}
+                                      >
+                                        <span
+                                          className="text-[7px] font-mono truncate w-full text-center leading-tight"
+                                          style={{ color: getHeatText(pick.total, pick.minutes) }}
+                                        >
+                                          {pick.web_name}{pick.is_captain ? "*" : ""}
+                                        </span>
+                                        <span
+                                          className="text-[9px] font-mono font-bold tabular-nums leading-none mt-0.5"
+                                          style={{ color: getHeatText(pick.total, pick.minutes) }}
+                                        >
+                                          {pick.total}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="px-4 pb-2 text-[9px] font-mono text-muted-foreground/50">No squad data</div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   );
