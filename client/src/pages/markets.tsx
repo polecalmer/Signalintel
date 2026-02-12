@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,9 @@ import {
   Trophy,
   Calendar,
   TrendingUp,
-  Globe
+  Globe,
+  Zap,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
@@ -507,6 +509,59 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
    const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
    const [bottomTab, setBottomTab] = useState("Description");
+   const [analysis, setAnalysis] = useState("");
+   const [analysisLoading, setAnalysisLoading] = useState(false);
+   const [analysisGenerated, setAnalysisGenerated] = useState(false);
+   const analysisRef = useRef<HTMLDivElement>(null);
+
+   const generateAnalysis = useCallback(async () => {
+     if (!marketId || analysisLoading) return;
+     setAnalysis("");
+     setAnalysisLoading(true);
+     setAnalysisGenerated(false);
+
+     try {
+       const res = await fetch(`/api/markets/${marketId}/analysis`, { method: "POST" });
+       if (!res.ok) throw new Error("Failed to generate analysis");
+
+       const reader = res.body?.getReader();
+       if (!reader) throw new Error("No response stream");
+
+       const decoder = new TextDecoder();
+       let buffer = "";
+
+       while (true) {
+         const { done, value } = await reader.read();
+         if (done) break;
+         buffer += decoder.decode(value, { stream: true });
+
+         const lines = buffer.split("\n");
+         buffer = lines.pop() || "";
+
+         for (const line of lines) {
+           if (!line.startsWith("data: ")) continue;
+           try {
+             const event = JSON.parse(line.slice(6));
+             if (event.type === "chunk") {
+               setAnalysis(prev => prev + event.text);
+               if (analysisRef.current) {
+                 analysisRef.current.scrollTop = analysisRef.current.scrollHeight;
+               }
+             } else if (event.type === "done") {
+               setAnalysisGenerated(true);
+             } else if (event.type === "error") {
+               setAnalysis(prev => prev + "\n\n[Error: " + event.error + "]");
+             }
+           } catch {}
+         }
+       }
+     } catch (err: any) {
+       setAnalysis("Failed to generate analysis. Please try again.");
+     } finally {
+       setAnalysisLoading(false);
+     }
+   }, [marketId, analysisLoading]);
+
    const { data: market } = useQuery<any>({
      queryKey: ["/api/markets/" + marketId],
      enabled: !!marketId,
@@ -711,7 +766,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               <div className="flex-[2] bg-background flex flex-col min-h-0">
                  {/* Tabs */}
                  <div className="flex border-b border-border px-4 gap-6">
-                    {["Description", "Resolution", "Related Markets"].map((tab) => (
+                    {["Description", "Analysis", "Resolution", "Related Markets"].map((tab) => (
                        <button 
                           key={tab} 
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
@@ -738,6 +793,53 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                         <p className="text-xs text-muted-foreground leading-relaxed font-mono whitespace-pre-wrap">
                           {market?.description || "No description available."}
                         </p>
+                      </div>
+                    )}
+                    {bottomTab === "Analysis" && (
+                      <div className="space-y-3">
+                        {!analysisGenerated && !analysisLoading && (
+                          <div className="flex flex-col items-center justify-center py-8 gap-4">
+                            <div className="text-center space-y-2">
+                              <p className="text-xs text-muted-foreground font-mono">
+                                Generate a neutral pricing analysis using live FPL stats, league standings, and team data.
+                              </p>
+                            </div>
+                            <button
+                              data-testid="button-generate-analysis"
+                              onClick={generateAnalysis}
+                              className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 text-xs font-medium font-mono uppercase tracking-wide transition-colors"
+                            >
+                              <Zap className="w-3.5 h-3.5" />
+                              Generate Analysis
+                            </button>
+                          </div>
+                        )}
+                        {analysisLoading && !analysis && (
+                          <div className="flex items-center gap-2 py-6 justify-center">
+                            <Loader2 className="w-4 h-4 text-emerald-500 animate-spin" />
+                            <span className="text-xs text-muted-foreground font-mono">Analyzing market data...</span>
+                          </div>
+                        )}
+                        {analysis && (
+                          <div ref={analysisRef} className="space-y-2">
+                            <div className="text-xs text-muted-foreground leading-relaxed font-mono whitespace-pre-wrap">
+                              {analysis}
+                            </div>
+                            {(analysisGenerated || (!analysisLoading && analysis)) && (
+                              <div className="flex items-center justify-between pt-3 border-t border-border">
+                                <span className="text-[9px] text-muted-foreground/50 font-mono">{analysisGenerated ? "Based on live FPL + Polymarket data" : ""}</span>
+                                <button
+                                  data-testid="button-regenerate-analysis"
+                                  onClick={generateAnalysis}
+                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-muted-foreground hover:text-foreground border border-border hover:bg-secondary/50 font-mono uppercase transition-colors"
+                                >
+                                  <Zap className="w-3 h-3" />
+                                  Regenerate
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                     {bottomTab === "Resolution" && (

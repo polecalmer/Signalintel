@@ -8,6 +8,7 @@ import { computeEdgeSignals } from "./edge-engine";
 import {
   streamScoutResponse,
 } from "./scout";
+import { streamMarketAnalysis } from "./market-analysis";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -71,6 +72,40 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[markets] Error fetching price history:", error.message);
       res.status(500).json({ message: "Failed to fetch price history" });
+    }
+  });
+
+  app.post("/api/markets/:id/analysis", async (req, res) => {
+    try {
+      const market = await fetchPolymarketMarketById(req.params.id);
+      if (!market) return res.status(404).json({ message: "Market not found" });
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders();
+      res.write(": ping\n\n");
+
+      await streamMarketAnalysis(
+        market,
+        (text: string) => {
+          res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`);
+        },
+        (fullText: string) => {
+          res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
+          res.end();
+        },
+        (error: string) => {
+          res.write(`data: ${JSON.stringify({ type: "error", error })}\n\n`);
+          res.end();
+        }
+      );
+    } catch (error: any) {
+      console.error("[market-analysis] Error:", error.message);
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Failed to generate analysis" });
+      }
     }
   });
 
