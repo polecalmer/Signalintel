@@ -1,9 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, BarChart3, List, Loader2, ChevronDown } from "lucide-react";
+import { Crown, Grid3X3, List, Loader2, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const LINE_COLORS = [
   "#00d4aa", "#4a9eff", "#ff9f43", "#a78bfa", "#ff6b6b",
@@ -17,6 +16,23 @@ function formatRank(rank: number): string {
   if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
   if (rank >= 1000) return (rank / 1000).toFixed(0) + "k";
   return rank.toString();
+}
+
+function getHeatColor(points: number, minutes: number): string {
+  if (minutes === 0) return "rgba(255,255,255,0.03)";
+  if (points <= 1) return "rgba(255,255,255,0.06)";
+  if (points <= 3) return "rgba(0,212,170,0.15)";
+  if (points <= 5) return "rgba(0,212,170,0.30)";
+  if (points <= 8) return "rgba(0,212,170,0.50)";
+  if (points <= 12) return "rgba(0,212,170,0.70)";
+  return "rgba(0,212,170,0.90)";
+}
+
+function getTextColor(points: number, minutes: number): string {
+  if (minutes === 0) return "rgba(255,255,255,0.2)";
+  if (points <= 1) return "rgba(255,255,255,0.35)";
+  if (points <= 5) return "rgba(255,255,255,0.7)";
+  return "rgba(255,255,255,0.95)";
 }
 
 interface LeagueOption {
@@ -81,14 +97,24 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
   );
 }
 
+interface SquadPick {
+  web_name: string;
+  live_points: number;
+  est_bonus: number;
+  total: number;
+  is_captain: boolean;
+  multiplier: number;
+  minutes: number;
+}
+
 interface MiniLeagueProps {
   leagueId?: number;
   leagues?: LeagueOption[];
 }
 
 export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
-  const [view, setView] = useState<"table" | "chart">("table");
-  const [chartType, setChartType] = useState<"winprob" | "gwpoints">("winprob");
+  const [view, setView] = useState<"table" | "heatmap">("table");
+  const [hoveredCell, setHoveredCell] = useState<{ entry: number; idx: number } | null>(null);
   const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(() => {
     const saved = localStorage.getItem("bespoke-mini-league-id");
     return saved ? parseInt(saved, 10) : null;
@@ -102,42 +128,9 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
   const standings = leagueData?.standings || [];
   const winProbData = leagueData?.win_probabilities || [];
-  const histories = leagueData?.histories || {};
   const leagueInfo = leagueData?.league;
+  const squadHeatmap: Record<number, SquadPick[]> = leagueData?.squad_heatmap || {};
   const lastGWProbs = winProbData.length > 0 ? winProbData[winProbData.length - 1] : {};
-
-  const gwPointsData = useMemo(() => {
-    if (!standings.length || !Object.keys(histories).length) return [];
-
-    const maxGW = Math.max(
-      ...Object.values(histories).map((h: any) => (h as any[]).length),
-      1
-    );
-
-    const data: Record<string, any>[] = [];
-    for (let gw = 1; gw <= maxGW; gw++) {
-      const row: Record<string, any> = { gw: `GW${gw}` };
-      for (const team of standings) {
-        const teamHistory = histories[team.entry] || [];
-        const gwEntry = teamHistory.find((h: any) => h.event === gw);
-        row[team.entry_name] = gwEntry?.points ?? null;
-      }
-      data.push(row);
-    }
-    return data;
-  }, [standings, histories]);
-
-  const chartLegend = (
-    <div className="flex items-center gap-2 flex-wrap">
-      {standings.slice(0, 4).map((team: any, i: number) => (
-        <div key={team.entry} className="flex items-center gap-1">
-          <div className="w-1.5 h-1.5" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-          <span className="text-[8px] font-mono text-muted-foreground">{team.entry_name.split(' ')[0]}</span>
-        </div>
-      ))}
-      {standings.length > 4 && <span className="text-[8px] font-mono text-muted-foreground">+{standings.length - 4}</span>}
-    </div>
-  );
 
   return (
     <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
@@ -158,12 +151,12 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
             Table
           </button>
           <button
-            data-testid="button-mini-league-chart"
-            className={cn("px-2 py-1 text-[10px] font-mono uppercase flex items-center gap-1 transition-colors", view === "chart" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-            onClick={() => setView("chart")}
+            data-testid="button-mini-league-heatmap"
+            className={cn("px-2 py-1 text-[10px] font-mono uppercase flex items-center gap-1 transition-colors", view === "heatmap" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+            onClick={() => setView("heatmap")}
           >
-            <BarChart3 className="w-3 h-3" />
-            Chart
+            <Grid3X3 className="w-3 h-3" />
+            Squads
           </button>
         </div>
       </div>
@@ -211,145 +204,105 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
         </>
       )}
 
-      {!isLoading && view === "chart" && (
-        <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 border-b border-border bg-secondary/10 flex items-center justify-between gap-2">
-            <div className="flex items-center border border-border shrink-0">
-              <button
-                data-testid="button-chart-winprob"
-                className={cn("px-2 py-0.5 text-[9px] font-mono uppercase transition-colors", chartType === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-                onClick={() => setChartType("winprob")}
-              >
-                Win %
-              </button>
-              <button
-                data-testid="button-chart-gwpoints"
-                className={cn("px-2 py-0.5 text-[9px] font-mono uppercase transition-colors", chartType === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-                onClick={() => setChartType("gwpoints")}
-              >
-                GW Pts
-              </button>
-            </div>
-            {chartLegend}
+      {!isLoading && view === "heatmap" && (
+        <ScrollArea className="flex-1 custom-scrollbar bg-background">
+          <div className="p-2 space-y-0.5">
+            {standings.map((team: any, teamIdx: number) => {
+              const picks: SquadPick[] = squadHeatmap[team.entry] || [];
+              const teamTotal = picks.reduce((s, p) => s + p.total, 0);
+              const hasPicks = picks.length > 0;
+
+              return (
+                <div key={team.entry} data-testid={`heatmap-row-${team.entry}`} className="border border-border/50 bg-secondary/5 hover:bg-secondary/10 transition-colors">
+                  <div className="flex items-center justify-between px-2 py-1.5 border-b border-border/30">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 shrink-0">{team.rank}</span>
+                      <span className="text-[10px] font-bold text-foreground truncate font-serif">{team.entry_name}</span>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold tabular-nums shrink-0" style={{ color: LINE_COLORS[teamIdx % LINE_COLORS.length] }}>
+                      {hasPicks ? `${teamTotal} pts` : `${team.event_total} pts`}
+                    </span>
+                  </div>
+
+                  {hasPicks ? (
+                    <div className="flex flex-wrap gap-[2px] p-1.5">
+                      {picks.map((pick, idx) => {
+                        const isHovered = hoveredCell?.entry === team.entry && hoveredCell?.idx === idx;
+                        const isHighlighted = pick.total > 5;
+                        return (
+                          <div
+                            key={idx}
+                            data-testid={`heatmap-cell-${team.entry}-${idx}`}
+                            className="relative group"
+                            onMouseEnter={() => setHoveredCell({ entry: team.entry, idx })}
+                            onMouseLeave={() => setHoveredCell(null)}
+                          >
+                            <div
+                              className={cn(
+                                "flex items-center justify-center transition-all duration-150 cursor-default",
+                                isHighlighted && "ring-1 ring-[#00d4aa]/40",
+                              )}
+                              style={{
+                                width: 28,
+                                height: 28,
+                                backgroundColor: getHeatColor(pick.total, pick.minutes),
+                                color: getTextColor(pick.total, pick.minutes),
+                              }}
+                            >
+                              <span className="text-[9px] font-mono font-bold tabular-nums leading-none">
+                                {pick.total}
+                              </span>
+                            </div>
+
+                            {isHovered && (
+                              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-50 pointer-events-none">
+                                <div className="bg-black/95 border border-border px-2 py-1.5 shadow-lg whitespace-nowrap">
+                                  <div className="text-[9px] font-mono font-bold text-foreground">
+                                    {pick.web_name}{pick.is_captain ? " (C)" : ""}
+                                  </div>
+                                  <div className="text-[8px] font-mono text-muted-foreground mt-0.5">
+                                    {pick.live_points} pts{pick.est_bonus > 0 ? ` + ${pick.est_bonus} est. bonus` : ""}
+                                    {pick.multiplier > 1 ? ` × ${pick.multiplier}` : ""}
+                                  </div>
+                                  {pick.minutes === 0 && (
+                                    <div className="text-[8px] font-mono text-red-400/80 mt-0.5">Not played</div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="px-2 py-2 text-[9px] font-mono text-muted-foreground/50">
+                      No squad data available
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          {chartType === "winprob" && winProbData.length > 0 && (
-            <div className="px-1 pt-3 pb-1" style={{ height: 280 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={winProbData} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={true} horizontal={true} strokeDasharray="" />
-                  <XAxis
-                    dataKey="gw"
-                    tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                    tickLine={false}
-                    interval={3}
-                    height={22}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                    tickLine={false}
-                    width={28}
-                    tickFormatter={(value) => `${value}%`}
-                    domain={['dataMin - 1', 'dataMax + 1']}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'rgba(0,0,0,0.92)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '0px',
-                      fontSize: '9px',
-                      fontFamily: 'var(--font-mono)',
-                      padding: '6px 8px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                    }}
-                    labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-                    itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
-                    formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
-                    separator=" "
-                    itemSorter={(item: any) => -(item.value || 0)}
-                  />
-                  {standings.map((team: any, i: number) => (
-                    <Line
-                      key={team.entry}
-                      type="linear"
-                      dataKey={team.entry_name}
-                      stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                      strokeWidth={i === 0 ? 1.5 : 0.8}
-                      dot={false}
-                      activeDot={{ r: 2, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
-                      name={team.entry_name}
-                      opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+          <div className="px-3 py-2 border-t border-border bg-secondary/5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[8px] font-mono text-muted-foreground/50 mr-1">LEGEND</span>
+              {[
+                { label: "0", bg: "rgba(255,255,255,0.03)" },
+                { label: "1-3", bg: "rgba(0,212,170,0.15)" },
+                { label: "4-5", bg: "rgba(0,212,170,0.30)" },
+                { label: "6-8", bg: "rgba(0,212,170,0.50)" },
+                { label: "9-12", bg: "rgba(0,212,170,0.70)" },
+                { label: "13+", bg: "rgba(0,212,170,0.90)" },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center gap-0.5">
+                  <div className="w-2.5 h-2.5" style={{ backgroundColor: item.bg }} />
+                  <span className="text-[7px] font-mono text-muted-foreground/40">{item.label}</span>
+                </div>
+              ))}
             </div>
-          )}
-
-          {chartType === "gwpoints" && gwPointsData.length > 0 && (
-            <div className="px-1 pt-3 pb-1" style={{ height: 280 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={gwPointsData} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={true} horizontal={true} strokeDasharray="" />
-                  <XAxis
-                    dataKey="gw"
-                    tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                    tickLine={false}
-                    interval={3}
-                    height={22}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 8, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                    tickLine={false}
-                    width={28}
-                    domain={['dataMin - 5', 'dataMax + 5']}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'rgba(0,0,0,0.92)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '0px',
-                      fontSize: '9px',
-                      fontFamily: 'var(--font-mono)',
-                      padding: '6px 8px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                    }}
-                    labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-                    itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
-                    formatter={(value: number, name: string) => [`${value}`, name]}
-                    separator=" "
-                    itemSorter={(item: any) => -(item.value || 0)}
-                  />
-                  {standings.map((team: any, i: number) => (
-                    <Line
-                      key={team.entry}
-                      type="linear"
-                      dataKey={team.entry_name}
-                      stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                      strokeWidth={i === 0 ? 1.5 : 0.8}
-                      dot={false}
-                      activeDot={{ r: 2, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
-                      name={team.entry_name}
-                      opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
-                      connectNulls
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-
-          {chartType === "winprob" && winProbData.length === 0 && (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px] font-mono">No win probability data available</div>
-          )}
-          {chartType === "gwpoints" && gwPointsData.length === 0 && (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px] font-mono">No GW points data available</div>
-          )}
-        </div>
+          </div>
+        </ScrollArea>
       )}
     </div>
   );

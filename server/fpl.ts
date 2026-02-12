@@ -238,6 +238,7 @@ interface LeagueData {
   histories: Record<number, FPLHistoryEvent[]>;
   chips: Record<number, FPLChipUsage[]>;
   win_probabilities: Record<string, any>[];
+  squad_heatmap: Record<number, { web_name: string; live_points: number; est_bonus: number; total: number; is_captain: boolean; multiplier: number; minutes: number }[]>;
 }
 
 const leagueCache = new Map<number, { data: LeagueData; timestamp: number }>();
@@ -406,6 +407,7 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
         const fixtureFinished = teamFixtureFinished.get(teamId) || false;
         const fixtureStarted = teamFixtureStarted.get(teamId) || false;
         const minutes = live?.minutes || 0;
+        const estBonus = (minutes > 0 && !fixtureFinished) ? (estBonusMap.get(pick.element) || 0) : 0;
         return {
           element: pick.element,
           position: pick.position,
@@ -417,6 +419,8 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
           fixture_finished: fixtureFinished,
           fixture_started: fixtureStarted,
           live_points: live?.total_points ?? player?.event_points ?? 0,
+          web_name: player?.name || `ID${pick.element}`,
+          est_bonus: estBonus,
         };
       });
 
@@ -466,6 +470,16 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
           : entry.total - entry.event_total;
       const estTotal = prevTotal + estGWPoints;
 
+      const squadPicks = picks.filter(p => p.position <= 11 || isBBChip || autoSubs.has(p.element)).map(p => ({
+        web_name: p.web_name,
+        live_points: p.live_points,
+        est_bonus: p.est_bonus,
+        total: (p.live_points + p.est_bonus) * p.multiplier,
+        is_captain: p.is_captain,
+        multiplier: p.multiplier,
+        minutes: p.minutes,
+      }));
+
       return {
         entry: entry.entry,
         history,
@@ -478,6 +492,7 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
         active_chip: picksRes?.active_chip || null,
         gw_transfers: picksRes?.entry_history?.event_transfers || 0,
         transfer_cost: transferCost,
+        squad_picks: squadPicks,
       };
     } catch {
       return {
@@ -492,6 +507,7 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
         active_chip: null,
         gw_transfers: 0,
         transfer_cost: 0,
+        squad_picks: [] as any[],
       };
     }
   });
@@ -536,12 +552,18 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
   sortable.sort((a, b) => (b.est_total || 0) - (a.est_total || 0));
   sortable.forEach((s, i) => { s.est_rank = i + 1; });
 
+  const squadHeatmap: Record<number, any[]> = {};
+  for (const er of entryResults) {
+    squadHeatmap[er.entry] = er.squad_picks;
+  }
+
   const result: LeagueData = {
     league: standingsData.league,
     standings,
     histories,
     chips: chipData,
     win_probabilities: winProbs,
+    squad_heatmap: squadHeatmap,
   };
 
   leagueCache.set(leagueId, { data: result, timestamp: Date.now() });
