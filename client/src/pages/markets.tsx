@@ -159,7 +159,7 @@ function MarketInfoPanel({ market }: { market: any }) {
         {market.slug && (
           <a 
             data-testid="link-polymarket"
-            href={`https://polymarket.com/event/${market.event_slug}/${market.slug}`}
+            href={`https://polymarket.com/event/${market.slug}`}
             target="_blank"
             rel="noopener noreferrer"
             className="block w-full text-center py-2 mt-2 border border-border text-[10px] text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors uppercase tracking-wider"
@@ -644,7 +644,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
            <div className="hidden sm:flex items-center gap-2">
               {market?.slug && (
                 <a 
-                  href={`https://polymarket.com/event/${market.event_slug}/${market.slug}`}
+                  href={`https://polymarket.com/event/${market.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors font-mono uppercase"
