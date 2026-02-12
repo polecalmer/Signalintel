@@ -1,0 +1,273 @@
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
+import { TerminalLayout } from "@/components/layout/TerminalLayout";
+import {
+  Users,
+  Eye,
+  Clock,
+  Activity,
+  Cpu,
+  Globe,
+  ArrowUp,
+  BarChart3,
+  Zap,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from "recharts";
+
+interface StatusData {
+  activeViewers: number;
+  totalPageViews: number;
+  totalUniqueSessions: number;
+  viewsLast5m: number;
+  viewsLastHour: number;
+  viewsLast24h: number;
+  uptime: { ms: number; formatted: string };
+  currentPages: Record<string, number>;
+  topPages: { page: string; views: number }[];
+  hourlyActivity: { hour: string; views: number }[];
+  memory: { heapUsed: number; heapTotal: number; rss: number };
+  serverTime: string;
+}
+
+const PAGE_LABELS: Record<string, string> = {
+  "/": "Terminal",
+  "/markets": "Markets",
+  "/research": "Analysis",
+  "/simulations": "Transfers & Squad",
+  "/history": "Player Data",
+  "/scout": "Scout AI",
+  "/vaults": "Mini-Leagues",
+  "/portfolio": "Portfolio",
+  "/status": "Status",
+};
+
+function StatCard({ icon: Icon, label, value, sub, accent }: {
+  icon: React.ElementType;
+  label: string;
+  value: string | number;
+  sub?: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className={cn(
+      "border border-border bg-card p-4 flex flex-col gap-2",
+      accent && "border-primary/40"
+    )} data-testid={`stat-${label.toLowerCase().replace(/\s/g, "-")}`}>
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Icon size={14} />
+        <span className="text-[10px] uppercase tracking-widest font-mono">{label}</span>
+      </div>
+      <div className={cn(
+        "text-2xl font-bold font-mono tabular-nums",
+        accent && "text-primary"
+      )}>
+        {value}
+      </div>
+      {sub && <span className="text-[10px] text-muted-foreground font-mono">{sub}</span>}
+    </div>
+  );
+}
+
+function ActiveViewersPanel({ data }: { data: StatusData }) {
+  const pages = Object.entries(data.currentPages);
+  return (
+    <div className="border border-border bg-card p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Live Viewers by Page</span>
+      </div>
+      {pages.length === 0 ? (
+        <p className="text-xs text-muted-foreground font-mono">No active viewers tracked yet</p>
+      ) : (
+        <div className="space-y-2">
+          {pages.sort((a, b) => b[1] - a[1]).map(([page, count]) => (
+            <div key={page} className="flex items-center justify-between" data-testid={`viewer-page-${page}`}>
+              <span className="text-xs font-mono text-foreground">{PAGE_LABELS[page] || page}</span>
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 bg-primary/30" style={{ width: `${Math.max(20, count * 40)}px` }} />
+                <span className="text-xs font-mono font-bold tabular-nums w-6 text-right">{count}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TopPagesPanel({ data }: { data: StatusData }) {
+  return (
+    <div className="border border-border bg-card p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <BarChart3 size={14} className="text-muted-foreground" />
+        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Top Pages (24h)</span>
+      </div>
+      {data.topPages.length === 0 ? (
+        <p className="text-xs text-muted-foreground font-mono">No page view data yet</p>
+      ) : (
+        <div className="space-y-2">
+          {data.topPages.map((p, i) => (
+            <div key={p.page} className="flex items-center justify-between" data-testid={`top-page-${i}`}>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono text-muted-foreground w-4">{i + 1}.</span>
+                <span className="text-xs font-mono text-foreground">{PAGE_LABELS[p.page] || p.page}</span>
+              </div>
+              <span className="text-xs font-mono font-bold tabular-nums">{p.views}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HourlyChart({ data }: { data: StatusData["hourlyActivity"] }) {
+  const maxViews = Math.max(...data.map(d => d.views), 1);
+  return (
+    <div className="border border-border bg-card p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <Activity size={14} className="text-muted-foreground" />
+        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">24h Activity</span>
+      </div>
+      <div className="h-[180px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
+            <XAxis
+              dataKey="hour"
+              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "hsl(var(--muted-foreground))" }}
+              tickLine={false}
+              axisLine={{ stroke: "hsl(var(--border))" }}
+              interval={3}
+            />
+            <YAxis
+              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "hsl(var(--muted-foreground))" }}
+              tickLine={false}
+              axisLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "hsl(var(--card))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: 0,
+                fontFamily: "JetBrains Mono",
+                fontSize: 11,
+              }}
+              labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}
+              itemStyle={{ color: "hsl(var(--foreground))" }}
+            />
+            <Bar dataKey="views" radius={[1, 1, 0, 0]}>
+              {data.map((entry, index) => (
+                <Cell
+                  key={index}
+                  fill={entry.views > maxViews * 0.7 ? "hsl(var(--primary))" : "hsl(var(--muted-foreground) / 0.3)"}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function SystemPanel({ data }: { data: StatusData }) {
+  const memPercent = Math.round((data.memory.heapUsed / data.memory.heapTotal) * 100);
+  return (
+    <div className="border border-border bg-card p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <Cpu size={14} className="text-muted-foreground" />
+        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">System</span>
+      </div>
+      <div className="space-y-3">
+        <div>
+          <div className="flex justify-between text-[10px] font-mono text-muted-foreground mb-1">
+            <span>HEAP MEMORY</span>
+            <span>{data.memory.heapUsed}MB / {data.memory.heapTotal}MB</span>
+          </div>
+          <div className="h-2 bg-secondary overflow-hidden">
+            <div
+              className={cn("h-full transition-all", memPercent > 80 ? "bg-red-500" : "bg-primary")}
+              style={{ width: `${memPercent}%` }}
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+          <div>
+            <span className="text-muted-foreground text-[10px]">RSS</span>
+            <p className="font-bold tabular-nums">{data.memory.rss}MB</p>
+          </div>
+          <div>
+            <span className="text-muted-foreground text-[10px]">SERVER TIME</span>
+            <p className="font-bold tabular-nums">{new Date(data.serverTime).toLocaleTimeString()}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Status() {
+  const { data, isLoading } = useQuery<StatusData>({
+    queryKey: ["/api/status"],
+    refetchInterval: 5000,
+  });
+
+  return (
+    <TerminalLayout>
+      <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Globe size={18} className="text-primary" />
+            <h1 className="text-lg font-mono font-bold uppercase tracking-wider" data-testid="text-page-title">
+              System Status
+            </h1>
+          </div>
+          {data && (
+            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+              <ArrowUp size={12} className="text-green-500" />
+              <span data-testid="text-uptime">Uptime: {data.uptime.formatted}</span>
+            </div>
+          )}
+        </div>
+
+        {isLoading || !data ? (
+          <div className="flex items-center justify-center h-64">
+            <div className="text-xs font-mono text-muted-foreground animate-pulse">Loading status data...</div>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <StatCard icon={Users} label="Live Viewers" value={data.activeViewers} accent />
+              <StatCard icon={Eye} label="Total Views" value={data.totalPageViews} />
+              <StatCard icon={Zap} label="Last 5 min" value={data.viewsLast5m} />
+              <StatCard icon={Activity} label="Last Hour" value={data.viewsLastHour} />
+              <StatCard icon={Clock} label="Last 24h" value={data.viewsLast24h} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+              <div className="lg:col-span-2">
+                <HourlyChart data={data.hourlyActivity} />
+              </div>
+              <ActiveViewersPanel data={data} />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <TopPagesPanel data={data} />
+              <SystemPanel data={data} />
+            </div>
+          </>
+        )}
+      </div>
+    </TerminalLayout>
+  );
+}

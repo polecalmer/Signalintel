@@ -13,6 +13,7 @@ import Scout from "@/pages/scout";
 import Analysis from "@/pages/research";
 import Simulations from "@/pages/simulations";
 import History from "@/pages/history";
+import Status from "@/pages/status";
 
 function Router() {
   return (
@@ -24,7 +25,8 @@ function Router() {
       <Route path="/history" component={History} />
       <Route path="/scout" component={Scout} /> 
       <Route path="/vaults" component={Vaults} /> 
-      <Route path="/portfolio" component={Dashboard} /> 
+      <Route path="/portfolio" component={Dashboard} />
+      <Route path="/status" component={Status} />
       <Route component={NotFound} />
     </Switch>
   );

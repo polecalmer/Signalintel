@@ -9,6 +9,7 @@ import {
   streamScoutResponse,
 } from "./scout";
 import { streamMarketAnalysis } from "./market-analysis";
+import { trackVisitor, heartbeat, getStatus } from "./status";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -375,6 +376,25 @@ export async function registerRoutes(
         res.status(500).json({ message: "Failed to process chat" });
       }
     }
+  });
+
+  app.post("/api/status/track", (req, res) => {
+    const sessionId = req.body.sessionId || "unknown";
+    const page = req.body.page || "/";
+    const ua = req.headers["user-agent"] || "";
+    const ip = req.ip || "unknown";
+    trackVisitor(sessionId, page, ua, ip);
+    res.json({ ok: true });
+  });
+
+  app.post("/api/status/heartbeat", (req, res) => {
+    const sessionId = req.body.sessionId || "unknown";
+    heartbeat(sessionId);
+    res.json({ ok: true });
+  });
+
+  app.get("/api/status", (_req, res) => {
+    res.json(getStatus());
   });
 
   return httpServer;

@@ -50,6 +50,7 @@ Preferred communication style: Simple, everyday language.
 - `/scout`: Scout (AI chat assistant)
 - `/vaults`: Vaults (Private betting pools)
 - `/portfolio`: Dashboard (Portfolio overview)
+- `/status`: Status (Real-time site analytics & system health)
 
 ### Technical Implementations
 - **Mini-League Live Rankings:** Estimated scoring based on live GW points, estimated bonus, auto-substitutions, and chip usage.
