@@ -845,19 +845,15 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
     let loopMessages = [...chatMessages];
     const collectedToolResults: string[] = [];
 
-    const thinkingConfig = intent === "simple_lookup"
-      ? { type: "enabled" as const, budget_tokens: 3000 }
-      : { type: "enabled" as const, budget_tokens: 8000 };
-
     for (let loop = 0; loop < maxToolLoops; loop++) {
+      console.log(`[scout] Tool loop ${loop + 1}/${maxToolLoops}, messages: ${loopMessages.length}`);
       const stream = anthropic.messages.stream({
         model,
         max_tokens: 16000,
         system: buildSystemPrompt(),
         messages: loopMessages,
         tools: allTools,
-        thinking: thinkingConfig,
-      } as any);
+      });
 
       let currentToolUses: Array<{ id: string; name: string; input: string }> = [];
       let currentToolId = "";
@@ -882,27 +878,23 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
               onChunk(text);
             }
           } else if (event.delta.type === "input_json_delta") {
-            currentToolInput += (event.delta as any).partial_json;
+            currentToolInput += (event.delta as any).partial_json ?? "";
           }
         } else if (event.type === "content_block_stop") {
-          if (currentToolName && currentToolInput) {
+          if (currentToolName) {
             if (currentToolName === "trade_signal") {
               try {
-                const parsed = JSON.parse(currentToolInput);
+                const parsed = JSON.parse(currentToolInput || "{}");
                 const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
                 fullResponse += intentBlock;
                 onChunk(intentBlock);
               } catch {}
-              currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput });
-            } else {
-              currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput });
             }
+            currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput || "{}" });
             currentToolName = "";
             currentToolInput = "";
             currentToolId = "";
           }
-        } else if (event.type === "message_stop") {
-          stopReason = "end_turn";
         } else if (event.type === "message_delta") {
           if ((event as any).delta?.stop_reason) {
             stopReason = (event as any).delta.stop_reason;
