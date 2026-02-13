@@ -1,7 +1,7 @@
 {
-  "name": "Bespoke Markets",
-  "short_name": "Bespoke",
-  "description": "The Bloomberg Terminal for Fantasy Premier League — analytics, predictions, and trading.",
+  "name": "Signal - The Sports Intelligence Platform",
+  "short_name": "Signal",
+  "description": "Bloomberg Terminal for Fantasy Premier League. Real-time analytics, prediction markets, and AI-powered squad intelligence.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

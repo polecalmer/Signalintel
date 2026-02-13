@@ -138,8 +138,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                <div className="w-5 h-5 sm:w-6 sm:h-6 border border-foreground flex items-center justify-center">
                   <div className="w-3 h-3 sm:w-4 sm:h-4 bg-foreground transform rotate-45" />
                </div>
-               <span className="font-serif font-medium text-base sm:text-lg tracking-tight text-foreground">Bespoke</span>
-               <span className="hidden sm:inline font-serif font-medium text-base sm:text-lg tracking-tight text-foreground">Markets</span>
+               <span className="font-serif font-medium text-base sm:text-lg tracking-tight text-foreground">Signal</span>
                <span className="text-[9px] sm:text-[10px] uppercase border border-foreground px-1 font-mono text-foreground">Beta</span>
             </div>
          </div>
