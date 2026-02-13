@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bespoke-v2';
+const CACHE_NAME = 'signal-v1';
 const PRECACHE = [
   '/',
   '/manifest.json',

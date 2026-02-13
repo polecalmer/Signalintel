@@ -551,7 +551,7 @@ export default function Analysis() {
   }, []);
 
   if (!teamId) {
-    return <TeamIdGate onLogin={(id) => setTeamId(id)} title="BESPOKE ANALYSIS" subtitle="Squad Intelligence & Research" />;
+    return <TeamIdGate onLogin={(id) => setTeamId(id)} title="SIGNAL ANALYSIS" subtitle="Squad Intelligence & Research" />;
   }
 
   return <AnalysisDashboard teamId={teamId} />;

@@ -40,7 +40,7 @@ export function TeamIdGate({ onLogin, title, subtitle }: { onLogin: (id: number)
       <div className="flex items-center justify-center h-full bg-background">
         <div className="w-full max-w-md p-8 border border-border bg-background">
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold font-serif text-foreground mb-2">{title || "BESPOKE TERMINAL"}</h1>
+            <h1 className="text-2xl font-bold font-serif text-foreground mb-2">{title || "SIGNAL TERMINAL"}</h1>
             <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider">{subtitle || "FPL Analytics Dashboard"}</p>
           </div>
 

@@ -1,8 +1,8 @@
-# Bespoke Markets
+# Signal - The Sports Intelligence Platform
 
 ## Overview
 
-Bespoke Markets is an analytics and prediction market platform for Fantasy Premier League (FPL), aiming to be the "Bloomberg Terminal for FPL." It integrates FPL data analysis (player stats, fixtures, edge signals) with a dual prediction market engine. This includes public markets leveraging Polymarket's platform for major sporting events and proprietary "Vaults" offering parimutuel betting pools with USDC escrow and automated settlement. The platform provides a data-rich dashboard with terminal-style UI across various views such as Markets, Research, Simulations, History, Scout (AI assistant), Vaults, and Portfolio. Key capabilities include mini-league live rankings with estimated scoring and chip tracking, a GW Simulator for player projections and match outcomes, a Transfer Planner, a Leakage Detector for underperforming players, DGW Intelligence Alerts, and an AI-powered chat assistant called Scout.
+Signal is an analytics and prediction market platform for Fantasy Premier League (FPL), aiming to be the "Bloomberg Terminal for FPL." It integrates FPL data analysis (player stats, fixtures, edge signals) with a dual prediction market engine. This includes public markets leveraging Polymarket's platform for major sporting events and proprietary "Vaults" offering parimutuel betting pools with USDC escrow and automated settlement. The platform provides a data-rich dashboard with terminal-style UI across various views such as Markets, Research, Simulations, History, Scout (AI assistant), Vaults, and Portfolio. Key capabilities include mini-league live rankings with estimated scoring and chip tracking, a GW Simulator for player projections and match outcomes, a Transfer Planner, a Leakage Detector for underperforming players, DGW Intelligence Alerts, and an AI-powered chat assistant called Scout.
 
 ## User Preferences
 
