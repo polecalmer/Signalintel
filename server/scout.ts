@@ -1001,7 +1001,7 @@ export async function getQuickReplacement(playerName: string, teamShort: string,
     const posLabel = resolvedPosition ? (posFullName[resolvedPosition] || resolvedPosition) : "player";
 
     const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-5",
+      model: "claude-opus-4-6",
       max_tokens: 300,
       system: `You are an FPL expert. Give a brief, punchy replacement recommendation. Be specific with 2-3 top picks. Use a terminal/Bloomberg-style tone. Keep it under 150 words. No markdown headers. Use player surnames only.
 
