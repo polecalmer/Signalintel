@@ -13,6 +13,8 @@ import {
   Zap,
   Lock,
   LogOut,
+  Calendar,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -23,19 +25,34 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
+  LineChart,
+  Line,
+  CartesianGrid,
+  Legend,
 } from "recharts";
 
 interface StatusData {
-  activeViewers: number;
+  activeUsers: number;
+  activeSessions: number;
   totalPageViews: number;
+  totalUniqueUsers: number;
   totalUniqueSessions: number;
   viewsLast5m: number;
   viewsLastHour: number;
   viewsLast24h: number;
+  usersLast5m: number;
+  usersLastHour: number;
+  usersLast24h: number;
+  todayUsers: number;
+  todayViews: number;
+  thisWeekUsers: number;
+  thisWeekViews: number;
   uptime: { ms: number; formatted: string };
   currentPages: Record<string, number>;
   topPages: { page: string; views: number }[];
-  hourlyActivity: { hour: string; views: number }[];
+  hourlyActivity: { hour: string; views: number; users: number }[];
+  dailyHistory: { date: string; users: number; views: number }[];
+  weeklyHistory: { week: string; users: number; views: number }[];
   memory: { heapUsed: number; heapTotal: number; rss: number };
   serverTime: string;
 }
@@ -85,10 +102,10 @@ function ActiveViewersPanel({ data }: { data: StatusData }) {
     <div className="border border-border bg-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Live Viewers by Page</span>
+        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Live Users by Page</span>
       </div>
       {pages.length === 0 ? (
-        <p className="text-xs text-muted-foreground font-mono">No active viewers tracked yet</p>
+        <p className="text-xs text-muted-foreground font-mono">No active users tracked yet</p>
       ) : (
         <div className="space-y-2">
           {pages.sort((a, b) => b[1] - a[1]).map(([page, count]) => (
@@ -139,6 +156,16 @@ function HourlyChart({ data }: { data: StatusData["hourlyActivity"] }) {
       <div className="flex items-center gap-2 mb-3">
         <Activity size={14} className="text-muted-foreground" />
         <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">24h Activity</span>
+        <div className="flex items-center gap-3 ml-auto">
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2" style={{ backgroundColor: "hsl(var(--primary))" }} />
+            <span className="text-[8px] font-mono text-muted-foreground">Views</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2" style={{ backgroundColor: "#4a9eff" }} />
+            <span className="text-[8px] font-mono text-muted-foreground">Users</span>
+          </div>
+        </div>
       </div>
       <div className="h-[180px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -167,15 +194,83 @@ function HourlyChart({ data }: { data: StatusData["hourlyActivity"] }) {
               labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}
               itemStyle={{ color: "hsl(var(--foreground))" }}
             />
-            <Bar dataKey="views" radius={[1, 1, 0, 0]}>
-              {data.map((entry, index) => (
-                <Cell
-                  key={index}
-                  fill={entry.views > maxViews * 0.7 ? "hsl(var(--primary))" : "hsl(var(--muted-foreground) / 0.3)"}
-                />
-              ))}
-            </Bar>
+            <Bar dataKey="views" fill="hsl(var(--primary))" radius={[1, 1, 0, 0]} name="Views" />
+            <Bar dataKey="users" fill="#4a9eff" radius={[1, 1, 0, 0]} name="Users" />
           </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]; weekly: StatusData["weeklyHistory"] }) {
+  const [tab, setTab] = useState<"daily" | "weekly">("daily");
+  const chartData = tab === "daily" ? daily : weekly;
+  const xKey = tab === "daily" ? "date" : "week";
+
+  return (
+    <div className="border border-border bg-card p-4">
+      <div className="flex items-center gap-2 mb-3">
+        {tab === "daily" ? <Calendar size={14} className="text-muted-foreground" /> : <CalendarDays size={14} className="text-muted-foreground" />}
+        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+          {tab === "daily" ? "Last 7 Days" : "Last 4 Weeks"}
+        </span>
+        <div className="ml-auto flex items-center border border-border">
+          <button
+            onClick={() => setTab("daily")}
+            className={cn(
+              "px-2 py-0.5 text-[9px] font-mono uppercase",
+              tab === "daily" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="button-daily-tab"
+          >
+            Daily
+          </button>
+          <button
+            onClick={() => setTab("weekly")}
+            className={cn(
+              "px-2 py-0.5 text-[9px] font-mono uppercase",
+              tab === "weekly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="button-weekly-tab"
+          >
+            Weekly
+          </button>
+        </div>
+      </div>
+      <div className="h-[200px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chartData} margin={{ top: 5, right: 10, left: -15, bottom: 5 }}>
+            <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
+            <XAxis
+              dataKey={xKey}
+              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "hsl(var(--muted-foreground))" }}
+              tickLine={false}
+              axisLine={{ stroke: "hsl(var(--border))" }}
+            />
+            <YAxis
+              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "hsl(var(--muted-foreground))" }}
+              tickLine={false}
+              axisLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "hsl(var(--card))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: 0,
+                fontFamily: "JetBrains Mono",
+                fontSize: 11,
+              }}
+              labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}
+            />
+            <Legend
+              wrapperStyle={{ fontSize: 9, fontFamily: "JetBrains Mono" }}
+              iconSize={8}
+            />
+            <Line type="monotone" dataKey="users" stroke="#4a9eff" strokeWidth={2} dot={{ r: 3 }} name="Users" />
+            <Line type="monotone" dataKey="views" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} name="Views" />
+          </LineChart>
         </ResponsiveContainer>
       </div>
     </div>
@@ -329,22 +424,29 @@ export default function Status() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                  <StatCard icon={Users} label="Live Viewers" value={data.activeViewers} accent />
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <StatCard icon={Users} label="Live Users" value={data.activeUsers} accent sub={`${data.activeSessions} sessions`} />
+                  <StatCard icon={Users} label="Total Users" value={data.totalUniqueUsers} sub="all time" />
                   <StatCard icon={Eye} label="Total Views" value={data.totalPageViews} />
-                  <StatCard icon={Zap} label="Last 5 min" value={data.viewsLast5m} />
-                  <StatCard icon={Activity} label="Last Hour" value={data.viewsLastHour} />
-                  <StatCard icon={Clock} label="Last 24h" value={data.viewsLast24h} />
+                  <StatCard icon={Zap} label="Users (5m)" value={data.usersLast5m} sub={`${data.viewsLast5m} views`} />
+                  <StatCard icon={Activity} label="Users (1h)" value={data.usersLastHour} sub={`${data.viewsLastHour} views`} />
+                  <StatCard icon={Clock} label="Users (24h)" value={data.usersLast24h} sub={`${data.viewsLast24h} views`} />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <StatCard icon={Calendar} label="Today Users" value={data.todayUsers} accent sub={`${data.todayViews} views`} />
+                  <StatCard icon={Eye} label="Today Views" value={data.todayViews} />
+                  <StatCard icon={CalendarDays} label="This Week Users" value={data.thisWeekUsers} accent sub={`${data.thisWeekViews} views`} />
+                  <StatCard icon={Eye} label="This Week Views" value={data.thisWeekViews} />
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  <HourlyChart data={data.hourlyActivity} />
+                  <DailyWeeklyChart daily={data.dailyHistory} weekly={data.weeklyHistory} />
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                  <div className="lg:col-span-2">
-                    <HourlyChart data={data.hourlyActivity} />
-                  </div>
                   <ActiveViewersPanel data={data} />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <TopPagesPanel data={data} />
                   <SystemPanel data={data} />
                 </div>
