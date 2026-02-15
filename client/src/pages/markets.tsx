@@ -32,21 +32,6 @@ import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineCh
 import leagueEplImg from "@/assets/images/league-epl.png";
 import leagueUclImg from "@/assets/images/league-ucl.png";
 import leagueWcImg from "@/assets/images/league-wc.png";
-import mispricingTitleImg from "@/assets/images/mispricing-title.jpg";
-import mispricingTop4Img from "@/assets/images/mispricing-top4.jpg";
-import mispricingRelegationImg from "@/assets/images/mispricing-relegation.jpg";
-import mispricingUclWinnerImg from "@/assets/images/mispricing-ucl-winner.jpg";
-import mispricingUclR16Img from "@/assets/images/mispricing-ucl-r16.jpg";
-import mispricingUclScorerImg from "@/assets/images/mispricing-ucl-scorer.jpg";
-
-const MISPRICING_IMAGES: Record<string, string> = {
-  "title-race": mispricingTitleImg,
-  "top4-race": mispricingTop4Img,
-  "relegation": mispricingRelegationImg,
-  "ucl-winner": mispricingUclWinnerImg,
-  "ucl-r16": mispricingUclR16Img,
-  "ucl-top-scorer": mispricingUclScorerImg,
-};
 
 function getFingerprint(): string {
   const key = "signal_fp";
@@ -367,74 +352,12 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   );
 }
 
-function MispricingBanner({ insight, categoryId }: {
-  insight: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
-  categoryId: string;
-}) {
-  const color = "#c084fc";
-  const bgImage = MISPRICING_IMAGES[categoryId];
-
-  return (
-    <div
-      data-testid="banner-mispricing"
-      className="group relative w-full overflow-hidden mt-3"
-    >
-      {bgImage && (
-        <img
-          src={bgImage}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-      )}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,0.4) 100%)`,
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-0 right-0 h-[2px]"
-        style={{ background: `linear-gradient(to right, ${color}, ${color}60, transparent)` }}
-      />
-
-      <div className="relative flex items-center justify-between p-3 sm:p-4 gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 mb-1">
-            <Zap className="w-3 h-3 shrink-0" style={{ color }} />
-            <span
-              className="text-[9px] font-mono font-bold uppercase tracking-widest"
-              style={{ color: `${color}cc` }}
-            >
-              Signal Insight
-            </span>
-          </div>
-          <p className="text-[11px] sm:text-xs font-mono text-white/90 leading-snug">{insight.insight}</p>
-          {insight.reasoning && (
-            <p className="text-[9px] font-mono text-white/35 mt-1">{insight.reasoning}</p>
-          )}
-        </div>
-        <div className="shrink-0 text-right">
-          <div className="text-[9px] font-mono font-bold text-white/60 uppercase tracking-wider mb-0.5">{insight.team}</div>
-          <div className="text-lg sm:text-xl font-bold font-mono tabular-nums" style={{ color }}>
-            {insight.currentPrice}%
-          </div>
-          <div className="text-[8px] font-mono text-white/30 uppercase tracking-wider">chance</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor, mispricingInsight }: {
+function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor }: {
   category: RaceCategory;
   markets: any[];
   priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
-  signalAggs: Record<string, SignalAgg>;
-  userVoteMap: Map<string, string>;
-  onSignal: (marketId: string, signal: string) => void;
   onSelectMarket: (id: string) => void;
   leagueColor: string;
-  mispricingInsight?: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
 }) {
   const iconMap: Record<string, any> = {
     "title-race": Crown, "top4-race": Trophy, "relegation": Shield,
@@ -450,12 +373,9 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
         <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
       </div>
 
-      <div className="px-3 pb-3 flex-1 flex flex-col">
+      <div className="px-3 pb-3 flex-1">
         <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
         <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
-        <div className="mt-auto">
-          {mispricingInsight && <MispricingBanner insight={mispricingInsight} categoryId={category.id} />}
-        </div>
       </div>
     </div>
   );
@@ -1065,42 +985,6 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     return map;
   }, [chartMarketIds, priceHistoryQueries]);
 
-  const mispricingPayload = useMemo(() => {
-    if (categorized.length === 0) return null;
-    return categorized.map(({ category, markets: catMarkets }) => ({
-      id: category.id,
-      title: category.title,
-      markets: catMarkets.map((m: any) => ({ name: m.name, yes_price: m.yes_price || 0 })),
-    }));
-  }, [categorized]);
-
-  const { data: mispricingData } = useQuery<{ insights: Array<{ categoryId: string; team: string; currentPrice: number; direction: string; insight: string; reasoning: string }> }>({
-    queryKey: ["/api/markets/mispricing-insights", mispricingPayload],
-    queryFn: async () => {
-      if (!mispricingPayload) return { insights: [] };
-      const res = await fetch("/api/markets/mispricing-insights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ categories: mispricingPayload }),
-      });
-      if (!res.ok) return { insights: [] };
-      return res.json();
-    },
-    enabled: !!mispricingPayload && mispricingPayload.length > 0,
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  });
-
-  const mispricingInsights = useMemo(() => {
-    const map = new Map<string, { team: string; currentPrice: number; direction: string; insight: string; reasoning: string }>();
-    if (mispricingData?.insights) {
-      for (const ins of mispricingData.insights) {
-        map.set(ins.categoryId, ins);
-      }
-    }
-    return map;
-  }, [mispricingData]);
-
   const visibleMarketIds = useMemo(() => filteredAndSorted.map((m: any) => m.id as string), [filteredAndSorted]);
 
   const { data: signalAggs = {} } = useQuery<Record<string, SignalAgg>>({
@@ -1193,12 +1077,8 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                 category={category}
                 markets={catMarkets}
                 priceHistoryMap={priceHistoryMap}
-                signalAggs={signalAggs}
-                userVoteMap={userVoteMap}
-                onSignal={handleSignal}
                 onSelectMarket={onSelectMarket}
                 leagueColor={league.accentColor}
-                mispricingInsight={mispricingInsights.get(category.id)}
               />
             ))}
           </div>
