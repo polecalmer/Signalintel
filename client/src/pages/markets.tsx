@@ -285,7 +285,7 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   const maxPrice = Math.max(...currentPrices, 1);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {top4.map((m, idx) => {
         const price = currentPrices[idx];
         const pct = Math.max((price / maxPrice) * 100, 3);
@@ -296,13 +296,13 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
         return (
           <div
             key={m.id}
-            className="group cursor-pointer py-1"
+            className="group cursor-pointer py-2"
             onClick={() => onSelectMarket?.(m.id)}
             data-testid={`bar-race-runner-${m.id}`}
           >
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono text-white/60 w-20 sm:w-24 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
-              <div className="w-1/3 h-5 relative bg-white/[0.02]">
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] font-mono text-white/60 w-24 sm:w-28 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
+              <div className="w-1/3 h-8 relative bg-white/[0.02]">
                 <div
                   className="absolute inset-y-0 left-0 transition-all duration-500 ease-out group-hover:brightness-130"
                   style={{
@@ -311,11 +311,11 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
                   }}
                 />
               </div>
-              <span className="text-[10px] font-mono font-bold tabular-nums text-white/80 w-9 text-right shrink-0">
+              <span className="text-[11px] font-mono font-bold tabular-nums text-white/80 w-10 text-right shrink-0">
                 {price.toFixed(0)}%
               </span>
               <span className={cn(
-                "text-[9px] font-mono tabular-nums w-9 text-right shrink-0",
+                "text-[10px] font-mono tabular-nums w-10 text-right shrink-0",
                 isPositive ? "text-emerald-500/50" : "text-rose-500/50"
               )}>
                 {m.change_pct || "0%"}
@@ -360,7 +360,7 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
       </div>
 
       {expanded && (
-        <div className="px-5 sm:px-6 pb-5">
+        <div className="px-5 sm:px-6 py-8">
           <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
           {markets.length > 4 && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
