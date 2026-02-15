@@ -12,6 +12,7 @@ import {
 } from "./scout";
 import { trackVisitor, heartbeat, getStatus } from "./status";
 import { insertTradeSchema } from "@shared/schema";
+import Anthropic from "@anthropic-ai/sdk";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
@@ -638,6 +639,98 @@ OUTPUT FORMAT (strict — no deviations):
       res.json(leaders);
     } catch (error: any) {
       console.error("[signals] Error fetching leaderboard:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
+  const mispricingCache = new Map<string, { data: any; ts: number }>();
+  const MISPRICING_TTL = 10 * 60 * 1000;
+
+  app.post("/api/markets/mispricing-insights", async (req, res) => {
+    try {
+      const mispricingSchema = z.object({
+        categories: z.array(z.object({
+          id: z.string().max(50),
+          title: z.string().max(100),
+          markets: z.array(z.object({
+            name: z.string().max(100),
+            yes_price: z.number().min(0).max(100),
+          })).max(20),
+        })).min(1).max(10),
+      });
+
+      const parsed = mispricingSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid input" });
+      }
+      const { categories } = parsed.data;
+
+      const cacheKey = categories
+        .map(c => `${c.id}:${c.markets.map(m => `${m.name}=${m.yes_price}`).join(",")}`)
+        .join("|");
+
+      const cached = mispricingCache.get(cacheKey);
+      if (cached && Date.now() - cached.ts < MISPRICING_TTL) {
+        return res.json(cached.data);
+      }
+
+      const anthropic = new Anthropic({
+        apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+      });
+
+      const marketsDesc = categories.map(c => {
+        const lines = c.markets.map(m => `  - ${m.name}: ${m.yes_price}%`).join("\n");
+        return `${c.title}:\n${lines}`;
+      }).join("\n\n");
+
+      const message = await anthropic.messages.create({
+        model: "claude-haiku-4-5",
+        max_tokens: 1024,
+        messages: [
+          {
+            role: "user",
+            content: `You are a sharp sports betting analyst. Look at these Premier League prediction market probabilities and find markets that seem MISPRICED — where the probability doesn't match what you'd expect from the actual football situation.
+
+${marketsDesc}
+
+For each category, generate ONE punchy, provocative insight about a potentially mispriced market. The tone should be confident, slightly confrontational — challenging the reader like "With X points clear and Y form, do you REALLY think Z only has a W% chance?"
+
+Use your knowledge of Premier League football to make the case. Reference plausible football context (typical points gaps, form runs, squad depth, fixture congestion, historical precedent etc.) to justify why the market price seems off. Keep it grounded but provocative.
+
+Return a JSON array with one object per category:
+[
+  {
+    "categoryId": "title-race",
+    "team": "Team Name",
+    "currentPrice": 28,
+    "direction": "undervalued" or "overvalued",
+    "insight": "The provocative one-liner insight text",
+    "reasoning": "A brief 10-15 word supporting fact"
+  }
+]
+
+Return ONLY the JSON array, no markdown fences.`
+          }
+        ],
+      });
+
+      const text = (message.content[0] as any).text || "[]";
+      let insights: any[] = [];
+      try {
+        const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        insights = JSON.parse(cleaned);
+      } catch {
+        console.error("[mispricing] Failed to parse AI response:", text);
+        insights = [];
+      }
+
+      const result = { insights };
+      mispricingCache.set(cacheKey, { data: result, ts: Date.now() });
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("[mispricing] Error generating insights:", error.message);
       res.status(500).json({ message: "Internal Server Error" });
     }
   });
