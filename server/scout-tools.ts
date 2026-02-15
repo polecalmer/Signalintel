@@ -306,47 +306,87 @@ function findPlayers(bootstrap: any, names: string[]): any[] {
   const { teamMap, posMap } = buildMaps(bootstrap);
   const results: any[] = [];
   for (const name of names) {
-    const lower = name.toLowerCase();
-    const matches = bootstrap.elements.filter((p: any) => {
+    const lower = name.toLowerCase().trim();
+
+    const initialMatch = lower.match(/^([a-z])[\.\s]\s*(.+)$/);
+    const hasInitial = initialMatch && initialMatch[1] && initialMatch[2];
+    const initial = hasInitial ? initialMatch![1] : "";
+    const surname = hasInitial ? initialMatch![2] : "";
+
+    const scored = bootstrap.elements.map((p: any) => {
       const webName = p.web_name.toLowerCase();
-      const fullName = `${p.first_name} ${p.second_name}`.toLowerCase();
-      return webName === lower || fullName.includes(lower) || webName.includes(lower);
-    });
-    const sorted = matches.sort((a: any, b: any) => b.total_points - a.total_points);
-    if (sorted.length > 0) {
-      const p = sorted[0];
-      results.push({
-        id: p.id,
-        name: p.web_name,
-        full_name: `${p.first_name} ${p.second_name}`,
-        club: teamMap[p.team],
-        position: posMap[p.element_type],
-        price: (p.now_cost / 10).toFixed(1),
-        form: p.form,
-        ppg: p.points_per_game,
-        total_points: p.total_points,
-        goals: p.goals_scored,
-        assists: p.assists,
-        clean_sheets: p.clean_sheets,
-        minutes: p.minutes,
-        xG: p.expected_goals,
-        xA: p.expected_assists,
-        xGI: p.expected_goal_involvements,
-        ownership: `${p.selected_by_percent}%`,
-        ict: p.ict_index,
-        influence: p.influence,
-        creativity: p.creativity,
-        threat: p.threat,
-        bonus: p.bonus,
-        bps: p.bps,
-        status: p.status,
-        news: p.news || "",
-        chance_next: p.chance_of_playing_next_round,
-        transfers_in: p.transfers_in_event,
-        transfers_out: p.transfers_out_event,
-        starts: p.starts,
-        event_points: p.event_points,
-      });
+      const firstName = (p.first_name || "").toLowerCase();
+      const secondName = (p.second_name || "").toLowerCase();
+      const fullName = `${firstName} ${secondName}`;
+      let score = 0;
+
+      if (webName === lower || fullName === lower) {
+        score = 100;
+      } else if (hasInitial && secondName === surname && firstName.startsWith(initial)) {
+        score = 90;
+      } else if (hasInitial && webName === surname && firstName.startsWith(initial)) {
+        score = 85;
+      } else if (webName === lower.replace(/\./g, "")) {
+        score = 80;
+      } else if (hasInitial && (secondName.includes(surname) || webName.includes(surname)) && firstName.startsWith(initial)) {
+        score = 70;
+      } else if (fullName === lower) {
+        score = 60;
+      } else if (!hasInitial && webName === lower) {
+        score = 55;
+      } else if (!hasInitial && fullName.includes(lower)) {
+        score = 50;
+      } else if (!hasInitial && webName.includes(lower)) {
+        score = 40;
+      } else if (!hasInitial && lower.includes(webName)) {
+        score = 30;
+      }
+
+      return { player: p, score };
+    }).filter((x: any) => x.score > 0);
+
+    scored.sort((a: any, b: any) => b.score - a.score || b.player.total_points - a.player.total_points);
+
+    if (scored.length > 0) {
+      const topScore = scored[0].score;
+      const bestMatches = scored.filter((x: any) => x.score >= topScore - 10 || (topScore < 60 && x.score > 0));
+      const playersToReturn = bestMatches.length > 1 ? bestMatches.slice(0, 5) : bestMatches.slice(0, 1);
+
+      for (const { player: p } of playersToReturn) {
+        results.push({
+          id: p.id,
+          name: p.web_name,
+          full_name: `${p.first_name} ${p.second_name}`,
+          club: teamMap[p.team],
+          position: posMap[p.element_type],
+          price: (p.now_cost / 10).toFixed(1),
+          form: p.form,
+          ppg: p.points_per_game,
+          total_points: p.total_points,
+          goals: p.goals_scored,
+          assists: p.assists,
+          clean_sheets: p.clean_sheets,
+          minutes: p.minutes,
+          xG: p.expected_goals,
+          xA: p.expected_assists,
+          xGI: p.expected_goal_involvements,
+          ownership: `${p.selected_by_percent}%`,
+          ict: p.ict_index,
+          influence: p.influence,
+          creativity: p.creativity,
+          threat: p.threat,
+          bonus: p.bonus,
+          bps: p.bps,
+          status: p.status,
+          news: p.news || "",
+          chance_next: p.chance_of_playing_next_round,
+          transfers_in: p.transfers_in_event,
+          transfers_out: p.transfers_out_event,
+          starts: p.starts,
+          event_points: p.event_points,
+          _match_note: playersToReturn.length > 1 ? `Multiple matches for "${name}" — pick the one matching the user's context (form, ownership, price etc.)` : undefined,
+        });
+      }
     }
   }
   return results;
