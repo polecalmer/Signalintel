@@ -62,7 +62,10 @@ describe("Schema validation", () => {
         yes_price: 0.28,
         no_price: 0.72,
         volume: 150000,
-        end_date: new Date("2026-05-25"),
+        change_pct: "+2.5%",
+        status: "active",
+        created_at: new Date(),
+        expires_at: new Date("2026-05-25"),
       });
       expect(result.success).toBe(true);
     });

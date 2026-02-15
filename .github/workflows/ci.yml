@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    name: Quality Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint (errors block, warnings tracked)
+        run: npx eslint server/ shared/ client/src/
+
+      - name: Format check
+        run: npx prettier --check "client/src/**/*.{ts,tsx}" "server/**/*.ts" "shared/**/*.ts"
+        continue-on-error: true
+
+      - name: Test
+        run: npx vitest run
+
+      - name: Build
+        run: npx tsx script/build.ts
+        env:
+          NODE_ENV: production

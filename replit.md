@@ -82,3 +82,26 @@ Preferred communication style: Simple, everyday language.
     - `@replit/vite-plugin-cartographer`
     - `@replit/vite-plugin-dev-banner`
     - `vite-plugin-meta-images`
+
+## Quality & CI/CD
+
+### Testing
+- **Framework:** Vitest with jsdom environment, React Testing Library
+- **Config:** `vitest.config.ts` with path aliases matching Vite config
+- **Setup:** `vitest.setup.ts` loads jest-dom matchers
+- **Test Files:** `shared/schema.test.ts` (schema validation), `server/routes.test.ts` (storage interface), `server/scout-tools.test.ts` (player matching, hallucination firewall)
+- **Run:** `npx vitest run` (single run) or `npx vitest` (watch mode)
+
+### Linting
+- **ESLint 9** with flat config (`eslint.config.js`): typescript-eslint, react-hooks, react-refresh, prettier compat
+- **Rules:** Errors on hooks violations and dead code; warns on unused vars, explicit any, empty blocks
+- **Run:** `npx eslint server/ shared/ client/src/`
+
+### Formatting
+- **Prettier** with `.prettierrc`: 2-space indent, double quotes, trailing commas, 100 char width
+- **Run:** `npx prettier --check "client/src/**/*.{ts,tsx}" "server/**/*.ts" "shared/**/*.ts"`
+
+### CI/CD
+- **GitHub Actions** workflow at `.github/workflows/ci.yml`
+- **Pipeline:** Install → Type check (tsc) → Lint (ESLint, errors fail) → Format check (Prettier, advisory) → Test (Vitest) → Build
+- **Triggers:** Push to main, pull requests to main
