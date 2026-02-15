@@ -36,7 +36,7 @@ const CATEGORY_TABS = [
   { label: "World Cup", category: "worldcup" },
 ];
 
-type SortField = "volume" | "yes_price" | "change";
+type SortField = "volume" | "yes_price" | "change" | "event";
 
 let sparklineCounter = 0;
 
@@ -251,7 +251,7 @@ const VISIBLE_CHART_LIMIT = 24;
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
-   const [sortBy, setSortBy] = useState<SortField>('volume');
+   const [sortBy, setSortBy] = useState<SortField>('event');
    const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
@@ -269,6 +269,13 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
         });
 
       filtered.sort((a: any, b: any) => {
+        if (sortBy === 'event') {
+          const aEvent = (a.event_title || '').toLowerCase();
+          const bEvent = (b.event_title || '').toLowerCase();
+          const cmp = aEvent.localeCompare(bEvent);
+          if (cmp !== 0) return sortDir === 'desc' ? -cmp : cmp;
+          return (b.yes_price || 0) - (a.yes_price || 0);
+        }
         let aVal: number, bVal: number;
         if (sortBy === 'volume') {
           aVal = a.volume || 0;
@@ -292,9 +299,9 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
    const priceHistoryQueries = useQueries({
      queries: chartMarketIds.map((id: string) => ({
-       queryKey: [`/api/markets/${id}/price-history`, { interval: "1W" }],
+       queryKey: [`/api/markets/${id}/price-history`, { interval: "ALL" }],
        queryFn: async () => {
-         const res = await fetch(`/api/markets/${id}/price-history?interval=1W`);
+         const res = await fetch(`/api/markets/${id}/price-history?interval=ALL`);
          if (!res.ok) return [];
          return res.json();
        },
@@ -377,6 +384,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                <div className="flex items-center gap-1 shrink-0">
                   <span className="text-[10px] text-muted-foreground font-mono uppercase mr-2 hidden sm:inline">Sort</span>
                   {([
+                    { field: 'event' as SortField, label: 'Event' },
                     { field: 'volume' as SortField, label: 'Volume' },
                     { field: 'yes_price' as SortField, label: 'Probability' },
                     { field: 'change' as SortField, label: 'Change' },
@@ -417,16 +425,54 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                   <div className="text-[10px] text-muted-foreground font-mono mb-3" data-testid="text-market-count">
                      {filteredAndSorted.length} market{filteredAndSorted.length !== 1 ? 's' : ''}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
-                     {filteredAndSorted.map((market: any) => (
+                  {sortBy === 'event' ? (
+                    <div className="space-y-4">
+                      {(() => {
+                        const groups: { title: string; markets: any[] }[] = [];
+                        let current = "";
+                        for (const m of filteredAndSorted) {
+                          const et = m.event_title || "Other";
+                          if (et !== current) {
+                            current = et;
+                            groups.push({ title: et, markets: [m] });
+                          } else {
+                            groups[groups.length - 1].markets.push(m);
+                          }
+                        }
+                        return groups.map((group) => (
+                          <div key={group.title}>
+                            <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background z-10 py-1">
+                              <div className="w-1 h-4 bg-emerald-500 shrink-0" />
+                              <h2 className="text-xs font-bold font-mono text-foreground uppercase tracking-wider truncate">{group.title}</h2>
+                              <span className="text-[9px] font-mono text-muted-foreground">{group.markets.length}</span>
+                              <div className="flex-1 h-px bg-border/30" />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
+                              {group.markets.map((market: any) => (
+                                <MarketCard
+                                  key={market.id}
+                                  market={market}
+                                  priceHistory={priceHistoryMap.get(market.id)}
+                                  onClick={() => onSelectMarket(market.id)}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
+                      {filteredAndSorted.map((market: any) => (
                         <MarketCard
                           key={market.id}
                           market={market}
                           priceHistory={priceHistoryMap.get(market.id)}
                           onClick={() => onSelectMarket(market.id)}
                         />
-                     ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                </>
             )}
          </div>
