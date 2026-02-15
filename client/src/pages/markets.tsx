@@ -450,10 +450,12 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
         <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
       </div>
 
-      <div className="px-3 pb-3 flex-1">
+      <div className="px-3 pb-3 flex-1 flex flex-col">
         <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
         <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
-        {mispricingInsight && <MispricingBanner insight={mispricingInsight} categoryId={category.id} />}
+        <div className="mt-auto">
+          {mispricingInsight && <MispricingBanner insight={mispricingInsight} categoryId={category.id} />}
+        </div>
       </div>
     </div>
   );
@@ -1152,12 +1154,13 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
   ), [priceHistoryMap, signalAggs, userVoteMap, handleSignal, onSelectMarket]);
 
   const filteredUncategorized = useMemo(() => {
-    if (!searchTerm) return uncategorized;
+    const allMarkets = leagueMarkets;
+    if (!searchTerm) return allMarkets;
     const term = searchTerm.toLowerCase();
-    return uncategorized.filter((m: any) =>
+    return allMarkets.filter((m: any) =>
       (m.name || '').toLowerCase().includes(term) || (m.event_title || '').toLowerCase().includes(term)
     );
-  }, [uncategorized, searchTerm]);
+  }, [leagueMarkets, searchTerm]);
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
