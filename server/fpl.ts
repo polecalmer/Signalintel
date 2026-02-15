@@ -388,7 +388,15 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
   const posNameMap: Record<string, number> = { GKP: 1, DEF: 2, MID: 3, FWD: 4 };
   const estBonusMap = computeEstBonusPerFixture(liveElements, finishedFixtureIds);
 
-  const entryPromises = entries.map(async (entry) => {
+  const BATCH_SIZE = 5;
+  const entryBatches: typeof entries[] = [];
+  for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+    entryBatches.push(entries.slice(i, i + BATCH_SIZE));
+  }
+
+  const allEntryResults: any[] = [];
+  for (const batch of entryBatches) {
+    const batchResults = await Promise.all(batch.map(async (entry) => {
     try {
       const [histRes, entryRes, picksRes] = await Promise.all([
         fetch(`${FPL_BASE}/entry/${entry.entry}/history/`),
@@ -510,9 +518,11 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
         squad_picks: [] as any[],
       };
     }
-  });
+  }));
+    allEntryResults.push(...batchResults);
+  }
 
-  const entryResults = await Promise.all(entryPromises);
+  const entryResults = allEntryResults;
   const histories: Record<number, FPLHistoryEvent[]> = {};
   const chipData: Record<number, FPLChipUsage[]> = {};
   const overallRanks: Record<number, number | null> = {};
