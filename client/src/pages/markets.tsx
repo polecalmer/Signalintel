@@ -28,9 +28,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
-import leagueEplImg from "@/assets/images/league-epl.jpg";
-import leagueUclImg from "@/assets/images/league-ucl.jpg";
-import leagueWcImg from "@/assets/images/league-wc.jpg";
 
 function getFingerprint(): string {
   const key = "signal_fp";
@@ -60,7 +57,6 @@ const LEAGUES = [
     categories: ["epl"],
     icon: Shield,
     accentColor: "#a855f7",
-    image: leagueEplImg,
     tagline: "The world's most watched league",
     description: "Title race, relegation battles, golden boot odds.",
   },
@@ -71,7 +67,6 @@ const LEAGUES = [
     categories: ["ucl"],
     icon: Crown,
     accentColor: "#3b82f6",
-    image: leagueUclImg,
     tagline: "Europe's elite club competition",
     description: "Knockout rounds, group stage, top scorer markets.",
   },
@@ -82,7 +77,6 @@ const LEAGUES = [
     categories: ["worldcup"],
     icon: Trophy,
     accentColor: "#f59e0b",
-    image: leagueWcImg,
     tagline: "The biggest stage in football",
     description: "Qualifiers, tournament winner, group predictions.",
   },
@@ -371,85 +365,67 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
       role="button"
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}
-      className="group relative w-full overflow-hidden cursor-pointer border border-white/10 hover:border-white/25 transition-all duration-500"
-      style={{ minHeight: 220 }}
+      className="group relative w-full overflow-hidden cursor-pointer transition-all duration-300"
+      style={{
+        background: `linear-gradient(135deg, ${color}08 0%, transparent 50%, ${color}04 100%)`,
+        borderLeft: `2px solid ${color}40`,
+      }}
     >
-      <img
-        src={league.image}
-        alt={league.name}
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-      />
       <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.4) 100%)`,
-        }}
-      />
-      <div
-        className="absolute inset-0 opacity-30 group-hover:opacity-50 transition-opacity duration-500"
-        style={{
-          background: `linear-gradient(135deg, ${color}30 0%, transparent 60%)`,
-        }}
+        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+        style={{ background: `linear-gradient(135deg, ${color}0c 0%, transparent 60%)` }}
       />
 
-      <div className="relative h-full flex flex-col justify-between p-5 sm:p-6">
-        <div>
-          <div className="flex items-start justify-between mb-2">
-            <div className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 flex items-center justify-center border backdrop-blur-sm"
-                style={{ borderColor: `${color}60`, backgroundColor: `${color}20` }}
-              >
-                <Icon className="w-5 h-5" style={{ color }} />
-              </div>
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold font-mono leading-tight text-white" data-testid={`text-league-name-${league.id}`}>
+      <div className="relative p-4 sm:p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <Icon className="w-5 h-5 shrink-0" style={{ color }} />
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-base sm:text-lg font-bold font-mono leading-tight text-foreground" data-testid={`text-league-name-${league.id}`}>
                   {league.name}
                 </h2>
-                <p className="text-[10px] text-white/50 font-mono mt-0.5">{league.tagline}</p>
+                <span className="text-[9px] font-mono text-muted-foreground hidden sm:inline">{league.tagline}</span>
               </div>
+              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{league.description}</p>
             </div>
           </div>
-
-          <p className="text-[11px] text-white/60 font-mono leading-relaxed mt-3 max-w-md">
-            {league.description}
-          </p>
+          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: `${color}80` }} />
         </div>
 
-        <div className="mt-4">
-          <div className="flex items-center gap-3 sm:gap-4 mb-4 flex-wrap">
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 backdrop-blur-sm border border-white/10" style={{ backgroundColor: "rgba(0,0,0,0.4)" }}>
-              <span className="text-sm font-bold font-mono text-white tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span>
-              <span className="text-[8px] font-mono text-white/50 uppercase">markets</span>
-            </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 backdrop-blur-sm border border-white/10" style={{ backgroundColor: "rgba(0,0,0,0.4)" }}>
-              <span className="text-sm font-bold font-mono text-white tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span>
-              <span className="text-[8px] font-mono text-white/50 uppercase">vol</span>
-            </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 backdrop-blur-sm border border-white/10" style={{ backgroundColor: "rgba(0,0,0,0.4)" }}>
-              <Signal className="w-3 h-3" style={{ color }} />
-              <span className="text-sm font-bold font-mono text-white tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span>
-              <span className="text-[8px] font-mono text-white/50 uppercase">signals</span>
-            </div>
-            {topMover && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 backdrop-blur-sm border border-white/10 ml-auto" style={{ backgroundColor: "rgba(0,0,0,0.4)" }} data-testid={`text-league-topmover-${league.id}`}>
-                <Zap className="w-3 h-3 text-amber-400" />
-                <span className="text-[9px] font-mono text-white/70 truncate max-w-[140px]">{topMover.name}</span>
-                <span className={cn("text-[10px] font-mono font-bold tabular-nums", topMover.isPositive ? "text-emerald-400" : "text-rose-400")}>
+        <div className="flex items-center gap-2 sm:gap-3 mt-3 flex-wrap">
+          <span className="text-[10px] font-mono text-muted-foreground">
+            <span className="font-bold text-foreground tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span> markets
+          </span>
+          <span className="text-[10px] text-muted-foreground/30">|</span>
+          <span className="text-[10px] font-mono text-muted-foreground">
+            <span className="font-bold text-foreground tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span> vol
+          </span>
+          <span className="text-[10px] text-muted-foreground/30">|</span>
+          <span className="text-[10px] font-mono text-muted-foreground flex items-center gap-1">
+            <Signal className="w-2.5 h-2.5" style={{ color }} />
+            <span className="font-bold text-foreground tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span> signals
+          </span>
+          {topMover && (
+            <>
+              <span className="text-[10px] text-muted-foreground/30 hidden sm:inline">|</span>
+              <span className="text-[10px] font-mono text-muted-foreground flex items-center gap-1" data-testid={`text-league-topmover-${league.id}`}>
+                <Zap className="w-2.5 h-2.5 text-amber-500" />
+                <span className="truncate max-w-[120px]">{topMover.name}</span>
+                <span className={cn("font-bold tabular-nums", topMover.isPositive ? "text-emerald-500" : "text-rose-500")}>
                   {topMover.change}
                 </span>
-              </div>
-            )}
-          </div>
+              </span>
+            </>
+          )}
 
-          <div
-            className="flex items-center justify-center gap-2 py-3 font-mono text-sm font-bold uppercase tracking-wider transition-all border backdrop-blur-sm group-hover:tracking-widest"
-            style={{ borderColor: `${color}50`, color: "white", backgroundColor: `${color}25` }}
+          <span
+            className="ml-auto text-[10px] font-mono font-bold uppercase tracking-wider transition-colors"
+            style={{ color }}
             data-testid={`button-enter-league-${league.id}`}
           >
-            Enter {league.shortName} Intel
-            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-          </div>
+            Enter {league.shortName}
+          </span>
         </div>
       </div>
     </div>
