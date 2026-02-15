@@ -954,6 +954,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
   const [sortBy, setSortBy] = useState<SortField>('event');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
   const [matchesExpanded, setMatchesExpanded] = useState(false);
+  const [eventsExpanded, setEventsExpanded] = useState(false);
 
   const league = LEAGUES.find(l => l.id === leagueId)!;
   const Icon = league.icon;
@@ -1318,20 +1319,108 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                 </div>
               )}
 
-              {events.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <Calendar className="w-3 h-3 text-white/25" />
-                    <h3 className="text-[10px] font-bold font-mono text-white/30 uppercase tracking-widest">
-                      Events
-                    </h3>
-                    <span className="text-[9px] font-mono text-white/15">{events.length}</span>
+              {events.length > 0 && (() => {
+                const eventGroups = new Map<string, any[]>();
+                for (const m of events) {
+                  const key = m.event_title || m.name;
+                  if (!eventGroups.has(key)) eventGroups.set(key, []);
+                  eventGroups.get(key)!.push(m);
+                }
+                const groupedEvents = Array.from(eventGroups.entries()).map(([title, mkts]) => {
+                  const sorted = [...mkts].sort((a: any, b: any) => (b.volume || 0) - (a.volume || 0));
+                  return { title, markets: sorted, topMarket: sorted[0] };
+                });
+
+                return (
+                  <div>
+                    {!eventsExpanded ? (
+                      <div
+                        data-testid="card-events-portal"
+                        onClick={() => setEventsExpanded(true)}
+                        className="group cursor-pointer relative bg-white/[0.015] hover:bg-white/[0.04] transition-all overflow-hidden"
+                      >
+                        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-purple-500/40 via-purple-500/10 to-transparent" />
+                        <div className="p-4 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Calendar className="w-4 h-4 text-purple-500/50" />
+                            <div>
+                              <h3 className="text-xs font-bold font-mono text-white/80 group-hover:text-white transition-colors">
+                                Events
+                              </h3>
+                              <p className="text-[9px] font-mono text-white/25 mt-0.5">
+                                {groupedEvents.length} event{groupedEvents.length !== 1 ? "s" : ""} · {events.length} market{events.length !== 1 ? "s" : ""}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="hidden sm:flex items-center gap-3">
+                              {groupedEvents.slice(0, 3).map((g, i) => (
+                                <span key={i} className="text-[9px] font-mono text-white/30 truncate max-w-[120px]">
+                                  {g.title}
+                                </span>
+                              ))}
+                              {groupedEvents.length > 3 && (
+                                <span className="text-[8px] font-mono text-white/15">+{groupedEvents.length - 3} more</span>
+                              )}
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors" />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <button
+                            onClick={() => setEventsExpanded(false)}
+                            className="flex items-center gap-2 text-[10px] font-mono text-white/40 hover:text-white/70 transition-colors"
+                          >
+                            <ArrowLeft className="w-3 h-3" />
+                            <Calendar className="w-3 h-3 text-purple-500/50" />
+                            <span className="font-bold uppercase tracking-widest">Events</span>
+                            <span className="text-white/15">{groupedEvents.length}</span>
+                          </button>
+                        </div>
+                        <div className="space-y-px">
+                          {groupedEvents.map(({ title, markets: mkts, topMarket }) => {
+                            const color = getClubColor(topMarket.name);
+                            const extraCount = mkts.length - 1;
+
+                            return (
+                              <div
+                                key={title}
+                                className="group/row cursor-pointer bg-white/[0.01] hover:bg-white/[0.03] transition-all"
+                                onClick={() => onSelectMarket(topMarket.id)}
+                                data-testid={`row-event-${topMarket.id}`}
+                              >
+                                <div className="flex items-center gap-3 px-4 py-2.5">
+                                  <div className="w-1 h-4 rounded-full shrink-0" style={{ background: color }} />
+                                  <div className="min-w-0 flex-1">
+                                    <span className="text-[11px] font-mono text-white/60 group-hover/row:text-white/90 transition-colors truncate block">
+                                      {topMarket.name}
+                                    </span>
+                                    {title !== topMarket.name && (
+                                      <span className="text-[8px] font-mono text-white/20 truncate block">{title}</span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-3 shrink-0">
+                                    {extraCount > 0 && (
+                                      <span className="text-[8px] font-mono text-white/15">+{extraCount}</span>
+                                    )}
+                                    <span className="text-xs font-bold font-mono tabular-nums text-white/70 w-11 text-right">
+                                      {topMarket.yes_price}%
+                                    </span>
+                                    <ChevronRight className="w-3 h-3 text-white/10 group-hover/row:text-white/30 transition-colors" />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {events.map(renderMarketCard)}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           );
         })()}
