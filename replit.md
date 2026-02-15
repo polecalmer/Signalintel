@@ -43,7 +43,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Pages Structure
 - `/`: Terminal (Main dashboard)
-- `/markets`: Markets (Gamified "Add Intelligence" — signal mispriced markets, crowd sentiment, leaderboard)
+- `/markets`: Markets (Gamified "Add Intelligence" — league portal cards (EPL, UCL, World Cup) → market grid with signal voting, crowd sentiment, leaderboard)
 - `/research`: Analysis (Squad intelligence & research feed, requires Team ID login)
 - `/simulations`: Transfers & Squad (Match/gameweek simulations, Transfer Planner, Leakage Detector, Squad Test Mode)
 - `/history`: History (Historical player data)
