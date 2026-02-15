@@ -13,6 +13,7 @@ import {
 import { trackVisitor, heartbeat, getStatus } from "./status";
 import { insertTradeSchema } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
+import { executeScoutTool } from "./scout-tools";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
@@ -674,6 +675,11 @@ OUTPUT FORMAT (strict — no deviations):
         return res.json(cached.data);
       }
 
+      const [standingsData, marketsData] = await Promise.all([
+        executeScoutTool("get_standings_results", {}).catch(() => "Standings unavailable"),
+        executeScoutTool("get_prediction_markets", {}).catch(() => "Markets unavailable"),
+      ]);
+
       const anthropic = new Anthropic({
         apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
         baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
@@ -690,21 +696,25 @@ OUTPUT FORMAT (strict — no deviations):
         messages: [
           {
             role: "user",
-            content: `Here are Premier League prediction market probabilities:
+            content: `LIVE DATA (use ONLY these facts):
 
+${standingsData}
+
+PREDICTION MARKET PRICES BY CATEGORY:
 ${marketsDesc}
 
-For each category, pick the team whose price looks most interesting and write a SHORT provocative question challenging whether the market has it right.
+For each category, find the team whose market price seems most mispriced relative to the LIVE STANDINGS above. Write ONE short provocative question per category.
 
 STRICT RULES:
-- ONLY reference the team name and their exact price shown above. Do NOT invent points totals, league positions, win streaks, point gaps, or any other stats.
-- Maximum 20 words for the insight. Think: "Do you REALLY think [Team] only has a [X]% chance of [outcome]?"
-- No reasoning field needed — leave it as an empty string.
+- ONLY reference facts from the live standings data above (points, position, GD, games played). Do NOT invent any stat not shown above.
+- Reference the team's exact market price from the categories above.
+- Maximum 25 words. Format: "With [real stat from standings], do you REALLY think [Team] only has a [X]% chance?"
+- Keep reasoning to max 8 words citing one key stat from standings.
 
 Return a JSON array:
-[{"categoryId":"title-race","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short punchy question under 20 words","reasoning":""}]
+[{"categoryId":"title-race","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short question under 25 words using real stats","reasoning":"8 words max"}]
 
-Return ONLY the JSON array.`
+Return ONLY valid JSON.`
           }
         ],
       });
