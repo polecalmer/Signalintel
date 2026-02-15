@@ -317,7 +317,7 @@ Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRI
       const existingUser = await storage.getUserByUsername("scout-trader");
       let userId: string;
       if (!existingUser) {
-        const created = await storage.createUser({ username: "scout-trader", password: "internal" });
+        const created = await storage.createUser({ username: "scout-trader", password: crypto.randomUUID() });
         userId = created.id;
       } else {
         userId = existingUser.id;
