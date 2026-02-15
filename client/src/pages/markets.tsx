@@ -205,22 +205,89 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
   );
 }
 
-function getDisplayPrice(raw: number): number {
-  return raw > 1 ? raw / 100 : raw;
-}
-
-function RaceBarChart({ markets, onSelectMarket }: {
+function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   markets: any[];
   onSelectMarket?: (id: string) => void;
+  priceHistoryMap?: Map<string, Array<{ t: number; p: number }>>;
+  animate?: boolean;
 }) {
   const top4 = markets.slice(0, 4);
-  const prices = top4.map(m => getDisplayPrice(m.yes_price || 0) * 100);
-  const maxPrice = Math.max(...prices, 1);
+
+  const snapshots = useMemo(() => {
+    if (!animate || !priceHistoryMap) return null;
+    const SNAP_COUNT = 6;
+    const allTs = new Set<number>();
+    const seriesMap = new Map<string, Map<number, number>>();
+    for (const m of top4) {
+      const history = priceHistoryMap.get(m.id);
+      if (!history || history.length < 2) continue;
+      const map = new Map<number, number>();
+      for (const pt of history) {
+        const day = Math.floor(pt.t / 86400) * 86400;
+        map.set(day, pt.p);
+        allTs.add(day);
+      }
+      seriesMap.set(m.id, map);
+    }
+    if (allTs.size === 0) return null;
+    const sorted = Array.from(allTs).sort((a, b) => a - b);
+    const step = Math.max(1, Math.floor(sorted.length / (SNAP_COUNT - 1)));
+    const picks: number[] = [];
+    for (let i = 0; i < sorted.length; i += step) picks.push(sorted[i]);
+    if (picks[picks.length - 1] !== sorted[sorted.length - 1]) picks.push(sorted[sorted.length - 1]);
+
+    return picks.map(ts => {
+      const frame: Record<string, number> = {};
+      for (const m of top4) {
+        const series = seriesMap.get(m.id);
+        if (!series) { frame[m.id] = 0; continue; }
+        let val = series.get(ts);
+        if (val === undefined) {
+          const keys = Array.from(series.keys()).sort((a, b) => a - b);
+          const before = keys.filter(k => k <= ts);
+          if (before.length > 0) val = series.get(before[before.length - 1]);
+        }
+        frame[m.id] = val !== undefined ? Math.round(val * 100) : 0;
+      }
+      return frame;
+    });
+  }, [animate, priceHistoryMap, top4]);
+
+  const [frameIdx, setFrameIdx] = useState(0);
+  const [animDone, setAnimDone] = useState(!animate);
+
+  useEffect(() => {
+    if (!animate || !snapshots || snapshots.length === 0) { setAnimDone(true); return; }
+    setFrameIdx(0);
+    setAnimDone(false);
+    let idx = 0;
+    const iv = setInterval(() => {
+      idx++;
+      if (idx >= snapshots.length) {
+        clearInterval(iv);
+        setAnimDone(true);
+        setFrameIdx(snapshots.length - 1);
+      } else {
+        setFrameIdx(idx);
+      }
+    }, 400);
+    return () => clearInterval(iv);
+  }, [animate, snapshots]);
+
+  const currentPrices = useMemo(() => {
+    if (animDone || !snapshots || snapshots.length === 0) {
+      return top4.map(m => m.yes_price || 0);
+    }
+    const frame = snapshots[Math.min(frameIdx, snapshots.length - 1)];
+    return top4.map(m => frame[m.id] || 0);
+  }, [animDone, snapshots, frameIdx, top4]);
+
+  const maxPrice = Math.max(...currentPrices, 1);
 
   return (
-    <div className="space-y-1.5 max-w-md">
+    <div className="space-y-1.5 max-w-sm">
       {top4.map((m, idx) => {
-        const price = prices[idx];
+        const price = currentPrices[idx];
         const pct = Math.max((price / maxPrice) * 100, 3);
         const color = getClubColor(m.name);
         const changeVal = parseFloat((m.change_pct || "0").replace('%', '').replace('+', '')) || 0;
@@ -261,7 +328,7 @@ function RaceBarChart({ markets, onSelectMarket }: {
   );
 }
 
-function RaceCategorySection({ category, markets, onSelectMarket, leagueColor }: {
+function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor }: {
   category: RaceCategory;
   markets: any[];
   priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
@@ -294,7 +361,7 @@ function RaceCategorySection({ category, markets, onSelectMarket, leagueColor }:
 
       {expanded && (
         <div className="px-5 sm:px-6 pb-5">
-          <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} />
+          <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
           {markets.length > 4 && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[8px] font-mono text-white/20 uppercase tracking-widest mr-1">+{markets.length - 4} more</span>
@@ -305,7 +372,7 @@ function RaceCategorySection({ category, markets, onSelectMarket, leagueColor }:
                   onClick={() => onSelectMarket(m.id)}
                   data-testid={`button-runner-${m.id}`}
                 >
-                  {m.name} <span className="tabular-nums text-white/15">{(getDisplayPrice(m.yes_price || 0) * 100).toFixed(0)}%</span>
+                  {m.name} <span className="tabular-nums text-white/15">{(m.yes_price || 0)}%</span>
                 </button>
               ))}
             </div>
@@ -370,8 +437,8 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
           </span>
         </div>
 
-        <div className="px-1 flex-1 min-h-[48px]">
-          <MiniSparkline data={priceHistory || []} color={chartColor} height={48} />
+        <div className="px-1 flex-1 min-h-[80px]">
+          <MiniSparkline data={priceHistory || []} color={chartColor} height={80} />
         </div>
       </button>
 
