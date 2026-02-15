@@ -372,7 +372,7 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}
       className="group relative w-full overflow-hidden cursor-pointer transition-all duration-500"
-      style={{ aspectRatio: "21/9" }}
+      style={{ aspectRatio: "3/1" }}
     >
       <img
         src={league.image}
@@ -382,28 +382,20 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
       <div
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,0.3) 100%)`,
+          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`,
         }}
       />
       <div
-        className="absolute bottom-0 left-0 right-0 h-1 transition-all duration-300 group-hover:h-1.5"
+        className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
         style={{ background: `linear-gradient(to right, ${color}, ${color}60, transparent)` }}
       />
 
-      <div className="relative h-full flex flex-col justify-between p-4 sm:p-6">
-        <div className="flex items-start gap-3">
-          <div
-            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center shrink-0"
-            style={{ backgroundColor: `${color}20`, border: `1px solid ${color}30` }}
-          >
-            <Icon className="w-4 h-4 sm:w-5 sm:h-5" style={{ color }} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight text-white" data-testid={`text-league-name-${league.id}`}>
-              {league.name}
-            </h2>
-            <p className="text-[10px] text-white/40 font-mono mt-0.5">{league.tagline}</p>
-          </div>
+      <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
+        <div>
+          <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight text-white" data-testid={`text-league-name-${league.id}`}>
+            {league.name}
+          </h2>
+          <p className="text-[10px] text-white/40 font-mono mt-0.5">{league.tagline}</p>
         </div>
 
         <div className="flex items-end justify-between gap-4">
@@ -429,14 +421,14 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
             )}
           </div>
 
-          <div
-            className="flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2.5"
-            style={{ color: "white", backgroundColor: `${color}30`, border: `1px solid ${color}40` }}
+          <span
+            className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2"
+            style={{ color }}
             data-testid={`button-enter-league-${league.id}`}
           >
-            {league.shortName}
+            Enter
             <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-          </div>
+          </span>
         </div>
       </div>
     </div>
