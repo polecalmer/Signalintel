@@ -205,18 +205,23 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
   );
 }
 
+function getDisplayPrice(raw: number): number {
+  return raw > 1 ? raw / 100 : raw;
+}
+
 function RaceBarChart({ markets, onSelectMarket }: {
   markets: any[];
   onSelectMarket?: (id: string) => void;
 }) {
   const top4 = markets.slice(0, 4);
-  const maxPrice = Math.max(...top4.map(m => (m.yes_price || 0) * 100), 1);
+  const prices = top4.map(m => getDisplayPrice(m.yes_price || 0) * 100);
+  const maxPrice = Math.max(...prices, 1);
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-1.5 max-w-md">
       {top4.map((m, idx) => {
-        const price = (m.yes_price || 0) * 100;
-        const pct = Math.max((price / maxPrice) * 100, 2);
+        const price = prices[idx];
+        const pct = Math.max((price / maxPrice) * 100, 3);
         const color = getClubColor(m.name);
         const changeVal = parseFloat((m.change_pct || "0").replace('%', '').replace('+', '')) || 0;
         const isPositive = changeVal >= 0;
@@ -228,27 +233,23 @@ function RaceBarChart({ markets, onSelectMarket }: {
             onClick={() => onSelectMarket?.(m.id)}
             data-testid={`bar-race-runner-${m.id}`}
           >
-            <div className="flex items-center gap-3">
-              <span className="text-[9px] font-mono text-white/20 w-3 text-right tabular-nums shrink-0">{idx + 1}</span>
-              <span className="text-[11px] font-mono text-white/70 w-24 sm:w-32 truncate shrink-0 group-hover:text-white transition-colors">{m.name}</span>
-              <div className="flex-1 h-7 relative">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono text-white/60 w-20 sm:w-24 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
+              <div className="flex-1 h-5 relative bg-white/[0.02]">
                 <div
-                  className="absolute inset-y-0 left-0 transition-all duration-700 ease-out group-hover:brightness-125"
+                  className="absolute inset-y-0 left-0 transition-all duration-500 ease-out group-hover:brightness-130"
                   style={{
                     width: `${pct}%`,
-                    background: `linear-gradient(90deg, ${color}30 0%, ${color}60 100%)`,
-                    borderRight: `2px solid ${color}`,
+                    background: `linear-gradient(90deg, ${color}40 0%, ${color}80 100%)`,
                   }}
                 />
-                <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-end pr-2 pointer-events-none">
-                  <span className="text-[10px] font-mono font-bold tabular-nums text-white/80">
-                    {price.toFixed(0)}%
-                  </span>
-                </div>
               </div>
+              <span className="text-[10px] font-mono font-bold tabular-nums text-white/80 w-9 text-right shrink-0">
+                {price.toFixed(0)}%
+              </span>
               <span className={cn(
-                "text-[9px] font-mono tabular-nums w-10 text-right shrink-0",
-                isPositive ? "text-emerald-500/60" : "text-rose-500/60"
+                "text-[9px] font-mono tabular-nums w-9 text-right shrink-0",
+                isPositive ? "text-emerald-500/50" : "text-rose-500/50"
               )}>
                 {m.change_pct || "0%"}
               </span>
@@ -304,7 +305,7 @@ function RaceCategorySection({ category, markets, onSelectMarket, leagueColor }:
                   onClick={() => onSelectMarket(m.id)}
                   data-testid={`button-runner-${m.id}`}
                 >
-                  {m.name} <span className="tabular-nums text-white/15">{((m.yes_price || 0) * 100).toFixed(0)}%</span>
+                  {m.name} <span className="tabular-nums text-white/15">{(getDisplayPrice(m.yes_price || 0) * 100).toFixed(0)}%</span>
                 </button>
               ))}
             </div>
