@@ -285,7 +285,7 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   const maxPrice = Math.max(...currentPrices, 1);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-1.5">
       {top4.map((m, idx) => {
         const price = currentPrices[idx];
         const pct = Math.max((price / maxPrice) * 100, 3);
@@ -296,13 +296,13 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
         return (
           <div
             key={m.id}
-            className="group cursor-pointer py-2"
+            className="group cursor-pointer"
             onClick={() => onSelectMarket?.(m.id)}
             data-testid={`bar-race-runner-${m.id}`}
           >
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] font-mono text-white/60 w-24 sm:w-28 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
-              <div className="w-1/3 h-8 relative bg-white/[0.02]">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono text-white/60 w-20 sm:w-24 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
+              <div className="flex-1 h-5 relative bg-white/[0.02]">
                 <div
                   className="absolute inset-y-0 left-0 transition-all duration-500 ease-out group-hover:brightness-130"
                   style={{
@@ -311,11 +311,11 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
                   }}
                 />
               </div>
-              <span className="text-[11px] font-mono font-bold tabular-nums text-white/80 w-10 text-right shrink-0">
+              <span className="text-[10px] font-mono font-bold tabular-nums text-white/80 w-9 text-right shrink-0">
                 {price.toFixed(0)}%
               </span>
               <span className={cn(
-                "text-[10px] font-mono tabular-nums w-10 text-right shrink-0",
+                "text-[9px] font-mono tabular-nums w-9 text-right shrink-0",
                 isPositive ? "text-emerald-500/50" : "text-rose-500/50"
               )}>
                 {m.change_pct || "0%"}
@@ -343,15 +343,14 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
   const CatIcon = categoryIcon;
 
   return (
-    <div data-testid={`section-race-${category.id}`}>
+    <div data-testid={`section-race-${category.id}`} className="bg-background flex flex-col">
       <div
-        className="flex items-center justify-between px-5 sm:px-6 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.015]"
+        className="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none transition-colors hover:bg-white/[0.015]"
         onClick={() => setExpanded(e => !e)}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <CatIcon className="w-3.5 h-3.5 shrink-0" style={{ color: `${leagueColor}90` }} />
-          <h3 className="text-[11px] font-bold font-mono text-white/80 uppercase tracking-wider">{category.title}</h3>
-          <span className="text-[9px] font-mono text-white/25">{category.description}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <CatIcon className="w-3 h-3 shrink-0" style={{ color: `${leagueColor}90` }} />
+          <h3 className="text-[10px] font-bold font-mono text-white/80 uppercase tracking-wider">{category.title}</h3>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
@@ -360,15 +359,16 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
       </div>
 
       {expanded && (
-        <div className="px-5 sm:px-6 py-8">
+        <div className="px-3 pb-3 flex-1">
+          <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
           <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
           {markets.length > 4 && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-[8px] font-mono text-white/20 uppercase tracking-widest mr-1">+{markets.length - 4} more</span>
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[7px] font-mono text-white/20 uppercase tracking-widest mr-1">+{markets.length - 4}</span>
               {markets.slice(4).map(m => (
                 <button
                   key={m.id}
-                  className="text-[9px] font-mono text-white/30 hover:text-white/60 transition-colors cursor-pointer"
+                  className="text-[8px] font-mono text-white/30 hover:text-white/60 transition-colors cursor-pointer"
                   onClick={() => onSelectMarket(m.id)}
                   data-testid={`button-runner-${m.id}`}
                 >
@@ -379,8 +379,6 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
           )}
         </div>
       )}
-
-      <div className="mx-5 sm:mx-6 h-px bg-white/[0.04]" />
     </div>
   );
 }
@@ -1073,7 +1071,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
       <div className="flex-1 overflow-auto pb-6">
         {categorized.length > 0 && (
-          <div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04] mx-5 sm:mx-6 mt-4">
             {categorized.map(({ category, markets: catMarkets }) => (
               <RaceCategorySection
                 key={category.id}
