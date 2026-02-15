@@ -713,7 +713,7 @@ For each category, pick the team whose price looks most misaligned with reality.
 TONE: Calm, conversational, like a knowledgeable friend pointing something out. No hype, no data dumps, no jargon.
 
 GOOD examples:
-- "City are only 4 points back with a game in hand — 28% feels low."
+- "City are only 4 points behind with a game in hand — 28% feels low."
 - "Forest sitting 6 clear of the drop zone, yet priced at 30% to go down."
 - "Haaland at 7% for top scorer when he's averaging a goal a game in the CL."
 
@@ -727,6 +727,7 @@ STRICT RULES:
 - One natural sentence per insight, max 18 words. Must read like something you'd say out loud.
 - Reference ONE key fact that makes the price look off — don't stack multiple stats.
 - No rhetorical questions, no exclamation marks, no ALL CAPS.
+- Use "behind" not "back" when describing points gaps (e.g. "4 points behind" not "4 points back").
 - Reasoning: max 6 words, the single stat that matters most.
 
 Return a JSON array with one object per category:
