@@ -2,33 +2,18 @@ import React, { useState, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Search, 
   Settings,
-  MoreHorizontal,
-  Maximize2,
-  ChevronDown,
-  ChevronRight,
-  Info,
-  Clock,
-  History,
-  Star,
-  Share2,
-  Edit2,
   Activity,
   ArrowLeft,
-  Filter,
-  Trophy,
-  Calendar,
-  TrendingUp,
   Globe,
   Zap,
   Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, ReferenceLine, Treemap } from "recharts";
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart } from "recharts";
 
 function formatPriceHistoryLabel(timestamp: number, timeframe: string): string {
   const date = new Date(timestamp * 1000);
@@ -36,17 +21,6 @@ function formatPriceHistoryLabel(timestamp: number, timeframe: string): string {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   }
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-}
-
-const greenColors = ["#10b981", "#059669", "#34d399", "#6ee7b7"];
-const redColors = ["#f43f5e", "#fb7185"];
-
-function getColorFromChangePct(changePct: string): string {
-  const val = parseFloat(changePct);
-  if (val >= 0) {
-    return greenColors[Math.floor(Math.random() * greenColors.length)];
-  }
-  return redColors[Math.floor(Math.random() * redColors.length)];
 }
 
 const CATEGORY_TABS = [
@@ -59,56 +33,63 @@ const CATEGORY_TABS = [
   { label: "World Cup", category: "worldcup" },
 ];
 
+type SortField = "volume" | "yes_price" | "change";
+
+function MarketCard({ market, onClick }: { market: any; onClick: () => void }) {
+  const yesPrice = market.yes_price || 0;
+  const noPrice = market.no_price || 0;
+  const changeVal = parseFloat((market.change_pct || "0").replace('%', '').replace('+', '')) || 0;
+  const isPositive = changeVal >= 0;
+
+  return (
+    <button
+      data-testid={`card-market-${market.id}`}
+      onClick={onClick}
+      className="w-full text-left bg-background border border-border hover:border-foreground/30 transition-all p-4 flex flex-col gap-3 group"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-xs font-bold font-mono text-foreground leading-tight line-clamp-2 group-hover:text-emerald-400 transition-colors" data-testid={`text-market-name-${market.id}`}>
+            {market.name}
+          </h3>
+          {market.event_title && market.event_title !== market.name && (
+            <p className="text-[10px] text-muted-foreground font-mono mt-1 truncate">{market.event_title}</p>
+          )}
+        </div>
+        <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 border border-border text-muted-foreground shrink-0 bg-secondary/30">
+          {market.category}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <div className="flex-1 h-1.5 bg-secondary overflow-hidden flex">
+          <div className="h-full bg-emerald-500 transition-all" style={{ width: `${yesPrice}%` }} />
+          <div className="h-full bg-rose-500 transition-all ml-auto" style={{ width: `${noPrice}%` }} />
+        </div>
+      </div>
+      <div className="flex items-center justify-between text-[10px] font-mono">
+        <span className="text-emerald-500 font-semibold" data-testid={`text-yes-${market.id}`}>{yesPrice}% YES</span>
+        <span className="text-rose-500 font-semibold" data-testid={`text-no-${market.id}`}>{noPrice}% NO</span>
+      </div>
+
+      <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground border-t border-border/50 pt-2">
+        <span data-testid={`text-volume-${market.id}`}>Vol {formatVolumeDisplay(market.volume || 0)}</span>
+        <span className={cn("font-semibold", isPositive ? "text-emerald-500" : "text-rose-500")} data-testid={`text-change-${market.id}`}>
+          {market.change_pct || "+0%"}
+        </span>
+        {market.end_date && (
+          <span className="text-muted-foreground/60 hidden sm:inline">{market.end_date}</span>
+        )}
+      </div>
+    </button>
+  );
+}
+
 function formatVolumeDisplay(vol: number): string {
   if (vol >= 1_000_000) return `$${(vol / 1_000_000).toFixed(1)}M`;
   if (vol >= 1_000) return `$${(vol / 1_000).toFixed(0)}K`;
   return `$${vol.toFixed(0)}`;
 }
-
-// --- COMPONENTS ---
-
-// Custom Treemap Content
-const CustomizedContent = (props: any) => {
-  const { root, depth, x, y, width, height, index, payload, colors, rank, name, value } = props;
-
-  return (
-    <g>
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        className="transition-colors fill-secondary/60 hover:fill-secondary stroke-border dark:fill-secondary/40 dark:hover:fill-secondary/70"
-        style={{
-          ...(depth < 2 ? { fill: "transparent" } : {}),
-          strokeWidth: 1.5,
-          strokeOpacity: 1,
-        }}
-      />
-      
-      {depth === 2 && width > 50 && height > 40 ? (
-        <foreignObject x={x} y={y} width={width} height={height} style={{ pointerEvents: 'none' }}>
-           <div className="w-full h-full p-3 flex flex-col justify-between select-none">
-              <span className="text-[11px] font-serif font-bold leading-tight text-foreground w-full tracking-wide break-words line-clamp-3">
-                 {props.displayName || name}
-              </span>
-              <div className="flex justify-between items-end">
-                 <span className="text-[10px] font-mono text-muted-foreground font-medium">
-                    {value > 1 ? (value >= 1000000 ? `$${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`) : ''}
-                 </span>
-                 {props.yes_price != null && (
-                    <span className="text-[10px] font-mono font-bold text-emerald-500">
-                       {props.yes_price}% YES
-                    </span>
-                 )}
-              </div>
-           </div>
-        </foreignObject>
-      ) : null}
-    </g>
-  );
-};
-
 
 function MarketInfoPanel({ market }: { market: any }) {
   if (!market) return null;
@@ -217,116 +198,58 @@ function TradeRedirectPanel({ market }: { market?: any }) {
 // --- SUB-PAGES ---
 
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
-   const { toast } = useToast();
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
-   const [nameFilter, setNameFilter] = useState<string | null>(null);
+   const [sortBy, setSortBy] = useState<SortField>('volume');
+   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
    const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
    const activeCount = markets.filter((m: any) => m.status === 'active').length;
 
-   const relatedMarkets = nameFilter ? markets.filter((m: any) => {
-      const nf = nameFilter.toLowerCase();
-      const name = (m.name || '').toLowerCase();
-      const eventTitle = (m.event_title || '').toLowerCase();
-      const desc = (m.description || '').toLowerCase();
-      return name === nf || name.includes(nf) || eventTitle.includes(nf) || desc.includes(nf);
-   }) : [];
-
-   const getTreemapData = () => {
-      const filtered = markets
+   const filteredAndSorted = React.useMemo(() => {
+      let filtered = markets
         .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
-        .filter((m: any) => !searchTerm || m.name.toLowerCase().includes(searchTerm.toLowerCase()));
+        .filter((m: any) => {
+          if (!searchTerm) return true;
+          const term = searchTerm.toLowerCase();
+          return (m.name || '').toLowerCase().includes(term) ||
+                 (m.event_title || '').toLowerCase().includes(term);
+        });
 
-      const genericNames = new Set(["o/u 0.5", "o/u 1.5", "o/u 2.5", "o/u 3.5", "o/u 4.5", "o/u 5.5", "both teams to score", "draw", "yes", "no"]);
-
-      const grouped = new Map<string, { name: string; size: number; change: string; id: string; event_title: string; yes_price: number }>();
-      for (const m of filtered) {
-        const nameLower = (m.name || '').toLowerCase();
-        const isGeneric = genericNames.has(nameLower);
-        const key = isGeneric ? `${nameLower}::${(m.event_title || '').toLowerCase()}` : nameLower;
-        const displayName = isGeneric ? `${m.event_title}: ${m.name}` : m.name;
-
-        const existing = grouped.get(key);
-        if (existing) {
-          existing.size += (m.volume || 1);
-          if ((m.volume || 0) > existing.size / 2) {
-            existing.id = m.id;
-            existing.change = m.change_pct || "+0%";
-            existing.yes_price = m.yes_price;
-          }
+      filtered.sort((a: any, b: any) => {
+        let aVal: number, bVal: number;
+        if (sortBy === 'volume') {
+          aVal = a.volume || 0;
+          bVal = b.volume || 0;
+        } else if (sortBy === 'yes_price') {
+          aVal = a.yes_price || 0;
+          bVal = b.yes_price || 0;
         } else {
-          grouped.set(key, {
-            name: displayName,
-            size: m.volume || 1,
-            change: m.change_pct || "+0%",
-            id: m.id,
-            event_title: m.event_title,
-            yes_price: m.yes_price,
-          });
+          aVal = parseFloat((a.change_pct || '0').replace('%', '').replace('+', '')) || 0;
+          bVal = parseFloat((b.change_pct || '0').replace('%', '').replace('+', '')) || 0;
         }
-      }
-
-      const children = Array.from(grouped.values()).map((g, idx) => ({
-        name: `${g.id}_${idx}`,
-        displayName: g.name,
-        size: g.size,
-        color: getColorFromChangePct(g.change),
-        change: g.change,
-        id: g.id,
-        event_title: g.event_title,
-        yes_price: g.yes_price,
-      }));
-
-      return [{ name: activeCategory, children }];
-   };
-
-   const getDrilledTreemapData = () => {
-      const filtered = relatedMarkets.map((m: any, idx: number) => {
-         const nf = (nameFilter || '').toLowerCase();
-         const nameLower = (m.name || '').toLowerCase();
-         const nameContainsFilter = nameLower.includes(nf) || nameLower.includes(nf.replace(/ /g, ''));
-         const eventTitle = (m.event_title || '').trim();
-         let displayName = m.name;
-         if (nameContainsFilter && eventTitle) {
-            displayName = `${eventTitle}: ${m.name}`;
-         }
-         return {
-            name: `${m.id}_${idx}`,
-            displayName: displayName,
-            size: 1,
-            color: getColorFromChangePct(m.change_pct || "+0%"),
-            change: m.change_pct,
-            id: m.id,
-            event_title: m.event_title,
-            yes_price: m.yes_price,
-         };
+        return sortDir === 'desc' ? bVal - aVal : aVal - bVal;
       });
-      return [{ name: nameFilter || 'filtered', children: filtered }];
-   };
 
-   const handleTreemapClick = (e: any) => {
-      if (!e || !e.id) return;
-      const clickedMarket = markets.find((m: any) => m.id === e.id);
-      if (clickedMarket?.name) {
-         setActiveCategory('all');
-         setNameFilter(clickedMarket.name);
+      return filtered;
+   }, [markets, activeCategory, searchTerm, sortBy, sortDir]);
+
+   const toggleSort = (field: SortField) => {
+      if (sortBy === field) {
+        setSortDir(prev => prev === 'desc' ? 'asc' : 'desc');
+      } else {
+        setSortBy(field);
+        setSortDir('desc');
       }
-   };
-
-   const handleDrilledClick = (e: any) => {
-      if (!e || !e.id) return;
-      onSelectMarket(e.id);
    };
 
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
-         {/* Discovery Header */}
          <div className="border-b border-border shrink-0 bg-background px-3 sm:px-6 py-3 sm:py-0 sm:h-16 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
             <div className="flex items-center gap-4 sm:gap-6">
                <div>
-                  <h1 className="text-lg sm:text-xl font-bold font-serif text-foreground">Soccer Markets</h1>
+                  <h1 className="text-lg sm:text-xl font-bold font-mono text-foreground" data-testid="text-markets-title">Soccer Markets</h1>
                   <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground font-mono mt-0.5 sm:mt-1 flex-wrap">
                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
                      <span>Live from Polymarket</span>
@@ -349,78 +272,83 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                      onChange={(e) => setSearchTerm(e.target.value)}
                   />
                </div>
-               <Button variant="outline" size="sm" className="h-9 rounded-none font-mono text-xs uppercase border-border hover:bg-secondary shrink-0" onClick={() => { toast({ title: "Market Filters", description: "Advanced filtering by volume, category, and date range will be available in a future update." }); }}>
-                  <Filter className="w-3.5 h-3.5 sm:mr-2" /> <span className="hidden sm:inline">Filters</span>
-               </Button>
             </div>
          </div>
 
-         {/* Main Content Area */}
          <div className="flex-1 overflow-auto p-3 sm:p-6 flex flex-col">
-            
-            {/* View Filters */}
-            <div className="flex gap-2 sm:gap-3 mb-4 sm:mb-6 shrink-0 border-b border-border pb-3 sm:pb-4 overflow-x-auto no-scrollbar">
-               {CATEGORY_TABS.map((tab) => (
-                  <button 
-                     key={tab.category}
-                     data-testid={`button-category-${tab.category}`}
-                     onClick={() => { setActiveCategory(tab.category); setNameFilter(null); }}
-                     className={cn(
-                        "text-xs sm:text-sm font-bold font-serif px-3 sm:px-5 py-2 sm:py-2.5 transition-all border uppercase tracking-wider whitespace-nowrap shrink-0",
-                        activeCategory === tab.category && !nameFilter
-                           ? "bg-black text-white border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] translate-x-[-1px] translate-y-[-1px]" 
-                           : "bg-white text-black border-black hover:bg-black hover:text-white"
-                     )}
-                  >
-                     {tab.label}
-                  </button>
-               ))}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5 shrink-0">
+               <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                  {CATEGORY_TABS.map((tab) => (
+                     <button 
+                        key={tab.category}
+                        data-testid={`button-category-${tab.category}`}
+                        onClick={() => setActiveCategory(tab.category)}
+                        className={cn(
+                           "text-[10px] sm:text-xs font-bold font-mono px-3 py-1.5 transition-all border uppercase tracking-wider whitespace-nowrap shrink-0",
+                           activeCategory === tab.category
+                              ? "bg-foreground text-background border-foreground" 
+                              : "bg-transparent text-muted-foreground border-border hover:text-foreground hover:border-foreground/50"
+                        )}
+                     >
+                        {tab.label}
+                     </button>
+                  ))}
+               </div>
+
+               <div className="flex items-center gap-1 shrink-0">
+                  <span className="text-[10px] text-muted-foreground font-mono uppercase mr-2 hidden sm:inline">Sort</span>
+                  {([
+                    { field: 'volume' as SortField, label: 'Volume' },
+                    { field: 'yes_price' as SortField, label: 'Probability' },
+                    { field: 'change' as SortField, label: 'Change' },
+                  ]).map(({ field, label }) => (
+                    <button
+                      key={field}
+                      data-testid={`button-sort-${field}`}
+                      onClick={() => toggleSort(field)}
+                      className={cn(
+                        "text-[10px] font-mono px-2 py-1 border transition-all uppercase",
+                        sortBy === field
+                          ? "bg-secondary text-foreground border-foreground/30"
+                          : "text-muted-foreground border-border hover:text-foreground"
+                      )}
+                    >
+                      {label} {sortBy === field && (sortDir === 'desc' ? '↓' : '↑')}
+                    </button>
+                  ))}
+               </div>
             </div>
 
-            {/* Drilled-down breadcrumb */}
-            {nameFilter && (
-               <div className="flex items-center gap-4 mb-4 shrink-0">
-                  <button 
-                     data-testid="button-clear-name-filter"
-                     onClick={() => setNameFilter(null)}
-                     className="flex items-center gap-1.5 text-xs font-mono uppercase text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-secondary"
-                  >
-                     <ArrowLeft className="w-3 h-3" /> All Markets
-                  </button>
-                  <div>
-                     <span className="text-lg font-bold font-serif text-foreground">{nameFilter}</span>
-                     <span className="text-[10px] text-muted-foreground font-mono ml-3">
-                        {relatedMarkets.length} prop market{relatedMarkets.length !== 1 ? 's' : ''} · Click to trade
-                     </span>
+            {isLoading ? (
+               <div className="flex-1 flex items-center justify-center">
+                  <div className="flex items-center gap-3">
+                     <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                     <span className="text-muted-foreground font-mono text-sm">Loading live markets from Polymarket...</span>
                   </div>
                </div>
+            ) : filteredAndSorted.length === 0 ? (
+               <div className="flex-1 flex items-center justify-center">
+                  <div className="text-center space-y-2">
+                     <p className="text-muted-foreground font-mono text-sm">No markets found</p>
+                     <p className="text-muted-foreground/60 font-mono text-xs">Try adjusting your search or category filter</p>
+                  </div>
+               </div>
+            ) : (
+               <>
+                  <div className="text-[10px] text-muted-foreground font-mono mb-3" data-testid="text-market-count">
+                     {filteredAndSorted.length} market{filteredAndSorted.length !== 1 ? 's' : ''}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
+                     {filteredAndSorted.map((market: any) => (
+                        <MarketCard
+                          key={market.id}
+                          market={market}
+                          onClick={() => onSelectMarket(market.id)}
+                        />
+                     ))}
+                  </div>
+               </>
             )}
-
-            {/* Treemap */}
-            <div className="flex-1 border border-border bg-background relative min-h-[250px] sm:min-h-[400px]">
-
-               {isLoading ? (
-                  <div className="flex items-center justify-center h-full">
-                     <div className="text-muted-foreground font-mono text-sm animate-pulse">Loading live markets from Polymarket...</div>
-                  </div>
-               ) : (nameFilter ? getDrilledTreemapData() : getTreemapData())[0].children.length === 0 ? (
-                  <div className="flex items-center justify-center h-full">
-                     <div className="text-muted-foreground font-mono text-sm">No markets found{nameFilter ? ` for ${nameFilter}` : ' for this category'}</div>
-                  </div>
-               ) : (
-               <ResponsiveContainer width="100%" height="100%">
-                  <Treemap
-                     data={nameFilter ? getDrilledTreemapData() : getTreemapData()}
-                     dataKey="size"
-                     stroke="none"
-                     fill="none"
-                     content={<CustomizedContent />}
-                     onClick={nameFilter ? handleDrilledClick : handleTreemapClick}
-                     isAnimationActive={false}
-                  />
-               </ResponsiveContainer>
-               )}
-            </div>
          </div>
       </div>
    );
