@@ -46,6 +46,15 @@ function sanitizeString(input: unknown, maxLen = 500): string {
   return input.slice(0, maxLen).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
 }
 
+function requireAdmin(req: any, res: any, next: any) {
+  const token = req.headers["x-admin-token"];
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword || token !== adminPassword) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  next();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -356,14 +365,17 @@ OUTPUT FORMAT (strict — no deviations):
         return res.status(400).json({ message: "Amount must be a positive number" });
       }
 
-      const price = 0.5;
       const marketSearch = parsed.market_name.toLowerCase();
       const allMarkets = await storage.getMarkets();
       let matchedMarket = allMarkets.find(m => m.name.toLowerCase().includes(marketSearch));
 
       let marketId: string;
+      let price: number;
       if (matchedMarket) {
         marketId = matchedMarket.id;
+        price = parsed.side === "yes" 
+          ? (matchedMarket.yes_price ?? 0.5) 
+          : (matchedMarket.no_price ?? 0.5);
       } else {
         const newMarket = await storage.createMarket({
           name: parsed.market_name,
@@ -377,8 +389,10 @@ OUTPUT FORMAT (strict — no deviations):
           expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         });
         marketId = newMarket.id;
+        price = 0.5;
       }
 
+      // System user for Scout AI automated trades
       const existingUser = await storage.getUserByUsername("scout-trader");
       let userId: string;
       if (!existingUser) {
@@ -536,12 +550,12 @@ OUTPUT FORMAT (strict — no deviations):
       return res.status(400).json({ message: "Invalid password format" });
     }
     if (password === adminPassword) {
-      return res.json({ ok: true });
+      return res.json({ ok: true, token: password });
     }
     return res.status(401).json({ message: "Invalid password" });
   });
 
-  app.get("/api/status", async (_req, res) => {
+  app.get("/api/status", requireAdmin, async (_req, res) => {
     res.json(await getStatus());
   });
 

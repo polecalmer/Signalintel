@@ -11,6 +11,13 @@ const anthropic = new Anthropic({
 });
 
 const FPL_BASE = "https://fantasy.premierleague.com/api";
+const FPL_TIMEOUT_MS = 10_000;
+
+function fetchWithTimeout(url: string, options?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FPL_TIMEOUT_MS);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+}
 
 let bootstrapCache: { data: any; timestamp: number } | null = null;
 const BOOTSTRAP_TTL = 5 * 60 * 1000;
@@ -19,7 +26,7 @@ async function getBootstrapData(): Promise<any> {
   if (bootstrapCache && Date.now() - bootstrapCache.timestamp < BOOTSTRAP_TTL) {
     return bootstrapCache.data;
   }
-  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
   if (!res.ok) return null;
   const data = await res.json();
   bootstrapCache = { data, timestamp: Date.now() };
@@ -48,8 +55,8 @@ async function buildMinimalSeedContext(teamId?: number): Promise<string> {
     try {
       const gwId = currentGW?.id || 1;
       const [entryRes, picksRes] = await Promise.all([
-        fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
-        fetch(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).catch(() => null),
+        fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
+        fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/event/${gwId}/picks/`).catch(() => null),
       ]);
 
       if (entryRes?.ok) {
@@ -73,7 +80,7 @@ async function buildMinimalSeedContext(teamId?: number): Promise<string> {
         seed += `\nXI: ${squadNames.join(", ")}`;
         seed += `\nChip: ${picks.active_chip || "None"}`;
       }
-    } catch {}
+    } catch (e) { console.error("[scout] Tool error:", (e as Error).message); }
   }
 
   return seed;
@@ -308,7 +315,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
                 const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
                 fullResponse += intentBlock;
                 onChunk(intentBlock);
-              } catch {}
+              } catch (e) { console.error("[scout] Tool error:", (e as Error).message); }
             }
             currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput || "{}" });
             currentToolName = "";

@@ -1,5 +1,12 @@
+import { createHash } from "crypto";
 import { db } from "./db";
 import { sql, eq, gte, and, count } from "drizzle-orm";
+
+const IP_SALT = process.env.IP_HASH_SALT || "signal-analytics-salt";
+
+function hashIP(ip: string): string {
+  return createHash("sha256").update(IP_SALT + ip).digest("hex").substring(0, 16);
+}
 import {
   statusPageViews,
   statusTotals,
@@ -57,18 +64,19 @@ async function ensureInit() {
 export async function trackVisitor(sessionId: string, page: string, userAgent: string, ip: string) {
   await ensureInit();
   const now = Date.now();
+  const hashedIp = hashIP(ip);
 
   activeSessions.set(sessionId, {
     id: sessionId,
     page,
     lastSeen: now,
     userAgent,
-    ip,
+    ip: hashedIp,
   });
 
   try {
     await db.transaction(async (tx) => {
-      await tx.insert(statusPageViews).values({ page, ip, timestamp: new Date(now) });
+      await tx.insert(statusPageViews).values({ page, ip: hashedIp, timestamp: new Date(now) });
 
       await tx
         .update(statusTotals)
@@ -86,7 +94,7 @@ export async function trackVisitor(sessionId: string, page: string, userAgent: s
       }
 
       const ipInsert = await tx.execute(
-        sql`INSERT INTO status_all_time_ips (ip) VALUES (${ip}) ON CONFLICT DO NOTHING RETURNING id`
+        sql`INSERT INTO status_all_time_ips (ip) VALUES (${hashedIp}) ON CONFLICT DO NOTHING RETURNING id`
       );
       if ((ipInsert as any).rows?.length > 0 || (ipInsert as any).length > 0) {
         await tx
@@ -107,7 +115,7 @@ export async function trackVisitor(sessionId: string, page: string, userAgent: s
         });
 
       const dailyIpInsert = await tx.execute(
-        sql`INSERT INTO status_daily_ips (date, ip) VALUES (${dayKey}, ${ip}) ON CONFLICT DO NOTHING RETURNING id`
+        sql`INSERT INTO status_daily_ips (date, ip) VALUES (${dayKey}, ${hashedIp}) ON CONFLICT DO NOTHING RETURNING id`
       );
       if ((dailyIpInsert as any).rows?.length > 0 || (dailyIpInsert as any).length > 0) {
         await tx
@@ -125,7 +133,7 @@ export async function trackVisitor(sessionId: string, page: string, userAgent: s
         });
 
       const weeklyIpInsert = await tx.execute(
-        sql`INSERT INTO status_weekly_ips (week, ip) VALUES (${weekKey}, ${ip}) ON CONFLICT DO NOTHING RETURNING id`
+        sql`INSERT INTO status_weekly_ips (week, ip) VALUES (${weekKey}, ${hashedIp}) ON CONFLICT DO NOTHING RETURNING id`
       );
       if ((weeklyIpInsert as any).rows?.length > 0 || (weeklyIpInsert as any).length > 0) {
         await tx
@@ -156,6 +164,8 @@ function cleanupSessions() {
     }
   }
 }
+
+setInterval(cleanupSessions, 60 * 1000);
 
 export async function getStatus() {
   await ensureInit();

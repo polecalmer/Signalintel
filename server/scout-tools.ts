@@ -3,6 +3,14 @@ import { fetchSimulations } from "./simulations";
 
 const FPL_BASE = "https://fantasy.premierleague.com/api";
 
+const FPL_TIMEOUT_MS = 10_000;
+
+function fetchWithTimeout(url: string, options?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FPL_TIMEOUT_MS);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+}
+
 let bootstrapCache: { data: any; timestamp: number } | null = null;
 const CACHE_TTL = 5 * 60 * 1000;
 
@@ -10,7 +18,7 @@ async function getBootstrap(): Promise<any> {
   if (bootstrapCache && Date.now() - bootstrapCache.timestamp < CACHE_TTL) {
     return bootstrapCache.data;
   }
-  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
   if (!res.ok) return null;
   const data = await res.json();
   bootstrapCache = { data, timestamp: Date.now() };
@@ -412,7 +420,7 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
       const players = findPlayers(bootstrap, input.player_names || []);
       if (players.length === 0) return `No players found matching: ${(input.player_names || []).join(", ")}`;
 
-      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`).catch(() => null);
+      const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`).catch(() => null);
       let fdrData: Record<number, string[]> = {};
       if (fixturesRes?.ok) {
         const allFix = await fixturesRes.json();
@@ -453,14 +461,14 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
       const results: string[] = [];
       for (const p of players) {
         try {
-          const res = await fetch(`${FPL_BASE}/element-summary/${p.id}/`);
+          const res = await fetchWithTimeout(`${FPL_BASE}/element-summary/${p.id}/`);
           if (!res.ok) continue;
           const data = await res.json();
           const history = (data.history || []).map((h: any) =>
             `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${teamMap[h.opponent_team] || "?"}(${h.was_home ? "H" : "A"})`
           );
           results.push(`${p.name} (${p.club}, ${p.position}):\n  ${history.join("\n  ")}`);
-        } catch {}
+        } catch (e) { console.error("[scout-tools] Tool error:", (e as Error).message); }
       }
       return results.join("\n\n") || "No history data available.";
     }
@@ -469,7 +477,7 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
       const teamIds = resolveTeams(bootstrap, input.team_names || []);
       if (teamIds.length === 0) return `No teams found matching: ${(input.team_names || []).join(", ")}`;
 
-      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
       if (!fixturesRes.ok) return "Could not fetch fixtures.";
       const allFix = await fixturesRes.json();
       const upcoming = allFix.filter((f: any) => !f.finished).sort((a: any, b: any) => a.event - b.event);
@@ -503,9 +511,9 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
       if (!teamId) return "No team ID provided.";
 
       const [entryRes, historyRes, transfersRes] = await Promise.all([
-        fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
-        fetch(`${FPL_BASE}/entry/${teamId}/history/`).catch(() => null),
-        fetch(`${FPL_BASE}/entry/${teamId}/transfers/`).catch(() => null),
+        fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`).catch(() => null),
+        fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/history/`).catch(() => null),
+        fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/transfers/`).catch(() => null),
       ]);
 
       const sections: string[] = [];
@@ -533,7 +541,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         fhWarning = `⚠ FREE HIT was active in GW${gwId}. The squad shown below is from GW${picksGW} (pre-FH), which is the ACTUAL underlying squad that reverts for GW${gwId + 1}. The FH team is temporary and irrelevant for future planning.`;
       }
 
-      const picksRes = await fetch(`${FPL_BASE}/entry/${teamId}/event/${picksGW}/picks/`).catch(() => null);
+      const picksRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/event/${picksGW}/picks/`).catch(() => null);
 
       if (fhWarning) {
         sections.push(fhWarning);
@@ -607,7 +615,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
       const teamId = input.team_id;
       if (!teamId) return "No team ID provided.";
 
-      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      const entryRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
       if (!entryRes?.ok) return "Could not fetch team data.";
       const entryData = await entryRes.json();
 
@@ -622,7 +630,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
       const sections: string[] = [];
       for (const league of targetLeagues.slice(0, 3)) {
-        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        const standingsRes = await fetchWithTimeout(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
         if (!standingsRes?.ok) continue;
         const standingsData = await standingsRes.json();
         const results = standingsData.standings?.results || [];
@@ -639,7 +647,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         const rivalLines: string[] = [];
         for (const rival of rivals) {
           try {
-            const rRes = await fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
+            const rRes = await fetchWithTimeout(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`);
             if (!rRes.ok) continue;
             const rPicks = await rRes.json();
             const xi = (rPicks.picks || []).filter((p: any) => p.position <= 11).map((p: any) => {
@@ -650,7 +658,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             const gap = rival.total - (userEntry?.total || 0);
             const gapStr = gap > 0 ? `+${gap}pts ahead` : gap < 0 ? `${Math.abs(gap)}pts behind` : "tied";
             rivalLines.push(`#${rival.rank} ${rival.player_name} (${gapStr}): ${xi.join(", ")}`);
-          } catch {}
+          } catch (e) { console.error("[scout-tools] Tool error:", (e as Error).message); }
         }
         if (rivalLines.length > 0) {
           sections.push(`Rival Squads:\n${rivalLines.join("\n")}`);
@@ -693,7 +701,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
       const players = findPlayers(bootstrap, input.player_names || []);
       if (players.length < 2) return `Need at least 2 players to compare. Found: ${players.map((p: any) => p.name).join(", ")}`;
 
-      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`).catch(() => null);
+      const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`).catch(() => null);
       let fdrData: Record<number, string[]> = {};
       if (fixturesRes?.ok) {
         const allFix = await fixturesRes.json();
@@ -737,7 +745,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
     }
 
     case "get_standings_results": {
-      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
       if (!fixturesRes.ok) return "Could not fetch fixtures.";
       const allFixtures = await fixturesRes.json();
       const finished = allFixtures.filter((f: any) => f.finished && f.team_h_score !== null);
@@ -821,7 +829,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
     }
 
     case "get_dgw_bgw_intel": {
-      const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+      const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
       if (!fixturesRes.ok) return "Could not fetch fixtures.";
       const allFix = await fixturesRes.json();
 
@@ -869,7 +877,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
       const teamId = input.team_id;
       if (!teamId) return "No team ID provided.";
 
-      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      const entryRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
       if (!entryRes?.ok) return "Could not fetch team data.";
       const entryData = await entryRes.json();
       const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
@@ -880,7 +888,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
       const results: string[] = [];
       for (const league of targetLeagues) {
-        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        const standingsRes = await fetchWithTimeout(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
         if (!standingsRes?.ok) continue;
         const data = await standingsRes.json();
         const rivals = (data.standings?.results || []).filter((r: any) => r.entry !== teamId).slice(0, 5);
@@ -888,8 +896,8 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         for (const rival of rivals) {
           try {
             const [picksRes, histRes] = await Promise.all([
-              fetch(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`),
-              fetch(`${FPL_BASE}/entry/${rival.entry}/history/`),
+              fetchWithTimeout(`${FPL_BASE}/entry/${rival.entry}/event/${gwId}/picks/`),
+              fetchWithTimeout(`${FPL_BASE}/entry/${rival.entry}/history/`),
             ]);
             if (!picksRes.ok) continue;
             const picks = await picksRes.json();
@@ -914,7 +922,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             }
 
             results.push(`#${rival.rank} ${rival.player_name} (${rival.total}pts, Hit profile: ${transferBudget}):\n  ${predictions.join("\n  ") || "No obvious transfer signals"}`);
-          } catch {}
+          } catch (e) { console.error("[scout-tools] Tool error:", (e as Error).message); }
         }
       }
       return results.length > 0 ? `Rival Transfer Predictions:\n\n${results.join("\n\n")}` : "Could not analyze rival transfers.";
@@ -924,14 +932,14 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
       const teamId = input.team_id;
       if (!teamId) return "No team ID provided.";
 
-      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      const entryRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
       if (!entryRes?.ok) return "Could not fetch team data.";
       const entryData = await entryRes.json();
       const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
 
       const results: string[] = [];
       for (const league of classicLeagues.slice(0, 2)) {
-        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        const standingsRes = await fetchWithTimeout(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
         if (!standingsRes?.ok) continue;
         const data = await standingsRes.json();
         const members = (data.standings?.results || []).slice(0, 15);
@@ -939,7 +947,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         const chipLines: string[] = [];
         for (const member of members) {
           try {
-            const histRes = await fetch(`${FPL_BASE}/entry/${member.entry}/history/`);
+            const histRes = await fetchWithTimeout(`${FPL_BASE}/entry/${member.entry}/history/`);
             if (!histRes.ok) continue;
             const hist = await histRes.json();
             const chips = hist.chips || [];
@@ -948,7 +956,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             const remaining = allChips.filter(ch => !chips.some((c: any) => c.name === ch));
             const isUser = member.entry === teamId;
             chipLines.push(`${isUser ? ">>> " : ""}#${member.rank} ${member.player_name} — Used: ${used.length > 0 ? used.join(", ") : "none"} | Available: ${remaining.join(", ")}${isUser ? " <<< YOU" : ""}`);
-          } catch {}
+          } catch (e) { console.error("[scout-tools] Tool error:", (e as Error).message); }
         }
 
         results.push(`"${league.name}" Chip Tracker:\n${chipLines.join("\n")}`);
@@ -960,7 +968,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
       const teamId = input.team_id;
       if (!teamId) return "No team ID provided.";
 
-      const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
+      const entryRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`).catch(() => null);
       if (!entryRes?.ok) return "Could not fetch team data.";
       const entryData = await entryRes.json();
       const classicLeagues = (entryData?.leagues?.classic || []).filter((l: any) => l.id > 300);
@@ -971,7 +979,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
       const results: string[] = [];
       for (const league of targetLeagues) {
-        const standingsRes = await fetch(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
+        const standingsRes = await fetchWithTimeout(`${FPL_BASE}/leagues-classic/${league.id}/standings/`).catch(() => null);
         if (!standingsRes?.ok) continue;
         const data = await standingsRes.json();
         const members = (data.standings?.results || []).slice(0, 20);
@@ -981,7 +989,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
         for (const member of members) {
           try {
-            const picksRes = await fetch(`${FPL_BASE}/entry/${member.entry}/event/${gwId}/picks/`);
+            const picksRes = await fetchWithTimeout(`${FPL_BASE}/entry/${member.entry}/event/${gwId}/picks/`);
             if (!picksRes.ok) continue;
             const picks = await picksRes.json();
             for (const pick of (picks.picks || []).filter((p: any) => p.position <= 11)) {
@@ -993,7 +1001,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
               playerOwnership[pick.element].count++;
               if (pick.is_captain) playerOwnership[pick.element].captained++;
             }
-          } catch {}
+          } catch (e) { console.error("[scout-tools] Tool error:", (e as Error).message); }
         }
 
         const sorted = Object.values(playerOwnership)
