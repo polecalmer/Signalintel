@@ -605,69 +605,67 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
-        <div className="flex flex-col lg:flex-row">
-          <div className="flex-1 p-4 sm:p-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-              {LEAGUES.map((league) => {
-                const stats = leagueStats[league.id] || { count: 0, volume: 0, signalCount: 0 };
-                return (
-                  <LeaguePortalCard
-                    key={league.id}
-                    league={league}
-                    marketCount={stats.count}
-                    totalVolume={stats.volume}
-                    topMover={stats.topMover}
-                    signalCount={stats.signalCount}
-                    onClick={() => onSelectLeague(league.id)}
-                  />
-                );
-              })}
-            </div>
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <div className="space-y-4">
+            {LEAGUES.map((league) => {
+              const stats = leagueStats[league.id] || { count: 0, volume: 0, signalCount: 0 };
+              return (
+                <LeaguePortalCard
+                  key={league.id}
+                  league={league}
+                  marketCount={stats.count}
+                  totalVolume={stats.volume}
+                  topMover={stats.topMover}
+                  signalCount={stats.signalCount}
+                  onClick={() => onSelectLeague(league.id)}
+                />
+              );
+            })}
+          </div>
 
-            <div className="mt-6 border border-border/40 bg-background/50 p-4" data-testid="section-how-it-works">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="border border-border/40 p-4" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} data-testid="section-how-it-works">
               <div className="flex items-center gap-2 mb-3">
                 <BarChart3 className="w-4 h-4 text-muted-foreground" />
                 <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">How It Works</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-7 h-7 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0 text-xs font-bold font-mono text-emerald-400">1</div>
+                  <div className="w-6 h-6 flex items-center justify-center shrink-0 text-[10px] font-bold font-mono text-emerald-400 border border-emerald-500/30" style={{ backgroundColor: "rgba(16,185,129,0.1)" }}>1</div>
                   <div>
                     <div className="text-[11px] font-mono font-bold text-foreground">Pick a League</div>
-                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Choose EPL, UCL, or World Cup to view live prediction markets.</div>
+                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Choose EPL, UCL, or World Cup to browse live markets.</div>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="w-7 h-7 bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0 text-xs font-bold font-mono text-blue-400">2</div>
+                  <div className="w-6 h-6 flex items-center justify-center shrink-0 text-[10px] font-bold font-mono text-blue-400 border border-blue-500/30" style={{ backgroundColor: "rgba(59,130,246,0.1)" }}>2</div>
                   <div>
                     <div className="text-[11px] font-mono font-bold text-foreground">Signal Mispricing</div>
-                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">See a price that's wrong? Hit "Too Low" or "Too High" to signal your edge.</div>
+                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Hit "Too Low" or "Too High" to flag your edge.</div>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="w-7 h-7 bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 text-xs font-bold font-mono text-amber-400">3</div>
+                  <div className="w-6 h-6 flex items-center justify-center shrink-0 text-[10px] font-bold font-mono text-amber-400 border border-amber-500/30" style={{ backgroundColor: "rgba(245,158,11,0.1)" }}>3</div>
                   <div>
                     <div className="text-[11px] font-mono font-bold text-foreground">Build Your Streak</div>
-                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Signal daily to build your streak and climb the leaderboard.</div>
+                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Signal daily, climb the leaderboard.</div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {leaders.length > 0 && (
-            <div className="w-full lg:w-56 shrink-0 p-4 sm:p-6 lg:border-l lg:border-border">
-              <div className="border border-border bg-background p-3" data-testid="section-leaderboard">
+            {leaders.length > 0 && (
+              <div className="border border-border/40 p-4" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} data-testid="section-leaderboard">
                 <div className="flex items-center gap-2 mb-3">
                   <Trophy className="w-3.5 h-3.5 text-amber-500" />
                   <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">Top Signalers</span>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {leaders.map((u: any, i: number) => (
-                    <div key={u.fingerprint} className="flex items-center gap-2 text-[9px] font-mono">
+                    <div key={u.fingerprint} className="flex items-center gap-2 text-[10px] font-mono">
                       <span className={cn(
-                        "w-4 text-center font-bold",
+                        "w-5 text-center font-bold",
                         i === 0 ? "text-amber-500" : i === 1 ? "text-muted-foreground" : "text-muted-foreground/60"
                       )}>
                         {i + 1}
@@ -686,8 +684,8 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
                   ))}
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>
