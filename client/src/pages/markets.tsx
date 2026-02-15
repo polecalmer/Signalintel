@@ -382,10 +382,11 @@ function MispricingBanner({ insight, categoryId }: {
           )}
         </div>
         <div className="shrink-0 text-right">
+          <div className="text-[9px] font-mono font-bold text-white/60 uppercase tracking-wider mb-0.5">{insight.team}</div>
           <div className="text-lg sm:text-xl font-bold font-mono tabular-nums" style={{ color }}>
             {insight.currentPrice}%
           </div>
-          <div className="text-[8px] font-mono text-white/30 uppercase tracking-wider">mkt price</div>
+          <div className="text-[8px] font-mono text-white/30 uppercase tracking-wider">chance</div>
         </div>
       </div>
     </div>
