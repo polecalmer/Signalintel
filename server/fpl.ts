@@ -2,6 +2,14 @@ import { fetchPolymarketSports, type NormalizedMarket } from "./polymarket";
 
 const FPL_BASE = "https://fantasy.premierleague.com/api";
 
+const FPL_TIMEOUT_MS = 10_000;
+
+function fetchWithTimeout(url: string, options?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FPL_TIMEOUT_MS);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+}
+
 interface FPLBootstrapPlayer {
   id: number;
   web_name: string;
@@ -119,7 +127,7 @@ export async function fetchFPLPlayers(): Promise<{ players: FPLPlayerData[]; cur
     return { players: playersCache.data, currentGW: playersCache.currentGW };
   }
 
-  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
   if (!res.ok) {
     throw new Error(`FPL API error: ${res.status}`);
   }
@@ -338,7 +346,7 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
   }
 
   const [standingsRes, playersData] = await Promise.all([
-    fetch(`${FPL_BASE}/leagues-classic/${leagueId}/standings/`),
+    fetchWithTimeout(`${FPL_BASE}/leagues-classic/${leagueId}/standings/`),
     fetchFPLPlayers(),
   ]);
   if (!standingsRes.ok) {
@@ -350,8 +358,8 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
   const currentGW = playersData.currentGW;
 
   const [liveRes, fixturesRes] = await Promise.all([
-    fetch(`${FPL_BASE}/event/${currentGW}/live/`).then(r => r.ok ? r.json() : null),
-    fetch(`${FPL_BASE}/fixtures/?event=${currentGW}`).then(r => r.ok ? r.json() : []),
+    fetchWithTimeout(`${FPL_BASE}/event/${currentGW}/live/`).then(r => r.ok ? r.json() : null),
+    fetchWithTimeout(`${FPL_BASE}/fixtures/?event=${currentGW}`).then(r => r.ok ? r.json() : []),
   ]);
 
   const liveElements = new Map<number, any>();
@@ -399,9 +407,9 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
     const batchResults = await Promise.all(batch.map(async (entry) => {
     try {
       const [histRes, entryRes, picksRes] = await Promise.all([
-        fetch(`${FPL_BASE}/entry/${entry.entry}/history/`),
-        fetch(`${FPL_BASE}/entry/${entry.entry}/`),
-        fetch(`${FPL_BASE}/entry/${entry.entry}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
+        fetchWithTimeout(`${FPL_BASE}/entry/${entry.entry}/history/`),
+        fetchWithTimeout(`${FPL_BASE}/entry/${entry.entry}/`),
+        fetchWithTimeout(`${FPL_BASE}/entry/${entry.entry}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
       ]);
       const histData = histRes.ok ? (await histRes.json()) as FPLHistoryResponse : null;
       const history = histData?.current || [];
@@ -649,7 +657,7 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
     return intelCache.data;
   }
 
-  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
   if (!res.ok) throw new Error(`FPL API error: ${res.status}`);
   const data: FPLBootstrapResponse = await res.json();
 
@@ -815,7 +823,7 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
   });
 
   try {
-    const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+    const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
     if (fixturesRes.ok) {
       const allFixtures: Array<{ id: number; event: number | null; team_h: number; team_a: number; finished: boolean }> = await fixturesRes.json();
       const upcomingGWs = data.events
@@ -932,7 +940,7 @@ export async function fetchFPLResearch(): Promise<ResearchItem[]> {
     return researchCache.data;
   }
 
-  const res = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
   if (!res.ok) throw new Error(`FPL API error: ${res.status}`);
   const data: FPLBootstrapResponse = await res.json();
 
@@ -1135,7 +1143,7 @@ export async function fetchFPLResearch(): Promise<ResearchItem[]> {
   }
 
   try {
-    const fixturesRes = await fetch(`${FPL_BASE}/fixtures/`);
+    const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
     if (fixturesRes.ok) {
       const allFixtures: Array<{ id: number; event: number | null; team_h: number; team_a: number; finished: boolean; team_h_difficulty: number; team_a_difficulty: number }> = await fixturesRes.json();
       const nextGW = data.events.find(e => e.is_next);
@@ -1221,7 +1229,7 @@ export interface SquadImpactData {
 }
 
 export async function fetchSquadImpact(teamId: number): Promise<SquadImpactData> {
-  const bootstrapRes = await fetch(`${FPL_BASE}/bootstrap-static/`);
+  const bootstrapRes = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
   if (!bootstrapRes.ok) throw new Error(`FPL API error: ${bootstrapRes.status}`);
   const bootstrap: FPLBootstrapResponse = await bootstrapRes.json();
 
@@ -1233,7 +1241,7 @@ export async function fetchSquadImpact(teamId: number): Promise<SquadImpactData>
   const currentGW = bootstrap.events.find(e => e.is_current);
   if (!currentGW) return { squad: [], rivals: [] };
 
-  const picksRes = await fetch(`${FPL_BASE}/entry/${teamId}/event/${currentGW.id}/picks/`);
+  const picksRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/event/${currentGW.id}/picks/`);
   if (!picksRes.ok) return { squad: [], rivals: [] };
   const picksData = await picksRes.json();
 
@@ -1425,17 +1433,17 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
     return cached.data;
   }
 
-  const entryRes = await fetch(`${FPL_BASE}/entry/${teamId}/`);
+  const entryRes = await fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/`);
   if (!entryRes.ok) throw new Error(`FPL team not found: ${entryRes.status}`);
   const entry: FPLEntryResponse = await entryRes.json();
 
   const currentGW = entry.current_event;
 
   const [picksRes, playersData, liveRes, fixturesRes] = await Promise.all([
-    fetch(`${FPL_BASE}/entry/${teamId}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
+    fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/event/${currentGW}/picks/`).then(r => r.ok ? r.json() as Promise<FPLPicksResponse> : null),
     fetchFPLPlayers(),
-    fetch(`${FPL_BASE}/event/${currentGW}/live/`).then(r => r.ok ? r.json() : null),
-    fetch(`${FPL_BASE}/fixtures/?event=${currentGW}`).then(r => r.ok ? r.json() : []),
+    fetchWithTimeout(`${FPL_BASE}/event/${currentGW}/live/`).then(r => r.ok ? r.json() : null),
+    fetchWithTimeout(`${FPL_BASE}/fixtures/?event=${currentGW}`).then(r => r.ok ? r.json() : []),
   ]);
 
   const liveElements = new Map<number, any>();

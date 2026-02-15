@@ -328,8 +328,9 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
+      const json = await res.json();
       if (res.ok) {
-        sessionStorage.setItem("admin_auth", "1");
+        sessionStorage.setItem("admin_token", json.token);
         onAuth();
       } else {
         setError("Invalid password");
@@ -373,16 +374,23 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
 }
 
 export default function Status() {
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem("admin_auth") === "1");
+  const [authed, setAuthed] = useState(() => !!sessionStorage.getItem("admin_token"));
 
   const { data, isLoading } = useQuery<StatusData>({
     queryKey: ["/api/status"],
+    queryFn: async () => {
+      const res = await fetch("/api/status", {
+        headers: { "x-admin-token": sessionStorage.getItem("admin_token") || "" },
+      });
+      if (!res.ok) throw new Error("Failed to fetch status");
+      return res.json();
+    },
     refetchInterval: 5000,
     enabled: authed,
   });
 
   const handleLogout = useCallback(() => {
-    sessionStorage.removeItem("admin_auth");
+    sessionStorage.removeItem("admin_token");
     setAuthed(false);
   }, []);
 

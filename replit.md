@@ -95,6 +95,12 @@ Preferred communication style: Simple, everyday language.
 - **Error Sanitization:** 500 errors return generic "Internal Server Error" — no raw error.message leakage
 - **CORS:** Configured via `ALLOWED_ORIGINS` env var (comma-separated origins); defaults to permissive in dev
 - **JSON Body Limit:** 5MB (reduced from 20MB)
+- **Admin Auth:** Server-side `requireAdmin` middleware on `GET /api/status` — requires `x-admin-token` header matching `ADMIN_PASSWORD`
+- **FPL API Timeouts:** All FPL fetch calls use AbortController with 10s timeout via `fetchWithTimeout` helper (server/fpl.ts, server/scout-tools.ts, server/scout.ts)
+- **IP Privacy:** Raw IPs hashed with SHA-256 + salt before database storage in status tracking
+- **Session Cleanup:** Periodic 60s interval cleans stale sessions from activeSessions Map (prevents memory leak)
+- **Service Worker:** Precache uses individual `cache.add()` with error handling per URL — single 404 won't crash SW installation
+- **Trade Execution:** Uses actual market yes/no prices instead of hardcoded 0.5; "scout-trader" is system user for AI-initiated trades
 - **Dependencies:** npm audit fix applied; remaining 4 moderate vulns are in dev-only drizzle-kit (accepted risk)
 
 ## Quality & CI/CD
