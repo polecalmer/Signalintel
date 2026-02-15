@@ -953,6 +953,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<SortField>('event');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
+  const [matchesExpanded, setMatchesExpanded] = useState(false);
 
   const league = LEAGUES.find(l => l.id === leagueId)!;
   const Icon = league.icon;
@@ -1183,13 +1184,24 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
         )}
 
         {filteredUncategorized.length > 0 && (() => {
-          const isMatch = (m: any) => {
+          const isMatchFn = (m: any) => {
             const evt = (m.event_title || "").toLowerCase();
             const name = (m.name || "").toLowerCase();
             return evt.includes(" vs") || evt.includes(" v ") || name.includes(" vs") || name.includes(" v ");
           };
-          const matches = filteredUncategorized.filter(isMatch);
-          const events = filteredUncategorized.filter((m: any) => !isMatch(m));
+          const matches = filteredUncategorized.filter(isMatchFn);
+          const events = filteredUncategorized.filter((m: any) => !isMatchFn(m));
+
+          const groups = new Map<string, any[]>();
+          for (const m of matches) {
+            const key = m.event_title || m.name;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key)!.push(m);
+          }
+          const matchFixtures = Array.from(groups.entries()).map(([fixture, mkts]) => {
+            const sorted = [...mkts].sort((a: any, b: any) => (b.volume || 0) - (a.volume || 0));
+            return { fixture, markets: sorted, topMarket: sorted[0] };
+          });
 
           return (
             <div className="px-5 sm:px-6 pt-5 space-y-6">
@@ -1208,16 +1220,101 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
               {matches.length > 0 && (
                 <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <Swords className="w-3 h-3 text-white/25" />
-                    <h3 className="text-[10px] font-bold font-mono text-white/30 uppercase tracking-widest">
-                      Matches
-                    </h3>
-                    <span className="text-[9px] font-mono text-white/15">{matches.length}</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {matches.map(renderMarketCard)}
-                  </div>
+                  {!matchesExpanded ? (
+                    <div
+                      data-testid="card-matches-portal"
+                      onClick={() => setMatchesExpanded(true)}
+                      className="group cursor-pointer relative bg-white/[0.015] hover:bg-white/[0.04] transition-all overflow-hidden"
+                    >
+                      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500/40 via-amber-500/10 to-transparent" />
+                      <div className="p-4 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Swords className="w-4 h-4 text-amber-500/50" />
+                          <div>
+                            <h3 className="text-xs font-bold font-mono text-white/80 group-hover:text-white transition-colors">
+                              Matches
+                            </h3>
+                            <p className="text-[9px] font-mono text-white/25 mt-0.5">
+                              {matchFixtures.length} fixture{matchFixtures.length !== 1 ? "s" : ""} · {matches.length} market{matches.length !== 1 ? "s" : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="hidden sm:flex items-center gap-3">
+                            {matchFixtures.slice(0, 3).map((f, i) => {
+                              const parts = f.fixture.split(/\s+vs\.?\s+/i);
+                              return (
+                                <span key={i} className="text-[9px] font-mono text-white/30">
+                                  {parts[0]?.split(" ").pop()} v {parts[1]?.split(" ")[0]}
+                                </span>
+                              );
+                            })}
+                            {matchFixtures.length > 3 && (
+                              <span className="text-[8px] font-mono text-white/15">+{matchFixtures.length - 3} more</span>
+                            )}
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors" />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <button
+                          onClick={() => setMatchesExpanded(false)}
+                          className="flex items-center gap-2 text-[10px] font-mono text-white/40 hover:text-white/70 transition-colors"
+                        >
+                          <ArrowLeft className="w-3 h-3" />
+                          <Swords className="w-3 h-3 text-amber-500/50" />
+                          <span className="font-bold uppercase tracking-widest">Matches</span>
+                          <span className="text-white/15">{matchFixtures.length}</span>
+                        </button>
+                      </div>
+                      <div className="space-y-px">
+                        {matchFixtures.map(({ fixture, markets: mkts, topMarket }) => {
+                          const parts = fixture.split(/\s+vs\.?\s+/i);
+                          const homeTeam = parts[0]?.trim() || fixture;
+                          const awayTeam = parts[1]?.trim() || "";
+                          const homeColor = getClubColor(homeTeam);
+                          const awayColor = awayTeam ? getClubColor(awayTeam) : homeColor;
+                          const mainMarket = mkts.find((m: any) => !m.name.includes("O/U") && !m.name.includes("Both Teams")) || topMarket;
+                          const extraCount = mkts.length - 1;
+
+                          return (
+                            <div
+                              key={fixture}
+                              className="group/row cursor-pointer bg-white/[0.01] hover:bg-white/[0.03] transition-all"
+                              onClick={() => onSelectMarket(mainMarket.id)}
+                              data-testid={`row-match-${mainMarket.id}`}
+                            >
+                              <div className="flex items-center gap-3 px-4 py-2.5">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <div className="w-1 h-4 rounded-full shrink-0" style={{ background: homeColor }} />
+                                  <span className="text-[11px] font-mono text-white/60 group-hover/row:text-white/90 transition-colors truncate">
+                                    {homeTeam}
+                                  </span>
+                                  <span className="text-[9px] font-mono text-white/15 shrink-0">vs</span>
+                                  <span className="text-[11px] font-mono text-white/60 group-hover/row:text-white/90 transition-colors truncate">
+                                    {awayTeam}
+                                  </span>
+                                  <div className="w-1 h-4 rounded-full shrink-0" style={{ background: awayColor }} />
+                                </div>
+                                <div className="flex items-center gap-3 shrink-0">
+                                  {extraCount > 0 && (
+                                    <span className="text-[8px] font-mono text-white/15">+{extraCount}</span>
+                                  )}
+                                  <span className="text-xs font-bold font-mono tabular-nums text-white/70 w-11 text-right">
+                                    {mainMarket.yes_price}%
+                                  </span>
+                                  <ChevronRight className="w-3 h-3 text-white/10 group-hover/row:text-white/30 transition-colors" />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
