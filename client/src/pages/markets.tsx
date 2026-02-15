@@ -1378,7 +1378,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                         />
                         <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
                           <div>
-                            <h2 className="text-lg sm:text-xl font-bold font-mono text-white leading-tight">Events</h2>
+                            <h2 className="text-lg sm:text-xl font-bold font-mono text-white leading-tight">Punts</h2>
                             <p className="text-[10px] font-mono text-white/40 mt-0.5">Season outcomes & specials</p>
                           </div>
                           <div className="flex items-end justify-between gap-4">
@@ -1414,7 +1414,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                           >
                             <ArrowLeft className="w-3 h-3" />
                             <Calendar className="w-3 h-3 text-purple-500/50" />
-                            <span className="font-bold uppercase tracking-widest">Events</span>
+                            <span className="font-bold uppercase tracking-widest">Punts</span>
                             <span className="text-white/15">{groupedEvents.length}</span>
                           </button>
                         </div>
