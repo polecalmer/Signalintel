@@ -725,26 +725,35 @@ OUTPUT FORMAT (strict — no deviations):
         messages: [
           {
             role: "user",
-            content: `Below is VERIFIED data for each market category. Each team shows its market price and (where available) its actual league position and stats. You may ONLY reference numbers that appear in this data.
+            content: `Here is the ONLY data you may use. Every number in your response MUST appear verbatim in this data. If a fact is not written below, you DO NOT know it.
 
 ${categoryContext}
 
-For each category, pick the team whose market price looks most misaligned with its actual position/stats. Write one calm, conversational sentence.
+For each category, pick the team whose market price looks most misaligned with its league position. Write one calm sentence.
 
-TONE: Like a knowledgeable friend casually pointing something out. Natural, not analytical.
+TONE: A knowledgeable friend casually pointing something out.
 
-GOOD examples:
-- "City are only 4 points behind with a game in hand — 28% feels low."
-- "Forest sitting 6 clear of the drop, yet priced at 30% to go down."
+GOOD examples (structure only — do NOT copy these facts):
+- "[Team] only 4 points behind [leader] but priced at just 15%."
+- "[Team] sitting in 5th, 6 clear of the drop — 30% seems high."
+
+FORBIDDEN — never mention any of these unless the data above explicitly states it:
+- Games in hand
+- Goal difference
+- Form or momentum
+- Injuries or suspensions
+- Head-to-head records
+- Remaining fixtures difficulty
+- Any stat not printed above
 
 RULES:
-- Use ONLY numbers from the data above. Do NOT invent or estimate any stat.
+- ONLY reference points, position, or gap that appear in the data above.
 - EXACT categoryId values: ${categoryIds}
-- Max 18 words. Must sound natural when said out loud.
-- One fact only — do not stack stats.
+- Max 18 words. Natural spoken English.
+- One fact from the data — nothing else.
 - Use "behind" not "back" for points gaps.
-- No rhetorical questions, exclamation marks, or ALL CAPS.
-- Reasoning: max 6 words.
+- No rhetorical questions, exclamation marks, ALL CAPS, or jargon.
+- Reasoning: max 6 words, referencing data above.
 
 JSON array, one per category:
 [{"categoryId":"${categories[0]?.id || "id"}","team":"Name","currentPrice":28,"direction":"undervalued","insight":"sentence","reasoning":"6 words"}]
@@ -764,6 +773,20 @@ ONLY valid JSON.`
         insights = [];
       }
 
+      const hallucinationPatterns = [
+        /game[s]?\s+in\s+hand/i,
+        /goal\s+differ/i,
+        /form\b/i,
+        /momentum/i,
+        /injur/i,
+        /suspend/i,
+        /head.to.head/i,
+        /remaining\s+fix/i,
+        /run.in/i,
+        /easier\s+fix/i,
+        /harder\s+fix/i,
+      ];
+
       const validIds = new Set(categories.map(c => c.id));
       insights = insights
         .map((ins: any) => {
@@ -776,7 +799,15 @@ ONLY valid JSON.`
           }
           return ins;
         })
-        .filter((ins: any) => validIds.has(ins.categoryId));
+        .filter((ins: any) => validIds.has(ins.categoryId))
+        .filter((ins: any) => {
+          const text = `${ins.insight || ""} ${ins.reasoning || ""}`;
+          const flagged = hallucinationPatterns.some(p => p.test(text));
+          if (flagged) {
+            console.warn(`[mispricing] Filtered hallucination: "${ins.insight}"`);
+          }
+          return !flagged;
+        });
 
       const result = { insights };
       mispricingCache.set(cacheKey, { data: result, ts: Date.now() });
