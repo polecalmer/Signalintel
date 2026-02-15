@@ -1197,7 +1197,8 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
           const groups = new Map<string, any[]>();
           for (const m of matches) {
-            const key = m.event_title || m.name;
+            const raw = m.event_title || m.name;
+            const key = raw.replace(/\s*[-–—]\s*(more markets|match winner|draw no bet|total|handicap).*$/i, "").trim();
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key)!.push(m);
           }
@@ -1294,8 +1295,9 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {matchFixtures.map(({ fixture, markets: mkts, topMarket }) => {
-                          const parts = fixture.split(/\s+vs\.?\s+/i);
-                          const homeTeam = parts[0]?.trim() || fixture;
+                          const cleanFixture = fixture.replace(/\s*[-–—]\s*(more markets|match winner|draw no bet|total|handicap).*$/i, "").trim();
+                          const parts = cleanFixture.split(/\s+vs\.?\s+/i);
+                          const homeTeam = parts[0]?.trim() || cleanFixture;
                           const awayTeam = parts[1]?.trim() || "";
                           const homeColor = getClubColor(homeTeam);
                           const awayColor = awayTeam ? getClubColor(awayTeam) : homeColor;
