@@ -1,5 +1,5 @@
-import React, { useState, useRef, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState, useRef, useCallback, useMemo } from "react";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -10,10 +10,13 @@ import {
   ArrowLeft,
   Globe,
   Zap,
-  Loader2
+  Loader2,
+  TrendingUp,
+  TrendingDown,
+  ExternalLink
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart } from "recharts";
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
 
 function formatPriceHistoryLabel(timestamp: number, timeframe: string): string {
   const date = new Date(timestamp * 1000);
@@ -35,51 +38,97 @@ const CATEGORY_TABS = [
 
 type SortField = "volume" | "yes_price" | "change";
 
-function MarketCard({ market, onClick }: { market: any; onClick: () => void }) {
+let sparklineCounter = 0;
+
+function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; p: number }>; color: string; height?: number }) {
+  const gradId = React.useRef(`spark-${++sparklineCounter}`).current;
+
+  if (!data || data.length < 2) {
+    return (
+      <div className="w-full flex items-center justify-center" style={{ height }}>
+        <div className="w-full h-[1px] bg-border/30" />
+      </div>
+    );
+  }
+
+  const chartData = data.map((point) => ({
+    price: Math.round(point.p * 100 * 10) / 10,
+  }));
+
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart data={chartData} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.2} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <Area
+          type="monotone"
+          dataKey="price"
+          stroke={color}
+          strokeWidth={1.5}
+          fill={`url(#${gradId})`}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+function MarketCard({ market, priceHistory, onClick }: { market: any; priceHistory?: Array<{ t: number; p: number }>; onClick: () => void }) {
   const yesPrice = market.yes_price || 0;
   const noPrice = market.no_price || 0;
   const changeVal = parseFloat((market.change_pct || "0").replace('%', '').replace('+', '')) || 0;
   const isPositive = changeVal >= 0;
+  const chartColor = isPositive ? "#10b981" : "#f43f5e";
 
   return (
     <button
       data-testid={`card-market-${market.id}`}
       onClick={onClick}
-      className="w-full text-left bg-background border border-border hover:border-foreground/30 transition-all p-4 flex flex-col gap-3 group"
+      className="w-full text-left bg-background border border-border hover:border-emerald-500/40 transition-all flex flex-col group overflow-hidden"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="px-3 pt-3 pb-1 flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-xs font-bold font-mono text-foreground leading-tight line-clamp-2 group-hover:text-emerald-400 transition-colors" data-testid={`text-market-name-${market.id}`}>
+          <h3 className="text-[11px] font-bold font-mono text-foreground leading-tight line-clamp-2 group-hover:text-emerald-400 transition-colors" data-testid={`text-market-name-${market.id}`}>
             {market.name}
           </h3>
           {market.event_title && market.event_title !== market.name && (
-            <p className="text-[10px] text-muted-foreground font-mono mt-1 truncate">{market.event_title}</p>
+            <p className="text-[9px] text-muted-foreground/70 font-mono mt-0.5 truncate">{market.event_title}</p>
           )}
         </div>
-        <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 border border-border text-muted-foreground shrink-0 bg-secondary/30">
+        <span className="text-[8px] font-mono uppercase px-1 py-0.5 border border-border text-muted-foreground/60 shrink-0">
           {market.category}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
-        <div className="flex-1 h-1.5 bg-secondary overflow-hidden flex">
-          <div className="h-full bg-emerald-500 transition-all" style={{ width: `${yesPrice}%` }} />
-          <div className="h-full bg-rose-500 transition-all ml-auto" style={{ width: `${noPrice}%` }} />
-        </div>
-      </div>
-      <div className="flex items-center justify-between text-[10px] font-mono">
-        <span className="text-emerald-500 font-semibold" data-testid={`text-yes-${market.id}`}>{yesPrice}% YES</span>
-        <span className="text-rose-500 font-semibold" data-testid={`text-no-${market.id}`}>{noPrice}% NO</span>
-      </div>
-
-      <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground border-t border-border/50 pt-2">
-        <span data-testid={`text-volume-${market.id}`}>Vol {formatVolumeDisplay(market.volume || 0)}</span>
-        <span className={cn("font-semibold", isPositive ? "text-emerald-500" : "text-rose-500")} data-testid={`text-change-${market.id}`}>
+      <div className="px-3 flex items-baseline gap-2 mb-1">
+        <span className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-yes-${market.id}`}>
+          {yesPrice}%
+        </span>
+        <span className={cn(
+          "text-[10px] font-mono font-semibold tabular-nums flex items-center gap-0.5",
+          isPositive ? "text-emerald-500" : "text-rose-500"
+        )} data-testid={`text-change-${market.id}`}>
+          {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
           {market.change_pct || "+0%"}
         </span>
-        {market.end_date && (
-          <span className="text-muted-foreground/60 hidden sm:inline">{market.end_date}</span>
-        )}
+      </div>
+
+      <div className="px-1 flex-1 min-h-[48px]">
+        <MiniSparkline data={priceHistory || []} color={chartColor} height={48} />
+      </div>
+
+      <div className="px-3 py-2 flex items-center justify-between text-[9px] font-mono text-muted-foreground border-t border-border/40">
+        <div className="flex items-center gap-2">
+          <span className="text-emerald-500 font-semibold">YES {yesPrice}%</span>
+          <span className="text-muted-foreground/30">|</span>
+          <span className="text-rose-500 font-semibold" data-testid={`text-no-${market.id}`}>NO {noPrice}%</span>
+        </div>
+        <span className="tabular-nums" data-testid={`text-volume-${market.id}`}>{formatVolumeDisplay(market.volume || 0)}</span>
       </div>
     </button>
   );
@@ -197,6 +246,8 @@ function TradeRedirectPanel({ market }: { market?: any }) {
 
 // --- SUB-PAGES ---
 
+const VISIBLE_CHART_LIMIT = 24;
+
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
@@ -234,6 +285,34 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
       return filtered;
    }, [markets, activeCategory, searchTerm, sortBy, sortDir]);
+
+   const chartMarketIds = useMemo(() => {
+     return filteredAndSorted.slice(0, VISIBLE_CHART_LIMIT).map((m: any) => m.id as string);
+   }, [filteredAndSorted]);
+
+   const priceHistoryQueries = useQueries({
+     queries: chartMarketIds.map((id: string) => ({
+       queryKey: [`/api/markets/${id}/price-history`, { interval: "1W" }],
+       queryFn: async () => {
+         const res = await fetch(`/api/markets/${id}/price-history?interval=1W`);
+         if (!res.ok) return [];
+         return res.json();
+       },
+       staleTime: 5 * 60 * 1000,
+       retry: 1,
+     })),
+   });
+
+   const priceHistoryMap = useMemo(() => {
+     const map = new Map<string, Array<{ t: number; p: number }>>();
+     chartMarketIds.forEach((id: string, idx: number) => {
+       const query = priceHistoryQueries[idx];
+       if (query?.data && Array.isArray(query.data)) {
+         map.set(id, query.data);
+       }
+     });
+     return map;
+   }, [chartMarketIds, priceHistoryQueries]);
 
    const toggleSort = (field: SortField) => {
       if (sortBy === field) {
@@ -343,6 +422,7 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
                         <MarketCard
                           key={market.id}
                           market={market}
+                          priceHistory={priceHistoryMap.get(market.id)}
                           onClick={() => onSelectMarket(market.id)}
                         />
                      ))}
