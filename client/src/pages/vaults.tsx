@@ -112,6 +112,7 @@ function LeagueDetailView({ league, onBack }: {
 }) {
   const [detailTab, setDetailTab] = useState("Overview");
   const [analyticsChart, setAnalyticsChart] = useState<"winprob" | "gwpoints">("winprob");
+  const [hiddenTeams, setHiddenTeams] = useState<Set<number>>(new Set());
   const { toast } = useToast();
 
   const { data: leagueData, isLoading, error } = useQuery<any>({
@@ -392,14 +393,37 @@ function LeagueDetailView({ league, onBack }: {
                           </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 flex-wrap">
-                        {standings.slice(0, 5).map((team: any, i: number) => (
-                          <div key={team.entry} className="flex items-center gap-1">
-                            <div className="w-2 h-2" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-                            <span className="text-[9px] font-mono text-muted-foreground">{team.entry_name}</span>
-                          </div>
-                        ))}
-                        {standings.length > 5 && <span className="text-[9px] font-mono text-muted-foreground">+{standings.length - 5} more</span>}
+                      <div className="flex items-center gap-2 flex-wrap max-h-[72px] overflow-y-auto custom-scrollbar">
+                        {standings.map((team: any, i: number) => {
+                          const isHidden = hiddenTeams.has(team.entry);
+                          return (
+                            <button
+                              key={team.entry}
+                              data-testid={`button-toggle-team-${team.entry}`}
+                              onClick={() => {
+                                setHiddenTeams(prev => {
+                                  const next = new Set(prev);
+                                  if (next.has(team.entry)) next.delete(team.entry);
+                                  else next.add(team.entry);
+                                  return next;
+                                });
+                              }}
+                              className={cn(
+                                "flex items-center gap-1 px-1.5 py-0.5 border transition-all",
+                                isHidden
+                                  ? "border-border/30 opacity-30 hover:opacity-60"
+                                  : "border-border hover:bg-secondary/20"
+                              )}
+                            >
+                              <div
+                                className="w-2 h-2 shrink-0"
+                                data-testid={`swatch-team-${team.entry}`}
+                                style={{ backgroundColor: isHidden ? "transparent" : LINE_COLORS[i % LINE_COLORS.length], border: isHidden ? `1px solid ${LINE_COLORS[i % LINE_COLORS.length]}` : "none" }}
+                              />
+                              <span data-testid={`text-team-${team.entry}`} className={cn("text-[9px] font-mono", isHidden ? "text-muted-foreground line-through" : "text-muted-foreground")}>{team.entry_name}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                     <div className="p-4" style={{ height: 520 }}>
@@ -441,19 +465,22 @@ function LeagueDetailView({ league, onBack }: {
                               separator=" "
                               itemSorter={(item: any) => -(item.value || 0)}
                             />
-                            {standings.map((team: any, i: number) => (
-                              <Line
-                                key={team.entry}
-                                type="linear"
-                                dataKey={team.entry_name}
-                                stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                                strokeWidth={i === 0 ? 1.5 : 0.8}
-                                dot={false}
-                                activeDot={{ r: 2.5, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
-                                name={team.entry_name}
-                                opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
-                              />
-                            ))}
+                            {standings.filter((team: any) => !hiddenTeams.has(team.entry)).map((team: any) => {
+                              const i = standings.findIndex((s: any) => s.entry === team.entry);
+                              return (
+                                <Line
+                                  key={team.entry}
+                                  type="linear"
+                                  dataKey={team.entry_name}
+                                  stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                                  strokeWidth={i === 0 ? 1.5 : 0.8}
+                                  dot={false}
+                                  activeDot={{ r: 2.5, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
+                                  name={team.entry_name}
+                                  opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
+                                />
+                              );
+                            })}
                           </LineChart>
                         </ResponsiveContainer>
                       )}
@@ -494,20 +521,23 @@ function LeagueDetailView({ league, onBack }: {
                               separator=" "
                               itemSorter={(item: any) => -(item.value || 0)}
                             />
-                            {standings.map((team: any, i: number) => (
-                              <Line
-                                key={team.entry}
-                                type="linear"
-                                dataKey={team.entry_name}
-                                stroke={LINE_COLORS[i % LINE_COLORS.length]}
-                                strokeWidth={i === 0 ? 1.5 : 0.8}
-                                dot={false}
-                                activeDot={{ r: 2.5, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
-                                name={team.entry_name}
-                                opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
-                                connectNulls
-                              />
-                            ))}
+                            {standings.filter((team: any) => !hiddenTeams.has(team.entry)).map((team: any) => {
+                              const i = standings.findIndex((s: any) => s.entry === team.entry);
+                              return (
+                                <Line
+                                  key={team.entry}
+                                  type="linear"
+                                  dataKey={team.entry_name}
+                                  stroke={LINE_COLORS[i % LINE_COLORS.length]}
+                                  strokeWidth={i === 0 ? 1.5 : 0.8}
+                                  dot={false}
+                                  activeDot={{ r: 2.5, strokeWidth: 0, fill: LINE_COLORS[i % LINE_COLORS.length] }}
+                                  name={team.entry_name}
+                                  opacity={i < 3 ? 0.9 : i < 6 ? 0.5 : 0.25}
+                                  connectNulls
+                                />
+                              );
+                            })}
                           </LineChart>
                         </ResponsiveContainer>
                       )}

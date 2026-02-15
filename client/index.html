@@ -28,7 +28,7 @@
     <script>
       (function() {
         var stored = localStorage.getItem('bespoke-dark-mode');
-        if (stored === 'true' || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (stored !== 'false') {
           document.documentElement.classList.add('dark');
         }
       })();
