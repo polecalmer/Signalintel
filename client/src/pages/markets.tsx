@@ -205,165 +205,62 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
   );
 }
 
-let raceGradId = 0;
-
-function RaceCombinedChart({ markets, priceHistoryMap, height = 240 }: {
+function RaceBarChart({ markets, onSelectMarket }: {
   markets: any[];
-  priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
-  height?: number;
+  onSelectMarket?: (id: string) => void;
 }) {
-  const top4 = useMemo(() => markets.slice(0, 4), [markets]);
-
-  const chartData = useMemo(() => {
-    const allTimestamps = new Set<number>();
-    const seriesMap = new Map<string, Map<number, number>>();
-
-    for (const m of top4) {
-      const history = priceHistoryMap.get(m.id);
-      if (!history || history.length < 2) continue;
-      const nameMap = new Map<number, number>();
-      for (const pt of history) {
-        const day = Math.floor(pt.t / 86400) * 86400;
-        nameMap.set(day, pt.p * 100);
-        allTimestamps.add(day);
-      }
-      seriesMap.set(m.id, nameMap);
-    }
-
-    if (allTimestamps.size === 0) return [];
-
-    const sorted = Array.from(allTimestamps).sort((a, b) => a - b);
-    const sampled = sorted.length > 80
-      ? sorted.filter((_, i) => i % Math.ceil(sorted.length / 80) === 0 || i === sorted.length - 1)
-      : sorted;
-
-    return sampled.map(ts => {
-      const point: any = { ts };
-      for (const m of top4) {
-        const series = seriesMap.get(m.id);
-        if (!series) continue;
-        let closest = series.get(ts);
-        if (closest === undefined) {
-          const keys = Array.from(series.keys()).sort((a, b) => a - b);
-          const before = keys.filter(k => k <= ts);
-          if (before.length > 0) closest = series.get(before[before.length - 1]);
-        }
-        if (closest !== undefined) point[m.id] = Math.round(closest * 10) / 10;
-      }
-      return point;
-    });
-  }, [top4, priceHistoryMap]);
-
-  const lines = useMemo(() => {
-    const gradBase = ++raceGradId * 10;
-    return top4
-      .filter(m => priceHistoryMap.has(m.id))
-      .map((m, i) => ({
-        id: m.id,
-        name: m.name,
-        color: getClubColor(m.name),
-        gradientId: `race-grad-${gradBase}-${i}`,
-        price: m.yes_price || 0,
-        change: m.change_pct || "0%",
-      }));
-  }, [top4, priceHistoryMap]);
-
-  if (chartData.length === 0 || lines.length === 0) {
-    return (
-      <div className="w-full flex items-center justify-center" style={{ height }}>
-        <div className="flex flex-col items-center gap-2">
-          <Loader2 className="w-4 h-4 text-muted-foreground/30 animate-spin" />
-          <span className="text-[10px] font-mono text-muted-foreground/40">Loading...</span>
-        </div>
-      </div>
-    );
-  }
+  const top4 = markets.slice(0, 4);
+  const maxPrice = Math.max(...top4.map(m => (m.yes_price || 0) * 100), 1);
 
   return (
-    <div>
-      <ResponsiveContainer width="100%" height={height}>
-        <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -4, bottom: 0 }}>
-          <defs>
-            {lines.map(line => (
-              <linearGradient key={line.gradientId} id={line.gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={line.color} stopOpacity={0.12} />
-                <stop offset="100%" stopColor={line.color} stopOpacity={0} />
-              </linearGradient>
-            ))}
-          </defs>
-          <XAxis
-            dataKey="ts"
-            type="number"
-            domain={["dataMin", "dataMax"]}
-            tickFormatter={(v) => new Date(v * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}
-            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.2)", fontFamily: "JetBrains Mono" }}
-            axisLine={false}
-            tickLine={false}
-            minTickGap={60}
-          />
-          <YAxis
-            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.2)", fontFamily: "JetBrains Mono" }}
-            tickFormatter={(v) => `${v}%`}
-            axisLine={false}
-            tickLine={false}
-            width={32}
-            domain={['auto', 'auto']}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: "rgba(8,8,12,0.95)",
-              border: "1px solid rgba(255,255,255,0.06)",
-              borderRadius: 0,
-              fontFamily: "JetBrains Mono",
-              fontSize: 10,
-              padding: "8px 12px",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
-            }}
-            labelFormatter={(v) => new Date(Number(v) * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
-            formatter={(value: number, name: string) => {
-              const m = top4.find((mk: any) => mk.id === name);
-              return [`${value.toFixed(1)}%`, m?.name || name];
-            }}
-          />
-          {lines.map(line => (
-            <Area
-              key={line.id}
-              type="monotone"
-              dataKey={line.id}
-              stroke={line.color}
-              strokeWidth={2}
-              fill={`url(#${line.gradientId})`}
-              dot={false}
-              connectNulls
-              isAnimationActive={false}
-            />
-          ))}
-        </AreaChart>
-      </ResponsiveContainer>
+    <div className="space-y-2.5">
+      {top4.map((m, idx) => {
+        const price = (m.yes_price || 0) * 100;
+        const pct = Math.max((price / maxPrice) * 100, 2);
+        const color = getClubColor(m.name);
+        const changeVal = parseFloat((m.change_pct || "0").replace('%', '').replace('+', '')) || 0;
+        const isPositive = changeVal >= 0;
 
-      <div className="flex items-center gap-5 mt-3">
-        {lines.map(line => {
-          const changeVal = parseFloat(line.change.replace('%', '').replace('+', '')) || 0;
-          const isPositive = changeVal >= 0;
-          return (
-            <div key={line.id} className="flex items-center gap-2">
-              <div className="w-2.5 h-[2px]" style={{ backgroundColor: line.color }} />
-              <span className="text-[10px] font-mono text-white/50">{line.name}</span>
-              <span className="text-[10px] font-mono font-bold tabular-nums text-white/90">
-                {(line.price * 100).toFixed(0)}%
-              </span>
-              <span className={cn("text-[9px] font-mono tabular-nums", isPositive ? "text-emerald-500/70" : "text-rose-500/70")}>
-                {line.change}
+        return (
+          <div
+            key={m.id}
+            className="group cursor-pointer"
+            onClick={() => onSelectMarket?.(m.id)}
+            data-testid={`bar-race-runner-${m.id}`}
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-[9px] font-mono text-white/20 w-3 text-right tabular-nums shrink-0">{idx + 1}</span>
+              <span className="text-[11px] font-mono text-white/70 w-24 sm:w-32 truncate shrink-0 group-hover:text-white transition-colors">{m.name}</span>
+              <div className="flex-1 h-7 relative">
+                <div
+                  className="absolute inset-y-0 left-0 transition-all duration-700 ease-out group-hover:brightness-125"
+                  style={{
+                    width: `${pct}%`,
+                    background: `linear-gradient(90deg, ${color}30 0%, ${color}60 100%)`,
+                    borderRight: `2px solid ${color}`,
+                  }}
+                />
+                <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-end pr-2 pointer-events-none">
+                  <span className="text-[10px] font-mono font-bold tabular-nums text-white/80">
+                    {price.toFixed(0)}%
+                  </span>
+                </div>
+              </div>
+              <span className={cn(
+                "text-[9px] font-mono tabular-nums w-10 text-right shrink-0",
+                isPositive ? "text-emerald-500/60" : "text-rose-500/60"
+              )}>
+                {m.change_pct || "0%"}
               </span>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor }: {
+function RaceCategorySection({ category, markets, onSelectMarket, leagueColor }: {
   category: RaceCategory;
   markets: any[];
   priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
@@ -396,7 +293,7 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
 
       {expanded && (
         <div className="px-5 sm:px-6 pb-5">
-          <RaceCombinedChart markets={markets} priceHistoryMap={priceHistoryMap} height={220} />
+          <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} />
           {markets.length > 4 && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[8px] font-mono text-white/20 uppercase tracking-widest mr-1">+{markets.length - 4} more</span>
