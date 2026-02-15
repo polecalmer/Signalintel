@@ -4,34 +4,12 @@ import { conversations, messages } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { isOptaEnabled } from "./opta";
 import { scoutToolDefinitions, executeScoutTool, classifyIntent, getModelForIntent, runHallucinationFirewall } from "./scout-tools";
+import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 
 const anthropic = new Anthropic({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
 });
-
-const FPL_BASE = "https://fantasy.premierleague.com/api";
-const FPL_TIMEOUT_MS = 10_000;
-
-function fetchWithTimeout(url: string, options?: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FPL_TIMEOUT_MS);
-  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
-}
-
-let bootstrapCache: { data: any; timestamp: number } | null = null;
-const BOOTSTRAP_TTL = 5 * 60 * 1000;
-
-async function getBootstrapData(): Promise<any> {
-  if (bootstrapCache && Date.now() - bootstrapCache.timestamp < BOOTSTRAP_TTL) {
-    return bootstrapCache.data;
-  }
-  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
-  if (!res.ok) return null;
-  const data = await res.json();
-  bootstrapCache = { data, timestamp: Date.now() };
-  return data;
-}
 
 async function buildMinimalSeedContext(teamId?: number): Promise<string> {
   const bootstrap = await getBootstrapData();

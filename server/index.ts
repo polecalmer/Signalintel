@@ -42,9 +42,9 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
 
 app.use(
   cors({
-    origin: allowedOrigins || true,
+    origin: isDev ? true : (allowedOrigins || false),
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-admin-token"],
     credentials: true,
     maxAge: 86400,
   }),
@@ -66,9 +66,18 @@ const aiLimiter = rateLimit({
   message: { message: "AI rate limit reached. Please wait before sending more requests." },
 });
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many login attempts. Please try again later." },
+});
+
 app.use("/api/", apiLimiter);
 app.use("/api/scout/", aiLimiter);
 app.use("/api/markets/:id/analysis", aiLimiter);
+app.use("/api/admin/login", loginLimiter);
 
 app.use(
   express.json({
