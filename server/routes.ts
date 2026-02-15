@@ -87,13 +87,16 @@ export async function registerRoutes(
       res.flushHeaders();
       res.write(": ping\n\n");
 
+      const yesPercent = market.yes_price;
+      const noPercent = market.no_price;
+
       const marketPrompt = `Evaluate whether this prediction market is accurately priced based on statistical evidence. Use get_prediction_markets and get_standings_results tools to gather data.
 
 MARKET DETAILS:
 - Name: ${market.name}
 - Event: ${market.event_title || "N/A"}
-- Current YES Price: ${(market.yes_price * 100).toFixed(1)}% (implied probability)
-- Current NO Price: ${(market.no_price * 100).toFixed(1)}%
+- Current YES Price: ${yesPercent}% (implied probability)
+- Current NO Price: ${noPercent}%
 - Volume: $${(market.volume || 0).toLocaleString()}
 - 24h Change: ${market.change_pct || "0%"}
 - End Date: ${market.end_date || "N/A"}
@@ -101,23 +104,42 @@ MARKET DETAILS:
 
 Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points), **ANALYSIS** (2-3 short paragraphs), **FAIR VALUE ESTIMATE** (probability range). Max 300 words. Bloomberg terminal tone.`;
 
+      let ended = false;
+      const safeEnd = () => {
+        if (!ended) { ended = true; try { res.end(); } catch {} }
+      };
+
       await streamScoutResponse(
         0,
         marketPrompt,
-        (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
+        (text) => {
+          if (!ended) {
+            try { res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`); } catch {}
+          }
+        },
         (fullText) => {
-          res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
-          res.end();
+          if (!ended) {
+            try { res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`); } catch {}
+          }
+          safeEnd();
         },
         (error) => {
-          res.write(`data: ${JSON.stringify({ type: "error", error })}\n\n`);
-          res.end();
+          if (!ended) {
+            try { res.write(`data: ${JSON.stringify({ type: "error", error })}\n\n`); } catch {}
+          }
+          safeEnd();
         }
       );
+      safeEnd();
     } catch (error: any) {
       console.error("[market-analysis] Error:", error.message);
       if (!res.headersSent) {
         res.status(500).json({ message: "Failed to generate analysis" });
+      } else {
+        try {
+          res.write(`data: ${JSON.stringify({ type: "error", error: error.message || "Analysis failed" })}\n\n`);
+          res.end();
+        } catch {}
       }
     }
   });
