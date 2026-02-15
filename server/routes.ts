@@ -647,6 +647,12 @@ OUTPUT FORMAT (strict — no deviations):
   const mispricingCache = new Map<string, { data: any; ts: number }>();
   const MISPRICING_TTL = 10 * 60 * 1000;
 
+  const ordinal = (n: number): string => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return s[(v - 20) % 10] || s[v] || s[0];
+  };
+
   app.post("/api/markets/mispricing-insights", async (req, res) => {
     try {
       const mispricingSchema = z.object({
@@ -677,37 +683,83 @@ OUTPUT FORMAT (strict — no deviations):
 
       const standingsData = await executeScoutTool("get_standings_results", {}).catch(() => null);
 
-      const standingsLines = typeof standingsData === "string"
-        ? standingsData.split("\n").filter(l => /^\d+\./.test(l.trim()))
-        : [];
+      interface ParsedStanding {
+        position: number;
+        name: string;
+        played: number;
+        won: number;
+        drawn: number;
+        lost: number;
+        pts: number;
+      }
 
-      const standingsMap = new Map<string, string>();
-      for (const line of standingsLines) {
-        const match = line.match(/^\d+\.\s+(.+?)\s+—\s+(.+)$/);
-        if (match) {
-          standingsMap.set(match[1].trim().toLowerCase(), line.trim());
+      const parsedStandings: ParsedStanding[] = [];
+      if (typeof standingsData === "string") {
+        const lines = standingsData.split("\n").filter((l: string) => /^\d+\./.test(l.trim()));
+        for (const line of lines) {
+          const m = line.match(/^(\d+)\.\s+(.+?)\s+—\s+P:(\d+)\s+W:(\d+)\s+D:(\d+)\s+L:(\d+).*?Pts:(\d+)/);
+          if (m) {
+            parsedStandings.push({
+              position: parseInt(m[1]),
+              name: m[2].trim(),
+              played: parseInt(m[3]),
+              won: parseInt(m[4]),
+              drawn: parseInt(m[5]),
+              lost: parseInt(m[6]),
+              pts: parseInt(m[7]),
+            });
+          }
         }
       }
 
-      const findStanding = (marketName: string): string | null => {
+      const findTeamStanding = (marketName: string): ParsedStanding | null => {
         const lower = marketName.toLowerCase();
-        for (const entry of Array.from(standingsMap.entries())) {
-          const [key, line] = entry;
-          if (key.includes(lower) || lower.includes(key) ||
-              key.split(" ").some((w: string) => w.length > 3 && lower.includes(w)) ||
-              lower.split(" ").some((w: string) => w.length > 3 && key.includes(w))) {
-            return line;
+        for (const s of parsedStandings) {
+          const sLower = s.name.toLowerCase();
+          if (sLower === lower || sLower.includes(lower) || lower.includes(sLower) ||
+              sLower.split(" ").some((w: string) => w.length > 3 && lower.includes(w)) ||
+              lower.split(" ").some((w: string) => w.length > 3 && sLower.includes(w))) {
+            return s;
           }
         }
         return null;
       };
 
+      const leaderPts = parsedStandings.length > 0 ? parsedStandings[0].pts : 0;
+      const zone4th = parsedStandings.length >= 4 ? parsedStandings[3].pts : 0;
+      const zone5th = parsedStandings.length >= 5 ? parsedStandings[4].pts : 0;
+      const zone17th = parsedStandings.length >= 17 ? parsedStandings[16].pts : 0;
+      const zone18th = parsedStandings.length >= 18 ? parsedStandings[17].pts : 0;
+
       const categoryContext = categories.map(c => {
         const teamLines = c.markets.map(m => {
-          const standing = findStanding(m.name);
-          return standing
-            ? `  ${m.name}: ${m.yes_price}% market price | League position: ${standing}`
-            : `  ${m.name}: ${m.yes_price}% market price`;
+          const s = findTeamStanding(m.name);
+          if (!s) return `  ${m.name}: ${m.yes_price}% market price`;
+
+          let context = `  ${m.name}: ${m.yes_price}% market price | ${s.position}${ordinal(s.position)} place, ${s.pts} pts, ${s.played} played`;
+
+          if (c.id === "title-race") {
+            if (s.position === 1) {
+              const secondPts = parsedStandings.length >= 2 ? parsedStandings[1].pts : 0;
+              context += `, ${s.pts - secondPts} points ahead of 2nd`;
+            } else {
+              context += `, ${leaderPts - s.pts} points behind 1st`;
+            }
+          } else if (c.id === "top4-race") {
+            if (s.position <= 4) {
+              context += `, ${s.pts - zone5th} points above 5th`;
+            } else {
+              context += `, ${zone4th - s.pts} points behind 4th`;
+            }
+          } else if (c.id === "relegation") {
+            if (s.position >= 18) {
+              context += `, ${zone17th - s.pts} points from safety`;
+            } else {
+              context += `, ${s.pts - zone18th} points above 18th`;
+            }
+          }
+
+          return context;
         }).join("\n");
         return `[categoryId="${c.id}"] ${c.title}:\n${teamLines}`;
       }).join("\n\n");
