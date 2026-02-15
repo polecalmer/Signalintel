@@ -1289,11 +1289,67 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                           <ArrowLeft className="w-3 h-3" />
                           <Swords className="w-3 h-3 text-amber-500/50" />
                           <span className="font-bold uppercase tracking-widest">Matches</span>
-                          <span className="text-white/15">{matches.length}</span>
+                          <span className="text-white/15">{matchFixtures.length}</span>
                         </button>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {matches.map(renderMarketCard)}
+                        {matchFixtures.map(({ fixture, markets: mkts, topMarket }) => {
+                          const parts = fixture.split(/\s+vs\.?\s+/i);
+                          const homeTeam = parts[0]?.trim() || fixture;
+                          const awayTeam = parts[1]?.trim() || "";
+                          const homeColor = getClubColor(homeTeam);
+                          const awayColor = awayTeam ? getClubColor(awayTeam) : homeColor;
+                          const mainMarket = mkts.find((m: any) => !m.name.includes("O/U") && !m.name.includes("Both Teams")) || topMarket;
+                          const marketCount = mkts.length;
+
+                          return (
+                            <div
+                              key={fixture}
+                              data-testid={`card-match-${mainMarket.id}`}
+                              className="group cursor-pointer relative overflow-hidden transition-all duration-500"
+                              style={{ aspectRatio: "16/9" }}
+                              onClick={() => onSelectMarket(mainMarket.id)}
+                            >
+                              <img
+                                src={portalMatchesImg}
+                                alt={fixture}
+                                className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                              />
+                              <div
+                                className="absolute inset-0"
+                                style={{
+                                  background: "linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.75) 60%, rgba(0,0,0,0.92) 100%)",
+                                }}
+                              />
+                              <div className="absolute top-0 left-0 right-0 h-[3px] flex">
+                                <div className="flex-1 h-full" style={{ background: homeColor }} />
+                                <div className="flex-1 h-full" style={{ background: awayColor }} />
+                              </div>
+                              <div className="relative h-full flex flex-col justify-end p-4">
+                                <div className="flex items-center justify-center gap-3 mb-3">
+                                  <div className="text-right flex-1">
+                                    <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate">{homeTeam}</p>
+                                  </div>
+                                  <span className="text-[10px] font-mono text-white/30 uppercase tracking-wider shrink-0 px-2">vs</span>
+                                  <div className="text-left flex-1">
+                                    <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate">{awayTeam}</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-[9px] font-mono text-white/35">{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
+                                    {mainMarket.yes_price && (
+                                      <span className="text-[9px] font-mono text-white/35">
+                                        <span className="text-white/60 font-bold">{mainMarket.yes_price}%</span> fav
+                                      </span>
+                                    )}
+                                  </div>
+                                  <ChevronRight className="w-3.5 h-3.5 text-white/20 group-hover:text-white/50 transition-colors" />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1375,11 +1431,52 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             <ArrowLeft className="w-3 h-3" />
                             <Calendar className="w-3 h-3 text-purple-500/50" />
                             <span className="font-bold uppercase tracking-widest">Punts</span>
-                            <span className="text-white/15">{events.length}</span>
+                            <span className="text-white/15">{groupedEvents.length}</span>
                           </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {events.map(renderMarketCard)}
+                          {groupedEvents.map(({ title, markets: mkts, topMarket }) => {
+                            const color = getClubColor(topMarket.name);
+                            const marketCount = mkts.length;
+
+                            return (
+                              <div
+                                key={title}
+                                data-testid={`card-punt-${topMarket.id}`}
+                                className="group cursor-pointer relative overflow-hidden transition-all duration-500"
+                                style={{ aspectRatio: "16/9" }}
+                                onClick={() => onSelectMarket(topMarket.id)}
+                              >
+                                <img
+                                  src={portalEventsImg}
+                                  alt={title}
+                                  className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                                />
+                                <div
+                                  className="absolute inset-0"
+                                  style={{
+                                    background: "linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.75) 60%, rgba(0,0,0,0.92) 100%)",
+                                  }}
+                                />
+                                <div className="absolute top-0 left-0 right-0 h-[3px]" style={{ background: `linear-gradient(to right, ${color}, ${color}40, transparent)` }} />
+                                <div className="relative h-full flex flex-col justify-end p-4">
+                                  <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight mb-1 line-clamp-2">{topMarket.name}</p>
+                                  {title !== topMarket.name && (
+                                    <p className="text-[9px] font-mono text-white/30 truncate mb-2">{title}</p>
+                                  )}
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <span className="text-[9px] font-mono text-white/35">{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
+                                      {topMarket.yes_price && (
+                                        <span className="text-[9px] font-mono text-white/60 font-bold">{topMarket.yes_price}%</span>
+                                      )}
+                                    </div>
+                                    <ChevronRight className="w-3.5 h-3.5 text-white/20 group-hover:text-white/50 transition-colors" />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
