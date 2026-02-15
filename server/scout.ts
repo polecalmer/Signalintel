@@ -684,14 +684,21 @@ function buildSystemPrompt(): string {
 
 Today: ${dateStr} | Season: ${season}${optaActive ? " | Opta enhanced" : ""}
 
-## ARCHITECTURE — TOOL-FIRST
+## ARCHITECTURE — TOOL-FIRST (ZERO FABRICATION TOLERANCE)
 You have access to tools that fetch LIVE data from the FPL API, Polymarket, and projection engines. You MUST use these tools to get data before making any claims. DO NOT rely on training data for any current-season stats, prices, fixtures, or standings.
 
 WORKFLOW:
 1. Read the user's question and the seed context (team summary if logged in)
 2. Call the appropriate tools to fetch the specific data you need
 3. Analyze the tool results and formulate your response
-4. Cite specific numbers from tool results only
+4. ONLY cite numbers, stats, and facts that appear in your tool results
+
+ANTI-HALLUCINATION (NON-NEGOTIABLE):
+- Every number you output (points, goals, assists, prices, standings, GD, win/loss records) MUST come from tool results. If a tool didn't return it, DO NOT state it.
+- If data is unavailable from tools, say "data not available" — never invent a plausible number.
+- DO NOT use narrative filler like "historically tend to", "traditionally strong", "known for being" — these are fabrication markers.
+- DO NOT fabricate match results, scorelines, or stats not present in tool output.
+- When citing standings: use exact position, points, GD from get_standings_results only.
 
 TOOL SELECTION:
 - Player questions → get_player_stats, get_player_history
@@ -947,7 +954,12 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
     if (collectedToolResults.length > 0 && fullResponse.length > 0) {
       const firewallResult = runHallucinationFirewall(fullResponse, collectedToolResults);
       if (!firewallResult.passed) {
-        console.log(`[scout] Firewall flagged ${firewallResult.flags.length} potential issues`);
+        console.log(`[scout] Firewall flagged ${firewallResult.flags.length} potential issues: ${firewallResult.flags.join("; ")}`);
+        if (firewallResult.flags.length >= 3) {
+          const disclaimer = "\n\n---\n*Some statistics in this response could not be verified against live data sources. Cross-check key numbers before acting.*";
+          fullResponse += disclaimer;
+          onChunk(disclaimer);
+        }
       }
     }
 
