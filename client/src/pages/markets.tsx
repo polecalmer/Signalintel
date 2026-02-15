@@ -400,34 +400,39 @@ function RaceCategorySection({ category, markets, priceHistoryMap, signalAggs, u
   leagueColor: string;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const topMarkets = markets.slice(0, 7);
+  const topMarkets = markets.slice(0, 10);
+  const categoryIcon = category.id === "title-race" ? Crown : category.id === "top4-race" ? Trophy : Shield;
+  const CatIcon = categoryIcon;
 
   return (
-    <div data-testid={`section-race-${category.id}`} className="overflow-hidden">
+    <div data-testid={`section-race-${category.id}`} className="mx-3 sm:mx-5 mt-4 first:mt-3 border border-border/40 overflow-hidden" style={{ borderColor: `${leagueColor}20` }}>
       <div
-        className="flex items-center justify-between px-4 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.02]"
+        className="flex items-center justify-between px-4 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.03]"
+        style={{ background: `linear-gradient(90deg, ${leagueColor}08 0%, transparent 60%)` }}
         onClick={() => setExpanded(e => !e)}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-1 h-5 shrink-0" style={{ backgroundColor: leagueColor }} />
+          <div className="w-7 h-7 flex items-center justify-center shrink-0" style={{ backgroundColor: `${leagueColor}15` }}>
+            <CatIcon className="w-3.5 h-3.5" style={{ color: leagueColor }} />
+          </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold font-mono text-foreground">{category.title}</h3>
-            <p className="text-[9px] font-mono text-muted-foreground mt-0.5">{category.description}</p>
+            <h3 className="text-xs font-bold font-mono text-foreground uppercase tracking-wide">{category.title}</h3>
+            <p className="text-[9px] font-mono text-muted-foreground/70 mt-0.5">{category.description}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[9px] font-mono text-muted-foreground">{markets.length}</span>
+          <span className="text-[9px] font-mono px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground">{markets.length}</span>
           <ChevronRight className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform duration-200", expanded && "rotate-90")} />
         </div>
       </div>
 
       {expanded && (
-        <div className="px-4 pb-4">
-          <div className="mb-1">
-            <RaceCombinedChart markets={topMarkets} priceHistoryMap={priceHistoryMap} height={220} />
+        <div>
+          <div className="px-3 pt-2 pb-3 border-b border-border/20">
+            <RaceCombinedChart markets={topMarkets} priceHistoryMap={priceHistoryMap} height={200} />
           </div>
 
-          <div className="mt-3 divide-y divide-border/20">
+          <div className="divide-y divide-border/10">
             {markets.map(m => (
               <RaceMarketRow
                 key={m.id}
@@ -1004,7 +1009,28 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     return filtered;
   }, [leagueMarkets, searchTerm, sortBy, sortDir]);
 
-  const chartMarketIds = useMemo(() => filteredAndSorted.slice(0, VISIBLE_CHART_LIMIT).map((m: any) => m.id as string), [filteredAndSorted]);
+  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : [];
+  const { categorized, uncategorized } = useMemo(
+    () => categorizeMarkets(leagueMarkets, raceCategories),
+    [leagueMarkets, raceCategories]
+  );
+
+  const categorizedMarketIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const { markets: catM } of categorized) {
+      for (const m of catM.slice(0, 10)) ids.add(m.id);
+    }
+    return ids;
+  }, [categorized]);
+
+  const chartMarketIds = useMemo(() => {
+    const ids = Array.from(categorizedMarketIds);
+    for (const m of filteredAndSorted) {
+      if (ids.length >= VISIBLE_CHART_LIMIT + categorizedMarketIds.size) break;
+      if (!categorizedMarketIds.has(m.id)) ids.push(m.id);
+    }
+    return ids;
+  }, [filteredAndSorted, categorizedMarketIds]);
 
   const priceHistoryQueries = useQueries({
     queries: chartMarketIds.map((id: string) => ({
@@ -1080,12 +1106,6 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     />
   ), [priceHistoryMap, signalAggs, userVoteMap, handleSignal, onSelectMarket]);
 
-  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : [];
-  const { categorized, uncategorized } = useMemo(
-    () => categorizeMarkets(leagueMarkets, raceCategories),
-    [leagueMarkets, raceCategories]
-  );
-
   const filteredUncategorized = useMemo(() => {
     if (!searchTerm) return uncategorized;
     const term = searchTerm.toLowerCase();
@@ -1116,9 +1136,9 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto pb-6">
         {categorized.length > 0 && (
-          <div className="space-y-1">
+          <div className="pb-2">
             {categorized.map(({ category, markets: catMarkets }) => (
               <RaceCategorySection
                 key={category.id}
