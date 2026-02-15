@@ -1281,7 +1281,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                     </div>
                   ) : (
                     <div>
-                      <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center justify-between mb-4">
                         <button
                           onClick={() => setMatchesExpanded(false)}
                           className="flex items-center gap-2 text-[10px] font-mono text-white/40 hover:text-white/70 transition-colors"
@@ -1289,51 +1289,11 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                           <ArrowLeft className="w-3 h-3" />
                           <Swords className="w-3 h-3 text-amber-500/50" />
                           <span className="font-bold uppercase tracking-widest">Matches</span>
-                          <span className="text-white/15">{matchFixtures.length}</span>
+                          <span className="text-white/15">{matches.length}</span>
                         </button>
                       </div>
-                      <div className="space-y-px">
-                        {matchFixtures.map(({ fixture, markets: mkts, topMarket }) => {
-                          const parts = fixture.split(/\s+vs\.?\s+/i);
-                          const homeTeam = parts[0]?.trim() || fixture;
-                          const awayTeam = parts[1]?.trim() || "";
-                          const homeColor = getClubColor(homeTeam);
-                          const awayColor = awayTeam ? getClubColor(awayTeam) : homeColor;
-                          const mainMarket = mkts.find((m: any) => !m.name.includes("O/U") && !m.name.includes("Both Teams")) || topMarket;
-                          const extraCount = mkts.length - 1;
-
-                          return (
-                            <div
-                              key={fixture}
-                              className="group/row cursor-pointer bg-white/[0.01] hover:bg-white/[0.03] transition-all"
-                              onClick={() => onSelectMarket(mainMarket.id)}
-                              data-testid={`row-match-${mainMarket.id}`}
-                            >
-                              <div className="flex items-center gap-3 px-4 py-2.5">
-                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                  <div className="w-1 h-4 rounded-full shrink-0" style={{ background: homeColor }} />
-                                  <span className="text-[11px] font-mono text-white/60 group-hover/row:text-white/90 transition-colors truncate">
-                                    {homeTeam}
-                                  </span>
-                                  <span className="text-[9px] font-mono text-white/15 shrink-0">vs</span>
-                                  <span className="text-[11px] font-mono text-white/60 group-hover/row:text-white/90 transition-colors truncate">
-                                    {awayTeam}
-                                  </span>
-                                  <div className="w-1 h-4 rounded-full shrink-0" style={{ background: awayColor }} />
-                                </div>
-                                <div className="flex items-center gap-3 shrink-0">
-                                  {extraCount > 0 && (
-                                    <span className="text-[8px] font-mono text-white/15">+{extraCount}</span>
-                                  )}
-                                  <span className="text-xs font-bold font-mono tabular-nums text-white/70 w-11 text-right">
-                                    {mainMarket.yes_price}%
-                                  </span>
-                                  <ChevronRight className="w-3 h-3 text-white/10 group-hover/row:text-white/30 transition-colors" />
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {matches.map(renderMarketCard)}
                       </div>
                     </div>
                   )}
@@ -1407,7 +1367,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                       </div>
                     ) : (
                       <div>
-                        <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center justify-between mb-4">
                           <button
                             onClick={() => setEventsExpanded(false)}
                             className="flex items-center gap-2 text-[10px] font-mono text-white/40 hover:text-white/70 transition-colors"
@@ -1415,44 +1375,11 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             <ArrowLeft className="w-3 h-3" />
                             <Calendar className="w-3 h-3 text-purple-500/50" />
                             <span className="font-bold uppercase tracking-widest">Punts</span>
-                            <span className="text-white/15">{groupedEvents.length}</span>
+                            <span className="text-white/15">{events.length}</span>
                           </button>
                         </div>
-                        <div className="space-y-px">
-                          {groupedEvents.map(({ title, markets: mkts, topMarket }) => {
-                            const color = getClubColor(topMarket.name);
-                            const extraCount = mkts.length - 1;
-
-                            return (
-                              <div
-                                key={title}
-                                className="group/row cursor-pointer bg-white/[0.01] hover:bg-white/[0.03] transition-all"
-                                onClick={() => onSelectMarket(topMarket.id)}
-                                data-testid={`row-event-${topMarket.id}`}
-                              >
-                                <div className="flex items-center gap-3 px-4 py-2.5">
-                                  <div className="w-1 h-4 rounded-full shrink-0" style={{ background: color }} />
-                                  <div className="min-w-0 flex-1">
-                                    <span className="text-[11px] font-mono text-white/60 group-hover/row:text-white/90 transition-colors truncate block">
-                                      {topMarket.name}
-                                    </span>
-                                    {title !== topMarket.name && (
-                                      <span className="text-[8px] font-mono text-white/20 truncate block">{title}</span>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-3 shrink-0">
-                                    {extraCount > 0 && (
-                                      <span className="text-[8px] font-mono text-white/15">+{extraCount}</span>
-                                    )}
-                                    <span className="text-xs font-bold font-mono tabular-nums text-white/70 w-11 text-right">
-                                      {topMarket.yes_price}%
-                                    </span>
-                                    <ChevronRight className="w-3 h-3 text-white/10 group-hover/row:text-white/30 transition-colors" />
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {events.map(renderMarketCard)}
                         </div>
                       </div>
                     )}
