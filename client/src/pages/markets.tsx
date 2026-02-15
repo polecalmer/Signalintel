@@ -1325,26 +1325,11 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                 <div className="flex-1 h-full" style={{ background: homeColor }} />
                                 <div className="flex-1 h-full" style={{ background: awayColor }} />
                               </div>
-                              <div className="absolute inset-0 flex flex-col justify-end p-4 z-10">
-                                <div className="flex items-center justify-center gap-3 mb-3">
-                                  <div className="text-right flex-1">
-                                    <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate">{homeTeam}</p>
-                                  </div>
-                                  <span className="text-[10px] font-mono text-white/30 uppercase tracking-wider shrink-0 px-2">vs</span>
-                                  <div className="text-left flex-1">
-                                    <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate">{awayTeam}</p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-3">
-                                    <span className="text-[9px] font-mono text-white/35">{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
-                                    {mainMarket.yes_price && (
-                                      <span className="text-[9px] font-mono text-white/35">
-                                        <span className="text-white/60 font-bold">{mainMarket.yes_price}%</span> fav
-                                      </span>
-                                    )}
-                                  </div>
-                                  <ChevronRight className="w-3.5 h-3.5 text-white/20 group-hover:text-white/50 transition-colors" />
+                              <div className="absolute inset-0 flex items-center justify-center p-4 z-10">
+                                <div className="flex items-center gap-3">
+                                  <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate text-right">{homeTeam}</p>
+                                  <span className="text-[10px] font-mono text-white/30 uppercase tracking-wider shrink-0">vs</span>
+                                  <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate text-left">{awayTeam}</p>
                                 </div>
                               </div>
                             </div>
