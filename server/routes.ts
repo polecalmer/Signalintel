@@ -708,17 +708,18 @@ ${marketsData}
 PREDICTION MARKET PRICES BY CATEGORY:
 ${marketsDesc}
 
-For each category, find the team/player whose market price seems most interesting and write ONE short provocative question challenging whether the market has it right.
+For each category, identify the most notable pricing gap and write ONE calm, analytical observation. Tone: neutral financial analyst noting a discrepancy — not persuasive or suggestive.
 
 STRICT RULES:
 - You MUST use these EXACT categoryId values: ${categoryIds}. Do NOT modify or invent category IDs.
 - For league categories (title-race, top4-race, relegation): reference ONLY stats from the live standings above (points, position, GD, games played).
 - For other categories (ucl-winner, ucl-r16, ucl-top-scorer): reference the team/player name and their exact market price. You may compare relative prices between competitors.
-- Maximum 25 words per insight. Format: "Do you REALLY think [Team] only has a [X]% chance?"
-- Keep reasoning to max 8 words.
+- Maximum 20 words per insight. Write a flat observation, e.g. "[Team] priced at X% despite [fact]." or "[Team] at X% — [brief stat context]."
+- Do NOT use "Do you REALLY think", rhetorical questions, exclamation marks, or persuasive language.
+- Keep reasoning to max 8 words, purely factual.
 
 Return a JSON array with one object per category:
-[{"categoryId":"${categories[0]?.id || "category-id"}","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short question under 25 words","reasoning":"8 words max"}]
+[{"categoryId":"${categories[0]?.id || "category-id"}","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Flat observation under 20 words","reasoning":"8 words max"}]
 
 Return ONLY valid JSON.`
           }
