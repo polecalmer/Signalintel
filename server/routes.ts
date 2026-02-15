@@ -708,18 +708,29 @@ ${marketsData}
 PREDICTION MARKET PRICES BY CATEGORY:
 ${marketsDesc}
 
-For each category, identify the most notable pricing gap and write ONE calm, analytical observation. Tone: neutral financial analyst noting a discrepancy — not persuasive or suggestive.
+For each category, pick the team whose price looks most misaligned with reality. Write a single plain-English sentence a casual fan would understand.
+
+TONE: Calm, conversational, like a knowledgeable friend pointing something out. No hype, no data dumps, no jargon.
+
+GOOD examples:
+- "City are only 4 points back with a game in hand — 28% feels low."
+- "Forest sitting 6 clear of the drop zone, yet priced at 30% to go down."
+- "Haaland at 7% for top scorer when he's averaging a goal a game in the CL."
+
+BAD examples (do NOT write like this):
+- "Man City at 28% despite 53 points, only 4 behind Arsenal with game in hand." (data dump)
+- "Do you REALLY think Man City only has a 28% chance?" (aggressive)
+- "Notable pricing gap: Man City 28% vs implied probability of 35%." (jargon)
 
 STRICT RULES:
 - You MUST use these EXACT categoryId values: ${categoryIds}. Do NOT modify or invent category IDs.
-- For league categories (title-race, top4-race, relegation): reference ONLY stats from the live standings above (points, position, GD, games played).
-- For other categories (ucl-winner, ucl-r16, ucl-top-scorer): reference the team/player name and their exact market price. You may compare relative prices between competitors.
-- Maximum 20 words per insight. Write a flat observation, e.g. "[Team] priced at X% despite [fact]." or "[Team] at X% — [brief stat context]."
-- Do NOT use "Do you REALLY think", rhetorical questions, exclamation marks, or persuasive language.
-- Keep reasoning to max 8 words, purely factual.
+- One natural sentence per insight, max 18 words. Must read like something you'd say out loud.
+- Reference ONE key fact that makes the price look off — don't stack multiple stats.
+- No rhetorical questions, no exclamation marks, no ALL CAPS.
+- Reasoning: max 6 words, the single stat that matters most.
 
 Return a JSON array with one object per category:
-[{"categoryId":"${categories[0]?.id || "category-id"}","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Flat observation under 20 words","reasoning":"8 words max"}]
+[{"categoryId":"${categories[0]?.id || "category-id"}","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Natural sentence under 18 words","reasoning":"6 words max"}]
 
 Return ONLY valid JSON.`
           }
