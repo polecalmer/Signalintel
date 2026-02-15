@@ -1,0 +1,62 @@
+Here's the full security audit of Bespoke Markets:
+
+Security Rating: 3/10 (Poor)
+The app has critical vulnerabilities that would need to be fixed before any production deployment with real users.
+
+CRITICAL (Must Fix Immediately)
+1. Plaintext Password Storage
+shared/schema.ts:9 — Passwords stored as plain text in PostgreSQL. No hashing (bcrypt, argon2, etc.) anywhere in the codebase. A database breach exposes every password immediately.
+
+2. Hardcoded Credentials
+server/routes.ts:250 — A user account is auto-created with username "scout-trader" and password "internal", visible in source code. Anyone with repo access knows these credentials.
+
+3. No Authentication on Any Route
+server/routes.ts:17-343 — Zero auth middleware on any endpoint. Every API route is fully public:
+
+/api/trades — anyone can create trades
+/api/positions?userId=X — anyone can view any user's financial positions by guessing a UUID
+/api/scout/chat — anyone can use the AI (burning your Anthropic credits)
+4. Broken Authorization (IDOR)
+server/routes.ts:97-117 — User ID is taken directly from the query string with no verification:
+
+GET /api/positions?userId=<any-user-id>
+GET /api/trades?userId=<any-user-id>
+
+An attacker can enumerate all users' trades and positions.
+
+HIGH (Should Fix Before Launch)
+5. Prompt Injection
+server/scout.ts:800-824 — User-controlled chat history and content are sent directly to Claude without sanitization. An attacker can:
+
+Inject fake assistant messages via the history field
+Spoof system-role messages (the role field is cast with as but never validated)
+Manipulate the AI into executing unintended trades via /api/scout/execute-trade
+server/scout.ts:939-946 — The /api/scout/quick-rec endpoint interpolates playerName, teamShort, and price directly into the prompt with no escaping.
+
+6. No Input Validation on POST Endpoints
+server/routes.ts:105 — POST /api/trades passes req.body directly to storage.createTrade() with zero validation, despite Zod schemas (insertTradeSchema) being defined in the schema file but never used.
+
+7. No Security Headers
+server/index.ts — No Helmet.js, no CSP, no X-Frame-Options, no X-Content-Type-Options, no HSTS. The app is vulnerable to clickjacking, MIME sniffing, and XSS amplification.
+
+8. No Rate Limiting
+express-rate-limit is installed as a dependency but never configured. Every endpoint can be hammered without limit — including the Claude API endpoint (which costs real money per request).
+
+9. Image Upload Without Validation
+server/routes.ts:313-315 — Base64 images are accepted with minimal checks (field existence only). No validation of:
+
+Image size (could send gigabytes of base64)
+Media type (accepts application/javascript or anything)
+Base64 format validity
+MEDIUM
+10. No CSRF Protection
+No CSRF tokens on state-changing endpoints. POST /api/trades and /api/scout/execute-trade can be triggered by a crafted form on any external website, since the client sends credentials: "include" on every request.
+
+11. No CORS Configuration
+cors package is in dependencies but never configured. Default Express behavior applies — no explicit origin restrictions.
+
+12. Error Message Leakage
+server/index.ts:66-77 — Raw error.message is returned to clients. Database errors could expose schema details, table names, or query structure.
+
+13. Vulnerable Dependencies
+npm audit shows 6 known vulnerabilities (1 low, 5 moderate), including esbuild GHSA-67mh-4wv8-2f99 and lodash prototype pollution.

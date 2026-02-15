@@ -6,6 +6,7 @@ function createMockStorage(): IStorage {
     getUser: vi.fn().mockResolvedValue(undefined),
     getUserByUsername: vi.fn().mockResolvedValue(undefined),
     createUser: vi.fn().mockResolvedValue({ id: "1", username: "test", password: "hash" }),
+    verifyPassword: vi.fn().mockResolvedValue(null),
     getPlayers: vi.fn().mockResolvedValue([
       {
         id: "p1",

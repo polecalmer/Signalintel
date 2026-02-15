@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import bcrypt from "bcrypt";
 import { db } from "./db";
 import {
   type User, type InsertUser, users,
@@ -11,10 +12,13 @@ import {
   type EdgeSignal, type InsertEdgeSignal, edgeSignals,
 } from "@shared/schema";
 
+const BCRYPT_ROUNDS = 10;
+
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  verifyPassword(username: string, password: string): Promise<User | null>;
 
   getPlayers(): Promise<Player[]>;
   getPlayer(id: string): Promise<Player | undefined>;
@@ -53,8 +57,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(user: InsertUser): Promise<User> {
-    const [created] = await db.insert(users).values(user).returning();
+    const hashedPassword = await bcrypt.hash(user.password, BCRYPT_ROUNDS);
+    const [created] = await db
+      .insert(users)
+      .values({ ...user, password: hashedPassword })
+      .returning();
     return created;
+  }
+
+  async verifyPassword(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (!user) return null;
+    const match = await bcrypt.compare(password, user.password);
+    return match ? user : null;
   }
 
   async getPlayers(): Promise<Player[]> {

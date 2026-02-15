@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { z } from "zod";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact } from "./fpl";
@@ -9,6 +10,41 @@ import {
   streamScoutResponse,
 } from "./scout";
 import { trackVisitor, heartbeat, getStatus } from "./status";
+import { insertTradeSchema } from "@shared/schema";
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
+const MAX_HISTORY_LENGTH = 50;
+const MAX_CONTENT_LENGTH = 10000;
+
+function sanitizeHistoryRole(role: string): "user" | "assistant" {
+  if (role === "assistant") return "assistant";
+  return "user";
+}
+
+function sanitizeHistory(
+  history: unknown
+): Array<{ role: "user" | "assistant"; content: string }> {
+  if (!Array.isArray(history)) return [];
+  return history
+    .slice(-MAX_HISTORY_LENGTH)
+    .filter(
+      (msg: any) =>
+        msg &&
+        typeof msg.content === "string" &&
+        typeof msg.role === "string" &&
+        (msg.role === "user" || msg.role === "assistant")
+    )
+    .map((msg: any) => ({
+      role: sanitizeHistoryRole(msg.role),
+      content: msg.content.slice(0, MAX_CONTENT_LENGTH),
+    }));
+}
+
+function sanitizeString(input: unknown, maxLen = 500): string {
+  if (typeof input !== "string") return "";
+  return input.slice(0, maxLen).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -102,14 +138,14 @@ REQUIRED DATA GATHERING (call ALL relevant tools):
 7. get_dgw_bgw_intel — check for double/blank gameweek impacts
 
 MARKET DETAILS:
-- Name: ${market.name}
-- Event: ${market.event_title || "N/A"}
+- Name: ${sanitizeString(market.name, 200)}
+- Event: ${sanitizeString(market.event_title || "N/A", 200)}
 - Current YES Price: ${yesPercent}% (implied probability)
 - Current NO Price: ${noPercent}%
 - Volume: $${(market.volume || 0).toLocaleString()}
-- 24h Change: ${market.change_pct || "0%"}
+- 24h Change: ${sanitizeString(market.change_pct || "0%", 20)}
 - End Date: ${market.end_date || "N/A"}
-- Description: ${market.description || "N/A"}
+- Description: ${sanitizeString(market.description || "N/A", 500)}
 
 ANTI-HALLUCINATION RULES (CRITICAL — violations will be flagged):
 - You may ONLY cite statistics, numbers, standings positions, points totals, goal differences, form ratings, and player data that appear VERBATIM in your tool results.
@@ -159,7 +195,7 @@ OUTPUT FORMAT (strict — no deviations):
         res.status(500).json({ message: "Failed to generate analysis" });
       } else {
         try {
-          res.write(`data: ${JSON.stringify({ type: "error", error: error.message || "Analysis failed" })}\n\n`);
+          res.write(`data: ${JSON.stringify({ type: "error", error: "Analysis failed" })}\n\n`);
           res.end();
         } catch {}
       }
@@ -194,10 +230,14 @@ OUTPUT FORMAT (strict — no deviations):
 
   app.post("/api/trades", async (req, res) => {
     try {
-      const trade = await storage.createTrade(req.body);
+      const parsed = insertTradeSchema.parse(req.body);
+      const trade = await storage.createTrade(parsed);
       res.status(201).json(trade);
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      if (error.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid trade data", errors: error.errors });
+      }
+      res.status(400).json({ message: "Failed to create trade" });
     }
   });
 
@@ -302,19 +342,22 @@ OUTPUT FORMAT (strict — no deviations):
 
   app.post("/api/scout/execute-trade", async (req, res) => {
     try {
-      const { market_name, side, amount, edge, confidence, source_conversation_id } = req.body;
-      if (!market_name || !side || !amount) {
-        return res.status(400).json({ message: "market_name, side, and amount are required" });
-      }
+      const executeTradeSchema = z.object({
+        market_name: z.string().min(1).max(500),
+        side: z.enum(["yes", "no"]),
+        amount: z.union([z.string(), z.number()]).transform(v => parseFloat(String(v))),
+        edge: z.string().max(50).optional(),
+        confidence: z.string().max(50).optional(),
+        source_conversation_id: z.union([z.string(), z.number()]).optional(),
+      });
 
-      const amountNum = parseFloat(amount);
-      if (isNaN(amountNum) || amountNum <= 0) {
+      const parsed = executeTradeSchema.parse(req.body);
+      if (isNaN(parsed.amount) || parsed.amount <= 0) {
         return res.status(400).json({ message: "Amount must be a positive number" });
       }
 
-      const price = side === "yes" ? 0.5 : 0.5;
-
-      const marketSearch = market_name.toLowerCase();
+      const price = 0.5;
+      const marketSearch = parsed.market_name.toLowerCase();
       const allMarkets = await storage.getMarkets();
       let matchedMarket = allMarkets.find(m => m.name.toLowerCase().includes(marketSearch));
 
@@ -323,10 +366,10 @@ OUTPUT FORMAT (strict — no deviations):
         marketId = matchedMarket.id;
       } else {
         const newMarket = await storage.createMarket({
-          name: market_name,
+          name: parsed.market_name,
           category: "scout",
           volume: 0,
-          change_pct: edge || "+0%",
+          change_pct: parsed.edge || "+0%",
           status: "active",
           yes_price: 0.5,
           no_price: 0.5,
@@ -348,29 +391,32 @@ OUTPUT FORMAT (strict — no deviations):
       const trade = await storage.createTrade({
         user_id: userId,
         market_id: marketId,
-        side: side,
+        side: parsed.side,
         type: "market",
         price: price,
-        amount: Math.round(amountNum),
-        total: amountNum * price,
+        amount: Math.round(parsed.amount),
+        total: parsed.amount * price,
         created_at: new Date(),
       });
 
-      const estPayout = side === "yes"
-        ? amountNum / price
-        : amountNum / (1 - price);
+      const estPayout = parsed.side === "yes"
+        ? parsed.amount / price
+        : parsed.amount / (1 - price);
 
       res.status(201).json({
         trade,
-        market_name,
-        side,
-        amount: amountNum,
-        edge: edge || null,
-        confidence: confidence || null,
+        market_name: parsed.market_name,
+        side: parsed.side,
+        amount: parsed.amount,
+        edge: parsed.edge || null,
+        confidence: parsed.confidence || null,
         est_payout: parseFloat(estPayout.toFixed(2)),
-        source: source_conversation_id ? `scout:${source_conversation_id}` : "scout",
+        source: parsed.source_conversation_id ? `scout:${parsed.source_conversation_id}` : "scout",
       });
     } catch (error: any) {
+      if (error.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid trade parameters" });
+      }
       console.error("[scout-trade] Error:", error.message);
       res.status(500).json({ message: "Failed to execute trade" });
     }
@@ -378,10 +424,16 @@ OUTPUT FORMAT (strict — no deviations):
 
   app.post("/api/scout/quick-rec", async (req, res) => {
     try {
-      const { playerName, teamShort, position, price } = req.body;
-      if (!playerName) return res.status(400).json({ message: "playerName required" });
+      const quickRecSchema = z.object({
+        playerName: z.string().min(1).max(100),
+        teamShort: z.string().max(10).optional(),
+        position: z.string().max(20).optional(),
+        price: z.union([z.string(), z.number()]).optional(),
+      });
 
-      const recPrompt = `${playerName} (${teamShort || "unknown"}, ${position || "unknown"}, £${price || "6.0"}m) is injured or doubtful. Give a brief, punchy replacement recommendation with 2-3 top picks at similar price and SAME position. Use get_player_stats and get_injury_news tools to verify data. Keep it under 150 words. No markdown headers. Use player surnames only. Bloomberg terminal tone.`;
+      const parsed = quickRecSchema.parse(req.body);
+
+      const recPrompt = `${sanitizeString(parsed.playerName, 100)} (${sanitizeString(parsed.teamShort || "unknown", 10)}, ${sanitizeString(parsed.position || "unknown", 20)}, £${parsed.price || "6.0"}m) is injured or doubtful. Give a brief, punchy replacement recommendation with 2-3 top picks at similar price and SAME position. Use get_player_stats and get_injury_news tools to verify data. Keep it under 150 words. No markdown headers. Use player surnames only. Bloomberg terminal tone.`;
 
       let fullText = "";
       await streamScoutResponse(
@@ -394,6 +446,9 @@ OUTPUT FORMAT (strict — no deviations):
 
       res.json({ recommendation: fullText });
     } catch (error: any) {
+      if (error.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid request parameters" });
+      }
       console.error("[quick-rec] Error:", error.message);
       res.status(500).json({ message: "Failed to get recommendation" });
     }
@@ -403,13 +458,33 @@ OUTPUT FORMAT (strict — no deviations):
     try {
       const { content, teamId, images, history } = req.body;
       const hasImages = Array.isArray(images) && images.length > 0;
-      if (!content?.trim() && !hasImages) return res.status(400).json({ message: "Content or image required" });
+
+      const safeContent = sanitizeString(content, MAX_CONTENT_LENGTH);
+      if (!safeContent.trim() && !hasImages) {
+        return res.status(400).json({ message: "Content or image required" });
+      }
 
       const parsedTeamId = teamId ? parseInt(teamId) : undefined;
-      const validatedImages = hasImages
-        ? images.filter((img: any) => img.data && img.mediaType).slice(0, 5)
-        : undefined;
-      const clientHistory = Array.isArray(history) ? history : [];
+
+      let validatedImages: Array<{ data: string; mediaType: string }> | undefined;
+      if (hasImages) {
+        validatedImages = images
+          .filter((img: any) => {
+            if (!img.data || typeof img.data !== "string") return false;
+            if (!img.mediaType || !ALLOWED_IMAGE_TYPES.includes(img.mediaType)) return false;
+            const estimatedBytes = (img.data.length * 3) / 4;
+            if (estimatedBytes > MAX_IMAGE_SIZE_BYTES) return false;
+            return true;
+          })
+          .slice(0, 5)
+          .map((img: any) => ({
+            data: img.data,
+            mediaType: img.mediaType,
+          }));
+        if (validatedImages.length === 0) validatedImages = undefined;
+      }
+
+      const clientHistory = sanitizeHistory(history);
 
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
@@ -417,7 +492,7 @@ OUTPUT FORMAT (strict — no deviations):
 
       await streamScoutResponse(
         0,
-        content || "",
+        safeContent || "",
         (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
         (fullText) => {
           res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
@@ -439,8 +514,8 @@ OUTPUT FORMAT (strict — no deviations):
   });
 
   app.post("/api/status/track", async (req, res) => {
-    const sessionId = req.body.sessionId || "unknown";
-    const page = req.body.page || "/";
+    const sessionId = sanitizeString(req.body.sessionId, 100) || "unknown";
+    const page = sanitizeString(req.body.page, 200) || "/";
     const ua = req.headers["user-agent"] || "";
     const ip = req.ip || "unknown";
     await trackVisitor(sessionId, page, ua, ip);
@@ -448,7 +523,7 @@ OUTPUT FORMAT (strict — no deviations):
   });
 
   app.post("/api/status/heartbeat", (req, res) => {
-    const sessionId = req.body.sessionId || "unknown";
+    const sessionId = sanitizeString(req.body.sessionId, 100) || "unknown";
     heartbeat(sessionId);
     res.json({ ok: true });
   });
@@ -457,6 +532,9 @@ OUTPUT FORMAT (strict — no deviations):
     const { password } = req.body;
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (!adminPassword) return res.status(500).json({ message: "Admin password not configured" });
+    if (typeof password !== "string" || password.length > 200) {
+      return res.status(400).json({ message: "Invalid password format" });
+    }
     if (password === adminPassword) {
       return res.json({ ok: true });
     }
