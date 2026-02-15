@@ -470,74 +470,80 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
     ? Math.round((signalAgg.yes_too_low / signalAgg.total) * 100) 
     : null;
 
-  const barWidth = Math.max(yesPrice, 3);
-
   return (
     <div
       data-testid={`card-market-${market.id}`}
       onClick={onClick}
-      className="group cursor-pointer relative"
+      className="group cursor-pointer relative bg-white/[0.015] hover:bg-white/[0.04] transition-all overflow-hidden"
     >
-      <div className="flex items-center gap-3 py-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-white/60 group-hover:text-white/90 transition-colors truncate" data-testid={`text-market-name-${market.id}`}>
+      <div
+        className="absolute top-0 left-0 right-0 h-[2px]"
+        style={{ background: `linear-gradient(to right, ${color}60, ${color}15 40%, transparent)` }}
+      />
+
+      <div className="p-4 pb-2">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[11px] font-mono text-white/70 group-hover:text-white/95 transition-colors leading-snug line-clamp-2" data-testid={`text-market-name-${market.id}`}>
               {market.name}
-            </span>
+            </h3>
             {market.event_title && market.event_title !== market.name && (
-              <span className="text-[8px] text-white/15 font-mono truncate hidden sm:inline">{market.event_title}</span>
+              <p className="text-[8px] text-white/20 font-mono mt-0.5 truncate">{market.event_title}</p>
             )}
           </div>
-          <div className="mt-1 h-[5px] relative bg-white/[0.02]">
-            <div
-              className="absolute inset-y-0 left-0 transition-all duration-500 ease-out group-hover:brightness-130"
-              style={{
-                width: `${barWidth}%`,
-                background: `linear-gradient(90deg, ${color}40 0%, ${color}80 100%)`,
-              }}
-            />
+          <div className="shrink-0 text-right">
+            <div className="text-xl font-bold font-mono tabular-nums" style={{ color }} data-testid={`text-yes-${market.id}`}>
+              {yesPrice}%
+            </div>
+            <span className={cn(
+              "text-[9px] font-mono tabular-nums",
+              isPositive ? "text-emerald-500/40" : "text-rose-500/40"
+            )} data-testid={`text-change-${market.id}`}>
+              {market.change_pct || "+0%"}
+            </span>
           </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <span className="text-sm font-bold font-mono tabular-nums text-white/80 w-12 text-right" data-testid={`text-yes-${market.id}`}>
-            {yesPrice}%
-          </span>
-          <span className={cn(
-            "text-[9px] font-mono tabular-nums w-10 text-right",
-            isPositive ? "text-emerald-500/50" : "text-rose-500/50"
-          )} data-testid={`text-change-${market.id}`}>
-            {market.change_pct || "+0%"}
-          </span>
-          <div className="flex items-center gap-0.5">
-            <div
-              onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
-              className={cn(
-                "p-1 transition-all cursor-pointer",
-                userSignal === "yes_too_low"
-                  ? "text-emerald-400"
-                  : "text-white/10 hover:text-emerald-400/60"
-              )}
-              data-testid={`button-signal-low-${market.id}`}
-            >
-              <ChevronUp className="w-3.5 h-3.5" />
-            </div>
-            <div
-              onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_high"); }}
-              className={cn(
-                "p-1 transition-all cursor-pointer",
-                userSignal === "yes_too_high"
-                  ? "text-rose-400"
-                  : "text-white/10 hover:text-rose-400/60"
-              )}
-              data-testid={`button-signal-high-${market.id}`}
-            >
-              <ChevronDown className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <span className="text-[8px] font-mono text-white/15 tabular-nums w-10 text-right" data-testid={`text-volume-${market.id}`}>
-            {formatVolumeDisplay(market.volume || 0)}
-          </span>
+
+        <div className="h-[60px] -mx-1">
+          <MiniSparkline data={priceHistory || []} color={color} height={60} />
         </div>
+      </div>
+
+      <div className="px-4 pb-3 flex items-center justify-between">
+        <div className="flex items-center gap-1">
+          <div
+            onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
+            className={cn(
+              "p-1 transition-all cursor-pointer rounded-sm",
+              userSignal === "yes_too_low"
+                ? "text-emerald-400 bg-emerald-500/10"
+                : "text-white/10 hover:text-emerald-400/50"
+            )}
+            data-testid={`button-signal-low-${market.id}`}
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </div>
+          <div
+            onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_high"); }}
+            className={cn(
+              "p-1 transition-all cursor-pointer rounded-sm",
+              userSignal === "yes_too_high"
+                ? "text-rose-400 bg-rose-500/10"
+                : "text-white/10 hover:text-rose-400/50"
+            )}
+            data-testid={`button-signal-high-${market.id}`}
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </div>
+          {signalAgg && signalAgg.total > 0 && (
+            <span className="text-[8px] font-mono text-white/15 ml-1">
+              {signalAgg.total} signal{signalAgg.total !== 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+        <span className="text-[8px] font-mono text-white/12 tabular-nums" data-testid={`text-volume-${market.id}`}>
+          {formatVolumeDisplay(market.volume || 0)}
+        </span>
       </div>
     </div>
   );
@@ -1194,7 +1200,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                 />
               </div>
             </div>
-            <div className="divide-y divide-white/[0.04]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredUncategorized.map(renderMarketCard)}
             </div>
           </div>
