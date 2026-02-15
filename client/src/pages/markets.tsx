@@ -211,7 +211,10 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   priceHistoryMap?: Map<string, Array<{ t: number; p: number }>>;
   animate?: boolean;
 }) {
-  const top4 = markets.filter(m => (m.yes_price || 0) <= 90).slice(0, 6);
+  const top4 = markets
+    .filter(m => (m.yes_price || 0) <= 90)
+    .sort((a: any, b: any) => (b.yes_price || 0) - (a.yes_price || 0))
+    .slice(0, 6);
 
   const snapshots = useMemo(() => {
     if (!animate || !priceHistoryMap) return null;
