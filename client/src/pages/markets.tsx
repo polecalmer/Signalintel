@@ -205,16 +205,21 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
   );
 }
 
-function RaceCombinedChart({ markets, priceHistoryMap, height = 200 }: {
+let raceGradId = 0;
+
+function RaceCombinedChart({ markets, priceHistoryMap, height = 260, onSelectMarket }: {
   markets: any[];
   priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
   height?: number;
+  onSelectMarket?: (id: string) => void;
 }) {
+  const top4 = useMemo(() => markets.slice(0, 4), [markets]);
+
   const chartData = useMemo(() => {
     const allTimestamps = new Set<number>();
     const seriesMap = new Map<string, Map<number, number>>();
 
-    for (const m of markets) {
+    for (const m of top4) {
       const history = priceHistoryMap.get(m.id);
       if (!history || history.length < 2) continue;
       const nameMap = new Map<number, number>();
@@ -229,13 +234,13 @@ function RaceCombinedChart({ markets, priceHistoryMap, height = 200 }: {
     if (allTimestamps.size === 0) return [];
 
     const sorted = Array.from(allTimestamps).sort((a, b) => a - b);
-    const sampled = sorted.length > 60
-      ? sorted.filter((_, i) => i % Math.ceil(sorted.length / 60) === 0 || i === sorted.length - 1)
+    const sampled = sorted.length > 80
+      ? sorted.filter((_, i) => i % Math.ceil(sorted.length / 80) === 0 || i === sorted.length - 1)
       : sorted;
 
     return sampled.map(ts => {
       const point: any = { ts };
-      for (const m of markets) {
+      for (const m of top4) {
         const series = seriesMap.get(m.id);
         if (!series) continue;
         let closest = series.get(ts);
@@ -248,143 +253,124 @@ function RaceCombinedChart({ markets, priceHistoryMap, height = 200 }: {
       }
       return point;
     });
-  }, [markets, priceHistoryMap]);
+  }, [top4, priceHistoryMap]);
 
-  const lines = useMemo(() =>
-    markets
+  const lines = useMemo(() => {
+    const gradBase = ++raceGradId * 10;
+    return top4
       .filter(m => priceHistoryMap.has(m.id))
-      .map(m => ({
+      .map((m, i) => ({
         id: m.id,
         name: m.name,
         color: getClubColor(m.name),
-      })),
-    [markets, priceHistoryMap]
-  );
+        gradientId: `race-grad-${gradBase}-${i}`,
+        price: m.yes_price || 0,
+        change: m.change_pct || "0%",
+      }));
+  }, [top4, priceHistoryMap]);
 
   if (chartData.length === 0 || lines.length === 0) {
     return (
       <div className="w-full flex items-center justify-center" style={{ height }}>
-        <span className="text-[10px] font-mono text-muted-foreground">Loading chart data...</span>
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="w-4 h-4 text-muted-foreground/40 animate-spin" />
+          <span className="text-[10px] font-mono text-muted-foreground/50">Loading race data...</span>
+        </div>
       </div>
     );
   }
 
   return (
     <div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        {lines.map((line, idx) => {
+          const changeVal = parseFloat(line.change.replace('%', '').replace('+', '')) || 0;
+          const isPositive = changeVal >= 0;
+          return (
+            <div
+              key={line.id}
+              className="relative px-3 py-2.5 cursor-pointer transition-all hover:bg-white/[0.04] group border border-border/20 hover:border-border/40"
+              style={{ borderLeftColor: line.color, borderLeftWidth: 3 }}
+              onClick={() => onSelectMarket?.(line.id)}
+              data-testid={`card-race-runner-${line.id}`}
+            >
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="text-[9px] font-mono text-muted-foreground/60 font-bold">#{idx + 1}</span>
+              </div>
+              <div className="text-[11px] font-mono font-bold text-foreground truncate">{line.name}</div>
+              <div className="flex items-center gap-2 mt-1.5">
+                <span className="text-sm font-mono font-bold tabular-nums" style={{ color: line.color }}>
+                  {(line.price * 100).toFixed(0)}%
+                </span>
+                <span className={cn("text-[9px] font-mono tabular-nums", isPositive ? "text-emerald-500" : "text-rose-500")}>
+                  {line.change}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+          <defs>
+            {lines.map(line => (
+              <linearGradient key={line.gradientId} id={line.gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={line.color} stopOpacity={0.15} />
+                <stop offset="100%" stopColor={line.color} stopOpacity={0} />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
           <XAxis
             dataKey="ts"
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v) => new Date(v * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}
-            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.35)", fontFamily: "JetBrains Mono" }}
+            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono" }}
             axisLine={false}
             tickLine={false}
-            minTickGap={40}
+            minTickGap={50}
           />
           <YAxis
-            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.35)", fontFamily: "JetBrains Mono" }}
+            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono" }}
             tickFormatter={(v) => `${v}%`}
             axisLine={false}
             tickLine={false}
             width={36}
+            domain={['auto', 'auto']}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "rgba(0,0,0,0.9)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              backgroundColor: "rgba(10,10,15,0.95)",
+              border: "1px solid rgba(255,255,255,0.08)",
               borderRadius: 0,
               fontFamily: "JetBrains Mono",
               fontSize: 10,
-              padding: "6px 10px",
+              padding: "8px 12px",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
             }}
             labelFormatter={(v) => new Date(Number(v) * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
             formatter={(value: number, name: string) => {
-              const m = markets.find((mk: any) => mk.id === name);
+              const m = top4.find((mk: any) => mk.id === name);
               return [`${value.toFixed(1)}%`, m?.name || name];
             }}
           />
           {lines.map(line => (
-            <Line
+            <Area
               key={line.id}
               type="monotone"
               dataKey={line.id}
               stroke={line.color}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              fill={`url(#${line.gradientId})`}
               dot={false}
               connectNulls
               isAnimationActive={false}
             />
           ))}
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 px-1">
-        {lines.map(line => {
-          const m = markets.find((mk: any) => mk.id === line.id);
-          return (
-            <div key={line.id} className="flex items-center gap-1.5">
-              <div className="w-3 h-[2px] shrink-0" style={{ backgroundColor: line.color }} />
-              <span className="text-[9px] font-mono text-muted-foreground">{m?.name}</span>
-              {m && <span className="text-[9px] font-mono font-bold text-foreground tabular-nums">{(m.yes_price * 100).toFixed(0)}%</span>}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function RaceMarketRow({ market, signalAgg, userSignal, onSignal, onClick }: {
-  market: any;
-  signalAgg?: SignalAgg;
-  userSignal?: string;
-  onSignal: (marketId: string, signal: string) => void;
-  onClick: () => void;
-}) {
-  const yesPrice = market.yes_price || 0;
-  const changeVal = parseFloat((market.change_pct || "0").replace('%', '').replace('+', '')) || 0;
-  const isPositive = changeVal >= 0;
-  const color = getClubColor(market.name);
-
-  return (
-    <div
-      className="group flex items-center gap-3 py-2 px-3 cursor-pointer transition-colors hover:bg-white/[0.03]"
-      onClick={onClick}
-      data-testid={`row-market-${market.id}`}
-    >
-      <div className="w-[3px] h-5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-      <span className="text-[11px] font-mono text-foreground flex-1 min-w-0 truncate">{market.name}</span>
-      <span className="text-[11px] font-mono font-bold text-foreground tabular-nums w-12 text-right">{(yesPrice * 100).toFixed(0)}%</span>
-      <span className={cn("text-[10px] font-mono tabular-nums w-14 text-right", isPositive ? "text-emerald-500" : "text-rose-500")}>
-        {market.change_pct || "0%"}
-      </span>
-      <div className="flex items-center gap-1 shrink-0">
-        <button
-          data-testid={`button-signal-low-${market.id}`}
-          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "too_low"); }}
-          className={cn(
-            "text-[9px] font-mono px-1.5 py-0.5 transition-colors",
-            userSignal === "too_low" ? "text-emerald-400 bg-emerald-500/10" : "text-muted-foreground/50 hover:text-emerald-400"
-          )}
-        >
-          <ChevronUp className="w-3 h-3" />
-        </button>
-        <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 text-center">
-          {signalAgg ? signalAgg.total : 0}
-        </span>
-        <button
-          data-testid={`button-signal-high-${market.id}`}
-          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "too_high"); }}
-          className={cn(
-            "text-[9px] font-mono px-1.5 py-0.5 transition-colors",
-            userSignal === "too_high" ? "text-rose-400 bg-rose-500/10" : "text-muted-foreground/50 hover:text-rose-400"
-          )}
-        >
-          <ChevronDown className="w-3 h-3" />
-        </button>
-      </div>
     </div>
   );
 }
@@ -400,50 +386,54 @@ function RaceCategorySection({ category, markets, priceHistoryMap, signalAggs, u
   leagueColor: string;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const topMarkets = markets.slice(0, 10);
   const categoryIcon = category.id === "title-race" ? Crown : category.id === "top4-race" ? Trophy : Shield;
   const CatIcon = categoryIcon;
 
   return (
-    <div data-testid={`section-race-${category.id}`} className="mx-3 sm:mx-5 mt-4 first:mt-3 border border-border/40 overflow-hidden" style={{ borderColor: `${leagueColor}20` }}>
+    <div data-testid={`section-race-${category.id}`} className="mx-3 sm:mx-5 mt-4 first:mt-3 border border-border/30 overflow-hidden" style={{ borderColor: `${leagueColor}18` }}>
       <div
-        className="flex items-center justify-between px-4 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.03]"
-        style={{ background: `linear-gradient(90deg, ${leagueColor}08 0%, transparent 60%)` }}
+        className="flex items-center justify-between px-4 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.02]"
+        style={{ background: `linear-gradient(135deg, ${leagueColor}0a 0%, transparent 50%)` }}
         onClick={() => setExpanded(e => !e)}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-7 h-7 flex items-center justify-center shrink-0" style={{ backgroundColor: `${leagueColor}15` }}>
-            <CatIcon className="w-3.5 h-3.5" style={{ color: leagueColor }} />
-          </div>
+          <CatIcon className="w-4 h-4 shrink-0" style={{ color: leagueColor }} />
           <div className="min-w-0">
             <h3 className="text-xs font-bold font-mono text-foreground uppercase tracking-wide">{category.title}</h3>
-            <p className="text-[9px] font-mono text-muted-foreground/70 mt-0.5">{category.description}</p>
+            <p className="text-[9px] font-mono text-muted-foreground/60 mt-0.5">{category.description}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[9px] font-mono px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground">{markets.length}</span>
-          <ChevronRight className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform duration-200", expanded && "rotate-90")} />
+          <span className="text-[9px] font-mono text-muted-foreground/50">{markets.length} runners</span>
+          <ChevronRight className={cn("w-3.5 h-3.5 text-muted-foreground/50 transition-transform duration-200", expanded && "rotate-90")} />
         </div>
       </div>
 
       {expanded && (
-        <div>
-          <div className="px-3 pt-2 pb-3 border-b border-border/20">
-            <RaceCombinedChart markets={topMarkets} priceHistoryMap={priceHistoryMap} height={200} />
-          </div>
-
-          <div className="divide-y divide-border/10">
-            {markets.map(m => (
-              <RaceMarketRow
-                key={m.id}
-                market={m}
-                signalAgg={signalAggs[m.id]}
-                userSignal={userVoteMap.get(m.id)}
-                onSignal={onSignal}
-                onClick={() => onSelectMarket(m.id)}
-              />
-            ))}
-          </div>
+        <div className="px-4 pb-4">
+          <RaceCombinedChart markets={markets} priceHistoryMap={priceHistoryMap} height={240} onSelectMarket={onSelectMarket} />
+          {markets.length > 4 && (
+            <div className="mt-3 pt-3 border-t border-border/10">
+              <div className="text-[9px] font-mono text-muted-foreground/50 mb-2 uppercase tracking-wider">Also in this race</div>
+              <div className="flex flex-wrap gap-1.5">
+                {markets.slice(4).map(m => {
+                  const color = getClubColor(m.name);
+                  return (
+                    <button
+                      key={m.id}
+                      className="text-[9px] font-mono px-2 py-1 border border-border/20 hover:border-border/40 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+                      onClick={() => onSelectMarket(m.id)}
+                      data-testid={`button-runner-${m.id}`}
+                    >
+                      <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                      {m.name}
+                      <span className="tabular-nums text-foreground/70">{((m.yes_price || 0) * 100).toFixed(0)}%</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
