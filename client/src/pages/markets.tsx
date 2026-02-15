@@ -28,6 +28,21 @@ import {
   Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import mispricingTitleImg from "@/assets/images/mispricing-title.png";
+import mispricingTop4Img from "@/assets/images/mispricing-top4.png";
+import mispricingRelegationImg from "@/assets/images/mispricing-relegation.png";
+import mispricingUclWinnerImg from "@/assets/images/mispricing-ucl-winner.png";
+import mispricingUclR16Img from "@/assets/images/mispricing-ucl-r16.png";
+import mispricingUclScorerImg from "@/assets/images/mispricing-ucl-scorer.png";
+
+const MISPRICING_IMAGES: Record<string, string> = {
+  "title-race": mispricingTitleImg,
+  "top4-race": mispricingTop4Img,
+  "relegation": mispricingRelegationImg,
+  "ucl-winner": mispricingUclWinnerImg,
+  "ucl-r16": mispricingUclR16Img,
+  "ucl-top-scorer": mispricingUclScorerImg,
+};
 import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
 import leagueEplImg from "@/assets/images/league-epl.png";
 import leagueUclImg from "@/assets/images/league-ucl.png";
@@ -352,17 +367,31 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   );
 }
 
-function MispricingBanner({ insight }: {
+function MispricingBanner({ insight, categoryId }: {
   insight: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
+  categoryId: string;
 }) {
   const color = getClubColor(insight.team) || "#c084fc";
+  const bgImage = MISPRICING_IMAGES[categoryId];
 
   return (
     <div
       data-testid="banner-mispricing"
-      className="relative w-full overflow-hidden mt-3 border border-white/[0.06]"
-      style={{ background: `linear-gradient(135deg, ${color}12 0%, rgba(0,0,0,0.6) 50%, ${color}08 100%)` }}
+      className="relative w-full overflow-hidden mt-3"
     >
+      {bgImage && (
+        <img
+          src={bgImage}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+      )}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,0.4) 100%)`,
+        }}
+      />
       <div
         className="absolute bottom-0 left-0 right-0 h-[2px]"
         style={{ background: `linear-gradient(to right, ${color}80, ${color}30, transparent)` }}
@@ -412,7 +441,7 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
         <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
         <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
         <div className="mt-auto">
-          {mispricingInsight && <MispricingBanner insight={mispricingInsight} />}
+          {mispricingInsight && <MispricingBanner insight={mispricingInsight} categoryId={category.id} />}
         </div>
       </div>
     </div>
