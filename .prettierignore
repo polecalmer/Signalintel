@@ -1,0 +1,4 @@
+dist
+node_modules
+*.md
+attached_assets
