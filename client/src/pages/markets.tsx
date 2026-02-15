@@ -1471,7 +1471,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
   );
 }
 
-function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
+function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () => void; marketId: string | null; allMarkets?: any[] }) {
    const { toast } = useToast();
    const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
@@ -1569,6 +1569,28 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
      enabled: !!marketId,
    });
 
+   const isMatchMarket = useMemo(() => {
+     if (!market) return false;
+     const evt = (market.event_title || "").toLowerCase();
+     const name = (market.name || "").toLowerCase();
+     return evt.includes(" vs") || evt.includes(" v ") || name.includes(" vs") || name.includes(" v ");
+   }, [market]);
+
+   const siblingMarkets = useMemo(() => {
+     if (!market || !isMatchMarket || !allMarkets.length) return [];
+     const eventTitle = market.event_title || "";
+     if (!eventTitle) return [];
+     return allMarkets.filter((m: any) =>
+       m.id !== marketId &&
+       m.event_title === eventTitle &&
+       !m.name.toLowerCase().includes("o/u") &&
+       !m.name.toLowerCase().includes("over") &&
+       !m.name.toLowerCase().includes("under") &&
+       !m.name.toLowerCase().includes("both teams") &&
+       !m.name.toLowerCase().includes("total")
+     ).slice(0, 5);
+   }, [market, isMatchMarket, allMarkets, marketId]);
+
    const { data: rawPriceHistory = [], isLoading: isChartLoading } = useQuery<Array<{ t: number; p: number }>>({
      queryKey: [`/api/markets/${marketId}/price-history`, { interval: timeframe }],
      queryFn: async () => {
@@ -1580,19 +1602,46 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
      staleTime: 2 * 60 * 1000,
    });
 
+   const siblingIds = useMemo(() => siblingMarkets.map((m: any) => m.id).join(","), [siblingMarkets]);
+   const { data: siblingPriceHistories = {} } = useQuery<Record<string, Array<{ t: number; p: number }>>>({
+     queryKey: [`sibling-price-histories`, siblingIds, timeframe],
+     queryFn: async () => {
+       const results: Record<string, Array<{ t: number; p: number }>> = {};
+       await Promise.all(siblingMarkets.map(async (m: any) => {
+         try {
+           const res = await fetch(`/api/markets/${m.id}/price-history?interval=${timeframe}`);
+           if (res.ok) results[m.id] = await res.json();
+         } catch {}
+       }));
+       return results;
+     },
+     enabled: siblingMarkets.length > 0,
+     staleTime: 2 * 60 * 1000,
+   });
+
    const chartData = React.useMemo(() => {
      if (!rawPriceHistory.length) return [];
      return rawPriceHistory.map((point, i) => {
-       const price = chartMode === "YES" 
-         ? Math.round(point.p * 100 * 10) / 10
-         : Math.round((1 - point.p) * 100 * 10) / 10;
-       return {
+       const entry: any = {
          time: i,
          label: formatPriceHistoryLabel(point.t, timeframe),
-         price,
+         price: chartMode === "YES"
+           ? Math.round(point.p * 100 * 10) / 10
+           : Math.round((1 - point.p) * 100 * 10) / 10,
        };
+       for (const sib of siblingMarkets) {
+         const sibHistory = siblingPriceHistories[sib.id];
+         if (sibHistory && sibHistory[i]) {
+           entry[`sib_${sib.id}`] = chartMode === "YES"
+             ? Math.round(sibHistory[i].p * 100 * 10) / 10
+             : Math.round((1 - sibHistory[i].p) * 100 * 10) / 10;
+         }
+       }
+       return entry;
      });
-   }, [rawPriceHistory, chartMode, timeframe]);
+   }, [rawPriceHistory, chartMode, timeframe, siblingMarkets, siblingPriceHistories]);
+
+   const siblingColors = ["#ff6b6b", "#fbbf24", "#818cf8", "#34d399", "#f472b6"];
 
    const yesPrice = market?.yes_price || 0;
    const noPrice = market?.no_price || 0;
@@ -1708,7 +1757,22 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                           <span className="text-3xl font-medium text-foreground tabular-nums tracking-tight font-serif">{currentPrice}%</span>
                           <span className={cn("text-sm font-medium tabular-nums font-mono", isPositive ? "text-emerald-600" : "text-rose-600")}>{changePct}</span>
                        </div>
-                       <div className="text-xs text-muted-foreground mt-1 font-mono">{chartMode} Price (Polymarket)</div>
+                       <div className="text-xs text-muted-foreground mt-1 font-mono">{market?.name || chartMode} — {chartMode} Price</div>
+                       {siblingMarkets.length > 0 && (
+                         <div className="flex flex-wrap items-center gap-3 mt-2">
+                           <span className="flex items-center gap-1.5 text-[9px] font-mono">
+                             <span className="w-3 h-[2px] shrink-0" style={{ background: chartMode === "YES" ? "#00d4aa" : "#ff6b6b" }} />
+                             <span className="text-white/60 truncate max-w-[100px]">{market?.name}</span>
+                           </span>
+                           {siblingMarkets.map((sib: any, idx: number) => (
+                             <span key={sib.id} className="flex items-center gap-1.5 text-[9px] font-mono">
+                               <span className="w-3 h-[2px] shrink-0" style={{ background: siblingColors[idx % siblingColors.length] }} />
+                               <span className="text-white/60 truncate max-w-[100px]">{sib.name}</span>
+                               <span className="text-white/30 tabular-nums">{sib.yes_price}%</span>
+                             </span>
+                           ))}
+                         </div>
+                       )}
                     </div>
 
                     {isChartLoading ? (
@@ -1753,11 +1817,25 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                              type="linear" 
                              dataKey="price" 
                              stroke={chartMode === "YES" ? "#00d4aa" : "#ff6b6b"}
-                             strokeWidth={1.2} 
+                             strokeWidth={1.5} 
                              dot={false}
                              activeDot={{ r: 2.5, strokeWidth: 0, fill: chartMode === "YES" ? "#00d4aa" : "#ff6b6b" }}
-                             name={chartMode === "YES" ? "Yes" : "No"}
+                             name={market?.name || "Yes"}
                           />
+                          {siblingMarkets.map((sib: any, idx: number) => (
+                            <Line
+                              key={sib.id}
+                              type="linear"
+                              dataKey={`sib_${sib.id}`}
+                              stroke={siblingColors[idx % siblingColors.length]}
+                              strokeWidth={1.2}
+                              strokeDasharray={idx === 0 ? undefined : "4 2"}
+                              dot={false}
+                              activeDot={{ r: 2, strokeWidth: 0, fill: siblingColors[idx % siblingColors.length] }}
+                              name={sib.name}
+                              connectNulls
+                            />
+                          ))}
                        </LineChart>
                     </ResponsiveContainer>
                     ) : (
@@ -1927,7 +2005,7 @@ export default function Markets() {
   return (
     <TerminalLayout>
       {activeMarket ? (
-        <ActiveMarketView onBack={() => setActiveMarket(null)} marketId={activeMarket} />
+        <ActiveMarketView onBack={() => setActiveMarket(null)} marketId={activeMarket} allMarkets={markets} />
       ) : activeLeague ? (
         <LeagueView
           leagueId={activeLeague}
