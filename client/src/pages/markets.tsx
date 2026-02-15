@@ -128,7 +128,7 @@ const EPL_RACE_CATEGORIES: RaceCategory[] = [
     id: "title-race",
     title: "Title Race",
     description: "Who wins the Premier League?",
-    matchEventTitles: ["English Premier League Winner", "English Premier League – 2nd Place", "English Premier League – 3rd Place"],
+    matchEventTitles: ["English Premier League Winner"],
   },
   {
     id: "top4-race",
@@ -140,7 +140,7 @@ const EPL_RACE_CATEGORIES: RaceCategory[] = [
     id: "relegation",
     title: "Relegation Battle",
     description: "Who goes down?",
-    matchEventTitles: ["EPL – Which Clubs Get Relegated?", "English Premier League – Last Place"],
+    matchEventTitles: ["EPL – Which Clubs Get Relegated?"],
   },
 ];
 
