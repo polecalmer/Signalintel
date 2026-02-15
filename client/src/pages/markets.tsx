@@ -285,7 +285,7 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   const maxPrice = Math.max(...currentPrices, 1);
 
   return (
-    <div className="space-y-1.5 max-w-sm">
+    <div className="space-y-3">
       {top4.map((m, idx) => {
         const price = currentPrices[idx];
         const pct = Math.max((price / maxPrice) * 100, 3);
@@ -296,13 +296,13 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
         return (
           <div
             key={m.id}
-            className="group cursor-pointer"
+            className="group cursor-pointer py-1"
             onClick={() => onSelectMarket?.(m.id)}
             data-testid={`bar-race-runner-${m.id}`}
           >
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono text-white/60 w-20 sm:w-24 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
-              <div className="flex-1 h-5 relative bg-white/[0.02]">
+              <div className="w-1/3 h-5 relative bg-white/[0.02]">
                 <div
                   className="absolute inset-y-0 left-0 transition-all duration-500 ease-out group-hover:brightness-130"
                   style={{
