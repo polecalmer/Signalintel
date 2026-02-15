@@ -585,5 +585,62 @@ OUTPUT FORMAT (strict — no deviations):
     res.json(await getStatus());
   });
 
+  const signalSchema = z.object({
+    marketId: z.string().min(1),
+    fingerprint: z.string().min(8).max(64),
+    signal: z.enum(["yes_too_low", "yes_too_high"]),
+  });
+
+  app.post("/api/signals", async (req, res) => {
+    try {
+      const parsed = signalSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid signal data" });
+      const { marketId, fingerprint, signal } = parsed.data;
+      const vote = await storage.createOrUpdateSignal(marketId, fingerprint, signal);
+      res.json(vote);
+    } catch (error: any) {
+      console.error("[signals] Error creating signal:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
+  app.get("/api/signals/agg", async (req, res) => {
+    try {
+      const ids = (req.query.marketIds as string || "").split(",").filter(Boolean);
+      if (ids.length === 0) return res.json({});
+      const aggs = await storage.getSignalAggs(ids.slice(0, 50));
+      res.json(aggs);
+    } catch (error: any) {
+      console.error("[signals] Error fetching aggregates:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
+  app.get("/api/signals/me", async (req, res) => {
+    try {
+      const fp = req.query.fingerprint as string;
+      if (!fp) return res.json({ user: null, votes: [] });
+      const [user, votes] = await Promise.all([
+        storage.getSignalUser(fp),
+        storage.getUserSignals(fp),
+      ]);
+      res.json({ user: user || null, votes });
+    } catch (error: any) {
+      console.error("[signals] Error fetching user signals:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
+  app.get("/api/signals/leaderboard", async (req, res) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
+      const leaders = await storage.getLeaderboard(limit);
+      res.json(leaders);
+    } catch (error: any) {
+      console.error("[signals] Error fetching leaderboard:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
   return httpServer;
 }

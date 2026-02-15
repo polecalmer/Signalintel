@@ -1,5 +1,5 @@
-import React, { useState, useRef, useCallback, useMemo } from "react";
-import { useQuery, useQueries } from "@tanstack/react-query";
+import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -13,10 +13,28 @@ import {
   Loader2,
   TrendingUp,
   TrendingDown,
-  ExternalLink
+  ExternalLink,
+  ChevronUp,
+  ChevronDown,
+  Target,
+  Trophy,
+  Flame,
+  Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
+
+function getFingerprint(): string {
+  const key = "signal_fp";
+  let fp = localStorage.getItem(key);
+  if (!fp) {
+    fp = crypto.randomUUID().replace(/-/g, "").slice(0, 32);
+    localStorage.setItem(key, fp);
+  }
+  return fp;
+}
+
+type SignalAgg = { yes_too_low: number; yes_too_high: number; total: number };
 
 function formatPriceHistoryLabel(timestamp: number, timeframe: string): string {
   const date = new Date(timestamp * 1000);
@@ -78,59 +96,112 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
   );
 }
 
-function MarketCard({ market, priceHistory, onClick }: { market: any; priceHistory?: Array<{ t: number; p: number }>; onClick: () => void }) {
+function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSignal }: { 
+  market: any; 
+  priceHistory?: Array<{ t: number; p: number }>; 
+  onClick: () => void;
+  signalAgg?: SignalAgg;
+  userSignal?: string;
+  onSignal: (marketId: string, signal: string) => void;
+}) {
   const yesPrice = market.yes_price || 0;
   const noPrice = market.no_price || 0;
   const changeVal = parseFloat((market.change_pct || "0").replace('%', '').replace('+', '')) || 0;
   const isPositive = changeVal >= 0;
   const chartColor = isPositive ? "#10b981" : "#f43f5e";
 
+  const bullishPct = signalAgg && signalAgg.total > 0 
+    ? Math.round((signalAgg.yes_too_low / signalAgg.total) * 100) 
+    : null;
+
   return (
-    <button
-      data-testid={`card-market-${market.id}`}
-      onClick={onClick}
-      className="w-full text-left bg-background border border-border hover:border-emerald-500/40 transition-all flex flex-col group overflow-hidden"
-    >
-      <div className="px-3 pt-3 pb-1 flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[11px] font-bold font-mono text-foreground leading-tight line-clamp-2 group-hover:text-emerald-400 transition-colors" data-testid={`text-market-name-${market.id}`}>
-            {market.name}
-          </h3>
-          {market.event_title && market.event_title !== market.name && (
-            <p className="text-[9px] text-muted-foreground/70 font-mono mt-0.5 truncate">{market.event_title}</p>
+    <div className="w-full text-left bg-background border border-border hover:border-emerald-500/40 transition-all flex flex-col group overflow-hidden">
+      <button
+        data-testid={`card-market-${market.id}`}
+        onClick={onClick}
+        className="flex-1 flex flex-col text-left"
+      >
+        <div className="px-3 pt-3 pb-1 flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[11px] font-bold font-mono text-foreground leading-tight line-clamp-2 group-hover:text-emerald-400 transition-colors" data-testid={`text-market-name-${market.id}`}>
+              {market.name}
+            </h3>
+            {market.event_title && market.event_title !== market.name && (
+              <p className="text-[9px] text-muted-foreground/70 font-mono mt-0.5 truncate">{market.event_title}</p>
+            )}
+          </div>
+          <span className="text-[8px] font-mono uppercase px-1 py-0.5 border border-border text-muted-foreground/60 shrink-0">
+            {market.category}
+          </span>
+        </div>
+
+        <div className="px-3 flex items-baseline gap-2 mb-1">
+          <span className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-yes-${market.id}`}>
+            {yesPrice}%
+          </span>
+          <span className={cn(
+            "text-[10px] font-mono font-semibold tabular-nums flex items-center gap-0.5",
+            isPositive ? "text-emerald-500" : "text-rose-500"
+          )} data-testid={`text-change-${market.id}`}>
+            {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+            {market.change_pct || "+0%"}
+          </span>
+        </div>
+
+        <div className="px-1 flex-1 min-h-[48px]">
+          <MiniSparkline data={priceHistory || []} color={chartColor} height={48} />
+        </div>
+      </button>
+
+      {signalAgg && signalAgg.total > 0 && (
+        <div className="px-3 py-1.5 border-t border-border/30">
+          <div className="flex items-center gap-1.5 text-[9px] font-mono">
+            <Users className="w-3 h-3 text-muted-foreground/50" />
+            <span className="text-muted-foreground">{signalAgg.total} signal{signalAgg.total !== 1 ? 's' : ''}</span>
+            <span className="text-muted-foreground/30">|</span>
+            <div className="flex-1 h-1 bg-secondary overflow-hidden flex">
+              <div className="h-full bg-emerald-500 transition-all" style={{ width: `${bullishPct}%` }} />
+              <div className="h-full bg-rose-500 transition-all ml-auto" style={{ width: `${100 - (bullishPct || 0)}%` }} />
+            </div>
+            <span className={cn("font-semibold", (bullishPct || 0) >= 50 ? "text-emerald-500" : "text-rose-500")}>
+              {bullishPct}% bullish
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="px-2 py-2 border-t border-border/40 flex items-center gap-1.5">
+        <button
+          data-testid={`button-signal-low-${market.id}`}
+          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
+          className={cn(
+            "flex-1 flex items-center justify-center gap-1 py-1.5 text-[9px] font-mono font-semibold uppercase tracking-wider border transition-all",
+            userSignal === "yes_too_low"
+              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+              : "border-border text-muted-foreground hover:text-emerald-400 hover:border-emerald-500/30 hover:bg-emerald-500/5"
           )}
+        >
+          <ChevronUp className="w-3 h-3" />
+          Too Low
+        </button>
+        <button
+          data-testid={`button-signal-high-${market.id}`}
+          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_high"); }}
+          className={cn(
+            "flex-1 flex items-center justify-center gap-1 py-1.5 text-[9px] font-mono font-semibold uppercase tracking-wider border transition-all",
+            userSignal === "yes_too_high"
+              ? "bg-rose-500/15 border-rose-500/40 text-rose-400"
+              : "border-border text-muted-foreground hover:text-rose-400 hover:border-rose-500/30 hover:bg-rose-500/5"
+          )}
+        >
+          <ChevronDown className="w-3 h-3" />
+          Too High
+        </button>
+        <div className="text-[8px] font-mono text-muted-foreground/50 text-center w-12 shrink-0 tabular-nums" data-testid={`text-volume-${market.id}`}>
+          {formatVolumeDisplay(market.volume || 0)}
         </div>
-        <span className="text-[8px] font-mono uppercase px-1 py-0.5 border border-border text-muted-foreground/60 shrink-0">
-          {market.category}
-        </span>
       </div>
-
-      <div className="px-3 flex items-baseline gap-2 mb-1">
-        <span className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-yes-${market.id}`}>
-          {yesPrice}%
-        </span>
-        <span className={cn(
-          "text-[10px] font-mono font-semibold tabular-nums flex items-center gap-0.5",
-          isPositive ? "text-emerald-500" : "text-rose-500"
-        )} data-testid={`text-change-${market.id}`}>
-          {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-          {market.change_pct || "+0%"}
-        </span>
-      </div>
-
-      <div className="px-1 flex-1 min-h-[48px]">
-        <MiniSparkline data={priceHistory || []} color={chartColor} height={48} />
-      </div>
-
-      <div className="px-3 py-2 flex items-center justify-between text-[9px] font-mono text-muted-foreground border-t border-border/40">
-        <div className="flex items-center gap-2">
-          <span className="text-emerald-500 font-semibold">YES {yesPrice}%</span>
-          <span className="text-muted-foreground/30">|</span>
-          <span className="text-rose-500 font-semibold" data-testid={`text-no-${market.id}`}>NO {noPrice}%</span>
-        </div>
-        <span className="tabular-nums" data-testid={`text-volume-${market.id}`}>{formatVolumeDisplay(market.volume || 0)}</span>
-      </div>
-    </button>
+    </div>
   );
 }
 
@@ -248,7 +319,120 @@ function TradeRedirectPanel({ market }: { market?: any }) {
 
 const VISIBLE_CHART_LIMIT = 24;
 
+function IntelHero({ signalUser, totalMarkets }: { signalUser: any; totalMarkets: number }) {
+  return (
+    <div className="border-b border-border bg-background px-4 sm:px-6 py-4 sm:py-5 shrink-0" data-testid="section-intel-hero">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+            <Target className="w-5 h-5 text-emerald-500" />
+          </div>
+          <div>
+            <h1 className="text-base sm:text-lg font-bold font-mono text-foreground leading-tight" data-testid="text-markets-title">
+              Add Intelligence
+            </h1>
+            <p className="text-[10px] sm:text-xs text-muted-foreground font-mono mt-1 leading-relaxed max-w-lg">
+              Think you have edge? Signal markets you believe are mispriced. Push real prediction intelligence for your favourite teams and sports.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          {signalUser ? (
+            <>
+              <div className="text-center">
+                <div className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-signals">
+                  {signalUser.totalSignals || 0}
+                </div>
+                <div className="text-[8px] font-mono text-muted-foreground uppercase">Signals</div>
+              </div>
+              <div className="w-px h-8 bg-border" />
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-1">
+                  <Flame className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-streak">
+                    {signalUser.streak || 0}
+                  </span>
+                </div>
+                <div className="text-[8px] font-mono text-muted-foreground uppercase">Streak</div>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground border border-border/50 px-3 py-2">
+              <Zap className="w-3 h-3 text-emerald-500" />
+              <span>Signal a market to start your streak</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 mt-3 text-[9px] font-mono text-muted-foreground">
+        <div className="flex items-center gap-1.5">
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Live from Polymarket</span>
+        </div>
+        <span>{totalMarkets} markets</span>
+        <div className="flex items-center gap-1">
+          <ChevronUp className="w-3 h-3 text-emerald-500" />
+          <span>= "YES too low"</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <ChevronDown className="w-3 h-3 text-rose-500" />
+          <span>= "YES too high"</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Leaderboard() {
+  const { data: leaders = [] } = useQuery<any[]>({
+    queryKey: ["/api/signals/leaderboard"],
+    queryFn: async () => {
+      const res = await fetch("/api/signals/leaderboard?limit=5");
+      if (!res.ok) return [];
+      return res.json();
+    },
+    staleTime: 30000,
+  });
+
+  if (leaders.length === 0) return null;
+
+  return (
+    <div className="border border-border bg-background p-3 shrink-0" data-testid="section-leaderboard">
+      <div className="flex items-center gap-2 mb-3">
+        <Trophy className="w-3.5 h-3.5 text-amber-500" />
+        <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">Top Signalers</span>
+      </div>
+      <div className="space-y-1.5">
+        {leaders.map((u: any, i: number) => (
+          <div key={u.fingerprint} className="flex items-center gap-2 text-[9px] font-mono">
+            <span className={cn(
+              "w-4 text-center font-bold",
+              i === 0 ? "text-amber-500" : i === 1 ? "text-muted-foreground" : "text-muted-foreground/60"
+            )}>
+              {i + 1}
+            </span>
+            <span className="text-muted-foreground truncate flex-1">
+              {u.fingerprint?.slice(0, 8)}...
+            </span>
+            <span className="text-foreground font-semibold tabular-nums">{u.totalSignals}</span>
+            {u.streak > 0 && (
+              <span className="flex items-center gap-0.5 text-amber-500">
+                <Flame className="w-2.5 h-2.5" />
+                {u.streak}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
+   const queryClient = useQueryClient();
+   const fp = useMemo(() => getFingerprint(), []);
    const [activeCategory, setActiveCategory] = useState<string>('all');
    const [searchTerm, setSearchTerm] = useState('');
    const [sortBy, setSortBy] = useState<SortField>('event');
@@ -257,6 +441,26 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
 
    const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
    const activeCount = markets.filter((m: any) => m.status === 'active').length;
+
+   const { data: myData } = useQuery({
+     queryKey: ["/api/signals/me", fp],
+     queryFn: async () => {
+       const res = await fetch(`/api/signals/me?fingerprint=${fp}`);
+       if (!res.ok) return { user: null, votes: [] };
+       return res.json();
+     },
+     staleTime: 10000,
+   });
+
+   const userVoteMap = useMemo(() => {
+     const map = new Map<string, string>();
+     if (myData?.votes) {
+       for (const v of myData.votes) {
+         map.set(v.marketId, v.signal);
+       }
+     }
+     return map;
+   }, [myData]);
 
    const filteredAndSorted = React.useMemo(() => {
       let filtered = markets
@@ -321,6 +525,43 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
      return map;
    }, [chartMarketIds, priceHistoryQueries]);
 
+   const visibleMarketIds = useMemo(() => {
+     return filteredAndSorted.map((m: any) => m.id as string);
+   }, [filteredAndSorted]);
+
+   const { data: signalAggs = {} } = useQuery<Record<string, SignalAgg>>({
+     queryKey: ["/api/signals/agg", visibleMarketIds.join(",")],
+     queryFn: async () => {
+       if (visibleMarketIds.length === 0) return {};
+       const res = await fetch(`/api/signals/agg?marketIds=${visibleMarketIds.join(",")}`);
+       if (!res.ok) return {};
+       return res.json();
+     },
+     staleTime: 15000,
+     enabled: visibleMarketIds.length > 0,
+   });
+
+   const signalMutation = useMutation({
+     mutationFn: async ({ marketId, signal }: { marketId: string; signal: string }) => {
+       const res = await fetch("/api/signals", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+         body: JSON.stringify({ marketId, fingerprint: fp, signal }),
+       });
+       if (!res.ok) throw new Error("Failed to submit signal");
+       return res.json();
+     },
+     onSuccess: () => {
+       queryClient.invalidateQueries({ queryKey: ["/api/signals/me"] });
+       queryClient.invalidateQueries({ queryKey: ["/api/signals/agg"] });
+       queryClient.invalidateQueries({ queryKey: ["/api/signals/leaderboard"] });
+     },
+   });
+
+   const handleSignal = useCallback((marketId: string, signal: string) => {
+     signalMutation.mutate({ marketId, signal });
+   }, [signalMutation]);
+
    const toggleSort = (field: SortField) => {
       if (sortBy === field) {
         setSortDir(prev => prev === 'desc' ? 'asc' : 'desc');
@@ -330,151 +571,143 @@ function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => v
       }
    };
 
+   const renderMarketCard = useCallback((market: any) => (
+     <MarketCard
+       key={market.id}
+       market={market}
+       priceHistory={priceHistoryMap.get(market.id)}
+       signalAgg={signalAggs[market.id]}
+       userSignal={userVoteMap.get(market.id)}
+       onSignal={handleSignal}
+       onClick={() => onSelectMarket(market.id)}
+     />
+   ), [priceHistoryMap, signalAggs, userVoteMap, handleSignal, onSelectMarket]);
+
    return (
       <div className="flex flex-col h-full bg-background overflow-hidden">
-         <div className="border-b border-border shrink-0 bg-background px-3 sm:px-6 py-3 sm:py-0 sm:h-16 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
-            <div className="flex items-center gap-4 sm:gap-6">
-               <div>
-                  <h1 className="text-lg sm:text-xl font-bold font-mono text-foreground" data-testid="text-markets-title">Soccer Markets</h1>
-                  <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground font-mono mt-0.5 sm:mt-1 flex-wrap">
-                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                     <span>Live from Polymarket</span>
-                     <span className="text-foreground">•</span>
-                     <span>Vol: {formatVolumeDisplay(totalVolume)}</span>
-                     <span className="text-foreground">•</span>
-                     <span>{activeCount} Active</span>
-                  </div>
-               </div>
-            </div>
-            
-            <div className="flex items-center gap-2 sm:gap-3">
-               <div className="relative flex-1 sm:flex-initial">
-                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
-                  <input 
-                     data-testid="input-search-markets"
-                     className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-full sm:w-64 sm:focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono h-9" 
-                     placeholder="Search markets..." 
-                     value={searchTerm}
-                     onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-               </div>
-            </div>
-         </div>
+         <IntelHero signalUser={myData?.user} totalMarkets={markets.length} />
 
-         <div className="flex-1 overflow-auto p-3 sm:p-6 flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5 shrink-0">
-               <div className="flex gap-2 overflow-x-auto no-scrollbar">
-                  {CATEGORY_TABS.map((tab) => (
-                     <button 
-                        key={tab.category}
-                        data-testid={`button-category-${tab.category}`}
-                        onClick={() => setActiveCategory(tab.category)}
-                        className={cn(
-                           "text-[10px] sm:text-xs font-bold font-mono px-3 py-1.5 transition-all border uppercase tracking-wider whitespace-nowrap shrink-0",
-                           activeCategory === tab.category
-                              ? "bg-foreground text-background border-foreground" 
-                              : "bg-transparent text-muted-foreground border-border hover:text-foreground hover:border-foreground/50"
-                        )}
-                     >
-                        {tab.label}
-                     </button>
-                  ))}
+         <div className="flex-1 overflow-auto">
+           <div className="flex flex-col lg:flex-row">
+             <div className="flex-1 p-3 sm:p-5">
+               <div className="flex items-center gap-2 sm:gap-3 mb-3">
+                  <div className="relative flex-1">
+                     <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
+                     <input 
+                        data-testid="input-search-markets"
+                        className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-full transition-all outline-none placeholder:text-muted-foreground font-mono h-9" 
+                        placeholder="Search markets..." 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                     />
+                  </div>
                </div>
 
-               <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-[10px] text-muted-foreground font-mono uppercase mr-2 hidden sm:inline">Sort</span>
-                  {([
-                    { field: 'event' as SortField, label: 'Event' },
-                    { field: 'volume' as SortField, label: 'Volume' },
-                    { field: 'yes_price' as SortField, label: 'Probability' },
-                    { field: 'change' as SortField, label: 'Change' },
-                  ]).map(({ field, label }) => (
-                    <button
-                      key={field}
-                      data-testid={`button-sort-${field}`}
-                      onClick={() => toggleSort(field)}
-                      className={cn(
-                        "text-[10px] font-mono px-2 py-1 border transition-all uppercase",
-                        sortBy === field
-                          ? "bg-secondary text-foreground border-foreground/30"
-                          : "text-muted-foreground border-border hover:text-foreground"
-                      )}
-                    >
-                      {label} {sortBy === field && (sortDir === 'desc' ? '↓' : '↑')}
-                    </button>
-                  ))}
-               </div>
-            </div>
+               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 shrink-0">
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                     {CATEGORY_TABS.map((tab) => (
+                        <button 
+                           key={tab.category}
+                           data-testid={`button-category-${tab.category}`}
+                           onClick={() => setActiveCategory(tab.category)}
+                           className={cn(
+                              "text-[9px] sm:text-[10px] font-bold font-mono px-2.5 py-1.5 transition-all border uppercase tracking-wider whitespace-nowrap shrink-0",
+                              activeCategory === tab.category
+                                 ? "bg-foreground text-background border-foreground" 
+                                 : "bg-transparent text-muted-foreground border-border hover:text-foreground hover:border-foreground/50"
+                           )}
+                        >
+                           {tab.label}
+                        </button>
+                     ))}
+                  </div>
 
-            {isLoading ? (
-               <div className="flex-1 flex items-center justify-center">
-                  <div className="flex items-center gap-3">
-                     <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                     <span className="text-muted-foreground font-mono text-sm">Loading live markets from Polymarket...</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                     <span className="text-[9px] text-muted-foreground font-mono uppercase mr-1 hidden sm:inline">Sort</span>
+                     {([
+                       { field: 'event' as SortField, label: 'Event' },
+                       { field: 'volume' as SortField, label: 'Volume' },
+                       { field: 'yes_price' as SortField, label: 'Prob' },
+                       { field: 'change' as SortField, label: 'Change' },
+                     ]).map(({ field, label }) => (
+                       <button
+                         key={field}
+                         data-testid={`button-sort-${field}`}
+                         onClick={() => toggleSort(field)}
+                         className={cn(
+                           "text-[9px] font-mono px-2 py-1 border transition-all uppercase",
+                           sortBy === field
+                             ? "bg-secondary text-foreground border-foreground/30"
+                             : "text-muted-foreground border-border hover:text-foreground"
+                         )}
+                       >
+                         {label} {sortBy === field && (sortDir === 'desc' ? '↓' : '↑')}
+                       </button>
+                     ))}
                   </div>
                </div>
-            ) : filteredAndSorted.length === 0 ? (
-               <div className="flex-1 flex items-center justify-center">
-                  <div className="text-center space-y-2">
-                     <p className="text-muted-foreground font-mono text-sm">No markets found</p>
-                     <p className="text-muted-foreground/60 font-mono text-xs">Try adjusting your search or category filter</p>
+
+               {isLoading ? (
+                  <div className="flex-1 flex items-center justify-center py-20">
+                     <div className="flex items-center gap-3">
+                        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                        <span className="text-muted-foreground font-mono text-sm">Loading live markets...</span>
+                     </div>
                   </div>
-               </div>
-            ) : (
-               <>
-                  <div className="text-[10px] text-muted-foreground font-mono mb-3" data-testid="text-market-count">
-                     {filteredAndSorted.length} market{filteredAndSorted.length !== 1 ? 's' : ''}
+               ) : filteredAndSorted.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center py-20">
+                     <div className="text-center space-y-2">
+                        <p className="text-muted-foreground font-mono text-sm">No markets found</p>
+                        <p className="text-muted-foreground/60 font-mono text-xs">Try adjusting your search or category filter</p>
+                     </div>
                   </div>
-                  {sortBy === 'event' ? (
-                    <div className="space-y-4">
-                      {(() => {
-                        const groups: { title: string; markets: any[] }[] = [];
-                        let current = "";
-                        for (const m of filteredAndSorted) {
-                          const et = m.event_title || "Other";
-                          if (et !== current) {
-                            current = et;
-                            groups.push({ title: et, markets: [m] });
-                          } else {
-                            groups[groups.length - 1].markets.push(m);
-                          }
-                        }
-                        return groups.map((group) => (
-                          <div key={group.title}>
-                            <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background z-10 py-1">
-                              <div className="w-1 h-4 bg-emerald-500 shrink-0" />
-                              <h2 className="text-xs font-bold font-mono text-foreground uppercase tracking-wider truncate">{group.title}</h2>
-                              <span className="text-[9px] font-mono text-muted-foreground">{group.markets.length}</span>
-                              <div className="flex-1 h-px bg-border/30" />
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
-                              {group.markets.map((market: any) => (
-                                <MarketCard
-                                  key={market.id}
-                                  market={market}
-                                  priceHistory={priceHistoryMap.get(market.id)}
-                                  onClick={() => onSelectMarket(market.id)}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        ));
-                      })()}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
-                      {filteredAndSorted.map((market: any) => (
-                        <MarketCard
-                          key={market.id}
-                          market={market}
-                          priceHistory={priceHistoryMap.get(market.id)}
-                          onClick={() => onSelectMarket(market.id)}
-                        />
-                      ))}
-                    </div>
-                  )}
-               </>
-            )}
+               ) : (
+                  <>
+                     <div className="text-[9px] text-muted-foreground font-mono mb-3" data-testid="text-market-count">
+                        {filteredAndSorted.length} market{filteredAndSorted.length !== 1 ? 's' : ''}
+                     </div>
+                     {sortBy === 'event' ? (
+                       <div className="space-y-5">
+                         {(() => {
+                           const groups: { title: string; markets: any[] }[] = [];
+                           let current = "";
+                           for (const m of filteredAndSorted) {
+                             const et = m.event_title || "Other";
+                             if (et !== current) {
+                               current = et;
+                               groups.push({ title: et, markets: [m] });
+                             } else {
+                               groups[groups.length - 1].markets.push(m);
+                             }
+                           }
+                           return groups.map((group) => (
+                             <div key={group.title}>
+                               <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background z-10 py-1">
+                                 <div className="w-1 h-4 bg-emerald-500 shrink-0" />
+                                 <h2 className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider truncate">{group.title}</h2>
+                                 <span className="text-[8px] font-mono text-muted-foreground">{group.markets.length}</span>
+                                 <div className="flex-1 h-px bg-border/30" />
+                               </div>
+                               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
+                                 {group.markets.map(renderMarketCard)}
+                               </div>
+                             </div>
+                           ));
+                         })()}
+                       </div>
+                     ) : (
+                       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
+                         {filteredAndSorted.map(renderMarketCard)}
+                       </div>
+                     )}
+                  </>
+               )}
+             </div>
+
+             <div className="w-full lg:w-56 shrink-0 p-3 sm:p-5 lg:border-l lg:border-border space-y-3">
+               <Leaderboard />
+             </div>
+           </div>
          </div>
       </div>
    );

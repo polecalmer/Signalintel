@@ -74,10 +74,19 @@ const loginLimiter = rateLimit({
   message: { message: "Too many login attempts. Please try again later." },
 });
 
+const signalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many signals. Please slow down." },
+});
+
 app.use("/api/", apiLimiter);
 app.use("/api/scout/", aiLimiter);
 app.use("/api/markets/:id/analysis", aiLimiter);
 app.use("/api/admin/login", loginLimiter);
+app.use("/api/signals", signalLimiter);
 
 app.use(
   express.json({
