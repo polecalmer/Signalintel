@@ -1617,10 +1617,12 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
               )}
               <div className="min-w-0 flex-1">
                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-xs sm:text-sm text-foreground font-serif truncate">{market?.name || "Loading..."}</span>
+                    <span className="font-medium text-xs sm:text-sm text-foreground font-serif truncate">{market?.event_title || market?.name || "Loading..."}</span>
                     <span className="bg-secondary px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-muted-foreground border border-border font-mono uppercase shrink-0">{market?.category || "..."}</span>
                  </div>
-                 <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 font-mono truncate">{market?.event_title || "Loading..."}</div>
+                 {market?.event_title && market.event_title !== market.name && (
+                   <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 font-mono truncate">{market.name}</div>
+                 )}
               </div>
               <div className="flex gap-1 shrink-0 h-7">
                  <span className="bg-emerald-500/10 text-emerald-600 px-2 sm:px-3 text-[10px] sm:text-xs font-semibold border border-emerald-500/20 font-mono flex items-center" data-testid="text-yes-price">YES {market ? `${market.yes_price}%` : "--"}</span>
