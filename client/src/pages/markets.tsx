@@ -211,10 +211,10 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   priceHistoryMap?: Map<string, Array<{ t: number; p: number }>>;
   animate?: boolean;
 }) {
-  const top4 = markets
+  const top4 = useMemo(() => markets
     .filter(m => (m.yes_price || 0) <= 90)
     .sort((a: any, b: any) => (b.yes_price || 0) - (a.yes_price || 0))
-    .slice(0, 6);
+    .slice(0, 6), [markets]);
 
   const snapshots = useMemo(() => {
     if (!animate || !priceHistoryMap) return null;
@@ -290,8 +290,9 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   return (
     <div className="space-y-1.5">
       {top4.map((m, idx) => {
-        const price = currentPrices[idx];
-        const pct = Math.max((price / maxPrice) * 100, 3);
+        const barPrice = currentPrices[idx];
+        const actualPrice = m.yes_price || 0;
+        const pct = Math.max((barPrice / maxPrice) * 100, 3);
         const color = getClubColor(m.name);
         const changeVal = parseFloat((m.change_pct || "0").replace('%', '').replace('+', '')) || 0;
         const isPositive = changeVal >= 0;
@@ -315,7 +316,7 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
                 />
               </div>
               <span className="text-[10px] font-mono font-bold tabular-nums text-white/80 w-9 text-right shrink-0">
-                {price.toFixed(0)}%
+                {actualPrice}%
               </span>
               <span className={cn(
                 "text-[9px] font-mono tabular-nums w-9 text-right shrink-0",
