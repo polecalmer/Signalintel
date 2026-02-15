@@ -1310,21 +1310,14 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                               style={{ aspectRatio: "16/9" }}
                               onClick={() => onSelectMarket(mainMarket.id)}
                             >
-                              <img
-                                src={portalMatchesImg}
-                                alt={fixture}
-                                className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                              />
-                              <div
-                                className="absolute inset-0"
-                                style={{
-                                  background: "linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.75) 60%, rgba(0,0,0,0.92) 100%)",
-                                }}
-                              />
-                              <div className="absolute top-0 left-0 right-0 h-[3px] flex">
-                                <div className="flex-1 h-full" style={{ background: homeColor }} />
-                                <div className="flex-1 h-full" style={{ background: awayColor }} />
-                              </div>
+                              <div className="absolute inset-0" style={{
+                                background: `linear-gradient(135deg, ${homeColor}30 0%, ${homeColor}10 45%, ${awayColor}10 55%, ${awayColor}30 100%)`,
+                              }} />
+                              <div className="absolute inset-0" style={{
+                                background: "radial-gradient(ellipse at center, rgba(255,255,255,0.03) 0%, transparent 70%)",
+                              }} />
+                              <div className="absolute top-0 left-0 bottom-0 w-[3px]" style={{ background: homeColor }} />
+                              <div className="absolute top-0 right-0 bottom-0 w-[3px]" style={{ background: awayColor }} />
                               <div className="absolute inset-0 flex items-center justify-center p-4 z-10">
                                 <div className="flex items-center gap-3">
                                   <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate text-right">{homeTeam}</p>
