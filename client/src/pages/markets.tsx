@@ -318,12 +318,6 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
               <span className="text-[10px] font-mono font-bold tabular-nums text-white/80 w-9 text-right shrink-0">
                 {actualPrice}%
               </span>
-              <span className={cn(
-                "text-[9px] font-mono tabular-nums w-9 text-right shrink-0",
-                isPositive ? "text-emerald-500/50" : "text-rose-500/50"
-              )}>
-                {m.change_pct || "0%"}
-              </span>
             </div>
           </div>
         );
@@ -342,32 +336,21 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
   onSelectMarket: (id: string) => void;
   leagueColor: string;
 }) {
-  const [expanded, setExpanded] = useState(true);
   const categoryIcon = category.id === "title-race" ? Crown : category.id === "top4-race" ? Trophy : Shield;
   const CatIcon = categoryIcon;
 
   return (
     <div data-testid={`section-race-${category.id}`} className="bg-background flex flex-col min-h-[320px]">
-      <div
-        className="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none transition-colors hover:bg-white/[0.015]"
-        onClick={() => setExpanded(e => !e)}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <CatIcon className="w-3 h-3 shrink-0" style={{ color: `${leagueColor}90` }} />
-          <h3 className="text-[10px] font-bold font-mono text-white/80 uppercase tracking-wider">{category.title}</h3>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
-          <ChevronRight className={cn("w-3 h-3 text-white/20 transition-transform duration-200", expanded && "rotate-90")} />
-        </div>
+      <div className="flex items-center gap-2 min-w-0 px-3 py-2.5">
+        <CatIcon className="w-3 h-3 shrink-0" style={{ color: `${leagueColor}90` }} />
+        <h3 className="text-[10px] font-bold font-mono text-white/80 uppercase tracking-wider">{category.title}</h3>
+        <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
       </div>
 
-      {expanded && (
-        <div className="px-3 pb-3 flex-1">
-          <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
-          <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
-        </div>
-      )}
+      <div className="px-3 pb-3 flex-1">
+        <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
+        <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
+      </div>
     </div>
   );
 }
