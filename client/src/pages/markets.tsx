@@ -360,7 +360,7 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
       </div>
 
       {expanded && (
-        <div className="px-5 sm:px-6 py-6 min-h-[200px]">
+        <div className="px-5 sm:px-6 pb-5">
           <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
           {markets.length > 4 && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
