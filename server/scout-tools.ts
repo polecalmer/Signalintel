@@ -1,29 +1,6 @@
 import { fetchPolymarketSports } from "./polymarket";
 import { fetchSimulations } from "./simulations";
-
-const FPL_BASE = "https://fantasy.premierleague.com/api";
-
-const FPL_TIMEOUT_MS = 10_000;
-
-function fetchWithTimeout(url: string, options?: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FPL_TIMEOUT_MS);
-  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
-}
-
-let bootstrapCache: { data: any; timestamp: number } | null = null;
-const CACHE_TTL = 5 * 60 * 1000;
-
-async function getBootstrap(): Promise<any> {
-  if (bootstrapCache && Date.now() - bootstrapCache.timestamp < CACHE_TTL) {
-    return bootstrapCache.data;
-  }
-  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
-  if (!res.ok) return null;
-  const data = await res.json();
-  bootstrapCache = { data, timestamp: Date.now() };
-  return data;
-}
+import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 
 function buildMaps(bootstrap: any) {
   const teamMap: Record<number, string> = {};
@@ -409,7 +386,7 @@ function resolveTeams(bootstrap: any, names: string[]): number[] {
 }
 
 export async function executeScoutTool(toolName: string, input: any): Promise<string> {
-  const bootstrap = await getBootstrap();
+  const bootstrap = await getBootstrapData();
   if (!bootstrap) return "FPL API unavailable.";
 
   const { teamMap, teamFullMap, posMap, elementMap, currentGW, nextGW } = buildMaps(bootstrap);
@@ -1060,15 +1037,10 @@ export function classifyIntent(message: string, hasTeamId: boolean): IntentClass
   return "simple_lookup";
 }
 
-export function getModelForIntent(intent: IntentClassification): string {
-  switch (intent) {
-    case "simple_lookup":
-      return "claude-opus-4-6";
-    case "comparative_analysis":
-      return "claude-opus-4-6";
-    case "complex_strategy":
-      return "claude-opus-4-6";
-  }
+// Returns the model to use for a given intent. Currently all intents use the same model;
+// extend this if intent-specific model routing is needed in the future.
+export function getModelForIntent(_intent: IntentClassification): string {
+  return "claude-opus-4-6";
 }
 
 export interface FirewallResult {

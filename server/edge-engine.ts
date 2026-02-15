@@ -1,7 +1,6 @@
 import { fetchSimulations } from "./simulations";
 import { fetchPolymarketSports } from "./polymarket";
-
-const FPL_BASE = "https://fantasy.premierleague.com/api";
+import { getBootstrapData, FPL_BASE } from "./fpl-cache";
 
 interface EdgeSignal {
   id: string;
@@ -64,18 +63,18 @@ export async function computeEdgeSignals(): Promise<EdgeSignal[]> {
   }
 
   try {
-    const [sims, markets, bootstrapRes] = await Promise.all([
+    const [sims, markets, bootstrapData] = await Promise.all([
       fetchSimulations(),
       fetchPolymarketSports(),
-      fetch(`${FPL_BASE}/bootstrap-static/`).then(r => r.ok ? r.json() : null),
+      getBootstrapData(),
     ]);
 
-    if (!bootstrapRes || !sims) {
+    if (!bootstrapData || !sims) {
       return edgeCache?.data || [];
     }
 
-    const fplElements = bootstrapRes.elements || [];
-    const fplTeams = bootstrapRes.teams || [];
+    const fplElements = bootstrapData.elements || [];
+    const fplTeams = bootstrapData.teams || [];
     const projections = sims.player_projections || [];
     const matchFixtures = Object.values(sims.fixtures_by_gw).flat() as any[];
     const eplMarkets = markets.filter((m: any) => m.category === "epl");

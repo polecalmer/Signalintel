@@ -1,14 +1,5 @@
 import { fetchPolymarketSports, type NormalizedMarket } from "./polymarket";
-
-const FPL_BASE = "https://fantasy.premierleague.com/api";
-
-const FPL_TIMEOUT_MS = 10_000;
-
-function fetchWithTimeout(url: string, options?: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FPL_TIMEOUT_MS);
-  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
-}
+import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 
 interface FPLBootstrapPlayer {
   id: number;
@@ -127,11 +118,11 @@ export async function fetchFPLPlayers(): Promise<{ players: FPLPlayerData[]; cur
     return { players: playersCache.data, currentGW: playersCache.currentGW };
   }
 
-  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
-  if (!res.ok) {
-    throw new Error(`FPL API error: ${res.status}`);
+  const bootstrapData = await getBootstrapData();
+  if (!bootstrapData) {
+    throw new Error("FPL API unavailable");
   }
-  const data: FPLBootstrapResponse = await res.json();
+  const data: FPLBootstrapResponse = bootstrapData;
 
   const teamMap: Record<number, FPLBootstrapTeam> = {};
   for (const t of data.teams) {
@@ -657,9 +648,9 @@ export async function fetchFPLIntelligence(): Promise<IntelFeedItem[]> {
     return intelCache.data;
   }
 
-  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
-  if (!res.ok) throw new Error(`FPL API error: ${res.status}`);
-  const data: FPLBootstrapResponse = await res.json();
+  const bootstrapData = await getBootstrapData();
+  if (!bootstrapData) throw new Error("FPL API unavailable");
+  const data: FPLBootstrapResponse = bootstrapData;
 
   const teamMap: Record<number, string> = {};
   for (const t of data.teams) teamMap[t.id] = t.short_name;
@@ -940,9 +931,9 @@ export async function fetchFPLResearch(): Promise<ResearchItem[]> {
     return researchCache.data;
   }
 
-  const res = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
-  if (!res.ok) throw new Error(`FPL API error: ${res.status}`);
-  const data: FPLBootstrapResponse = await res.json();
+  const bootstrapData = await getBootstrapData();
+  if (!bootstrapData) throw new Error("FPL API unavailable");
+  const data: FPLBootstrapResponse = bootstrapData;
 
   const teamMap: Record<number, string> = {};
   for (const t of data.teams) teamMap[t.id] = t.short_name;
@@ -1229,9 +1220,9 @@ export interface SquadImpactData {
 }
 
 export async function fetchSquadImpact(teamId: number): Promise<SquadImpactData> {
-  const bootstrapRes = await fetchWithTimeout(`${FPL_BASE}/bootstrap-static/`);
-  if (!bootstrapRes.ok) throw new Error(`FPL API error: ${bootstrapRes.status}`);
-  const bootstrap: FPLBootstrapResponse = await bootstrapRes.json();
+  const bootstrapRaw = await getBootstrapData();
+  if (!bootstrapRaw) throw new Error("FPL API unavailable");
+  const bootstrap: FPLBootstrapResponse = bootstrapRaw;
 
   const teamMap: Record<number, string> = {};
   for (const t of bootstrap.teams) teamMap[t.id] = t.short_name;

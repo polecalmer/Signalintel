@@ -1,4 +1,4 @@
-const FPL_BASE = "https://fantasy.premierleague.com/api";
+import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 
 interface TeamStrength {
   id: number;
@@ -277,13 +277,12 @@ export async function fetchSimulations(): Promise<SimulationResult> {
     return simCache.data;
   }
 
-  const [bootstrapRes, fixturesRes] = await Promise.all([
-    fetch(`${FPL_BASE}/bootstrap-static/`),
-    fetch(`${FPL_BASE}/fixtures/`),
+  const [bootstrap, fixturesRes] = await Promise.all([
+    getBootstrapData(),
+    fetchWithTimeout(`${FPL_BASE}/fixtures/`),
   ]);
 
-  if (!bootstrapRes.ok) throw new Error(`FPL API error: ${bootstrapRes.status}`);
-  const bootstrap = await bootstrapRes.json();
+  if (!bootstrap) throw new Error("FPL API unavailable");
   const allFixtures: FixtureRaw[] = fixturesRes.ok ? await fixturesRes.json() : [];
 
   const teamMap: Record<number, TeamStrength> = {};

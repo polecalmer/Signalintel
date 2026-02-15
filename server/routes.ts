@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { createHmac, randomBytes } from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
@@ -46,10 +47,35 @@ function sanitizeString(input: unknown, maxLen = 500): string {
   return input.slice(0, maxLen).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
 }
 
+const ADMIN_TOKEN_EXPIRY = 24 * 60 * 60 * 1000; // 24 hours
+
+function generateAdminToken(): string {
+  const secret = process.env.ADMIN_PASSWORD || "";
+  const payload = JSON.stringify({ exp: Date.now() + ADMIN_TOKEN_EXPIRY, nonce: randomBytes(8).toString("hex") });
+  const sig = createHmac("sha256", secret).update(payload).digest("hex");
+  return Buffer.from(payload).toString("base64") + "." + sig;
+}
+
+function verifyAdminToken(token: string): boolean {
+  const secret = process.env.ADMIN_PASSWORD || "";
+  if (!secret || !token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  try {
+    const payload = Buffer.from(parts[0], "base64").toString();
+    const expectedSig = createHmac("sha256", secret).update(payload).digest("hex");
+    if (expectedSig !== parts[1]) return false;
+    const data = JSON.parse(payload);
+    if (Date.now() > data.exp) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function requireAdmin(req: any, res: any, next: any) {
   const token = req.headers["x-admin-token"];
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword || token !== adminPassword) {
+  if (!verifyAdminToken(token as string)) {
     return res.status(401).json({ message: "Unauthorized" });
   }
   next();
@@ -550,7 +576,7 @@ OUTPUT FORMAT (strict — no deviations):
       return res.status(400).json({ message: "Invalid password format" });
     }
     if (password === adminPassword) {
-      return res.json({ ok: true, token: password });
+      return res.json({ ok: true, token: generateAdminToken() });
     }
     return res.status(401).json({ message: "Invalid password" });
   });

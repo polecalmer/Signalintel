@@ -1,46 +1,62 @@
+import React, { Suspense, lazy } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScoutCommandPalette } from "@/components/scout/ScoutCommandPalette";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import Terminal from "@/pages/terminal";
-import Vaults from "@/pages/vaults";
-import Markets from "@/pages/markets";
-import Scout from "@/pages/scout";
-import Analysis from "@/pages/research";
-import Simulations from "@/pages/simulations";
-import History from "@/pages/history";
-import Status from "@/pages/status";
+import { Loader2 } from "lucide-react";
+
+const Dashboard = lazy(() => import("@/pages/portfolio"));
+const Terminal = lazy(() => import("@/pages/terminal"));
+const Vaults = lazy(() => import("@/pages/vaults"));
+const Markets = lazy(() => import("@/pages/markets"));
+const Scout = lazy(() => import("@/pages/scout"));
+const Analysis = lazy(() => import("@/pages/research"));
+const Simulations = lazy(() => import("@/pages/simulations"));
+const History = lazy(() => import("@/pages/history"));
+const Status = lazy(() => import("@/pages/status"));
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center h-screen bg-background">
+      <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Terminal} />
-      <Route path="/markets" component={Markets} /> 
-      <Route path="/research" component={Analysis} />
-      <Route path="/simulations" component={Simulations} />
-      <Route path="/history" component={History} />
-      <Route path="/scout" component={Scout} /> 
-      <Route path="/vaults" component={Vaults} /> 
-      <Route path="/portfolio" component={Dashboard} />
-      <Route path="/status" component={Status} />
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<PageLoader />}>
+      <Switch>
+        <Route path="/" component={Terminal} />
+        <Route path="/markets" component={Markets} /> 
+        <Route path="/research" component={Analysis} />
+        <Route path="/simulations" component={Simulations} />
+        <Route path="/history" component={History} />
+        <Route path="/scout" component={Scout} /> 
+        <Route path="/vaults" component={Vaults} /> 
+        <Route path="/portfolio" component={Dashboard} />
+        <Route path="/status" component={Status} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-        <ScoutCommandPalette />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+          <ScoutCommandPalette />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 
