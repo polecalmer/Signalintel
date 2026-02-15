@@ -207,11 +207,10 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
 
 let raceGradId = 0;
 
-function RaceCombinedChart({ markets, priceHistoryMap, height = 260, onSelectMarket }: {
+function RaceCombinedChart({ markets, priceHistoryMap, height = 240 }: {
   markets: any[];
   priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
   height?: number;
-  onSelectMarket?: (id: string) => void;
 }) {
   const top4 = useMemo(() => markets.slice(0, 4), [markets]);
 
@@ -273,8 +272,8 @@ function RaceCombinedChart({ markets, priceHistoryMap, height = 260, onSelectMar
     return (
       <div className="w-full flex items-center justify-center" style={{ height }}>
         <div className="flex flex-col items-center gap-2">
-          <Loader2 className="w-4 h-4 text-muted-foreground/40 animate-spin" />
-          <span className="text-[10px] font-mono text-muted-foreground/50">Loading race data...</span>
+          <Loader2 className="w-4 h-4 text-muted-foreground/30 animate-spin" />
+          <span className="text-[10px] font-mono text-muted-foreground/40">Loading...</span>
         </div>
       </div>
     );
@@ -282,73 +281,43 @@ function RaceCombinedChart({ markets, priceHistoryMap, height = 260, onSelectMar
 
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-        {lines.map((line, idx) => {
-          const changeVal = parseFloat(line.change.replace('%', '').replace('+', '')) || 0;
-          const isPositive = changeVal >= 0;
-          return (
-            <div
-              key={line.id}
-              className="relative px-3 py-2.5 cursor-pointer transition-all hover:bg-white/[0.04] group border border-border/20 hover:border-border/40"
-              style={{ borderLeftColor: line.color, borderLeftWidth: 3 }}
-              onClick={() => onSelectMarket?.(line.id)}
-              data-testid={`card-race-runner-${line.id}`}
-            >
-              <div className="flex items-center gap-1.5 mb-1">
-                <span className="text-[9px] font-mono text-muted-foreground/60 font-bold">#{idx + 1}</span>
-              </div>
-              <div className="text-[11px] font-mono font-bold text-foreground truncate">{line.name}</div>
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-sm font-mono font-bold tabular-nums" style={{ color: line.color }}>
-                  {(line.price * 100).toFixed(0)}%
-                </span>
-                <span className={cn("text-[9px] font-mono tabular-nums", isPositive ? "text-emerald-500" : "text-rose-500")}>
-                  {line.change}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
       <ResponsiveContainer width="100%" height={height}>
-        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+        <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -4, bottom: 0 }}>
           <defs>
             {lines.map(line => (
               <linearGradient key={line.gradientId} id={line.gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={line.color} stopOpacity={0.15} />
+                <stop offset="0%" stopColor={line.color} stopOpacity={0.12} />
                 <stop offset="100%" stopColor={line.color} stopOpacity={0} />
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
           <XAxis
             dataKey="ts"
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v) => new Date(v * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}
-            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono" }}
+            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.2)", fontFamily: "JetBrains Mono" }}
             axisLine={false}
             tickLine={false}
-            minTickGap={50}
+            minTickGap={60}
           />
           <YAxis
-            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono" }}
+            tick={{ fontSize: 9, fill: "rgba(255,255,255,0.2)", fontFamily: "JetBrains Mono" }}
             tickFormatter={(v) => `${v}%`}
             axisLine={false}
             tickLine={false}
-            width={36}
+            width={32}
             domain={['auto', 'auto']}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "rgba(10,10,15,0.95)",
-              border: "1px solid rgba(255,255,255,0.08)",
+              backgroundColor: "rgba(8,8,12,0.95)",
+              border: "1px solid rgba(255,255,255,0.06)",
               borderRadius: 0,
               fontFamily: "JetBrains Mono",
               fontSize: 10,
               padding: "8px 12px",
-              boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
             }}
             labelFormatter={(v) => new Date(Number(v) * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
             formatter={(value: number, name: string) => {
@@ -362,7 +331,7 @@ function RaceCombinedChart({ markets, priceHistoryMap, height = 260, onSelectMar
               type="monotone"
               dataKey={line.id}
               stroke={line.color}
-              strokeWidth={2.5}
+              strokeWidth={2}
               fill={`url(#${line.gradientId})`}
               dot={false}
               connectNulls
@@ -371,11 +340,30 @@ function RaceCombinedChart({ markets, priceHistoryMap, height = 260, onSelectMar
           ))}
         </AreaChart>
       </ResponsiveContainer>
+
+      <div className="flex items-center gap-5 mt-3">
+        {lines.map(line => {
+          const changeVal = parseFloat(line.change.replace('%', '').replace('+', '')) || 0;
+          const isPositive = changeVal >= 0;
+          return (
+            <div key={line.id} className="flex items-center gap-2">
+              <div className="w-2.5 h-[2px]" style={{ backgroundColor: line.color }} />
+              <span className="text-[10px] font-mono text-white/50">{line.name}</span>
+              <span className="text-[10px] font-mono font-bold tabular-nums text-white/90">
+                {(line.price * 100).toFixed(0)}%
+              </span>
+              <span className={cn("text-[9px] font-mono tabular-nums", isPositive ? "text-emerald-500/70" : "text-rose-500/70")}>
+                {line.change}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function RaceCategorySection({ category, markets, priceHistoryMap, signalAggs, userVoteMap, onSignal, onSelectMarket, leagueColor }: {
+function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor }: {
   category: RaceCategory;
   markets: any[];
   priceHistoryMap: Map<string, Array<{ t: number; p: number }>>;
@@ -390,52 +378,44 @@ function RaceCategorySection({ category, markets, priceHistoryMap, signalAggs, u
   const CatIcon = categoryIcon;
 
   return (
-    <div data-testid={`section-race-${category.id}`} className="mx-3 sm:mx-5 mt-4 first:mt-3 border border-border/30 overflow-hidden" style={{ borderColor: `${leagueColor}18` }}>
+    <div data-testid={`section-race-${category.id}`}>
       <div
-        className="flex items-center justify-between px-4 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.02]"
-        style={{ background: `linear-gradient(135deg, ${leagueColor}0a 0%, transparent 50%)` }}
+        className="flex items-center justify-between px-5 sm:px-6 py-3 cursor-pointer select-none transition-colors hover:bg-white/[0.015]"
         onClick={() => setExpanded(e => !e)}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <CatIcon className="w-4 h-4 shrink-0" style={{ color: leagueColor }} />
-          <div className="min-w-0">
-            <h3 className="text-xs font-bold font-mono text-foreground uppercase tracking-wide">{category.title}</h3>
-            <p className="text-[9px] font-mono text-muted-foreground/60 mt-0.5">{category.description}</p>
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CatIcon className="w-3.5 h-3.5 shrink-0" style={{ color: `${leagueColor}90` }} />
+          <h3 className="text-[11px] font-bold font-mono text-white/80 uppercase tracking-wider">{category.title}</h3>
+          <span className="text-[9px] font-mono text-white/25">{category.description}</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[9px] font-mono text-muted-foreground/50">{markets.length} runners</span>
-          <ChevronRight className={cn("w-3.5 h-3.5 text-muted-foreground/50 transition-transform duration-200", expanded && "rotate-90")} />
+          <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
+          <ChevronRight className={cn("w-3 h-3 text-white/20 transition-transform duration-200", expanded && "rotate-90")} />
         </div>
       </div>
 
       {expanded && (
-        <div className="px-4 pb-4">
-          <RaceCombinedChart markets={markets} priceHistoryMap={priceHistoryMap} height={240} onSelectMarket={onSelectMarket} />
+        <div className="px-5 sm:px-6 pb-5">
+          <RaceCombinedChart markets={markets} priceHistoryMap={priceHistoryMap} height={220} />
           {markets.length > 4 && (
-            <div className="mt-3 pt-3 border-t border-border/10">
-              <div className="text-[9px] font-mono text-muted-foreground/50 mb-2 uppercase tracking-wider">Also in this race</div>
-              <div className="flex flex-wrap gap-1.5">
-                {markets.slice(4).map(m => {
-                  const color = getClubColor(m.name);
-                  return (
-                    <button
-                      key={m.id}
-                      className="text-[9px] font-mono px-2 py-1 border border-border/20 hover:border-border/40 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-                      onClick={() => onSelectMarket(m.id)}
-                      data-testid={`button-runner-${m.id}`}
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                      {m.name}
-                      <span className="tabular-nums text-foreground/70">{((m.yes_price || 0) * 100).toFixed(0)}%</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[8px] font-mono text-white/20 uppercase tracking-widest mr-1">+{markets.length - 4} more</span>
+              {markets.slice(4).map(m => (
+                <button
+                  key={m.id}
+                  className="text-[9px] font-mono text-white/30 hover:text-white/60 transition-colors cursor-pointer"
+                  onClick={() => onSelectMarket(m.id)}
+                  data-testid={`button-runner-${m.id}`}
+                >
+                  {m.name} <span className="tabular-nums text-white/15">{((m.yes_price || 0) * 100).toFixed(0)}%</span>
+                </button>
+              ))}
             </div>
           )}
         </div>
       )}
+
+      <div className="mx-5 sm:mx-6 h-px bg-white/[0.04]" />
     </div>
   );
 }
@@ -1106,21 +1086,21 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
-      <div className="px-4 sm:px-6 py-3 shrink-0 flex items-center gap-3">
+      <div className="px-5 sm:px-6 py-3 shrink-0 flex items-center gap-3">
         <button
           data-testid="button-back-to-portal"
           onClick={onBack}
-          className="p-1 hover:bg-secondary transition-colors shrink-0"
+          className="p-1 hover:bg-white/[0.05] transition-colors shrink-0"
         >
-          <ArrowLeft className="w-4 h-4 text-muted-foreground" />
+          <ArrowLeft className="w-4 h-4 text-white/40" />
         </button>
-        <h1 className="text-base font-bold font-mono text-foreground" style={{ color: league.accentColor }}>
+        <h1 className="text-sm font-bold font-mono text-white/90 uppercase tracking-wider">
           {league.name}
         </h1>
-        <span className="text-[10px] font-mono text-muted-foreground">
+        <span className="text-[9px] font-mono text-white/25">
           {leagueMarkets.length} markets
         </span>
-        <div className="ml-auto flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
+        <div className="ml-auto flex items-center gap-1.5 text-[9px] font-mono text-white/25">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           Live
         </div>
@@ -1128,7 +1108,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
       <div className="flex-1 overflow-auto pb-6">
         {categorized.length > 0 && (
-          <div className="pb-2">
+          <div>
             {categorized.map(({ category, markets: catMarkets }) => (
               <RaceCategorySection
                 key={category.id}
@@ -1146,20 +1126,19 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
         )}
 
         {filteredUncategorized.length > 0 && (
-          <div className="px-4 sm:px-5 py-4">
-            <div className="flex items-center justify-between mb-3">
+          <div className="px-5 sm:px-6 pt-5">
+            <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-1 h-4 shrink-0 bg-muted-foreground/30" />
-                <h3 className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-wider">
-                  Other Markets
+                <h3 className="text-[10px] font-bold font-mono text-white/30 uppercase tracking-widest">
+                  All Markets
                 </h3>
-                <span className="text-[9px] font-mono text-muted-foreground">{filteredUncategorized.length}</span>
+                <span className="text-[9px] font-mono text-white/15">{filteredUncategorized.length}</span>
               </div>
               <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
+                <Search className="w-3 h-3 absolute left-2.5 top-2 text-white/20" />
                 <input
                   data-testid="input-search-markets"
-                  className="bg-background border border-border/50 py-1.5 pl-8 pr-3 text-[10px] w-48 transition-all outline-none placeholder:text-muted-foreground font-mono"
+                  className="bg-white/[0.03] border-0 py-1.5 pl-7 pr-3 text-[10px] w-44 transition-all outline-none placeholder:text-white/20 text-white/60 font-mono focus:bg-white/[0.05]"
                   placeholder="Search..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
