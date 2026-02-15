@@ -1056,7 +1056,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
       <div className="flex-1 overflow-auto pb-6">
         {categorized.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04] mx-5 sm:mx-6 mt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04] mx-5 sm:mx-6 mt-4" style={{ gridAutoRows: "minmax(320px, auto)" }}>
             {categorized.map(({ category, markets: catMarkets }) => (
               <RaceCategorySection
                 key={category.id}
