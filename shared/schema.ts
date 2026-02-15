@@ -205,3 +205,30 @@ export const statusAllTimeSessions = pgTable("status_all_time_sessions", {
   id: serial("id").primaryKey(),
   sessionId: text("session_id").notNull().unique(),
 });
+
+export const signalVotes = pgTable("signal_votes", {
+  id: serial("id").primaryKey(),
+  marketId: text("market_id").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  signal: text("signal").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("signal_votes_market_fp_idx").on(table.marketId, table.fingerprint),
+  index("signal_votes_market_idx").on(table.marketId),
+]);
+
+export const insertSignalVoteSchema = createInsertSchema(signalVotes).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertSignalVote = z.infer<typeof insertSignalVoteSchema>;
+export type SignalVote = typeof signalVotes.$inferSelect;
+
+export const signalUsers = pgTable("signal_users", {
+  id: serial("id").primaryKey(),
+  fingerprint: text("fingerprint").notNull().unique(),
+  totalSignals: integer("total_signals").notNull().default(0),
+  streak: integer("streak").notNull().default(0),
+  lastSignalAt: timestamp("last_signal_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type SignalUser = typeof signalUsers.$inferSelect;

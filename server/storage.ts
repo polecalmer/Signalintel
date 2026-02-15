@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql, desc, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import {
@@ -10,6 +10,8 @@ import {
   type Position, type InsertPosition, positions,
   type Order, type InsertOrder, orders,
   type EdgeSignal, type InsertEdgeSignal, edgeSignals,
+  signalVotes, signalUsers,
+  type SignalVote, type SignalUser,
 } from "@shared/schema";
 
 const BCRYPT_ROUNDS = 10;
@@ -43,6 +45,13 @@ export interface IStorage {
 
   getEdgeSignals(): Promise<EdgeSignal[]>;
   createEdgeSignal(signal: InsertEdgeSignal): Promise<EdgeSignal>;
+
+  createOrUpdateSignal(marketId: string, fingerprint: string, signal: string): Promise<SignalVote>;
+  getUserSignal(marketId: string, fingerprint: string): Promise<SignalVote | undefined>;
+  getUserSignals(fingerprint: string): Promise<SignalVote[]>;
+  getSignalAggs(marketIds: string[]): Promise<Record<string, { yes_too_low: number; yes_too_high: number; total: number }>>;
+  getSignalUser(fingerprint: string): Promise<SignalUser | undefined>;
+  getLeaderboard(limit?: number): Promise<SignalUser[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -157,6 +166,90 @@ export class DatabaseStorage implements IStorage {
   async createEdgeSignal(signal: InsertEdgeSignal): Promise<EdgeSignal> {
     const [created] = await db.insert(edgeSignals).values(signal).returning();
     return created;
+  }
+
+  async createOrUpdateSignal(marketId: string, fingerprint: string, signal: string): Promise<SignalVote> {
+    return await db.transaction(async (tx) => {
+      const [existing] = await tx.select().from(signalVotes)
+        .where(sql`${signalVotes.marketId} = ${marketId} AND ${signalVotes.fingerprint} = ${fingerprint}`);
+
+      const isNew = !existing;
+      const isChange = existing && existing.signal !== signal;
+
+      const [vote] = await tx
+        .insert(signalVotes)
+        .values({ marketId, fingerprint, signal })
+        .onConflictDoUpdate({
+          target: [signalVotes.marketId, signalVotes.fingerprint],
+          set: { signal, updatedAt: new Date() },
+        })
+        .returning();
+
+      if (isNew) {
+        await tx
+          .insert(signalUsers)
+          .values({ fingerprint, totalSignals: 1, streak: 1, lastSignalAt: new Date() })
+          .onConflictDoUpdate({
+            target: signalUsers.fingerprint,
+            set: {
+              totalSignals: sql`${signalUsers.totalSignals} + 1`,
+              streak: sql`${signalUsers.streak} + 1`,
+              lastSignalAt: new Date(),
+            },
+          });
+      } else if (isChange) {
+        await tx
+          .update(signalUsers)
+          .set({ lastSignalAt: new Date() })
+          .where(eq(signalUsers.fingerprint, fingerprint));
+      }
+
+      return vote;
+    });
+  }
+
+  async getUserSignal(marketId: string, fingerprint: string): Promise<SignalVote | undefined> {
+    const [vote] = await db.select().from(signalVotes)
+      .where(sql`${signalVotes.marketId} = ${marketId} AND ${signalVotes.fingerprint} = ${fingerprint}`);
+    return vote;
+  }
+
+  async getUserSignals(fingerprint: string): Promise<SignalVote[]> {
+    return db.select().from(signalVotes).where(eq(signalVotes.fingerprint, fingerprint));
+  }
+
+  async getSignalAggs(marketIds: string[]): Promise<Record<string, { yes_too_low: number; yes_too_high: number; total: number }>> {
+    if (marketIds.length === 0) return {};
+    const rows = await db.select({
+      marketId: signalVotes.marketId,
+      signal: signalVotes.signal,
+      count: sql<number>`count(*)::int`,
+    }).from(signalVotes)
+      .where(inArray(signalVotes.marketId, marketIds))
+      .groupBy(signalVotes.marketId, signalVotes.signal);
+
+    const result: Record<string, { yes_too_low: number; yes_too_high: number; total: number }> = {};
+    for (const row of rows) {
+      if (!result[row.marketId]) {
+        result[row.marketId] = { yes_too_low: 0, yes_too_high: 0, total: 0 };
+      }
+      if (row.signal === "yes_too_low") {
+        result[row.marketId].yes_too_low = row.count;
+      } else {
+        result[row.marketId].yes_too_high = row.count;
+      }
+      result[row.marketId].total += row.count;
+    }
+    return result;
+  }
+
+  async getSignalUser(fingerprint: string): Promise<SignalUser | undefined> {
+    const [user] = await db.select().from(signalUsers).where(eq(signalUsers.fingerprint, fingerprint));
+    return user;
+  }
+
+  async getLeaderboard(limit = 10): Promise<SignalUser[]> {
+    return db.select().from(signalUsers).orderBy(desc(signalUsers.totalSignals)).limit(limit);
   }
 }
 

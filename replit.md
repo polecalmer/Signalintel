@@ -34,7 +34,7 @@ Preferred communication style: Simple, everyday language.
 - **ORM:** Drizzle ORM with `drizzle-zod` for schema validation
 - **Schema Location:** `shared/schema.ts`
 - **Migrations:** Managed via `drizzle-kit push`
-- **Key Tables:** `users`, `players`, `fixtures`, `markets`, `trades`, `positions`, `orders`, `edgeSignals`, `conversations`, `messages`, `statusPageViews`, `statusTotals`, `statusDailyStats`, `statusWeeklyStats`, `statusDailyIps`, `statusWeeklyIps`, `statusAllTimeIps`, `statusAllTimeSessions`.
+- **Key Tables:** `users`, `players`, `fixtures`, `markets`, `trades`, `positions`, `orders`, `edgeSignals`, `conversations`, `messages`, `statusPageViews`, `statusTotals`, `statusDailyStats`, `statusWeeklyStats`, `statusDailyIps`, `statusWeeklyIps`, `statusAllTimeIps`, `statusAllTimeSessions`, `signalVotes`, `signalUsers`.
 - **IDs:** UUID-based primary keys.
 - **Seeding:** `server/seed.ts` populates data on first run.
 
@@ -43,7 +43,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Pages Structure
 - `/`: Terminal (Main dashboard)
-- `/markets`: Markets (Trading interface)
+- `/markets`: Markets (Gamified "Add Intelligence" — signal mispriced markets, crowd sentiment, leaderboard)
 - `/research`: Analysis (Squad intelligence & research feed, requires Team ID login)
 - `/simulations`: Transfers & Squad (Match/gameweek simulations, Transfer Planner, Leakage Detector, Squad Test Mode)
 - `/history`: History (Historical player data)
