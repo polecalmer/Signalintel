@@ -3,7 +3,7 @@ import { build as viteBuild } from "vite";
 import { rm, readFile } from "fs/promises";
 
 const allowlist = [
-  "bcrypt",
+  "bcryptjs",
   "cors",
   "drizzle-orm",
   "drizzle-zod",
