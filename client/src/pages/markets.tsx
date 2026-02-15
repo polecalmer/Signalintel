@@ -470,96 +470,91 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
     ? Math.round((signalAgg.yes_too_low / signalAgg.total) * 100) 
     : null;
 
+  const barWidth = Math.max(yesPrice, 3);
+
   return (
-    <div className="w-full text-left bg-background group overflow-hidden flex flex-col min-h-[260px] relative">
-      <div
-        className="absolute top-0 left-0 bottom-0 w-[2px]"
-        style={{ background: `linear-gradient(to bottom, ${color}80, ${color}20)` }}
-      />
+    <button
+      data-testid={`card-market-${market.id}`}
+      onClick={onClick}
+      className="w-full text-left group overflow-hidden flex flex-col relative bg-white/[0.02] hover:bg-white/[0.04] transition-all cursor-pointer"
+    >
+      <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: `linear-gradient(to right, ${color}50, transparent 60%)` }} />
 
-      <button
-        data-testid={`card-market-${market.id}`}
-        onClick={onClick}
-        className="flex-1 flex flex-col text-left"
-      >
-        <div className="pl-4 pr-3 pt-3 pb-1 flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h3 className="text-[11px] font-bold font-mono text-white/90 leading-tight line-clamp-2 group-hover:text-white transition-colors uppercase" data-testid={`text-market-name-${market.id}`}>
-              {market.name}
-            </h3>
-            {market.event_title && market.event_title !== market.name && (
-              <p className="text-[8px] text-white/25 font-mono mt-0.5 truncate uppercase tracking-wider">{market.event_title}</p>
-            )}
-          </div>
-          <span className="text-[7px] font-mono uppercase px-1.5 py-0.5 bg-white/[0.04] text-white/30 shrink-0 tracking-wider">
-            {market.category}
-          </span>
-        </div>
-
-        <div className="pl-4 pr-3 flex items-baseline gap-2 mb-1">
-          <span className="text-2xl font-bold font-mono tabular-nums" style={{ color }} data-testid={`text-yes-${market.id}`}>
-            {yesPrice}%
-          </span>
-          <span className={cn(
-            "text-[10px] font-mono font-semibold tabular-nums flex items-center gap-0.5",
-            isPositive ? "text-emerald-500/70" : "text-rose-500/70"
-          )} data-testid={`text-change-${market.id}`}>
-            ~{market.change_pct || "+0%"}
-          </span>
-        </div>
-
-        <div className="pl-3 pr-1 flex-1 min-h-[90px]">
-          <MiniSparkline data={priceHistory || []} color={chartColor} height={90} />
-        </div>
-      </button>
-
-      <div className="pl-4 pr-3 py-2 flex items-center gap-1.5 border-t border-white/[0.04]">
-        <button
-          data-testid={`button-signal-low-${market.id}`}
-          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-1 py-1.5 text-[8px] font-mono font-semibold uppercase tracking-wider transition-all",
-            userSignal === "yes_too_low"
-              ? "bg-emerald-500/10 text-emerald-400"
-              : "text-white/20 hover:text-emerald-400/60 hover:bg-emerald-500/5"
+      <div className="px-4 pt-4 pb-2 flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-xs font-bold font-mono text-white/90 leading-tight line-clamp-2 group-hover:text-white transition-colors" data-testid={`text-market-name-${market.id}`}>
+            {market.name}
+          </h3>
+          {market.event_title && market.event_title !== market.name && (
+            <p className="text-[9px] text-white/25 font-mono mt-1 truncate">{market.event_title}</p>
           )}
-        >
-          <ChevronUp className="w-3 h-3" />
-          Too Low
-        </button>
-        <button
-          data-testid={`button-signal-high-${market.id}`}
-          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_high"); }}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-1 py-1.5 text-[8px] font-mono font-semibold uppercase tracking-wider transition-all",
-            userSignal === "yes_too_high"
-              ? "bg-rose-500/10 text-rose-400"
-              : "text-white/20 hover:text-rose-400/60 hover:bg-rose-500/5"
-          )}
-        >
-          <ChevronDown className="w-3 h-3" />
-          Too High
-        </button>
-        <div className="text-[8px] font-mono text-white/15 text-center w-12 shrink-0 tabular-nums" data-testid={`text-volume-${market.id}`}>
-          {formatVolumeDisplay(market.volume || 0)}
         </div>
       </div>
 
-      {signalAgg && signalAgg.total > 0 && (
-        <div className="pl-4 pr-3 py-1.5 border-t border-white/[0.04]">
-          <div className="flex items-center gap-1.5 text-[8px] font-mono">
-            <Signal className="w-2.5 h-2.5 text-white/15" />
-            <span className="text-white/25">{signalAgg.total}</span>
-            <div className="flex-1 h-[2px] bg-white/[0.04] overflow-hidden flex">
-              <div className="h-full bg-emerald-500/50 transition-all" style={{ width: `${bullishPct}%` }} />
-            </div>
-            <span className={cn("font-semibold", (bullishPct || 0) >= 50 ? "text-emerald-500/60" : "text-rose-500/60")}>
-              {bullishPct}%
+      <div className="px-4 mb-3">
+        <div className="flex items-center gap-3">
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono tabular-nums text-white/90" data-testid={`text-yes-${market.id}`}>
+              {yesPrice}%
+            </span>
+            <span className={cn(
+              "text-[10px] font-mono tabular-nums",
+              isPositive ? "text-emerald-500/50" : "text-rose-500/50"
+            )} data-testid={`text-change-${market.id}`}>
+              {market.change_pct || "+0%"}
             </span>
           </div>
+          <div className="text-[8px] font-mono text-white/15 tabular-nums ml-auto" data-testid={`text-volume-${market.id}`}>
+            {formatVolumeDisplay(market.volume || 0)}
+          </div>
         </div>
-      )}
-    </div>
+
+        <div className="mt-2 h-[6px] w-full bg-white/[0.03] overflow-hidden">
+          <div
+            className="h-full transition-all duration-700 ease-out"
+            style={{
+              width: `${barWidth}%`,
+              background: `linear-gradient(90deg, ${color}60 0%, ${color}30 100%)`,
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="px-4 pb-3 mt-auto flex items-center gap-2">
+        <div
+          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
+          className={cn(
+            "text-[8px] font-mono uppercase tracking-wider transition-all cursor-pointer px-2 py-1",
+            userSignal === "yes_too_low"
+              ? "text-emerald-400 bg-emerald-500/10"
+              : "text-white/15 hover:text-emerald-400/50"
+          )}
+          data-testid={`button-signal-low-${market.id}`}
+        >
+          <ChevronUp className="w-3 h-3 inline -mt-0.5 mr-0.5" />low
+        </div>
+        <div
+          onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_high"); }}
+          className={cn(
+            "text-[8px] font-mono uppercase tracking-wider transition-all cursor-pointer px-2 py-1",
+            userSignal === "yes_too_high"
+              ? "text-rose-400 bg-rose-500/10"
+              : "text-white/15 hover:text-rose-400/50"
+          )}
+          data-testid={`button-signal-high-${market.id}`}
+        >
+          <ChevronDown className="w-3 h-3 inline -mt-0.5 mr-0.5" />high
+        </div>
+        {signalAgg && signalAgg.total > 0 && (
+          <div className="ml-auto flex items-center gap-1.5 text-[8px] font-mono">
+            <span className="text-white/20">{signalAgg.total} signal{signalAgg.total !== 1 ? "s" : ""}</span>
+            <span className={cn((bullishPct || 0) >= 50 ? "text-emerald-500/40" : "text-rose-500/40")}>
+              {bullishPct}% bullish
+            </span>
+          </div>
+        )}
+      </div>
+    </button>
   );
 }
 
@@ -1214,7 +1209,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-white/[0.04]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {filteredUncategorized.map(renderMarketCard)}
             </div>
           </div>
