@@ -1,0 +1,18 @@
+No Automated Tests
+There is no test framework installed (no Jest, Vitest, Mocha, etc.) and zero test files in the codebase.
+This means there is no way to automatically verify that changes don't break existing functionality. Every code change relies entirely on manual testing — someone running the app and clicking through it.
+Risk: Regressions can easily slip into production unnoticed. Refactoring is risky because there's no safety net to catch breakage.
+No CI/CD Pipeline
+There are no GitHub Actions workflows, no CircleCI, no Jenkins — nothing that runs automatically when code is pushed or a PR is opened.
+This means there's no automated gate before code reaches production. No automatic type checking, no build verification, no deployment automation beyond Replit's built-in deploy.
+Risk: Broken code (even code that fails tsc type checking) can be merged and deployed without anyone noticing until users hit errors.
+No Linting / Formatting Tools
+No ESLint — there's no static analysis catching common bugs, bad patterns, or code quality issues (unused variables, missing error handling, inconsistent patterns, potential security issues).
+No Prettier — there's no enforced code style. Formatting (indentation, quotes, semicolons, line length) depends entirely on individual developer habits.
+Risk: Code consistency degrades over time, especially with multiple contributors. Bugs that a linter would catch (like using == instead of ===, or accessing properties on potentially null values) go undetected.
+No Docker Setup
+The app is tightly coupled to Replit for its runtime environment. There's no Dockerfile or docker-compose.yml to reproduce the environment elsewhere.
+Risk: Running the app locally outside of Replit requires manually setting up Node.js 20, PostgreSQL 16, and all environment variables. It makes the project less portable and harder to onboard new developers.
+TypeScript (tsc) as the Only Gate
+Running npm run check (which invokes tsc) is the sole automated quality check available. It verifies type correctness but nothing else.
+It doesn't catch runtime bugs, logic errors, style inconsistencies, or verify that the app actually works end-to-end.
