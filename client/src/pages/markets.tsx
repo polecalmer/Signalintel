@@ -19,7 +19,12 @@ import {
   Target,
   Trophy,
   Flame,
-  Users
+  Users,
+  Shield,
+  Crown,
+  ChevronRight,
+  BarChart3,
+  Signal
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
@@ -44,14 +49,49 @@ function formatPriceHistoryLabel(timestamp: number, timeframe: string): string {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-const CATEGORY_TABS = [
-  { label: "All", category: "all" },
-  { label: "EPL", category: "epl" },
-  { label: "UCL", category: "ucl" },
-  { label: "La Liga", category: "laliga" },
-  { label: "Serie A", category: "seriea" },
-  { label: "Bundesliga", category: "bundesliga" },
-  { label: "World Cup", category: "worldcup" },
+const LEAGUES = [
+  {
+    id: "epl",
+    name: "Premier League",
+    shortName: "EPL",
+    categories: ["epl"],
+    icon: Shield,
+    accentColor: "purple",
+    gradient: "from-purple-500/20 via-purple-900/10 to-background",
+    borderColor: "border-purple-500/30",
+    textColor: "text-purple-400",
+    bgAccent: "bg-purple-500/10",
+    tagline: "The world's most watched league",
+    description: "Signal mispriced markets across all 20 Premier League clubs. Title race, relegation battles, golden boot odds.",
+  },
+  {
+    id: "ucl",
+    name: "Champions League",
+    shortName: "UCL",
+    categories: ["ucl"],
+    icon: Crown,
+    accentColor: "blue",
+    gradient: "from-blue-500/20 via-blue-900/10 to-background",
+    borderColor: "border-blue-500/30",
+    textColor: "text-blue-400",
+    bgAccent: "bg-blue-500/10",
+    tagline: "Europe's elite club competition",
+    description: "Champions League knockout rounds, group stage outcomes, top scorer and assist markets.",
+  },
+  {
+    id: "worldcup",
+    name: "World Cup",
+    shortName: "WC",
+    categories: ["worldcup"],
+    icon: Trophy,
+    accentColor: "amber",
+    gradient: "from-amber-500/20 via-amber-900/10 to-background",
+    borderColor: "border-amber-500/30",
+    textColor: "text-amber-400",
+    bgAccent: "bg-amber-500/10",
+    tagline: "The biggest stage in football",
+    description: "World Cup qualifiers, tournament winner odds, group stage predictions, and player awards.",
+  },
 ];
 
 type SortField = "volume" | "yes_price" | "change" | "event";
@@ -319,73 +359,160 @@ function TradeRedirectPanel({ market }: { market?: any }) {
 
 const VISIBLE_CHART_LIMIT = 24;
 
-function IntelHero({ signalUser, totalMarkets }: { signalUser: any; totalMarkets: number }) {
+function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCount, onClick }: {
+  league: typeof LEAGUES[0];
+  marketCount: number;
+  totalVolume: number;
+  topMover?: { name: string; change: string; isPositive: boolean };
+  signalCount: number;
+  onClick: () => void;
+}) {
+  const Icon = league.icon;
+
   return (
-    <div className="border-b border-border bg-background px-4 sm:px-6 py-4 sm:py-5 shrink-0" data-testid="section-intel-hero">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
-            <Target className="w-5 h-5 text-emerald-500" />
-          </div>
-          <div>
-            <h1 className="text-base sm:text-lg font-bold font-mono text-foreground leading-tight" data-testid="text-markets-title">
-              Add Intelligence
-            </h1>
-            <p className="text-[10px] sm:text-xs text-muted-foreground font-mono mt-1 leading-relaxed max-w-lg">
-              Think you have edge? Signal markets you believe are mispriced. Push real prediction intelligence for your favourite teams and sports.
-            </p>
-          </div>
-        </div>
+    <button
+      data-testid={`card-league-${league.id}`}
+      onClick={onClick}
+      className={cn(
+        "group relative w-full text-left border overflow-hidden transition-all duration-300",
+        "hover:scale-[1.01] hover:shadow-lg hover:shadow-black/20",
+        league.borderColor,
+        "bg-gradient-to-br",
+        league.gradient
+      )}
+    >
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
+        <div className={cn("absolute top-0 left-0 w-32 h-32 rounded-full blur-3xl", league.bgAccent)} />
+        <div className={cn("absolute bottom-0 right-0 w-24 h-24 rounded-full blur-2xl", league.bgAccent)} />
+      </div>
 
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-          {signalUser ? (
-            <>
-              <div className="text-center">
-                <div className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-signals">
-                  {signalUser.totalSignals || 0}
-                </div>
-                <div className="text-[8px] font-mono text-muted-foreground uppercase">Signals</div>
-              </div>
-              <div className="w-px h-8 bg-border" />
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-amber-500" />
-                  <span className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-streak">
-                    {signalUser.streak || 0}
-                  </span>
-                </div>
-                <div className="text-[8px] font-mono text-muted-foreground uppercase">Streak</div>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground border border-border/50 px-3 py-2">
-              <Zap className="w-3 h-3 text-emerald-500" />
-              <span>Signal a market to start your streak</span>
+      <div className="relative p-5 sm:p-6">
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className={cn("w-12 h-12 flex items-center justify-center border", league.borderColor, league.bgAccent)}>
+              <Icon className={cn("w-6 h-6", league.textColor)} />
             </div>
-          )}
+            <div>
+              <h2 className={cn("text-lg sm:text-xl font-bold font-mono leading-tight", league.textColor)} data-testid={`text-league-name-${league.id}`}>
+                {league.name}
+              </h2>
+              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{league.tagline}</p>
+            </div>
+          </div>
+          <ChevronRight className={cn("w-5 h-5 transition-transform group-hover:translate-x-1", league.textColor)} />
         </div>
-      </div>
 
-      <div className="flex items-center gap-4 mt-3 text-[9px] font-mono text-muted-foreground">
-        <div className="flex items-center gap-1.5">
-          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Live from Polymarket</span>
+        <p className="text-[11px] text-muted-foreground font-mono leading-relaxed mb-5 max-w-md">
+          {league.description}
+        </p>
+
+        <div className="grid grid-cols-3 gap-3 mb-4">
+          <div className="border border-border/40 bg-background/40 backdrop-blur-sm p-3">
+            <div className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-league-markets-${league.id}`}>
+              {marketCount}
+            </div>
+            <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-wider mt-0.5">Markets</div>
+          </div>
+          <div className="border border-border/40 bg-background/40 backdrop-blur-sm p-3">
+            <div className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-league-volume-${league.id}`}>
+              {formatVolumeDisplay(totalVolume)}
+            </div>
+            <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-wider mt-0.5">Volume</div>
+          </div>
+          <div className="border border-border/40 bg-background/40 backdrop-blur-sm p-3">
+            <div className="text-lg font-bold font-mono text-foreground tabular-nums flex items-center gap-1" data-testid={`text-league-signals-${league.id}`}>
+              <Signal className={cn("w-3.5 h-3.5", league.textColor)} />
+              {signalCount}
+            </div>
+            <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-wider mt-0.5">Signals</div>
+          </div>
         </div>
-        <span>{totalMarkets} markets</span>
-        <div className="flex items-center gap-1">
-          <ChevronUp className="w-3 h-3 text-emerald-500" />
-          <span>= "YES too low"</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <ChevronDown className="w-3 h-3 text-rose-500" />
-          <span>= "YES too high"</span>
+
+        {topMover && (
+          <div className="flex items-center gap-2 border border-border/30 bg-background/30 backdrop-blur-sm px-3 py-2" data-testid={`text-league-topmover-${league.id}`}>
+            <Zap className="w-3 h-3 text-amber-500 shrink-0" />
+            <span className="text-[9px] font-mono text-muted-foreground uppercase">Top Mover</span>
+            <span className="text-[10px] font-mono text-foreground font-medium truncate flex-1">{topMover.name}</span>
+            <span className={cn(
+              "text-[10px] font-mono font-bold tabular-nums flex items-center gap-0.5",
+              topMover.isPositive ? "text-emerald-500" : "text-rose-500"
+            )}>
+              {topMover.isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+              {topMover.change}
+            </span>
+          </div>
+        )}
+
+        <div className={cn(
+          "mt-4 flex items-center justify-center gap-2 py-2.5 border font-mono text-xs font-bold uppercase tracking-wider transition-all",
+          league.borderColor,
+          league.textColor,
+          "group-hover:bg-opacity-20",
+          league.bgAccent,
+          "group-hover:border-opacity-60"
+        )}>
+          <span data-testid={`button-enter-league-${league.id}`}>Enter {league.shortName} Intel</span>
+          <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
-function Leaderboard() {
+function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLeague: (id: string) => void }) {
+  const fp = useMemo(() => getFingerprint(), []);
+
+  const { data: myData } = useQuery({
+    queryKey: ["/api/signals/me", fp],
+    queryFn: async () => {
+      const res = await fetch(`/api/signals/me?fingerprint=${fp}`);
+      if (!res.ok) return { user: null, votes: [] };
+      return res.json();
+    },
+    staleTime: 10000,
+  });
+
+  const leagueMarketIds = useMemo(() => {
+    const result: Record<string, string[]> = {};
+    for (const league of LEAGUES) {
+      result[league.id] = markets
+        .filter((m: any) => league.categories.includes(m.category))
+        .map((m: any) => m.id as string);
+    }
+    return result;
+  }, [markets]);
+
+  const signalQueries = useQueries({
+    queries: LEAGUES.map((league) => ({
+      queryKey: ["/api/signals/agg", league.id],
+      queryFn: async () => {
+        const ids = leagueMarketIds[league.id] || [];
+        if (ids.length === 0) return {};
+        const batchSize = 40;
+        const merged: Record<string, SignalAgg> = {};
+        for (let i = 0; i < ids.length; i += batchSize) {
+          const batch = ids.slice(i, i + batchSize);
+          const res = await fetch(`/api/signals/agg?marketIds=${batch.join(",")}`);
+          if (res.ok) {
+            const data = await res.json();
+            Object.assign(merged, data);
+          }
+        }
+        return merged;
+      },
+      staleTime: 15000,
+      enabled: (leagueMarketIds[league.id] || []).length > 0,
+    })),
+  });
+
+  const signalAggs = useMemo(() => {
+    const merged: Record<string, SignalAgg> = {};
+    signalQueries.forEach((q) => {
+      if (q.data) Object.assign(merged, q.data);
+    });
+    return merged;
+  }, [signalQueries]);
+
   const { data: leaders = [] } = useQuery<any[]>({
     queryKey: ["/api/signals/leaderboard"],
     queryFn: async () => {
@@ -396,321 +523,434 @@ function Leaderboard() {
     staleTime: 30000,
   });
 
-  if (leaders.length === 0) return null;
+  const leagueStats = useMemo(() => {
+    const stats: Record<string, { count: number; volume: number; topMover?: { name: string; change: string; isPositive: boolean }; signalCount: number }> = {};
+    for (const league of LEAGUES) {
+      const leagueMarkets = markets.filter((m: any) => league.categories.includes(m.category));
+      let topMover: { name: string; change: string; isPositive: boolean } | undefined;
+      let maxAbsChange = 0;
+      let totalSignals = 0;
+
+      for (const m of leagueMarkets) {
+        const changeStr = (m.change_pct || "0").replace('%', '').replace('+', '');
+        const absChange = Math.abs(parseFloat(changeStr) || 0);
+        if (absChange > maxAbsChange) {
+          maxAbsChange = absChange;
+          const isPos = parseFloat(changeStr) >= 0;
+          topMover = { name: m.name, change: m.change_pct || "+0%", isPositive: isPos };
+        }
+        const agg = signalAggs[m.id];
+        if (agg) totalSignals += agg.total;
+      }
+
+      stats[league.id] = {
+        count: leagueMarkets.length,
+        volume: leagueMarkets.reduce((s: number, m: any) => s + (m.volume || 0), 0),
+        topMover,
+        signalCount: totalSignals,
+      };
+    }
+    return stats;
+  }, [markets, signalAggs]);
 
   return (
-    <div className="border border-border bg-background p-3 shrink-0" data-testid="section-leaderboard">
-      <div className="flex items-center gap-2 mb-3">
-        <Trophy className="w-3.5 h-3.5 text-amber-500" />
-        <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">Top Signalers</span>
-      </div>
-      <div className="space-y-1.5">
-        {leaders.map((u: any, i: number) => (
-          <div key={u.fingerprint} className="flex items-center gap-2 text-[9px] font-mono">
-            <span className={cn(
-              "w-4 text-center font-bold",
-              i === 0 ? "text-amber-500" : i === 1 ? "text-muted-foreground" : "text-muted-foreground/60"
-            )}>
-              {i + 1}
-            </span>
-            <span className="text-muted-foreground truncate flex-1">
-              {u.fingerprint?.slice(0, 8)}...
-            </span>
-            <span className="text-foreground font-semibold tabular-nums">{u.totalSignals}</span>
-            {u.streak > 0 && (
-              <span className="flex items-center gap-0.5 text-amber-500">
-                <Flame className="w-2.5 h-2.5" />
-                {u.streak}
-              </span>
+    <div className="flex flex-col h-full bg-background overflow-hidden">
+      <div className="border-b border-border bg-background px-4 sm:px-6 py-5 sm:py-6 shrink-0" data-testid="section-intel-hero">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+              <Target className="w-5 h-5 text-emerald-500" />
+            </div>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold font-mono text-foreground leading-tight" data-testid="text-markets-title">
+                Add Intelligence
+              </h1>
+              <p className="text-[11px] sm:text-xs text-muted-foreground font-mono mt-1 leading-relaxed max-w-lg">
+                Choose a league. Signal mispriced markets. Build your edge.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            {myData?.user ? (
+              <>
+                <div className="text-center">
+                  <div className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-signals">
+                    {myData.user.totalSignals || 0}
+                  </div>
+                  <div className="text-[8px] font-mono text-muted-foreground uppercase">Signals</div>
+                </div>
+                <div className="w-px h-8 bg-border" />
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <Flame className="w-3.5 h-3.5 text-amber-500" />
+                    <span className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-streak">
+                      {myData.user.streak || 0}
+                    </span>
+                  </div>
+                  <div className="text-[8px] font-mono text-muted-foreground uppercase">Streak</div>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground border border-border/50 px-3 py-2">
+                <Zap className="w-3 h-3 text-emerald-500" />
+                <span>Pick a league to start</span>
+              </div>
             )}
           </div>
-        ))}
+        </div>
+
+        <div className="flex items-center gap-4 mt-3 text-[9px] font-mono text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Live from Polymarket</span>
+          </div>
+          <span>{markets.length} markets</span>
+          <div className="flex items-center gap-1">
+            <ChevronUp className="w-3 h-3 text-emerald-500" />
+            <span>= "Too low"</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <ChevronDown className="w-3 h-3 text-rose-500" />
+            <span>= "Too high"</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-auto">
+        <div className="flex flex-col lg:flex-row">
+          <div className="flex-1 p-4 sm:p-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+              {LEAGUES.map((league) => {
+                const stats = leagueStats[league.id] || { count: 0, volume: 0, signalCount: 0 };
+                return (
+                  <LeaguePortalCard
+                    key={league.id}
+                    league={league}
+                    marketCount={stats.count}
+                    totalVolume={stats.volume}
+                    topMover={stats.topMover}
+                    signalCount={stats.signalCount}
+                    onClick={() => onSelectLeague(league.id)}
+                  />
+                );
+              })}
+            </div>
+
+            <div className="mt-6 border border-border/40 bg-background/50 p-4" data-testid="section-how-it-works">
+              <div className="flex items-center gap-2 mb-3">
+                <BarChart3 className="w-4 h-4 text-muted-foreground" />
+                <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">How It Works</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0 text-xs font-bold font-mono text-emerald-400">1</div>
+                  <div>
+                    <div className="text-[11px] font-mono font-bold text-foreground">Pick a League</div>
+                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Choose EPL, UCL, or World Cup to view live prediction markets.</div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0 text-xs font-bold font-mono text-blue-400">2</div>
+                  <div>
+                    <div className="text-[11px] font-mono font-bold text-foreground">Signal Mispricing</div>
+                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">See a price that's wrong? Hit "Too Low" or "Too High" to signal your edge.</div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-7 h-7 bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 text-xs font-bold font-mono text-amber-400">3</div>
+                  <div>
+                    <div className="text-[11px] font-mono font-bold text-foreground">Build Your Streak</div>
+                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Signal daily to build your streak and climb the leaderboard.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {leaders.length > 0 && (
+            <div className="w-full lg:w-56 shrink-0 p-4 sm:p-6 lg:border-l lg:border-border">
+              <div className="border border-border bg-background p-3" data-testid="section-leaderboard">
+                <div className="flex items-center gap-2 mb-3">
+                  <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">Top Signalers</span>
+                </div>
+                <div className="space-y-1.5">
+                  {leaders.map((u: any, i: number) => (
+                    <div key={u.fingerprint} className="flex items-center gap-2 text-[9px] font-mono">
+                      <span className={cn(
+                        "w-4 text-center font-bold",
+                        i === 0 ? "text-amber-500" : i === 1 ? "text-muted-foreground" : "text-muted-foreground/60"
+                      )}>
+                        {i + 1}
+                      </span>
+                      <span className="text-muted-foreground truncate flex-1">
+                        {u.fingerprint?.slice(0, 8)}...
+                      </span>
+                      <span className="text-foreground font-semibold tabular-nums">{u.totalSignals}</span>
+                      {u.streak > 0 && (
+                        <span className="flex items-center gap-0.5 text-amber-500">
+                          <Flame className="w-2.5 h-2.5" />
+                          {u.streak}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function MarketDiscovery({ onSelectMarket }: { onSelectMarket: (id: string) => void }) {
-   const queryClient = useQueryClient();
-   const fp = useMemo(() => getFingerprint(), []);
-   const [activeCategory, setActiveCategory] = useState<string>('all');
-   const [searchTerm, setSearchTerm] = useState('');
-   const [sortBy, setSortBy] = useState<SortField>('event');
-   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
-   const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
+function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
+  leagueId: string;
+  markets: any[];
+  onSelectMarket: (id: string) => void;
+  onBack: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const fp = useMemo(() => getFingerprint(), []);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<SortField>('event');
+  const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
 
-   const totalVolume = markets.reduce((sum: number, m: any) => sum + (m.volume || 0), 0);
-   const activeCount = markets.filter((m: any) => m.status === 'active').length;
+  const league = LEAGUES.find(l => l.id === leagueId)!;
+  const Icon = league.icon;
 
-   const { data: myData } = useQuery({
-     queryKey: ["/api/signals/me", fp],
-     queryFn: async () => {
-       const res = await fetch(`/api/signals/me?fingerprint=${fp}`);
-       if (!res.ok) return { user: null, votes: [] };
-       return res.json();
-     },
-     staleTime: 10000,
-   });
+  const leagueMarkets = useMemo(() =>
+    markets.filter((m: any) => league.categories.includes(m.category)),
+    [markets, league]
+  );
 
-   const userVoteMap = useMemo(() => {
-     const map = new Map<string, string>();
-     if (myData?.votes) {
-       for (const v of myData.votes) {
-         map.set(v.marketId, v.signal);
-       }
-     }
-     return map;
-   }, [myData]);
+  const { data: myData } = useQuery({
+    queryKey: ["/api/signals/me", fp],
+    queryFn: async () => {
+      const res = await fetch(`/api/signals/me?fingerprint=${fp}`);
+      if (!res.ok) return { user: null, votes: [] };
+      return res.json();
+    },
+    staleTime: 10000,
+  });
 
-   const filteredAndSorted = React.useMemo(() => {
-      let filtered = markets
-        .filter((m: any) => activeCategory === 'all' || m.category === activeCategory)
-        .filter((m: any) => {
-          if (!searchTerm) return true;
-          const term = searchTerm.toLowerCase();
-          return (m.name || '').toLowerCase().includes(term) ||
-                 (m.event_title || '').toLowerCase().includes(term);
-        });
+  const userVoteMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (myData?.votes) {
+      for (const v of myData.votes) map.set(v.marketId, v.signal);
+    }
+    return map;
+  }, [myData]);
 
-      filtered.sort((a: any, b: any) => {
-        if (sortBy === 'event') {
-          const aEvent = (a.event_title || '').toLowerCase();
-          const bEvent = (b.event_title || '').toLowerCase();
-          const cmp = aEvent.localeCompare(bEvent);
-          if (cmp !== 0) return sortDir === 'desc' ? -cmp : cmp;
-          return (b.yes_price || 0) - (a.yes_price || 0);
-        }
-        let aVal: number, bVal: number;
-        if (sortBy === 'volume') {
-          aVal = a.volume || 0;
-          bVal = b.volume || 0;
-        } else if (sortBy === 'yes_price') {
-          aVal = a.yes_price || 0;
-          bVal = b.yes_price || 0;
-        } else {
-          aVal = parseFloat((a.change_pct || '0').replace('%', '').replace('+', '')) || 0;
-          bVal = parseFloat((b.change_pct || '0').replace('%', '').replace('+', '')) || 0;
-        }
-        return sortDir === 'desc' ? bVal - aVal : aVal - bVal;
-      });
-
-      return filtered;
-   }, [markets, activeCategory, searchTerm, sortBy, sortDir]);
-
-   const chartMarketIds = useMemo(() => {
-     return filteredAndSorted.slice(0, VISIBLE_CHART_LIMIT).map((m: any) => m.id as string);
-   }, [filteredAndSorted]);
-
-   const priceHistoryQueries = useQueries({
-     queries: chartMarketIds.map((id: string) => ({
-       queryKey: [`/api/markets/${id}/price-history`, { interval: "ALL" }],
-       queryFn: async () => {
-         const res = await fetch(`/api/markets/${id}/price-history?interval=ALL`);
-         if (!res.ok) return [];
-         return res.json();
-       },
-       staleTime: 5 * 60 * 1000,
-       retry: 1,
-     })),
-   });
-
-   const priceHistoryMap = useMemo(() => {
-     const map = new Map<string, Array<{ t: number; p: number }>>();
-     chartMarketIds.forEach((id: string, idx: number) => {
-       const query = priceHistoryQueries[idx];
-       if (query?.data && Array.isArray(query.data)) {
-         map.set(id, query.data);
-       }
-     });
-     return map;
-   }, [chartMarketIds, priceHistoryQueries]);
-
-   const visibleMarketIds = useMemo(() => {
-     return filteredAndSorted.map((m: any) => m.id as string);
-   }, [filteredAndSorted]);
-
-   const { data: signalAggs = {} } = useQuery<Record<string, SignalAgg>>({
-     queryKey: ["/api/signals/agg", visibleMarketIds.join(",")],
-     queryFn: async () => {
-       if (visibleMarketIds.length === 0) return {};
-       const res = await fetch(`/api/signals/agg?marketIds=${visibleMarketIds.join(",")}`);
-       if (!res.ok) return {};
-       return res.json();
-     },
-     staleTime: 15000,
-     enabled: visibleMarketIds.length > 0,
-   });
-
-   const signalMutation = useMutation({
-     mutationFn: async ({ marketId, signal }: { marketId: string; signal: string }) => {
-       const res = await fetch("/api/signals", {
-         method: "POST",
-         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ marketId, fingerprint: fp, signal }),
-       });
-       if (!res.ok) throw new Error("Failed to submit signal");
-       return res.json();
-     },
-     onSuccess: () => {
-       queryClient.invalidateQueries({ queryKey: ["/api/signals/me"] });
-       queryClient.invalidateQueries({ queryKey: ["/api/signals/agg"] });
-       queryClient.invalidateQueries({ queryKey: ["/api/signals/leaderboard"] });
-     },
-   });
-
-   const handleSignal = useCallback((marketId: string, signal: string) => {
-     signalMutation.mutate({ marketId, signal });
-   }, [signalMutation]);
-
-   const toggleSort = (field: SortField) => {
-      if (sortBy === field) {
-        setSortDir(prev => prev === 'desc' ? 'asc' : 'desc');
-      } else {
-        setSortBy(field);
-        setSortDir('desc');
+  const filteredAndSorted = useMemo(() => {
+    let filtered = leagueMarkets.filter((m: any) => {
+      if (!searchTerm) return true;
+      const term = searchTerm.toLowerCase();
+      return (m.name || '').toLowerCase().includes(term) || (m.event_title || '').toLowerCase().includes(term);
+    });
+    filtered.sort((a: any, b: any) => {
+      if (sortBy === 'event') {
+        const cmp = (a.event_title || '').toLowerCase().localeCompare((b.event_title || '').toLowerCase());
+        if (cmp !== 0) return sortDir === 'desc' ? -cmp : cmp;
+        return (b.yes_price || 0) - (a.yes_price || 0);
       }
-   };
+      let aVal: number, bVal: number;
+      if (sortBy === 'volume') { aVal = a.volume || 0; bVal = b.volume || 0; }
+      else if (sortBy === 'yes_price') { aVal = a.yes_price || 0; bVal = b.yes_price || 0; }
+      else { aVal = parseFloat((a.change_pct || '0').replace('%', '').replace('+', '')) || 0; bVal = parseFloat((b.change_pct || '0').replace('%', '').replace('+', '')) || 0; }
+      return sortDir === 'desc' ? bVal - aVal : aVal - bVal;
+    });
+    return filtered;
+  }, [leagueMarkets, searchTerm, sortBy, sortDir]);
 
-   const renderMarketCard = useCallback((market: any) => (
-     <MarketCard
-       key={market.id}
-       market={market}
-       priceHistory={priceHistoryMap.get(market.id)}
-       signalAgg={signalAggs[market.id]}
-       userSignal={userVoteMap.get(market.id)}
-       onSignal={handleSignal}
-       onClick={() => onSelectMarket(market.id)}
-     />
-   ), [priceHistoryMap, signalAggs, userVoteMap, handleSignal, onSelectMarket]);
+  const chartMarketIds = useMemo(() => filteredAndSorted.slice(0, VISIBLE_CHART_LIMIT).map((m: any) => m.id as string), [filteredAndSorted]);
 
-   return (
-      <div className="flex flex-col h-full bg-background overflow-hidden">
-         <IntelHero signalUser={myData?.user} totalMarkets={markets.length} />
+  const priceHistoryQueries = useQueries({
+    queries: chartMarketIds.map((id: string) => ({
+      queryKey: [`/api/markets/${id}/price-history`, { interval: "ALL" }],
+      queryFn: async () => {
+        const res = await fetch(`/api/markets/${id}/price-history?interval=ALL`);
+        if (!res.ok) return [];
+        return res.json();
+      },
+      staleTime: 5 * 60 * 1000,
+      retry: 1,
+    })),
+  });
 
-         <div className="flex-1 overflow-auto">
-           <div className="flex flex-col lg:flex-row">
-             <div className="flex-1 p-3 sm:p-5">
-               <div className="flex items-center gap-2 sm:gap-3 mb-3">
-                  <div className="relative flex-1">
-                     <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
-                     <input 
-                        data-testid="input-search-markets"
-                        className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-full transition-all outline-none placeholder:text-muted-foreground font-mono h-9" 
-                        placeholder="Search markets..." 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                     />
-                  </div>
-               </div>
+  const priceHistoryMap = useMemo(() => {
+    const map = new Map<string, Array<{ t: number; p: number }>>();
+    chartMarketIds.forEach((id: string, idx: number) => {
+      const query = priceHistoryQueries[idx];
+      if (query?.data && Array.isArray(query.data)) map.set(id, query.data);
+    });
+    return map;
+  }, [chartMarketIds, priceHistoryQueries]);
 
-               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 shrink-0">
-                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                     {CATEGORY_TABS.map((tab) => (
-                        <button 
-                           key={tab.category}
-                           data-testid={`button-category-${tab.category}`}
-                           onClick={() => setActiveCategory(tab.category)}
-                           className={cn(
-                              "text-[9px] sm:text-[10px] font-bold font-mono px-2.5 py-1.5 transition-all border uppercase tracking-wider whitespace-nowrap shrink-0",
-                              activeCategory === tab.category
-                                 ? "bg-foreground text-background border-foreground" 
-                                 : "bg-transparent text-muted-foreground border-border hover:text-foreground hover:border-foreground/50"
-                           )}
-                        >
-                           {tab.label}
-                        </button>
-                     ))}
-                  </div>
+  const visibleMarketIds = useMemo(() => filteredAndSorted.map((m: any) => m.id as string), [filteredAndSorted]);
 
-                  <div className="flex items-center gap-1 shrink-0">
-                     <span className="text-[9px] text-muted-foreground font-mono uppercase mr-1 hidden sm:inline">Sort</span>
-                     {([
-                       { field: 'event' as SortField, label: 'Event' },
-                       { field: 'volume' as SortField, label: 'Volume' },
-                       { field: 'yes_price' as SortField, label: 'Prob' },
-                       { field: 'change' as SortField, label: 'Change' },
-                     ]).map(({ field, label }) => (
-                       <button
-                         key={field}
-                         data-testid={`button-sort-${field}`}
-                         onClick={() => toggleSort(field)}
-                         className={cn(
-                           "text-[9px] font-mono px-2 py-1 border transition-all uppercase",
-                           sortBy === field
-                             ? "bg-secondary text-foreground border-foreground/30"
-                             : "text-muted-foreground border-border hover:text-foreground"
-                         )}
-                       >
-                         {label} {sortBy === field && (sortDir === 'desc' ? '↓' : '↑')}
-                       </button>
-                     ))}
-                  </div>
-               </div>
+  const { data: signalAggs = {} } = useQuery<Record<string, SignalAgg>>({
+    queryKey: ["/api/signals/agg", visibleMarketIds.join(",")],
+    queryFn: async () => {
+      if (visibleMarketIds.length === 0) return {};
+      const res = await fetch(`/api/signals/agg?marketIds=${visibleMarketIds.join(",")}`);
+      if (!res.ok) return {};
+      return res.json();
+    },
+    staleTime: 15000,
+    enabled: visibleMarketIds.length > 0,
+  });
 
-               {isLoading ? (
-                  <div className="flex-1 flex items-center justify-center py-20">
-                     <div className="flex items-center gap-3">
-                        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                        <span className="text-muted-foreground font-mono text-sm">Loading live markets...</span>
-                     </div>
-                  </div>
-               ) : filteredAndSorted.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center py-20">
-                     <div className="text-center space-y-2">
-                        <p className="text-muted-foreground font-mono text-sm">No markets found</p>
-                        <p className="text-muted-foreground/60 font-mono text-xs">Try adjusting your search or category filter</p>
-                     </div>
-                  </div>
-               ) : (
-                  <>
-                     <div className="text-[9px] text-muted-foreground font-mono mb-3" data-testid="text-market-count">
-                        {filteredAndSorted.length} market{filteredAndSorted.length !== 1 ? 's' : ''}
-                     </div>
-                     {sortBy === 'event' ? (
-                       <div className="space-y-5">
-                         {(() => {
-                           const groups: { title: string; markets: any[] }[] = [];
-                           let current = "";
-                           for (const m of filteredAndSorted) {
-                             const et = m.event_title || "Other";
-                             if (et !== current) {
-                               current = et;
-                               groups.push({ title: et, markets: [m] });
-                             } else {
-                               groups[groups.length - 1].markets.push(m);
-                             }
-                           }
-                           return groups.map((group) => (
-                             <div key={group.title}>
-                               <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background z-10 py-1">
-                                 <div className="w-1 h-4 bg-emerald-500 shrink-0" />
-                                 <h2 className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider truncate">{group.title}</h2>
-                                 <span className="text-[8px] font-mono text-muted-foreground">{group.markets.length}</span>
-                                 <div className="flex-1 h-px bg-border/30" />
-                               </div>
-                               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
-                                 {group.markets.map(renderMarketCard)}
-                               </div>
-                             </div>
-                           ));
-                         })()}
-                       </div>
-                     ) : (
-                       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
-                         {filteredAndSorted.map(renderMarketCard)}
-                       </div>
-                     )}
-                  </>
-               )}
-             </div>
+  const signalMutation = useMutation({
+    mutationFn: async ({ marketId, signal }: { marketId: string; signal: string }) => {
+      const res = await fetch("/api/signals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ marketId, fingerprint: fp, signal }),
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/signals/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/signals/agg"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/signals/leaderboard"] });
+    },
+  });
 
-             <div className="w-full lg:w-56 shrink-0 p-3 sm:p-5 lg:border-l lg:border-border space-y-3">
-               <Leaderboard />
-             </div>
-           </div>
-         </div>
+  const handleSignal = useCallback((marketId: string, signal: string) => {
+    signalMutation.mutate({ marketId, signal });
+  }, [signalMutation]);
+
+  const toggleSort = (field: SortField) => {
+    if (sortBy === field) setSortDir(prev => prev === 'desc' ? 'asc' : 'desc');
+    else { setSortBy(field); setSortDir('desc'); }
+  };
+
+  const renderMarketCard = useCallback((market: any) => (
+    <MarketCard
+      key={market.id}
+      market={market}
+      priceHistory={priceHistoryMap.get(market.id)}
+      signalAgg={signalAggs[market.id]}
+      userSignal={userVoteMap.get(market.id)}
+      onSignal={handleSignal}
+      onClick={() => onSelectMarket(market.id)}
+    />
+  ), [priceHistoryMap, signalAggs, userVoteMap, handleSignal, onSelectMarket]);
+
+  return (
+    <div className="flex flex-col h-full bg-background overflow-hidden">
+      <div className={cn("border-b px-4 sm:px-6 py-4 shrink-0 bg-gradient-to-r", league.gradient, league.borderColor)}>
+        <div className="flex items-center gap-3">
+          <button
+            data-testid="button-back-to-portal"
+            onClick={onBack}
+            className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 text-muted-foreground" />
+          </button>
+          <div className={cn("w-9 h-9 flex items-center justify-center border", league.borderColor, league.bgAccent)}>
+            <Icon className={cn("w-5 h-5", league.textColor)} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h1 className={cn("text-base sm:text-lg font-bold font-mono leading-tight", league.textColor)}>
+              {league.name}
+            </h1>
+            <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+              {leagueMarkets.length} markets | {formatVolumeDisplay(leagueMarkets.reduce((s: number, m: any) => s + (m.volume || 0), 0))} volume
+            </p>
+          </div>
+          <div className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live
+          </div>
+        </div>
       </div>
-   );
+
+      <div className="flex-1 overflow-auto p-3 sm:p-5">
+        <div className="flex items-center gap-2 sm:gap-3 mb-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
+            <input
+              data-testid="input-search-markets"
+              className="bg-background border border-border py-2 pl-9 pr-4 text-xs w-full transition-all outline-none placeholder:text-muted-foreground font-mono h-9"
+              placeholder={`Search ${league.shortName} markets...`}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 mb-4 shrink-0">
+          <div className="text-[9px] text-muted-foreground font-mono" data-testid="text-market-count">
+            {filteredAndSorted.length} market{filteredAndSorted.length !== 1 ? 's' : ''}
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[9px] text-muted-foreground font-mono uppercase mr-1 hidden sm:inline">Sort</span>
+            {([
+              { field: 'event' as SortField, label: 'Event' },
+              { field: 'volume' as SortField, label: 'Volume' },
+              { field: 'yes_price' as SortField, label: 'Prob' },
+              { field: 'change' as SortField, label: 'Change' },
+            ]).map(({ field, label }) => (
+              <button
+                key={field}
+                data-testid={`button-sort-${field}`}
+                onClick={() => toggleSort(field)}
+                className={cn(
+                  "text-[9px] font-mono px-2 py-1 border transition-all uppercase",
+                  sortBy === field ? "bg-secondary text-foreground border-foreground/30" : "text-muted-foreground border-border hover:text-foreground"
+                )}
+              >
+                {label} {sortBy === field && (sortDir === 'desc' ? '↓' : '↑')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredAndSorted.length === 0 ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-center space-y-2">
+              <p className="text-muted-foreground font-mono text-sm">No {league.shortName} markets found</p>
+              <p className="text-muted-foreground/60 font-mono text-xs">Try adjusting your search</p>
+            </div>
+          </div>
+        ) : sortBy === 'event' ? (
+          <div className="space-y-5">
+            {(() => {
+              const groups: { title: string; markets: any[] }[] = [];
+              let current = "";
+              for (const m of filteredAndSorted) {
+                const et = m.event_title || "Other";
+                if (et !== current) { current = et; groups.push({ title: et, markets: [m] }); }
+                else groups[groups.length - 1].markets.push(m);
+              }
+              return groups.map((group) => (
+                <div key={group.title}>
+                  <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background z-10 py-1">
+                    <div className={cn("w-1 h-4 shrink-0", league.id === "epl" ? "bg-purple-500" : league.id === "ucl" ? "bg-blue-500" : "bg-amber-500")} />
+                    <h2 className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider truncate">{group.title}</h2>
+                    <span className="text-[8px] font-mono text-muted-foreground">{group.markets.length}</span>
+                    <div className="flex-1 h-px bg-border/30" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
+                    {group.markets.map(renderMarketCard)}
+                  </div>
+                </div>
+              ));
+            })()}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
+            {filteredAndSorted.map(renderMarketCard)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: string | null }) {
@@ -1148,13 +1388,38 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
 
 export default function Markets() {
   const [activeMarket, setActiveMarket] = useState<string | null>(null);
+  const [activeLeague, setActiveLeague] = useState<string | null>(null);
+  const { data: markets = [], isLoading } = useQuery<any[]>({ queryKey: ["/api/markets"] });
+
+  if (isLoading) {
+    return (
+      <TerminalLayout>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex items-center gap-3">
+            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+            <span className="text-muted-foreground font-mono text-sm">Loading live markets...</span>
+          </div>
+        </div>
+      </TerminalLayout>
+    );
+  }
 
   return (
     <TerminalLayout>
       {activeMarket ? (
-         <ActiveMarketView onBack={() => setActiveMarket(null)} marketId={activeMarket} />
+        <ActiveMarketView onBack={() => setActiveMarket(null)} marketId={activeMarket} />
+      ) : activeLeague ? (
+        <LeagueView
+          leagueId={activeLeague}
+          markets={markets}
+          onSelectMarket={(id: string) => setActiveMarket(id)}
+          onBack={() => setActiveLeague(null)}
+        />
       ) : (
-         <MarketDiscovery onSelectMarket={(id: string) => setActiveMarket(id)} />
+        <PortalLanding
+          markets={markets}
+          onSelectLeague={(id: string) => setActiveLeague(id)}
+        />
       )}
     </TerminalLayout>
   );
