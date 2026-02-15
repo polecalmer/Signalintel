@@ -587,66 +587,25 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
-      <div className="border-b border-border bg-background px-4 sm:px-6 py-5 sm:py-6 shrink-0" data-testid="section-intel-hero">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
-              <Target className="w-5 h-5 text-emerald-500" />
-            </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold font-mono text-foreground leading-tight" data-testid="text-markets-title">
-                Add Intelligence
-              </h1>
-              <p className="text-[11px] sm:text-xs text-muted-foreground font-mono mt-1 leading-relaxed max-w-lg">
-                Choose a league. Signal mispriced markets. Build your edge.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            {myData?.user ? (
-              <>
-                <div className="text-center">
-                  <div className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-signals">
-                    {myData.user.totalSignals || 0}
-                  </div>
-                  <div className="text-[8px] font-mono text-muted-foreground uppercase">Signals</div>
-                </div>
-                <div className="w-px h-8 bg-border" />
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1">
-                    <Flame className="w-3.5 h-3.5 text-amber-500" />
-                    <span className="text-sm font-bold font-mono text-foreground tabular-nums" data-testid="text-my-streak">
-                      {myData.user.streak || 0}
-                    </span>
-                  </div>
-                  <div className="text-[8px] font-mono text-muted-foreground uppercase">Streak</div>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground border border-border/50 px-3 py-2">
-                <Zap className="w-3 h-3 text-emerald-500" />
-                <span>Pick a league to start</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 mt-3 text-[9px] font-mono text-muted-foreground">
-          <div className="flex items-center gap-1.5">
+      <div className="px-4 sm:px-6 pt-4 pb-2 shrink-0 flex items-center justify-between" data-testid="section-intel-hero">
+        <div className="flex items-center gap-3">
+          <h1 className="text-base font-bold font-mono text-foreground" data-testid="text-markets-title">
+            Markets
+          </h1>
+          <div className="flex items-center gap-1.5 text-[9px] font-mono text-muted-foreground">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Live from Polymarket</span>
-          </div>
-          <span>{markets.length} markets</span>
-          <div className="flex items-center gap-1">
-            <ChevronUp className="w-3 h-3 text-emerald-500" />
-            <span>= "Too low"</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <ChevronDown className="w-3 h-3 text-rose-500" />
-            <span>= "Too high"</span>
+            <span>{markets.length} live</span>
           </div>
         </div>
+        {myData?.user && (
+          <div className="flex items-center gap-3 text-[10px] font-mono text-muted-foreground">
+            <span data-testid="text-my-signals"><span className="text-foreground font-bold tabular-nums">{myData.user.totalSignals || 0}</span> signals</span>
+            <span className="flex items-center gap-1" data-testid="text-my-streak">
+              <Flame className="w-3 h-3 text-amber-500" />
+              <span className="text-foreground font-bold tabular-nums">{myData.user.streak || 0}</span>
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
