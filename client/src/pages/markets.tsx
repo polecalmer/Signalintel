@@ -404,7 +404,7 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
     : null;
 
   return (
-    <div className="w-full text-left bg-background border border-border hover:border-emerald-500/40 transition-all flex flex-col group overflow-hidden">
+    <div className="w-full text-left bg-background border border-border hover:border-emerald-500/40 transition-all flex flex-col group overflow-hidden min-h-[280px]">
       <button
         data-testid={`card-market-${market.id}`}
         onClick={onClick}
@@ -437,8 +437,8 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
           </span>
         </div>
 
-        <div className="px-1 flex-1 min-h-[80px]">
-          <MiniSparkline data={priceHistory || []} color={chartColor} height={80} />
+        <div className="px-1 flex-1 min-h-[120px]">
+          <MiniSparkline data={priceHistory || []} color={chartColor} height={120} />
         </div>
       </button>
 
@@ -1110,7 +1110,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
               {filteredUncategorized.map(renderMarketCard)}
             </div>
           </div>
