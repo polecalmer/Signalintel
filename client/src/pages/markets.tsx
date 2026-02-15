@@ -32,6 +32,15 @@ import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineCh
 import leagueEplImg from "@/assets/images/league-epl.png";
 import leagueUclImg from "@/assets/images/league-ucl.png";
 import leagueWcImg from "@/assets/images/league-wc.png";
+import mispricingTitleImg from "@/assets/images/mispricing-title.jpg";
+import mispricingTop4Img from "@/assets/images/mispricing-top4.jpg";
+import mispricingRelegationImg from "@/assets/images/mispricing-relegation.jpg";
+
+const MISPRICING_IMAGES: Record<string, string> = {
+  "title-race": mispricingTitleImg,
+  "top4-race": mispricingTop4Img,
+  "relegation-battle": mispricingRelegationImg,
+};
 
 function getFingerprint(): string {
   const key = "signal_fp";
@@ -326,21 +335,29 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
   );
 }
 
-function MispricingBanner({ insight }: {
+function MispricingBanner({ insight, categoryId }: {
   insight: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
+  categoryId: string;
 }) {
-  const isUndervalued = insight.direction === "undervalued";
-  const color = isUndervalued ? "#10b981" : "#f43f5e";
+  const color = "#c084fc";
+  const bgImage = MISPRICING_IMAGES[categoryId];
 
   return (
     <div
       data-testid="banner-mispricing"
       className="group relative w-full overflow-hidden mt-3"
     >
+      {bgImage && (
+        <img
+          src={bgImage}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+      )}
       <div
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.7) 50%, ${color}08 100%)`,
+          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,0.4) 100%)`,
         }}
       />
       <div
@@ -356,7 +373,7 @@ function MispricingBanner({ insight }: {
               className="text-[9px] font-mono font-bold uppercase tracking-widest"
               style={{ color: `${color}cc` }}
             >
-              {isUndervalued ? "Undervalued" : "Overvalued"}
+              Signal Insight
             </span>
           </div>
           <p className="text-[11px] sm:text-xs font-mono text-white/90 leading-snug">{insight.insight}</p>
@@ -400,7 +417,7 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
       <div className="px-3 pb-3 flex-1">
         <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
         <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
-        {mispricingInsight && <MispricingBanner insight={mispricingInsight} />}
+        {mispricingInsight && <MispricingBanner insight={mispricingInsight} categoryId={category.id} />}
       </div>
     </div>
   );
