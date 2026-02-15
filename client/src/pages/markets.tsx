@@ -343,7 +343,7 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
   const CatIcon = categoryIcon;
 
   return (
-    <div data-testid={`section-race-${category.id}`} className="bg-background flex flex-col">
+    <div data-testid={`section-race-${category.id}`} className="bg-background flex flex-col min-h-[320px]">
       <div
         className="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none transition-colors hover:bg-white/[0.015]"
         onClick={() => setExpanded(e => !e)}
@@ -359,24 +359,9 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
       </div>
 
       {expanded && (
-        <div className="px-3 pb-3 flex-1">
+        <div className="px-3 pb-3 flex-1 flex flex-col justify-center">
           <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
           <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
-          {markets.length > 4 && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[7px] font-mono text-white/20 uppercase tracking-widest mr-1">+{markets.length - 4}</span>
-              {markets.slice(4).map(m => (
-                <button
-                  key={m.id}
-                  className="text-[8px] font-mono text-white/30 hover:text-white/60 transition-colors cursor-pointer"
-                  onClick={() => onSelectMarket(m.id)}
-                  data-testid={`button-runner-${m.id}`}
-                >
-                  {m.name} <span className="tabular-nums text-white/15">{(m.yes_price || 0)}%</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>
