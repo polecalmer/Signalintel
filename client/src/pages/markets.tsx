@@ -1325,7 +1325,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                 <div className="flex-1 h-full" style={{ background: homeColor }} />
                                 <div className="flex-1 h-full" style={{ background: awayColor }} />
                               </div>
-                              <div className="relative h-full flex flex-col justify-end p-4">
+                              <div className="absolute inset-0 flex flex-col justify-end p-4 z-10">
                                 <div className="flex items-center justify-center gap-3 mb-3">
                                   <div className="text-right flex-1">
                                     <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate">{homeTeam}</p>
@@ -1459,7 +1459,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                   }}
                                 />
                                 <div className="absolute top-0 left-0 right-0 h-[3px]" style={{ background: `linear-gradient(to right, ${color}, ${color}40, transparent)` }} />
-                                <div className="relative h-full flex flex-col justify-end p-4">
+                                <div className="absolute inset-0 flex flex-col justify-end p-4 z-10">
                                   <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight mb-1 line-clamp-2">{topMarket.name}</p>
                                   {title !== topMarket.name && (
                                     <p className="text-[9px] font-mono text-white/30 truncate mb-2">{title}</p>
