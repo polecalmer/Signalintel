@@ -15,9 +15,11 @@ declare module "http" {
   }
 }
 
+const isDev = process.env.NODE_ENV !== "production";
+
 app.use(
   helmet({
-    contentSecurityPolicy: {
+    contentSecurityPolicy: isDev ? false : {
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'"],
