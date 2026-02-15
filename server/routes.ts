@@ -90,7 +90,16 @@ export async function registerRoutes(
       const yesPercent = market.yes_price;
       const noPercent = market.no_price;
 
-      const marketPrompt = `Evaluate whether this prediction market is accurately priced based on statistical evidence. Use get_prediction_markets and get_standings_results tools to gather data.
+      const marketPrompt = `Evaluate whether this prediction market is accurately priced. Gather as much relevant data as possible before forming your verdict. You MUST call multiple tools — do not rely on a single data source.
+
+REQUIRED DATA GATHERING (call ALL relevant tools):
+1. get_standings_results — league table position, form, points, goal difference
+2. get_fixture_difficulty — upcoming fixture schedule and difficulty ratings
+3. get_prediction_markets — cross-reference with other related markets
+4. get_player_stats — key players' form, fitness, and availability (search for 2-3 star players on the relevant team)
+5. get_injury_news — check for injuries/suspensions affecting the team
+6. get_gw_projections — projected performance data if available
+7. get_dgw_bgw_intel — check for double/blank gameweek impacts
 
 MARKET DETAILS:
 - Name: ${market.name}
@@ -102,7 +111,7 @@ MARKET DETAILS:
 - End Date: ${market.end_date || "N/A"}
 - Description: ${market.description || "N/A"}
 
-Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points), **ANALYSIS** (2-3 short paragraphs), **FAIR VALUE ESTIMATE** (probability range). Max 300 words. Bloomberg terminal tone.`;
+Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points with data from multiple sources), **ANALYSIS** (2-3 short paragraphs cross-referencing standings, fixtures, player form, and injury status), **FAIR VALUE ESTIMATE** (probability range with reasoning). Max 400 words. Bloomberg terminal tone. Cite specific numbers from the tools you called.`;
 
       let ended = false;
       const safeEnd = () => {
