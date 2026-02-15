@@ -686,31 +686,25 @@ OUTPUT FORMAT (strict — no deviations):
 
       const message = await anthropic.messages.create({
         model: "claude-haiku-4-5",
-        max_tokens: 1024,
+        max_tokens: 512,
         messages: [
           {
             role: "user",
-            content: `You are a sharp sports betting analyst. Look at these Premier League prediction market probabilities and find markets that seem MISPRICED — where the probability doesn't match what you'd expect from the actual football situation.
+            content: `Here are Premier League prediction market probabilities:
 
 ${marketsDesc}
 
-For each category, generate ONE punchy, provocative insight about a potentially mispriced market. The tone should be confident, slightly confrontational — challenging the reader like "With X points clear and Y form, do you REALLY think Z only has a W% chance?"
+For each category, pick the team whose price looks most interesting and write a SHORT provocative question challenging whether the market has it right.
 
-Use your knowledge of Premier League football to make the case. Reference plausible football context (typical points gaps, form runs, squad depth, fixture congestion, historical precedent etc.) to justify why the market price seems off. Keep it grounded but provocative.
+STRICT RULES:
+- ONLY reference the team name and their exact price shown above. Do NOT invent points totals, league positions, win streaks, point gaps, or any other stats.
+- Maximum 20 words for the insight. Think: "Do you REALLY think [Team] only has a [X]% chance of [outcome]?"
+- No reasoning field needed — leave it as an empty string.
 
-Return a JSON array with one object per category:
-[
-  {
-    "categoryId": "title-race",
-    "team": "Team Name",
-    "currentPrice": 28,
-    "direction": "undervalued" or "overvalued",
-    "insight": "The provocative one-liner insight text",
-    "reasoning": "A brief 10-15 word supporting fact"
-  }
-]
+Return a JSON array:
+[{"categoryId":"title-race","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short punchy question under 20 words","reasoning":""}]
 
-Return ONLY the JSON array, no markdown fences.`
+Return ONLY the JSON array.`
           }
         ],
       });
