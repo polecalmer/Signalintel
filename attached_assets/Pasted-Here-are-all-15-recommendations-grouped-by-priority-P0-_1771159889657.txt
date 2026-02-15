@@ -1,0 +1,57 @@
+Here are all 15 recommendations, grouped by priority:
+
+---
+
+## P0 -- Security (Address Immediately)
+
+**1. Strengthen admin auth** -- `requireAdmin` compares `x-admin-token` to the raw `ADMIN_PASSWORD` env var. The login endpoint returns the password itself as the token (`{ ok: true, token: password }`). No JWTs, no expiration, no token rotation. No dedicated rate limiting on `/api/admin/login`.
+- Files: `server/routes.ts:49-56, 545-556`
+
+**2. Fix CORS default + CSRF** -- CORS falls back to `origin: true` (allow ALL origins) when `ALLOWED_ORIGINS` is not set. State-changing POST endpoints (`/api/trades`, `/api/scout/execute-trade`, `/api/admin/login`) have no CSRF protection.
+- Files: `server/index.ts:45`, `server/routes.ts`
+
+---
+
+## P1 -- High Impact
+
+**3. Implement Portfolio page** -- The page is a "Coming Soon" placeholder, but the `trades` and `positions` DB tables, Zod schemas, and API endpoints all already exist. Wire them up with P&L, equity curve, positions view, and trade history.
+- Files: `client/src/pages/dashboard.tsx`
+
+**4. Centralize FPL bootstrap cache** -- `bootstrap-static` is fetched and cached independently in 5+ server modules (scout.ts, scout-tools.ts, fpl.ts, simulations.ts, edge-engine.ts, market-analysis.ts). Redundant API calls, stale data risk, wasted memory.
+- Fix: New `server/fpl-cache.ts` module, update all consumers.
+
+**5. Decompose simulations.tsx** -- 2,321 lines in one file containing 4 distinct features (GW Simulator, Transfer Planner, Leakage Detector, Squad Test Mode). Hard to maintain, review, or test.
+- File: `client/src/pages/simulations.tsx`
+
+**6. Add code splitting** -- All 9 pages imported eagerly in App.tsx. No `React.lazy()` anywhere. Entire JS bundle loaded on first visit.
+- File: `client/src/App.tsx` (~20-line change)
+
+---
+
+## P2 -- Medium Impact
+
+**7. Expand test coverage** -- 4 test files / ~400 LOC total. Missing: edge engine, simulations, streaming, API integration, auth flows, database, 8 of 9 page components.
+
+**8. Add retry logic** -- `p-retry` is installed but unused. Core modules (FPL, Polymarket, Claude) fail silently on network errors. Pattern already exists in `replit_integrations/batch/utils.ts`.
+
+**9. Create `.env.example`** -- 9 required/optional env vars discoverable only by reading code.
+
+**10. Remove dead code** -- `streamMarketAnalysis()` in `market-analysis.ts` is never called. The actual endpoint uses `streamScoutResponse()` from scout.ts instead.
+
+---
+
+## P3 -- Polish
+
+**11. Add React error boundaries** -- No error boundaries anywhere. A runtime error in one page crashes the entire app.
+
+**12. Add loading skeletons** -- Pages use bare `Loader2` spinners despite a `skeleton.tsx` component being available in the UI library.
+
+**13. Clean up `getModelForIntent`** -- Intent classification exists but all paths return `claude-opus-4-6`. Dead complexity.
+
+**14. Rename `dashboard.tsx` to `portfolio.tsx`** -- Route is `/portfolio`, file is `dashboard.tsx`, component is `Portfolio`. Naming confusion.
+
+**15. Bundle analysis** -- Add `rollup-plugin-visualizer` to identify large dependencies and inform tree-shaking decisions.
+
+---
+
+Which of these would you like me to implement?

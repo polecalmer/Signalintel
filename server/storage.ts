@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { db } from "./db";
 import {
   type User, type InsertUser, users,
