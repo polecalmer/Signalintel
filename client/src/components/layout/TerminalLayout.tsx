@@ -5,15 +5,9 @@ import {
   TrendingUp, 
   Wallet, 
   Trophy, 
-  Settings, 
-  LogOut,
-  Bell,
-  Search,
   Menu,
   X,
   ChevronRight,
-  Zap,
-  Activity,
   Radar,
   FileText,
   Calculator,
@@ -22,7 +16,6 @@ import {
   Sun,
   BarChart3,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 function getSessionId() {
@@ -56,17 +49,21 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavIte
   </Link>
 );
 
-const NAV_ITEMS = [
+const MAIN_NAV_ITEMS = [
   { href: "/", icon: LayoutDashboard, label: "Terminal" },
   { href: "/markets", icon: TrendingUp, label: "Markets" },
-  { href: "/research", icon: FileText, label: "Analysis" },
-  { href: "/simulations", icon: Calculator, label: "Transfers & Squad" },
-  { href: "/history", icon: Database, label: "Player Data" },
   { href: "/scout", icon: Radar, label: "Scout AI" },
   { href: "/vaults", icon: Trophy, label: "Mini-Leagues" },
   { href: "/portfolio", icon: Wallet, label: "Portfolio" },
-  { href: "/status", icon: BarChart3, label: "Status" },
 ];
+
+const SECONDARY_NAV_ITEMS = [
+  { href: "/research", icon: FileText, label: "Analysis" },
+  { href: "/simulations", icon: Calculator, label: "Transfers & Squad" },
+  { href: "/history", icon: Database, label: "Player Data" },
+];
+
+const ALL_NAV_ITEMS = [...MAIN_NAV_ITEMS, ...SECONDARY_NAV_ITEMS];
 
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -143,10 +140,21 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
             </div>
          </div>
 
-         <div className="flex items-center gap-2 sm:gap-4">
+         <div className="flex items-center gap-2 sm:gap-3">
+             <Link
+               href="/status"
+               className={cn(
+                 "p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border",
+                 location === "/status" && "bg-secondary border-border"
+               )}
+               data-testid="button-status"
+             >
+               <BarChart3 className="w-4 h-4" />
+             </Link>
              <button 
                onClick={() => setIsDark(!isDark)}
                className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
+               data-testid="button-theme-toggle"
              >
                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
              </button>
@@ -165,7 +173,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex-1 py-2">
-              {NAV_ITEMS.map(item => (
+              {ALL_NAV_ITEMS.map(item => (
                 <NavItem
                   key={item.href}
                   href={item.href}
@@ -186,7 +194,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
           sidebarCollapsed ? "w-14" : "w-52"
         )}>
           <div className="flex-1 py-4 space-y-0">
-            {NAV_ITEMS.map(item => (
+            {MAIN_NAV_ITEMS.map(item => (
               <NavItem
                 key={item.href}
                 href={item.href}
@@ -208,6 +216,29 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
         <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
             {children}
+
+            <div className="flex h-9 border-t border-border bg-background shrink-0 items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2">
+              {SECONDARY_NAV_ITEMS.map(item => {
+                const Icon = item.icon;
+                const isActive = location === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    data-testid={`button-secondary-nav-${item.label.toLowerCase().replace(/\s/g, "-")}`}
+                    className={cn(
+                      "flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 transition-all text-[9px] sm:text-[10px] font-mono uppercase tracking-wider",
+                      isActive
+                        ? "text-foreground bg-secondary font-bold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                    )}
+                  >
+                    <Icon size={13} />
+                    <span className="hidden sm:inline">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
         </main>
       </div>
     </div>
