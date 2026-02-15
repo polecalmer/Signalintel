@@ -24,7 +24,8 @@ import {
   Crown,
   ChevronRight,
   BarChart3,
-  Signal
+  Signal,
+  Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
@@ -77,14 +78,16 @@ const LEAGUES = [
   },
   {
     id: "worldcup",
-    name: "World Cup",
+    name: "World Cup 2026",
     shortName: "WC",
     categories: ["worldcup"],
     icon: Trophy,
     accentColor: "#f59e0b",
     image: leagueWcImg,
-    tagline: "The biggest stage in football",
+    tagline: "USA, Mexico & Canada",
     description: "Qualifiers, tournament winner, group predictions.",
+    locked: true,
+    lockedUntil: new Date("2026-06-11T00:00:00Z"),
   },
 ];
 
@@ -353,6 +356,20 @@ function TradeRedirectPanel({ market }: { market?: any }) {
 
 const VISIBLE_CHART_LIMIT = 24;
 
+function useCountdown(target: Date) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const diff = Math.max(0, target.getTime() - now);
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+  return { days, hours, minutes, seconds, isOver: diff === 0 };
+}
+
 function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCount, onClick }: {
   league: typeof LEAGUES[0];
   marketCount: number;
@@ -361,75 +378,114 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
   signalCount: number;
   onClick: () => void;
 }) {
-  const Icon = league.icon;
   const color = league.accentColor;
+  const isLocked = !!(league as any).locked && !!(league as any).lockedUntil;
+  const countdown = useCountdown(isLocked ? (league as any).lockedUntil : new Date());
 
   return (
     <div
       data-testid={`card-league-${league.id}`}
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}
-      className="group relative w-full overflow-hidden cursor-pointer transition-all duration-500"
+      onClick={isLocked ? undefined : onClick}
+      role={isLocked ? undefined : "button"}
+      tabIndex={isLocked ? undefined : 0}
+      onKeyDown={isLocked ? undefined : (e) => { if (e.key === 'Enter') onClick(); }}
+      className={cn(
+        "group relative w-full overflow-hidden transition-all duration-500",
+        isLocked ? "cursor-default" : "cursor-pointer"
+      )}
       style={{ aspectRatio: "3/1" }}
     >
       <img
         src={league.image}
         alt={league.name}
-        className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        className={cn(
+          "absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out",
+          isLocked ? "grayscale brightness-50" : "group-hover:scale-[1.03]"
+        )}
       />
       <div
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`,
+          background: isLocked
+            ? `linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.75) 50%, rgba(0,0,0,0.5) 100%)`
+            : `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`,
         }}
       />
-      <div
-        className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
-        style={{ background: `linear-gradient(to right, ${color}, ${color}60, transparent)` }}
-      />
+      {!isLocked && (
+        <div
+          className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
+          style={{ background: `linear-gradient(to right, ${color}, ${color}60, transparent)` }}
+        />
+      )}
 
       <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight text-white" data-testid={`text-league-name-${league.id}`}>
-            {league.name}
-          </h2>
-          <p className="text-[10px] text-white/40 font-mono mt-0.5">{league.tagline}</p>
-        </div>
-
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-            <span className="text-[10px] font-mono text-white/50">
-              <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span> markets
-            </span>
-            <span className="text-[10px] font-mono text-white/50">
-              <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span> vol
-            </span>
-            <span className="text-[10px] font-mono text-white/50 flex items-center gap-1">
-              <Signal className="w-3 h-3" style={{ color }} />
-              <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span>
-            </span>
-            {topMover && (
-              <span className="text-[10px] font-mono text-white/50 items-center gap-1 hidden sm:flex" data-testid={`text-league-topmover-${league.id}`}>
-                <Zap className="w-3 h-3 text-amber-400" />
-                <span className="text-white/70 truncate max-w-[120px]">{topMover.name}</span>
-                <span className={cn("font-bold tabular-nums", topMover.isPositive ? "text-emerald-400" : "text-rose-400")}>
-                  {topMover.change}
-                </span>
-              </span>
-            )}
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className={cn("text-lg sm:text-xl font-bold font-mono leading-tight", isLocked ? "text-white/50" : "text-white")} data-testid={`text-league-name-${league.id}`}>
+              {league.name}
+            </h2>
+            <p className={cn("text-[10px] font-mono mt-0.5", isLocked ? "text-white/25" : "text-white/40")}>{league.tagline}</p>
           </div>
-
-          <span
-            className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2"
-            style={{ color }}
-            data-testid={`button-enter-league-${league.id}`}
-          >
-            Enter
-            <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
+          {isLocked && (
+            <Lock className="w-4 h-4 text-white/30 shrink-0" />
+          )}
         </div>
+
+        {isLocked ? (
+          <div className="flex items-end justify-between gap-4">
+            <div className="flex items-center gap-3 sm:gap-5">
+              {[
+                { value: countdown.days, label: "days" },
+                { value: countdown.hours, label: "hrs" },
+                { value: countdown.minutes, label: "min" },
+                { value: countdown.seconds, label: "sec" },
+              ].map((unit) => (
+                <div key={unit.label} className="text-center">
+                  <div className="text-lg sm:text-xl font-bold font-mono tabular-nums" style={{ color: `${color}90` }}>
+                    {String(unit.value).padStart(2, "0")}
+                  </div>
+                  <div className="text-[8px] font-mono uppercase tracking-wider text-white/30">{unit.label}</div>
+                </div>
+              ))}
+            </div>
+            <span className="text-[10px] font-mono text-white/30 uppercase tracking-wider" data-testid={`button-enter-league-${league.id}`}>
+              Coming Soon
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-end justify-between gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+              <span className="text-[10px] font-mono text-white/50">
+                <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span> markets
+              </span>
+              <span className="text-[10px] font-mono text-white/50">
+                <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span> vol
+              </span>
+              <span className="text-[10px] font-mono text-white/50 flex items-center gap-1">
+                <Signal className="w-3 h-3" style={{ color }} />
+                <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span>
+              </span>
+              {topMover && (
+                <span className="text-[10px] font-mono text-white/50 items-center gap-1 hidden sm:flex" data-testid={`text-league-topmover-${league.id}`}>
+                  <Zap className="w-3 h-3 text-amber-400" />
+                  <span className="text-white/70 truncate max-w-[120px]">{topMover.name}</span>
+                  <span className={cn("font-bold tabular-nums", topMover.isPositive ? "text-emerald-400" : "text-rose-400")}>
+                    {topMover.change}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <span
+              className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2"
+              style={{ color }}
+              data-testid={`button-enter-league-${league.id}`}
+            >
+              Enter
+              <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
