@@ -90,7 +90,7 @@ export async function registerRoutes(
       const yesPercent = market.yes_price;
       const noPercent = market.no_price;
 
-      const marketPrompt = `Evaluate whether this prediction market is accurately priced. Gather as much relevant data as possible before forming your verdict. You MUST call multiple tools — do not rely on a single data source.
+      const marketPrompt = `Evaluate whether this prediction market is accurately priced. You MUST call tools first, then ONLY cite data that appears in tool results.
 
 REQUIRED DATA GATHERING (call ALL relevant tools):
 1. get_standings_results — league table position, form, points, goal difference
@@ -111,7 +111,14 @@ MARKET DETAILS:
 - End Date: ${market.end_date || "N/A"}
 - Description: ${market.description || "N/A"}
 
-Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points with data from multiple sources), **ANALYSIS** (2-3 short paragraphs cross-referencing standings, fixtures, player form, and injury status), **FAIR VALUE ESTIMATE** (probability range with reasoning). Max 400 words. Bloomberg terminal tone. Cite specific numbers from the tools you called.`;
+ANTI-HALLUCINATION RULES (CRITICAL — violations will be flagged):
+- You may ONLY cite statistics, numbers, standings positions, points totals, goal differences, form ratings, and player data that appear VERBATIM in your tool results.
+- If a tool did not return a specific number, DO NOT invent it. Say "data unavailable" instead.
+- DO NOT fabricate win/loss records, historical stats, or match results that were not in tool output.
+- DO NOT use phrases like "historically tend to", "traditionally strong", "known for being" — these are narrative fabrication.
+- Every number you cite must have a source in your tool data. If you cannot trace a stat back to a tool result, delete it.
+
+Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points — ONLY stats from tool results), **ANALYSIS** (2-3 short paragraphs cross-referencing tool data), **FAIR VALUE ESTIMATE** (probability range with reasoning). Max 400 words. Bloomberg terminal tone.`;
 
       let ended = false;
       const safeEnd = () => {
