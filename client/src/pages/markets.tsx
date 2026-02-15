@@ -362,8 +362,7 @@ function MispricingBanner({ insight }: {
               </span>
               <Zap className={cn("w-2.5 h-2.5", isUndervalued ? "text-emerald-400/40" : "text-rose-400/40")} />
             </div>
-            <p className="text-[11px] font-mono text-white/80 leading-relaxed">{insight.insight}</p>
-            <p className="text-[9px] font-mono text-white/30 mt-1">{insight.reasoning}</p>
+            <p className="text-[11px] font-mono text-white/80 leading-snug">{insight.insight}</p>
           </div>
         </div>
       </div>
