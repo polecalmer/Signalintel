@@ -443,14 +443,28 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
      setAnalysisGenerated(false);
 
      try {
-       const res = await fetch(`/api/markets/${marketId}/analysis`, { method: "POST" });
-       if (!res.ok) throw new Error("Failed to generate analysis");
+       const controller = new AbortController();
+       const timeout = setTimeout(() => controller.abort(), 120000);
+
+       const res = await fetch(`/api/markets/${marketId}/analysis`, { 
+         method: "POST",
+         signal: controller.signal,
+       });
+       
+       if (!res.ok) {
+         clearTimeout(timeout);
+         throw new Error("Server error");
+       }
 
        const reader = res.body?.getReader();
-       if (!reader) throw new Error("No response stream");
+       if (!reader) {
+         clearTimeout(timeout);
+         throw new Error("No response stream");
+       }
 
        const decoder = new TextDecoder();
        let buffer = "";
+       let receivedData = false;
 
        while (true) {
          const { done, value } = await reader.read();
@@ -465,6 +479,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
            try {
              const event = JSON.parse(line.slice(6));
              if (event.type === "chunk") {
+               receivedData = true;
                setAnalysis(prev => prev + event.text);
                if (analysisRef.current) {
                  analysisRef.current.scrollTop = analysisRef.current.scrollHeight;
@@ -472,13 +487,28 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
              } else if (event.type === "done") {
                setAnalysisGenerated(true);
              } else if (event.type === "error") {
-               setAnalysis(prev => prev + "\n\n[Error: " + event.error + "]");
+               if (!receivedData) {
+                 setAnalysis("Analysis temporarily unavailable. Please try again.");
+               } else {
+                 setAnalysis(prev => prev + "\n\n[Analysis interrupted]");
+               }
+               setAnalysisGenerated(true);
              }
            } catch {}
          }
        }
+
+       clearTimeout(timeout);
+
+       if (receivedData) {
+         setAnalysisGenerated(true);
+       }
      } catch (err: any) {
-       setAnalysis("Failed to generate analysis. Please try again.");
+       const msg = err?.name === "AbortError" 
+         ? "Analysis timed out. Please try again." 
+         : "Failed to generate analysis. Please try again.";
+       setAnalysis(msg);
+       setAnalysisGenerated(true);
      } finally {
        setAnalysisLoading(false);
      }
@@ -588,7 +618,7 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
                  {/* Chart Toolbar */}
                  <div className="h-10 border-b border-border flex items-center px-2 sm:px-4 gap-2 sm:gap-4 bg-background overflow-x-auto no-scrollbar">
                     <div className="flex items-center bg-background p-0.5 border border-border shrink-0">
-                       {["1H", "4H", "1D", "1W", "1M", "ALL"].map((tf) => (
+                       {["1H", "4H", "1D", "1W", "1M", "3M", "ALL"].map((tf) => (
                           <button 
                              key={tf} 
                              data-testid={`button-timeframe-${tf}`}

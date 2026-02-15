@@ -394,6 +394,7 @@ export async function fetchPriceHistory(
     "1D": "1d",
     "1W": "1w",
     "1M": "1m",
+    "3M": "all",
     "ALL": "all",
   };
   const clobInterval = intervalMap[interval] || "1d";
@@ -405,7 +406,15 @@ export async function fetchPriceHistory(
   }
 
   try {
-    const url = `https://clob.polymarket.com/prices-history?market=${tokenId}&interval=${clobInterval}&fidelity=60`;
+    const fidelityMap: Record<string, number> = {
+      "1h": 60,
+      "1d": 120,
+      "1w": 200,
+      "1m": 300,
+      "all": 500,
+    };
+    const fidelity = fidelityMap[clobInterval] || 120;
+    const url = `https://clob.polymarket.com/prices-history?market=${tokenId}&interval=${clobInterval}&fidelity=${fidelity}`;
     const response = await fetch(url);
     if (!response.ok) return [];
 
@@ -431,6 +440,7 @@ function filterByTimeframe(data: PriceHistoryPoint[], interval: string): PriceHi
     "1D": now - 86400,
     "1W": now - 604800,
     "1M": now - 2592000,
+    "3M": now - 7776000,
     "ALL": 0,
   };
 
