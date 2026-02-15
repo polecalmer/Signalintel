@@ -118,7 +118,13 @@ ANTI-HALLUCINATION RULES (CRITICAL — violations will be flagged):
 - DO NOT use phrases like "historically tend to", "traditionally strong", "known for being" — these are narrative fabrication.
 - Every number you cite must have a source in your tool data. If you cannot trace a stat back to a tool result, delete it.
 
-Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points — ONLY stats from tool results), **ANALYSIS** (2-3 short paragraphs cross-referencing tool data), **FAIR VALUE ESTIMATE** (probability range with reasoning). Max 400 words. Bloomberg terminal tone.`;
+OUTPUT FORMAT (strict — no deviations):
+- Start IMMEDIATELY with **VERDICT:** — no preamble, no "let me gather data", no thinking out loud, no "here's my analysis". Your very first words must be the verdict.
+- **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED)
+- **KEY STATS** (bullet points — ONLY stats from tool results)
+- **ANALYSIS** (2-3 short paragraphs cross-referencing tool data)
+- **FAIR VALUE ESTIMATE** (probability range with reasoning)
+- Max 400 words. Bloomberg terminal tone. Do NOT output anything before the verdict.`;
 
       let ended = false;
       const safeEnd = () => {

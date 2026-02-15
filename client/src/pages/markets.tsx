@@ -501,6 +501,11 @@ function ActiveMarketView({ onBack, marketId }: { onBack: () => void; marketId: 
        clearTimeout(timeout);
 
        if (receivedData) {
+         setAnalysis(prev => {
+           const verdictIdx = prev.indexOf("**VERDICT");
+           if (verdictIdx > 0) return prev.slice(verdictIdx);
+           return prev;
+         });
          setAnalysisGenerated(true);
        }
      } catch (err: any) {
