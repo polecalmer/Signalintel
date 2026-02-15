@@ -56,11 +56,9 @@ const LEAGUES = [
     shortName: "EPL",
     categories: ["epl"],
     icon: Shield,
-    accentColor: "purple",
-    gradient: "from-purple-500/20 via-purple-900/10 to-background",
-    borderColor: "border-purple-500/30",
-    textColor: "text-purple-400",
-    bgAccent: "bg-purple-500/10",
+    accentColor: "#a855f7",
+    gradientStyle: { background: "linear-gradient(135deg, rgba(168,85,247,0.15) 0%, rgba(168,85,247,0.05) 40%, transparent 100%)" },
+    borderStyle: { borderColor: "rgba(168,85,247,0.3)" },
     tagline: "The world's most watched league",
     description: "Signal mispriced markets across all 20 Premier League clubs. Title race, relegation battles, golden boot odds.",
   },
@@ -70,11 +68,9 @@ const LEAGUES = [
     shortName: "UCL",
     categories: ["ucl"],
     icon: Crown,
-    accentColor: "blue",
-    gradient: "from-blue-500/20 via-blue-900/10 to-background",
-    borderColor: "border-blue-500/30",
-    textColor: "text-blue-400",
-    bgAccent: "bg-blue-500/10",
+    accentColor: "#3b82f6",
+    gradientStyle: { background: "linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(59,130,246,0.05) 40%, transparent 100%)" },
+    borderStyle: { borderColor: "rgba(59,130,246,0.3)" },
     tagline: "Europe's elite club competition",
     description: "Champions League knockout rounds, group stage outcomes, top scorer and assist markets.",
   },
@@ -84,11 +80,9 @@ const LEAGUES = [
     shortName: "WC",
     categories: ["worldcup"],
     icon: Trophy,
-    accentColor: "amber",
-    gradient: "from-amber-500/20 via-amber-900/10 to-background",
-    borderColor: "border-amber-500/30",
-    textColor: "text-amber-400",
-    bgAccent: "bg-amber-500/10",
+    accentColor: "#f59e0b",
+    gradientStyle: { background: "linear-gradient(135deg, rgba(245,158,11,0.15) 0%, rgba(245,158,11,0.05) 40%, transparent 100%)" },
+    borderStyle: { borderColor: "rgba(245,158,11,0.3)" },
     tagline: "The biggest stage in football",
     description: "World Cup qualifiers, tournament winner odds, group stage predictions, and player awards.",
   },
@@ -368,38 +362,35 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
   onClick: () => void;
 }) {
   const Icon = league.icon;
+  const color = league.accentColor;
 
   return (
-    <button
+    <div
       data-testid={`card-league-${league.id}`}
       onClick={onClick}
-      className={cn(
-        "group relative w-full text-left border overflow-hidden transition-all duration-300",
-        "hover:scale-[1.01] hover:shadow-lg hover:shadow-black/20",
-        league.borderColor,
-        "bg-gradient-to-br",
-        league.gradient
-      )}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}
+      className="group relative w-full text-left border overflow-hidden transition-all duration-300 cursor-pointer hover:shadow-lg hover:shadow-black/20"
+      style={{ ...league.gradientStyle, ...league.borderStyle }}
     >
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-        <div className={cn("absolute top-0 left-0 w-32 h-32 rounded-full blur-3xl", league.bgAccent)} />
-        <div className={cn("absolute bottom-0 right-0 w-24 h-24 rounded-full blur-2xl", league.bgAccent)} />
-      </div>
-
       <div className="relative p-5 sm:p-6">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className={cn("w-12 h-12 flex items-center justify-center border", league.borderColor, league.bgAccent)}>
-              <Icon className={cn("w-6 h-6", league.textColor)} />
+            <div
+              className="w-12 h-12 flex items-center justify-center border"
+              style={{ borderColor: league.borderStyle.borderColor, backgroundColor: `${color}15` }}
+            >
+              <Icon className="w-6 h-6" style={{ color }} />
             </div>
             <div>
-              <h2 className={cn("text-lg sm:text-xl font-bold font-mono leading-tight", league.textColor)} data-testid={`text-league-name-${league.id}`}>
+              <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight" style={{ color }} data-testid={`text-league-name-${league.id}`}>
                 {league.name}
               </h2>
               <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{league.tagline}</p>
             </div>
           </div>
-          <ChevronRight className={cn("w-5 h-5 transition-transform group-hover:translate-x-1", league.textColor)} />
+          <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-1" style={{ color }} />
         </div>
 
         <p className="text-[11px] text-muted-foreground font-mono leading-relaxed mb-5 max-w-md">
@@ -407,21 +398,21 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
         </p>
 
         <div className="grid grid-cols-3 gap-3 mb-4">
-          <div className="border border-border/40 bg-background/40 backdrop-blur-sm p-3">
+          <div className="border border-border/40 p-3" style={{ backgroundColor: "rgba(0,0,0,0.3)" }}>
             <div className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-league-markets-${league.id}`}>
               {marketCount}
             </div>
             <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-wider mt-0.5">Markets</div>
           </div>
-          <div className="border border-border/40 bg-background/40 backdrop-blur-sm p-3">
+          <div className="border border-border/40 p-3" style={{ backgroundColor: "rgba(0,0,0,0.3)" }}>
             <div className="text-lg font-bold font-mono text-foreground tabular-nums" data-testid={`text-league-volume-${league.id}`}>
               {formatVolumeDisplay(totalVolume)}
             </div>
             <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-wider mt-0.5">Volume</div>
           </div>
-          <div className="border border-border/40 bg-background/40 backdrop-blur-sm p-3">
+          <div className="border border-border/40 p-3" style={{ backgroundColor: "rgba(0,0,0,0.3)" }}>
             <div className="text-lg font-bold font-mono text-foreground tabular-nums flex items-center gap-1" data-testid={`text-league-signals-${league.id}`}>
-              <Signal className={cn("w-3.5 h-3.5", league.textColor)} />
+              <Signal className="w-3.5 h-3.5" style={{ color }} />
               {signalCount}
             </div>
             <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-wider mt-0.5">Signals</div>
@@ -429,7 +420,7 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
         </div>
 
         {topMover && (
-          <div className="flex items-center gap-2 border border-border/30 bg-background/30 backdrop-blur-sm px-3 py-2" data-testid={`text-league-topmover-${league.id}`}>
+          <div className="flex items-center gap-2 border border-border/30 px-3 py-2" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} data-testid={`text-league-topmover-${league.id}`}>
             <Zap className="w-3 h-3 text-amber-500 shrink-0" />
             <span className="text-[9px] font-mono text-muted-foreground uppercase">Top Mover</span>
             <span className="text-[10px] font-mono text-foreground font-medium truncate flex-1">{topMover.name}</span>
@@ -443,19 +434,16 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
           </div>
         )}
 
-        <div className={cn(
-          "mt-4 flex items-center justify-center gap-2 py-2.5 border font-mono text-xs font-bold uppercase tracking-wider transition-all",
-          league.borderColor,
-          league.textColor,
-          "group-hover:bg-opacity-20",
-          league.bgAccent,
-          "group-hover:border-opacity-60"
-        )}>
-          <span data-testid={`button-enter-league-${league.id}`}>Enter {league.shortName} Intel</span>
+        <div
+          className="mt-4 flex items-center justify-center gap-2 py-2.5 border font-mono text-xs font-bold uppercase tracking-wider transition-all"
+          style={{ borderColor: league.borderStyle.borderColor, color, backgroundColor: `${color}10` }}
+          data-testid={`button-enter-league-${league.id}`}
+        >
+          Enter {league.shortName} Intel
           <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -843,7 +831,10 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
-      <div className={cn("border-b px-4 sm:px-6 py-4 shrink-0 bg-gradient-to-r", league.gradient, league.borderColor)}>
+      <div
+        className="border-b px-4 sm:px-6 py-4 shrink-0"
+        style={{ ...league.gradientStyle, borderBottomColor: league.borderStyle.borderColor }}
+      >
         <div className="flex items-center gap-3">
           <button
             data-testid="button-back-to-portal"
@@ -852,11 +843,14 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
           >
             <ArrowLeft className="w-4 h-4 text-muted-foreground" />
           </button>
-          <div className={cn("w-9 h-9 flex items-center justify-center border", league.borderColor, league.bgAccent)}>
-            <Icon className={cn("w-5 h-5", league.textColor)} />
+          <div
+            className="w-9 h-9 flex items-center justify-center border"
+            style={{ borderColor: league.borderStyle.borderColor, backgroundColor: `${league.accentColor}15` }}
+          >
+            <Icon className="w-5 h-5" style={{ color: league.accentColor }} />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className={cn("text-base sm:text-lg font-bold font-mono leading-tight", league.textColor)}>
+            <h1 className="text-base sm:text-lg font-bold font-mono leading-tight" style={{ color: league.accentColor }}>
               {league.name}
             </h1>
             <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
@@ -931,7 +925,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
               return groups.map((group) => (
                 <div key={group.title}>
                   <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background z-10 py-1">
-                    <div className={cn("w-1 h-4 shrink-0", league.id === "epl" ? "bg-purple-500" : league.id === "ucl" ? "bg-blue-500" : "bg-amber-500")} />
+                    <div className="w-1 h-4 shrink-0" style={{ backgroundColor: league.accentColor }} />
                     <h2 className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider truncate">{group.title}</h2>
                     <span className="text-[8px] font-mono text-muted-foreground">{group.markets.length}</span>
                     <div className="flex-1 h-px bg-border/30" />
