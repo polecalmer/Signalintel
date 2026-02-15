@@ -675,22 +675,49 @@ OUTPUT FORMAT (strict — no deviations):
         return res.json(cached.data);
       }
 
-      const [standingsData, marketsData] = await Promise.all([
-        executeScoutTool("get_standings_results", {}).catch(() => "Standings unavailable"),
-        executeScoutTool("get_prediction_markets", {}).catch(() => "Markets unavailable"),
-      ]);
+      const standingsData = await executeScoutTool("get_standings_results", {}).catch(() => null);
+
+      const standingsLines = typeof standingsData === "string"
+        ? standingsData.split("\n").filter(l => /^\d+\./.test(l.trim()))
+        : [];
+
+      const standingsMap = new Map<string, string>();
+      for (const line of standingsLines) {
+        const match = line.match(/^\d+\.\s+(.+?)\s+—\s+(.+)$/);
+        if (match) {
+          standingsMap.set(match[1].trim().toLowerCase(), line.trim());
+        }
+      }
+
+      const findStanding = (marketName: string): string | null => {
+        const lower = marketName.toLowerCase();
+        for (const entry of Array.from(standingsMap.entries())) {
+          const [key, line] = entry;
+          if (key.includes(lower) || lower.includes(key) ||
+              key.split(" ").some((w: string) => w.length > 3 && lower.includes(w)) ||
+              lower.split(" ").some((w: string) => w.length > 3 && key.includes(w))) {
+            return line;
+          }
+        }
+        return null;
+      };
+
+      const categoryContext = categories.map(c => {
+        const teamLines = c.markets.map(m => {
+          const standing = findStanding(m.name);
+          return standing
+            ? `  ${m.name}: ${m.yes_price}% market price | League position: ${standing}`
+            : `  ${m.name}: ${m.yes_price}% market price`;
+        }).join("\n");
+        return `[categoryId="${c.id}"] ${c.title}:\n${teamLines}`;
+      }).join("\n\n");
+
+      const categoryIds = categories.map(c => `"${c.id}"`).join(", ");
 
       const anthropic = new Anthropic({
         apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
         baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
       });
-
-      const marketsDesc = categories.map(c => {
-        const lines = c.markets.map(m => `  - ${m.name}: ${m.yes_price}%`).join("\n");
-        return `[categoryId="${c.id}"] ${c.title}:\n${lines}`;
-      }).join("\n\n");
-
-      const categoryIds = categories.map(c => `"${c.id}"`).join(", ");
 
       const message = await anthropic.messages.create({
         model: "claude-haiku-4-5",
@@ -698,42 +725,31 @@ OUTPUT FORMAT (strict — no deviations):
         messages: [
           {
             role: "user",
-            content: `LIVE DATA (use ONLY these facts — do NOT invent any stat not shown here):
+            content: `Below is VERIFIED data for each market category. Each team shows its market price and (where available) its actual league position and stats. You may ONLY reference numbers that appear in this data.
 
-${standingsData}
+${categoryContext}
 
-LIVE MARKET DATA:
-${marketsData}
+For each category, pick the team whose market price looks most misaligned with its actual position/stats. Write one calm, conversational sentence.
 
-PREDICTION MARKET PRICES BY CATEGORY:
-${marketsDesc}
-
-For each category, pick the team whose price looks most misaligned with reality. Write a single plain-English sentence a casual fan would understand.
-
-TONE: Calm, conversational, like a knowledgeable friend pointing something out. No hype, no data dumps, no jargon.
+TONE: Like a knowledgeable friend casually pointing something out. Natural, not analytical.
 
 GOOD examples:
 - "City are only 4 points behind with a game in hand — 28% feels low."
-- "Forest sitting 6 clear of the drop zone, yet priced at 30% to go down."
-- "Haaland at 7% for top scorer when he's averaging a goal a game in the CL."
+- "Forest sitting 6 clear of the drop, yet priced at 30% to go down."
 
-BAD examples (do NOT write like this):
-- "Man City at 28% despite 53 points, only 4 behind Arsenal with game in hand." (data dump)
-- "Do you REALLY think Man City only has a 28% chance?" (aggressive)
-- "Notable pricing gap: Man City 28% vs implied probability of 35%." (jargon)
+RULES:
+- Use ONLY numbers from the data above. Do NOT invent or estimate any stat.
+- EXACT categoryId values: ${categoryIds}
+- Max 18 words. Must sound natural when said out loud.
+- One fact only — do not stack stats.
+- Use "behind" not "back" for points gaps.
+- No rhetorical questions, exclamation marks, or ALL CAPS.
+- Reasoning: max 6 words.
 
-STRICT RULES:
-- You MUST use these EXACT categoryId values: ${categoryIds}. Do NOT modify or invent category IDs.
-- One natural sentence per insight, max 18 words. Must read like something you'd say out loud.
-- Reference ONE key fact that makes the price look off — don't stack multiple stats.
-- No rhetorical questions, no exclamation marks, no ALL CAPS.
-- Use "behind" not "back" when describing points gaps (e.g. "4 points behind" not "4 points back").
-- Reasoning: max 6 words, the single stat that matters most.
+JSON array, one per category:
+[{"categoryId":"${categories[0]?.id || "id"}","team":"Name","currentPrice":28,"direction":"undervalued","insight":"sentence","reasoning":"6 words"}]
 
-Return a JSON array with one object per category:
-[{"categoryId":"${categories[0]?.id || "category-id"}","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Natural sentence under 18 words","reasoning":"6 words max"}]
-
-Return ONLY valid JSON.`
+ONLY valid JSON.`
           }
         ],
       });
