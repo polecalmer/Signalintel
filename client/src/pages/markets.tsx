@@ -35,11 +35,17 @@ import leagueWcImg from "@/assets/images/league-wc.png";
 import mispricingTitleImg from "@/assets/images/mispricing-title.jpg";
 import mispricingTop4Img from "@/assets/images/mispricing-top4.jpg";
 import mispricingRelegationImg from "@/assets/images/mispricing-relegation.jpg";
+import mispricingUclWinnerImg from "@/assets/images/mispricing-ucl-winner.jpg";
+import mispricingUclR16Img from "@/assets/images/mispricing-ucl-r16.jpg";
+import mispricingUclScorerImg from "@/assets/images/mispricing-ucl-scorer.jpg";
 
 const MISPRICING_IMAGES: Record<string, string> = {
   "title-race": mispricingTitleImg,
   "top4-race": mispricingTop4Img,
-  "relegation-battle": mispricingRelegationImg,
+  "relegation": mispricingRelegationImg,
+  "ucl-winner": mispricingUclWinnerImg,
+  "ucl-r16": mispricingUclR16Img,
+  "ucl-top-scorer": mispricingUclScorerImg,
 };
 
 function getFingerprint(): string {
@@ -113,6 +119,11 @@ const CLUB_COLORS: Record<string, string> = {
   "Everton": "#003399", "Leeds": "#FFCD00", "Burnley": "#6C1D45",
   "Ipswich": "#0044AA", "Sunderland": "#EB172B", "Leicester": "#003090",
   "Southampton": "#D71920",
+  "Real Madrid": "#FEBE10", "Barcelona": "#A50044", "Bayern": "#DC052D",
+  "Paris": "#004170", "PSG": "#004170", "Inter": "#0068A8", "Internazionale": "#0068A8",
+  "Juventus": "#FFFFFF", "Atletico": "#CB3524", "Dortmund": "#FDE100", "Borussia": "#FDE100",
+  "Benfica": "#FF0000", "Monaco": "#E2001A", "Club Brugge": "#0053A0",
+  "Galatasaray": "#FF0000", "Atalanta": "#1E71B8",
 };
 
 function getClubColor(name: string): string {
@@ -150,6 +161,27 @@ const EPL_RACE_CATEGORIES: RaceCategory[] = [
     title: "Relegation Battle",
     description: "Who goes down?",
     matchEventTitles: ["EPL – Which Clubs Get Relegated?"],
+  },
+];
+
+const UCL_RACE_CATEGORIES: RaceCategory[] = [
+  {
+    id: "ucl-winner",
+    title: "UCL Winner",
+    description: "Who wins the Champions League?",
+    matchEventTitles: ["UEFA Champions League Winner"],
+  },
+  {
+    id: "ucl-r16",
+    title: "Round of 16",
+    description: "Which teams advance?",
+    matchEventTitles: ["Champions League: Which teams advance to round of 16"],
+  },
+  {
+    id: "ucl-top-scorer",
+    title: "Top Scorer",
+    description: "Champions League golden boot race",
+    matchEventTitles: ["Champions League Top Scorer"],
   },
 ];
 
@@ -404,8 +436,11 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
   leagueColor: string;
   mispricingInsight?: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
 }) {
-  const categoryIcon = category.id === "title-race" ? Crown : category.id === "top4-race" ? Trophy : Shield;
-  const CatIcon = categoryIcon;
+  const iconMap: Record<string, any> = {
+    "title-race": Crown, "top4-race": Trophy, "relegation": Shield,
+    "ucl-winner": Crown, "ucl-r16": Target, "ucl-top-scorer": Flame,
+  };
+  const CatIcon = iconMap[category.id] || Trophy;
 
   return (
     <div data-testid={`section-race-${category.id}`} className="bg-background flex flex-col min-h-[320px]">
@@ -983,7 +1018,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     return filtered;
   }, [leagueMarkets, searchTerm, sortBy, sortDir]);
 
-  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : [];
+  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : leagueId === "ucl" ? UCL_RACE_CATEGORIES : [];
   const { categorized, uncategorized } = useMemo(
     () => categorizeMarkets(leagueMarkets, raceCategories),
     [leagueMarkets, raceCategories]

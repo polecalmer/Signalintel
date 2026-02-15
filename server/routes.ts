@@ -696,23 +696,26 @@ OUTPUT FORMAT (strict — no deviations):
         messages: [
           {
             role: "user",
-            content: `LIVE DATA (use ONLY these facts):
+            content: `LIVE DATA (use ONLY these facts — do NOT invent any stat not shown here):
 
 ${standingsData}
+
+LIVE MARKET DATA:
+${marketsData}
 
 PREDICTION MARKET PRICES BY CATEGORY:
 ${marketsDesc}
 
-For each category, find the team whose market price seems most mispriced relative to the LIVE STANDINGS above. Write ONE short provocative question per category.
+For each category, find the team/player whose market price seems most interesting and write ONE short provocative question challenging whether the market has it right.
 
 STRICT RULES:
-- ONLY reference facts from the live standings data above (points, position, GD, games played). Do NOT invent any stat not shown above.
-- Reference the team's exact market price from the categories above.
-- Maximum 25 words. Format: "With [real stat from standings], do you REALLY think [Team] only has a [X]% chance?"
-- Keep reasoning to max 8 words citing one key stat from standings.
+- For league categories (title-race, top4-race, relegation): reference ONLY stats from the live standings above (points, position, GD, games played).
+- For other categories (ucl-winner, ucl-r16, ucl-top-scorer): reference the team/player name and their exact market price. You may compare relative prices between competitors.
+- Maximum 25 words per insight. Format: "Do you REALLY think [Team] only has a [X]% chance?"
+- Keep reasoning to max 8 words.
 
-Return a JSON array:
-[{"categoryId":"title-race","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short question under 25 words using real stats","reasoning":"8 words max"}]
+Return a JSON array with one object per category:
+[{"categoryId":"title-race","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short question under 25 words","reasoning":"8 words max"}]
 
 Return ONLY valid JSON.`
           }
