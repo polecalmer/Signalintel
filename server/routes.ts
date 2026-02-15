@@ -8,7 +8,6 @@ import { computeEdgeSignals } from "./edge-engine";
 import {
   streamScoutResponse,
 } from "./scout";
-import { streamMarketAnalysis } from "./market-analysis";
 import { trackVisitor, heartbeat, getStatus } from "./status";
 
 export async function registerRoutes(
@@ -88,16 +87,29 @@ export async function registerRoutes(
       res.flushHeaders();
       res.write(": ping\n\n");
 
-      await streamMarketAnalysis(
-        market,
-        (text: string) => {
-          res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`);
-        },
-        (fullText: string) => {
+      const marketPrompt = `Evaluate whether this prediction market is accurately priced based on statistical evidence. Use get_prediction_markets and get_standings_results tools to gather data.
+
+MARKET DETAILS:
+- Name: ${market.name}
+- Event: ${market.event_title || "N/A"}
+- Current YES Price: ${(market.yes_price * 100).toFixed(1)}% (implied probability)
+- Current NO Price: ${(market.no_price * 100).toFixed(1)}%
+- Volume: $${(market.volume || 0).toLocaleString()}
+- 24h Change: ${market.change_pct || "0%"}
+- End Date: ${market.end_date || "N/A"}
+- Description: ${market.description || "N/A"}
+
+Structure your response with: **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED), **KEY STATS** (bullet points), **ANALYSIS** (2-3 short paragraphs), **FAIR VALUE ESTIMATE** (probability range). Max 300 words. Bloomberg terminal tone.`;
+
+      await streamScoutResponse(
+        0,
+        marketPrompt,
+        (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
+        (fullText) => {
           res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
           res.end();
         },
-        (error: string) => {
+        (error) => {
           res.write(`data: ${JSON.stringify({ type: "error", error })}\n\n`);
           res.end();
         }
@@ -325,14 +337,18 @@ export async function registerRoutes(
       const { playerName, teamShort, position, price } = req.body;
       if (!playerName) return res.status(400).json({ message: "playerName required" });
 
-      const { getQuickReplacement } = await import("./scout");
-      const recommendation = await getQuickReplacement(
-        playerName,
-        teamShort || "",
-        position || "",
-        price || "6.0"
+      const recPrompt = `${playerName} (${teamShort || "unknown"}, ${position || "unknown"}, £${price || "6.0"}m) is injured or doubtful. Give a brief, punchy replacement recommendation with 2-3 top picks at similar price and SAME position. Use get_player_stats and get_injury_news tools to verify data. Keep it under 150 words. No markdown headers. Use player surnames only. Bloomberg terminal tone.`;
+
+      let fullText = "";
+      await streamScoutResponse(
+        0,
+        recPrompt,
+        (text) => { fullText += text; },
+        (finalText) => { fullText = finalText; },
+        (error) => { fullText = `Scout is busy right now. Try the full Scout chat for detailed analysis. (${error})`; }
       );
-      res.json({ recommendation });
+
+      res.json({ recommendation: fullText });
     } catch (error: any) {
       console.error("[quick-rec] Error:", error.message);
       res.status(500).json({ message: "Failed to get recommendation" });
