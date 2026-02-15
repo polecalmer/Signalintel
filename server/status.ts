@@ -1,3 +1,16 @@
+import { db } from "./db";
+import { sql, eq, gte, and, count } from "drizzle-orm";
+import {
+  statusPageViews,
+  statusTotals,
+  statusDailyStats,
+  statusWeeklyStats,
+  statusDailyIps,
+  statusWeeklyIps,
+  statusAllTimeIps,
+  statusAllTimeSessions,
+} from "@shared/schema";
+
 const startTime = Date.now();
 
 interface VisitorSession {
@@ -8,19 +21,8 @@ interface VisitorSession {
   ip: string;
 }
 
-interface PageViewRecord {
-  page: string;
-  timestamp: number;
-  ip: string;
-}
-
 const activeSessions = new Map<string, VisitorSession>();
-const pageViews: PageViewRecord[] = [];
 const SESSION_TIMEOUT = 5 * 60 * 1000;
-
-let totalPageViews = 0;
-let totalUniqueSessions = new Set<string>();
-let totalUniqueUsers = new Set<string>();
 
 function getDayKey(ts: number): string {
   const d = new Date(ts);
@@ -34,30 +36,27 @@ function getWeekKey(ts: number): string {
   return `${d.getFullYear()}-W${String(weekNum).padStart(2, "0")}`;
 }
 
-const dailyUsers = new Map<string, Set<string>>();
-const dailyViews = new Map<string, number>();
-const weeklyUsers = new Map<string, Set<string>>();
-const weeklyViews = new Map<string, number>();
-
-function pruneOldBuckets() {
-  const now = Date.now();
-  const cutoffDay = getDayKey(now - 30 * 24 * 60 * 60 * 1000);
-  const cutoffWeek = getWeekKey(now - 90 * 24 * 60 * 60 * 1000);
-  for (const key of Array.from(dailyUsers.keys())) {
-    if (key < cutoffDay) { dailyUsers.delete(key); dailyViews.delete(key); }
-  }
-  for (const key of Array.from(weeklyUsers.keys())) {
-    if (key < cutoffWeek) { weeklyUsers.delete(key); weeklyViews.delete(key); }
+async function ensureTotalsRow() {
+  const existing = await db.select().from(statusTotals).where(eq(statusTotals.id, 1));
+  if (existing.length === 0) {
+    await db.insert(statusTotals).values({ id: 1, totalPageViews: 0, totalUniqueSessions: 0, totalUniqueUsers: 0 });
   }
 }
 
-export function trackVisitor(sessionId: string, page: string, userAgent: string, ip: string) {
-  const now = Date.now();
-
-  if (!activeSessions.has(sessionId)) {
-    totalUniqueSessions.add(sessionId);
+let initDone = false;
+async function ensureInit() {
+  if (initDone) return;
+  try {
+    await ensureTotalsRow();
+    initDone = true;
+  } catch (e) {
+    console.error("Status init error (tables may not exist yet):", (e as Error).message);
   }
-  totalUniqueUsers.add(ip);
+}
+
+export async function trackVisitor(sessionId: string, page: string, userAgent: string, ip: string) {
+  await ensureInit();
+  const now = Date.now();
 
   activeSessions.set(sessionId, {
     id: sessionId,
@@ -67,24 +66,77 @@ export function trackVisitor(sessionId: string, page: string, userAgent: string,
     ip,
   });
 
-  totalPageViews++;
-  pageViews.push({ page, timestamp: now, ip });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(statusPageViews).values({ page, ip, timestamp: new Date(now) });
 
-  const dayKey = getDayKey(now);
-  if (!dailyUsers.has(dayKey)) dailyUsers.set(dayKey, new Set());
-  dailyUsers.get(dayKey)!.add(ip);
-  dailyViews.set(dayKey, (dailyViews.get(dayKey) || 0) + 1);
+      await tx
+        .update(statusTotals)
+        .set({ totalPageViews: sql`${statusTotals.totalPageViews} + 1` })
+        .where(eq(statusTotals.id, 1));
 
-  const weekKey = getWeekKey(now);
-  if (!weeklyUsers.has(weekKey)) weeklyUsers.set(weekKey, new Set());
-  weeklyUsers.get(weekKey)!.add(ip);
-  weeklyViews.set(weekKey, (weeklyViews.get(weekKey) || 0) + 1);
+      const sessionInsert = await tx.execute(
+        sql`INSERT INTO status_all_time_sessions (session_id) VALUES (${sessionId}) ON CONFLICT DO NOTHING RETURNING id`
+      );
+      if ((sessionInsert as any).rows?.length > 0 || (sessionInsert as any).length > 0) {
+        await tx
+          .update(statusTotals)
+          .set({ totalUniqueSessions: sql`${statusTotals.totalUniqueSessions} + 1` })
+          .where(eq(statusTotals.id, 1));
+      }
 
-  if (pageViews.length > 10000) {
-    pageViews.splice(0, pageViews.length - 5000);
+      const ipInsert = await tx.execute(
+        sql`INSERT INTO status_all_time_ips (ip) VALUES (${ip}) ON CONFLICT DO NOTHING RETURNING id`
+      );
+      if ((ipInsert as any).rows?.length > 0 || (ipInsert as any).length > 0) {
+        await tx
+          .update(statusTotals)
+          .set({ totalUniqueUsers: sql`${statusTotals.totalUniqueUsers} + 1` })
+          .where(eq(statusTotals.id, 1));
+      }
+
+      const dayKey = getDayKey(now);
+      const weekKey = getWeekKey(now);
+
+      await tx
+        .insert(statusDailyStats)
+        .values({ date: dayKey, views: 1, users: 0 })
+        .onConflictDoUpdate({
+          target: statusDailyStats.date,
+          set: { views: sql`${statusDailyStats.views} + 1` },
+        });
+
+      const dailyIpInsert = await tx.execute(
+        sql`INSERT INTO status_daily_ips (date, ip) VALUES (${dayKey}, ${ip}) ON CONFLICT DO NOTHING RETURNING id`
+      );
+      if ((dailyIpInsert as any).rows?.length > 0 || (dailyIpInsert as any).length > 0) {
+        await tx
+          .update(statusDailyStats)
+          .set({ users: sql`${statusDailyStats.users} + 1` })
+          .where(eq(statusDailyStats.date, dayKey));
+      }
+
+      await tx
+        .insert(statusWeeklyStats)
+        .values({ week: weekKey, views: 1, users: 0 })
+        .onConflictDoUpdate({
+          target: statusWeeklyStats.week,
+          set: { views: sql`${statusWeeklyStats.views} + 1` },
+        });
+
+      const weeklyIpInsert = await tx.execute(
+        sql`INSERT INTO status_weekly_ips (week, ip) VALUES (${weekKey}, ${ip}) ON CONFLICT DO NOTHING RETURNING id`
+      );
+      if ((weeklyIpInsert as any).rows?.length > 0 || (weeklyIpInsert as any).length > 0) {
+        await tx
+          .update(statusWeeklyStats)
+          .set({ users: sql`${statusWeeklyStats.users} + 1` })
+          .where(eq(statusWeeklyStats.week, weekKey));
+      }
+    });
+  } catch (e) {
+    console.error("Status tracking DB error:", (e as Error).message);
   }
-
-  if (Math.random() < 0.01) pruneOldBuckets();
 }
 
 export function heartbeat(sessionId: string) {
@@ -105,7 +157,8 @@ function cleanupSessions() {
   }
 }
 
-export function getStatus() {
+export async function getStatus() {
+  await ensureInit();
   cleanupSessions();
   const now = Date.now();
   const uptimeMs = now - startTime;
@@ -123,73 +176,112 @@ export function getStatus() {
     pageCounts[page] = ips.size;
   }
 
-  const last24h = now - 24 * 60 * 60 * 1000;
-  const last1h = now - 60 * 60 * 1000;
-  const last5m = now - 5 * 60 * 1000;
+  let totalPageViews = 0;
+  let totalUniqueUsers = 0;
+  let totalUniqueSessions = 0;
 
-  const viewsLast24h = pageViews.filter(pv => pv.timestamp > last24h).length;
-  const viewsLastHour = pageViews.filter(pv => pv.timestamp > last1h).length;
-  const viewsLast5m = pageViews.filter(pv => pv.timestamp > last5m).length;
+  try {
+    const totalsRow = await db.select().from(statusTotals).where(eq(statusTotals.id, 1));
+    if (totalsRow.length > 0) {
+      totalPageViews = totalsRow[0].totalPageViews;
+      totalUniqueUsers = totalsRow[0].totalUniqueUsers;
+      totalUniqueSessions = totalsRow[0].totalUniqueSessions;
+    }
+  } catch {}
 
-  const usersLast24h = new Set(pageViews.filter(pv => pv.timestamp > last24h).map(pv => pv.ip)).size;
-  const usersLastHour = new Set(pageViews.filter(pv => pv.timestamp > last1h).map(pv => pv.ip)).size;
-  const usersLast5m = new Set(pageViews.filter(pv => pv.timestamp > last5m).map(pv => pv.ip)).size;
+  const last24h = new Date(now - 24 * 60 * 60 * 1000);
+  const last1h = new Date(now - 60 * 60 * 1000);
+  const last5m = new Date(now - 5 * 60 * 1000);
 
-  const pagePopularity: Record<string, number> = {};
-  for (const pv of pageViews) {
-    if (pv.timestamp > last24h) {
+  let viewsLast24h = 0, viewsLastHour = 0, viewsLast5m = 0;
+  let usersLast24h = 0, usersLastHour = 0, usersLast5m = 0;
+  let topPages: { page: string; views: number }[] = [];
+  let hourlyActivity: { hour: string; views: number; users: number }[] = [];
+
+  try {
+    const recentViews = await db
+      .select()
+      .from(statusPageViews)
+      .where(gte(statusPageViews.timestamp, last24h));
+
+    viewsLast24h = recentViews.length;
+    viewsLastHour = recentViews.filter(pv => pv.timestamp >= last1h).length;
+    viewsLast5m = recentViews.filter(pv => pv.timestamp >= last5m).length;
+
+    usersLast24h = new Set(recentViews.map(pv => pv.ip)).size;
+    usersLastHour = new Set(recentViews.filter(pv => pv.timestamp >= last1h).map(pv => pv.ip)).size;
+    usersLast5m = new Set(recentViews.filter(pv => pv.timestamp >= last5m).map(pv => pv.ip)).size;
+
+    const pagePopularity: Record<string, number> = {};
+    for (const pv of recentViews) {
       pagePopularity[pv.page] = (pagePopularity[pv.page] || 0) + 1;
     }
+    topPages = Object.entries(pagePopularity)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([page, views]) => ({ page, views }));
+
+    hourlyActivity = [];
+    for (let i = 23; i >= 0; i--) {
+      const hourStart = new Date(now - (i + 1) * 60 * 60 * 1000);
+      const hourEnd = new Date(now - i * 60 * 60 * 1000);
+      const hourPvs = recentViews.filter(pv => pv.timestamp > hourStart && pv.timestamp <= hourEnd);
+      const d = new Date(hourEnd.getTime());
+      hourlyActivity.push({
+        hour: `${d.getHours().toString().padStart(2, "0")}:00`,
+        views: hourPvs.length,
+        users: new Set(hourPvs.map(pv => pv.ip)).size,
+      });
+    }
+  } catch (e) {
+    console.error("Status getStatus recent views error:", (e as Error).message);
   }
 
-  const topPages = Object.entries(pagePopularity)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10)
-    .map(([page, views]) => ({ page, views }));
+  let todayUsers = 0, todayViews = 0;
+  let thisWeekUsers = 0, thisWeekViews = 0;
+  let dailyHistory: { date: string; users: number; views: number }[] = [];
+  let weeklyHistory: { week: string; users: number; views: number }[] = [];
 
-  const hourlyActivity: { hour: string; views: number; users: number }[] = [];
-  for (let i = 23; i >= 0; i--) {
-    const hourStart = now - (i + 1) * 60 * 60 * 1000;
-    const hourEnd = now - i * 60 * 60 * 1000;
-    const hourPvs = pageViews.filter(pv => pv.timestamp > hourStart && pv.timestamp <= hourEnd);
-    const d = new Date(hourEnd);
-    hourlyActivity.push({
-      hour: `${d.getHours().toString().padStart(2, "0")}:00`,
-      views: hourPvs.length,
-      users: new Set(hourPvs.map(pv => pv.ip)).size,
-    });
-  }
+  try {
+    const todayKey = getDayKey(now);
+    const todayRow = await db.select().from(statusDailyStats).where(eq(statusDailyStats.date, todayKey));
+    if (todayRow.length > 0) {
+      todayUsers = todayRow[0].users;
+      todayViews = todayRow[0].views;
+    }
 
-  const todayKey = getDayKey(now);
-  const todayUsers = dailyUsers.get(todayKey)?.size || 0;
-  const todayViews = dailyViews.get(todayKey) || 0;
+    const thisWeekKey = getWeekKey(now);
+    const weekRow = await db.select().from(statusWeeklyStats).where(eq(statusWeeklyStats.week, thisWeekKey));
+    if (weekRow.length > 0) {
+      thisWeekUsers = weekRow[0].users;
+      thisWeekViews = weekRow[0].views;
+    }
 
-  const thisWeekKey = getWeekKey(now);
-  const thisWeekUsers = weeklyUsers.get(thisWeekKey)?.size || 0;
-  const thisWeekViews = weeklyViews.get(thisWeekKey) || 0;
+    for (let i = 6; i >= 0; i--) {
+      const dayTs = now - i * 24 * 60 * 60 * 1000;
+      const key = getDayKey(dayTs);
+      const d = new Date(dayTs);
+      const row = await db.select().from(statusDailyStats).where(eq(statusDailyStats.date, key));
+      dailyHistory.push({
+        date: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
+        users: row.length > 0 ? row[0].users : 0,
+        views: row.length > 0 ? row[0].views : 0,
+      });
+    }
 
-  const dailyHistory: { date: string; users: number; views: number }[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const dayTs = now - i * 24 * 60 * 60 * 1000;
-    const key = getDayKey(dayTs);
-    const d = new Date(dayTs);
-    dailyHistory.push({
-      date: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
-      users: dailyUsers.get(key)?.size || 0,
-      views: dailyViews.get(key) || 0,
-    });
-  }
-
-  const weeklyHistory: { week: string; users: number; views: number }[] = [];
-  for (let i = 3; i >= 0; i--) {
-    const weekTs = now - i * 7 * 24 * 60 * 60 * 1000;
-    const key = getWeekKey(weekTs);
-    const d = new Date(weekTs);
-    weeklyHistory.push({
-      week: `W${key.split("-W")[1]} (${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`,
-      users: weeklyUsers.get(key)?.size || 0,
-      views: weeklyViews.get(key) || 0,
-    });
+    for (let i = 3; i >= 0; i--) {
+      const weekTs = now - i * 7 * 24 * 60 * 60 * 1000;
+      const key = getWeekKey(weekTs);
+      const d = new Date(weekTs);
+      const row = await db.select().from(statusWeeklyStats).where(eq(statusWeeklyStats.week, key));
+      weeklyHistory.push({
+        week: `W${key.split("-W")[1]} (${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`,
+        users: row.length > 0 ? row[0].users : 0,
+        views: row.length > 0 ? row[0].views : 0,
+      });
+    }
+  } catch (e) {
+    console.error("Status getStatus daily/weekly error:", (e as Error).message);
   }
 
   const memUsage = process.memoryUsage();
@@ -198,8 +290,8 @@ export function getStatus() {
     activeUsers,
     activeSessions: activeSessions.size,
     totalPageViews,
-    totalUniqueUsers: totalUniqueUsers.size,
-    totalUniqueSessions: totalUniqueSessions.size,
+    totalUniqueUsers,
+    totalUniqueSessions,
     viewsLast5m,
     viewsLastHour,
     viewsLast24h,
@@ -227,6 +319,25 @@ export function getStatus() {
     serverTime: new Date().toISOString(),
   };
 }
+
+export async function pruneOldData() {
+  try {
+    const now = Date.now();
+    const cutoff30d = new Date(now - 30 * 24 * 60 * 60 * 1000);
+    const cutoffDay = getDayKey(now - 30 * 24 * 60 * 60 * 1000);
+    const cutoffWeek = getWeekKey(now - 90 * 24 * 60 * 60 * 1000);
+
+    await db.delete(statusPageViews).where(sql`${statusPageViews.timestamp} < ${cutoff30d}`);
+    await db.delete(statusDailyStats).where(sql`${statusDailyStats.date} < ${cutoffDay}`);
+    await db.delete(statusDailyIps).where(sql`${statusDailyIps.date} < ${cutoffDay}`);
+    await db.delete(statusWeeklyStats).where(sql`${statusWeeklyStats.week} < ${cutoffWeek}`);
+    await db.delete(statusWeeklyIps).where(sql`${statusWeeklyIps.week} < ${cutoffWeek}`);
+  } catch (e) {
+    console.error("Status prune error:", (e as Error).message);
+  }
+}
+
+setInterval(() => { pruneOldData().catch(() => {}); }, 6 * 60 * 60 * 1000);
 
 function formatUptime(ms: number): string {
   const seconds = Math.floor(ms / 1000);

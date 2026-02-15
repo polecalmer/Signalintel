@@ -378,12 +378,12 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/status/track", (req, res) => {
+  app.post("/api/status/track", async (req, res) => {
     const sessionId = req.body.sessionId || "unknown";
     const page = req.body.page || "/";
     const ua = req.headers["user-agent"] || "";
     const ip = req.ip || "unknown";
-    trackVisitor(sessionId, page, ua, ip);
+    await trackVisitor(sessionId, page, ua, ip);
     res.json({ ok: true });
   });
 
@@ -403,8 +403,8 @@ export async function registerRoutes(
     return res.status(401).json({ message: "Invalid password" });
   });
 
-  app.get("/api/status", (_req, res) => {
-    res.json(getStatus());
+  app.get("/api/status", async (_req, res) => {
+    res.json(await getStatus());
   });
 
   return httpServer;

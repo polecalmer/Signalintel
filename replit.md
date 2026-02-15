@@ -34,7 +34,7 @@ Preferred communication style: Simple, everyday language.
 - **ORM:** Drizzle ORM with `drizzle-zod` for schema validation
 - **Schema Location:** `shared/schema.ts`
 - **Migrations:** Managed via `drizzle-kit push`
-- **Key Tables:** `users`, `players`, `fixtures`, `markets`, `trades`, `positions`, `orders`, `edgeSignals`, `conversations`, `messages`.
+- **Key Tables:** `users`, `players`, `fixtures`, `markets`, `trades`, `positions`, `orders`, `edgeSignals`, `conversations`, `messages`, `statusPageViews`, `statusTotals`, `statusDailyStats`, `statusWeeklyStats`, `statusDailyIps`, `statusWeeklyIps`, `statusAllTimeIps`, `statusAllTimeSessions`.
 - **IDs:** UUID-based primary keys.
 - **Seeding:** `server/seed.ts` populates data on first run.
 

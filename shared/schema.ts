@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, real, timestamp, serial } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, real, timestamp, serial, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -149,3 +149,59 @@ export type Conversation = typeof conversations.$inferSelect;
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type ChatMessage = typeof messages.$inferSelect;
+
+export const statusPageViews = pgTable("status_page_views", {
+  id: serial("id").primaryKey(),
+  page: text("page").notNull(),
+  ip: text("ip").notNull(),
+  timestamp: timestamp("timestamp").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (table) => [
+  index("status_page_views_timestamp_idx").on(table.timestamp),
+]);
+
+export const statusTotals = pgTable("status_totals", {
+  id: integer("id").primaryKey().default(1),
+  totalPageViews: integer("total_page_views").notNull().default(0),
+  totalUniqueSessions: integer("total_unique_sessions").notNull().default(0),
+  totalUniqueUsers: integer("total_unique_users").notNull().default(0),
+});
+
+export const statusDailyStats = pgTable("status_daily_stats", {
+  id: serial("id").primaryKey(),
+  date: text("date").notNull().unique(),
+  views: integer("views").notNull().default(0),
+  users: integer("users").notNull().default(0),
+});
+
+export const statusWeeklyStats = pgTable("status_weekly_stats", {
+  id: serial("id").primaryKey(),
+  week: text("week").notNull().unique(),
+  views: integer("views").notNull().default(0),
+  users: integer("users").notNull().default(0),
+});
+
+export const statusDailyIps = pgTable("status_daily_ips", {
+  id: serial("id").primaryKey(),
+  date: text("date").notNull(),
+  ip: text("ip").notNull(),
+}, (table) => [
+  uniqueIndex("status_daily_ips_date_ip_idx").on(table.date, table.ip),
+]);
+
+export const statusWeeklyIps = pgTable("status_weekly_ips", {
+  id: serial("id").primaryKey(),
+  week: text("week").notNull(),
+  ip: text("ip").notNull(),
+}, (table) => [
+  uniqueIndex("status_weekly_ips_week_ip_idx").on(table.week, table.ip),
+]);
+
+export const statusAllTimeIps = pgTable("status_all_time_ips", {
+  id: serial("id").primaryKey(),
+  ip: text("ip").notNull().unique(),
+});
+
+export const statusAllTimeSessions = pgTable("status_all_time_sessions", {
+  id: serial("id").primaryKey(),
+  sessionId: text("session_id").notNull().unique(),
+});
