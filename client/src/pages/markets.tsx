@@ -25,7 +25,9 @@ import {
   ChevronRight,
   BarChart3,
   Signal,
-  Lock
+  Lock,
+  Swords,
+  Calendar
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import mispricingTitleImg from "@/assets/images/mispricing-title.png";
@@ -1180,31 +1182,62 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
           </div>
         )}
 
-        {filteredUncategorized.length > 0 && (
-          <div className="px-5 sm:px-6 pt-5">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-[10px] font-bold font-mono text-white/30 uppercase tracking-widest">
-                  All Markets
-                </h3>
-                <span className="text-[9px] font-mono text-white/15">{filteredUncategorized.length}</span>
+        {filteredUncategorized.length > 0 && (() => {
+          const isMatch = (m: any) => {
+            const evt = (m.event_title || "").toLowerCase();
+            const name = (m.name || "").toLowerCase();
+            return evt.includes(" vs") || evt.includes(" v ") || name.includes(" vs") || name.includes(" v ");
+          };
+          const matches = filteredUncategorized.filter(isMatch);
+          const events = filteredUncategorized.filter((m: any) => !isMatch(m));
+
+          return (
+            <div className="px-5 sm:px-6 pt-5 space-y-6">
+              <div className="flex items-center justify-end">
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2.5 top-2 text-white/20" />
+                  <input
+                    data-testid="input-search-markets"
+                    className="bg-white/[0.03] border-0 py-1.5 pl-7 pr-3 text-[10px] w-44 transition-all outline-none placeholder:text-white/20 text-white/60 font-mono focus:bg-white/[0.05]"
+                    placeholder="Search..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="relative">
-                <Search className="w-3 h-3 absolute left-2.5 top-2 text-white/20" />
-                <input
-                  data-testid="input-search-markets"
-                  className="bg-white/[0.03] border-0 py-1.5 pl-7 pr-3 text-[10px] w-44 transition-all outline-none placeholder:text-white/20 text-white/60 font-mono focus:bg-white/[0.05]"
-                  placeholder="Search..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+
+              {matches.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Swords className="w-3 h-3 text-white/25" />
+                    <h3 className="text-[10px] font-bold font-mono text-white/30 uppercase tracking-widest">
+                      Matches
+                    </h3>
+                    <span className="text-[9px] font-mono text-white/15">{matches.length}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {matches.map(renderMarketCard)}
+                  </div>
+                </div>
+              )}
+
+              {events.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Calendar className="w-3 h-3 text-white/25" />
+                    <h3 className="text-[10px] font-bold font-mono text-white/30 uppercase tracking-widest">
+                      Events
+                    </h3>
+                    <span className="text-[9px] font-mono text-white/15">{events.length}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {events.map(renderMarketCard)}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredUncategorized.map(renderMarketCard)}
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );
