@@ -121,9 +121,13 @@ const CLUB_COLORS: Record<string, string> = {
   "Southampton": "#D71920",
   "Real Madrid": "#FEBE10", "Barcelona": "#A50044", "Bayern": "#DC052D",
   "Paris": "#004170", "PSG": "#004170", "Inter": "#0068A8", "Internazionale": "#0068A8",
-  "Juventus": "#FFFFFF", "Atletico": "#CB3524", "Dortmund": "#FDE100", "Borussia": "#FDE100",
+  "Juventus": "#A0A0A0", "Atletico": "#CB3524", "Dortmund": "#FDE100", "Borussia": "#FDE100",
   "Benfica": "#FF0000", "Monaco": "#E2001A", "Club Brugge": "#0053A0",
-  "Galatasaray": "#FF0000", "Atalanta": "#1E71B8",
+  "Galatasaray": "#FF0000", "Atalanta": "#1E71B8", "Leverkusen": "#E32221", "Bayer": "#E32221",
+  "Sporting": "#009F4D", "Feyenoord": "#ED1C24", "Lille": "#E2001A", "Stuttgart": "#E32219",
+  "Milan": "#FB090B", "AC Milan": "#FB090B", "Celtic": "#138847", "Bologna": "#1A2F6E",
+  "Mbappe": "#004170", "Mbappé": "#004170", "Kane": "#DC052D", "Haaland": "#6CABDD",
+  "Salah": "#C8102E", "Lewandowski": "#A50044", "Vinicius": "#FEBE10",
 };
 
 function getClubColor(name: string): string {

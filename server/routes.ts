@@ -687,8 +687,10 @@ OUTPUT FORMAT (strict — no deviations):
 
       const marketsDesc = categories.map(c => {
         const lines = c.markets.map(m => `  - ${m.name}: ${m.yes_price}%`).join("\n");
-        return `${c.title}:\n${lines}`;
+        return `[categoryId="${c.id}"] ${c.title}:\n${lines}`;
       }).join("\n\n");
+
+      const categoryIds = categories.map(c => `"${c.id}"`).join(", ");
 
       const message = await anthropic.messages.create({
         model: "claude-haiku-4-5",
@@ -709,13 +711,14 @@ ${marketsDesc}
 For each category, find the team/player whose market price seems most interesting and write ONE short provocative question challenging whether the market has it right.
 
 STRICT RULES:
+- You MUST use these EXACT categoryId values: ${categoryIds}. Do NOT modify or invent category IDs.
 - For league categories (title-race, top4-race, relegation): reference ONLY stats from the live standings above (points, position, GD, games played).
 - For other categories (ucl-winner, ucl-r16, ucl-top-scorer): reference the team/player name and their exact market price. You may compare relative prices between competitors.
 - Maximum 25 words per insight. Format: "Do you REALLY think [Team] only has a [X]% chance?"
 - Keep reasoning to max 8 words.
 
 Return a JSON array with one object per category:
-[{"categoryId":"title-race","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short question under 25 words","reasoning":"8 words max"}]
+[{"categoryId":"${categories[0]?.id || "category-id"}","team":"Team Name","currentPrice":28,"direction":"undervalued","insight":"Short question under 25 words","reasoning":"8 words max"}]
 
 Return ONLY valid JSON.`
           }
@@ -731,6 +734,20 @@ Return ONLY valid JSON.`
         console.error("[mispricing] Failed to parse AI response:", text);
         insights = [];
       }
+
+      const validIds = new Set(categories.map(c => c.id));
+      insights = insights
+        .map((ins: any) => {
+          if (!validIds.has(ins.categoryId)) {
+            const match = categories.find(c =>
+              c.title.toLowerCase().replace(/\s+/g, "-").includes(ins.categoryId?.toLowerCase()?.replace(/\s+/g, "-")) ||
+              ins.categoryId?.toLowerCase()?.replace(/\s+/g, "-")?.includes(c.id.toLowerCase())
+            );
+            if (match) ins.categoryId = match.id;
+          }
+          return ins;
+        })
+        .filter((ins: any) => validIds.has(ins.categoryId));
 
       const result = { insights };
       mispricingCache.set(cacheKey, { data: result, ts: Date.now() });
