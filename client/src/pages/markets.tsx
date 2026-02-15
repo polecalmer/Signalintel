@@ -627,68 +627,6 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
             })}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="border border-border/40 p-4" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} data-testid="section-how-it-works">
-              <div className="flex items-center gap-2 mb-3">
-                <BarChart3 className="w-4 h-4 text-muted-foreground" />
-                <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">How It Works</span>
-              </div>
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 flex items-center justify-center shrink-0 text-[10px] font-bold font-mono text-emerald-400 border border-emerald-500/30" style={{ backgroundColor: "rgba(16,185,129,0.1)" }}>1</div>
-                  <div>
-                    <div className="text-[11px] font-mono font-bold text-foreground">Pick a League</div>
-                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Choose EPL, UCL, or World Cup to browse live markets.</div>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 flex items-center justify-center shrink-0 text-[10px] font-bold font-mono text-blue-400 border border-blue-500/30" style={{ backgroundColor: "rgba(59,130,246,0.1)" }}>2</div>
-                  <div>
-                    <div className="text-[11px] font-mono font-bold text-foreground">Signal Mispricing</div>
-                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Hit "Too Low" or "Too High" to flag your edge.</div>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 flex items-center justify-center shrink-0 text-[10px] font-bold font-mono text-amber-400 border border-amber-500/30" style={{ backgroundColor: "rgba(245,158,11,0.1)" }}>3</div>
-                  <div>
-                    <div className="text-[11px] font-mono font-bold text-foreground">Build Your Streak</div>
-                    <div className="text-[10px] font-mono text-muted-foreground mt-0.5">Signal daily, climb the leaderboard.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {leaders.length > 0 && (
-              <div className="border border-border/40 p-4" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} data-testid="section-leaderboard">
-                <div className="flex items-center gap-2 mb-3">
-                  <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                  <span className="text-[10px] font-bold font-mono text-foreground uppercase tracking-wider">Top Signalers</span>
-                </div>
-                <div className="space-y-2">
-                  {leaders.map((u: any, i: number) => (
-                    <div key={u.fingerprint} className="flex items-center gap-2 text-[10px] font-mono">
-                      <span className={cn(
-                        "w-5 text-center font-bold",
-                        i === 0 ? "text-amber-500" : i === 1 ? "text-muted-foreground" : "text-muted-foreground/60"
-                      )}>
-                        {i + 1}
-                      </span>
-                      <span className="text-muted-foreground truncate flex-1">
-                        {u.fingerprint?.slice(0, 8)}...
-                      </span>
-                      <span className="text-foreground font-semibold tabular-nums">{u.totalSignals}</span>
-                      {u.streak > 0 && (
-                        <span className="flex items-center gap-0.5 text-amber-500">
-                          <Flame className="w-2.5 h-2.5" />
-                          {u.streak}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
