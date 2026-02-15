@@ -302,7 +302,7 @@ export const scoutToolDefinitions = [
   },
 ];
 
-function findPlayers(bootstrap: any, names: string[]): any[] {
+export function findPlayers(bootstrap: any, names: string[]): any[] {
   const { teamMap, posMap } = buildMaps(bootstrap);
   const results: any[] = [];
   for (const name of names) {
@@ -330,10 +330,6 @@ function findPlayers(bootstrap: any, names: string[]): any[] {
         score = 80;
       } else if (hasInitial && (secondName.includes(surname) || webName.includes(surname)) && firstName.startsWith(initial)) {
         score = 70;
-      } else if (fullName === lower) {
-        score = 60;
-      } else if (!hasInitial && webName === lower) {
-        score = 55;
       } else if (!hasInitial && fullName.includes(lower)) {
         score = 50;
       } else if (!hasInitial && webName.includes(lower)) {
