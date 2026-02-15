@@ -330,41 +330,45 @@ function MispricingBanner({ insight }: {
   insight: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
 }) {
   const isUndervalued = insight.direction === "undervalued";
-  const accentColor = isUndervalued ? "emerald" : "rose";
+  const color = isUndervalued ? "#10b981" : "#f43f5e";
 
   return (
     <div
       data-testid="banner-mispricing"
-      className={cn(
-        "relative overflow-hidden mt-2 mx-0",
-        "bg-gradient-to-r",
-        isUndervalued
-          ? "from-emerald-500/[0.08] via-emerald-500/[0.04] to-transparent border-l-2 border-emerald-500/40"
-          : "from-rose-500/[0.08] via-rose-500/[0.04] to-transparent border-l-2 border-rose-500/40"
-      )}
+      className="group relative w-full overflow-hidden mt-3"
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-white/[0.02] to-transparent" />
-      <div className="relative px-3 py-2.5">
-        <div className="flex items-start gap-2">
-          <div className={cn(
-            "mt-0.5 shrink-0 w-4 h-4 rounded-sm flex items-center justify-center text-[8px] font-bold",
-            isUndervalued ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
-          )}>
-            {isUndervalued ? <TrendingUp className="w-2.5 h-2.5" /> : <TrendingDown className="w-2.5 h-2.5" />}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.7) 50%, ${color}08 100%)`,
+        }}
+      />
+      <div
+        className="absolute bottom-0 left-0 right-0 h-[2px]"
+        style={{ background: `linear-gradient(to right, ${color}, ${color}60, transparent)` }}
+      />
+
+      <div className="relative flex items-center justify-between p-3 sm:p-4 gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 mb-1">
+            <Zap className="w-3 h-3 shrink-0" style={{ color }} />
+            <span
+              className="text-[9px] font-mono font-bold uppercase tracking-widest"
+              style={{ color: `${color}cc` }}
+            >
+              {isUndervalued ? "Undervalued" : "Overvalued"}
+            </span>
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className={cn(
-                "text-[8px] font-mono font-bold uppercase tracking-wider",
-                isUndervalued ? "text-emerald-400/70" : "text-rose-400/70"
-              )}>
-                {isUndervalued ? "Undervalued" : "Overvalued"}
-              </span>
-              <Zap className={cn("w-2.5 h-2.5", isUndervalued ? "text-emerald-400/40" : "text-rose-400/40")} />
-            </div>
-            <p className="text-[11px] font-mono text-white/80 leading-snug">{insight.insight}</p>
-            {insight.reasoning && <p className="text-[9px] font-mono text-white/30 mt-1">{insight.reasoning}</p>}
+          <p className="text-[11px] sm:text-xs font-mono text-white/90 leading-snug">{insight.insight}</p>
+          {insight.reasoning && (
+            <p className="text-[9px] font-mono text-white/35 mt-1">{insight.reasoning}</p>
+          )}
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="text-lg sm:text-xl font-bold font-mono tabular-nums" style={{ color }}>
+            {insight.currentPrice}%
           </div>
+          <div className="text-[8px] font-mono text-white/30 uppercase tracking-wider">mkt price</div>
         </div>
       </div>
     </div>
