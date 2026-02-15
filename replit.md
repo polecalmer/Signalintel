@@ -83,6 +83,20 @@ Preferred communication style: Simple, everyday language.
     - `@replit/vite-plugin-dev-banner`
     - `vite-plugin-meta-images`
 
+## Security
+
+### Hardening (Feb 2026)
+- **Security Headers:** Helmet.js with CSP, X-Frame-Options, HSTS, X-Content-Type-Options
+- **Rate Limiting:** express-rate-limit — 300 req/15min general API, 30 req/15min for AI endpoints (`/api/scout/*`, `/api/markets/:id/analysis`)
+- **Input Validation:** Zod schemas enforce types on all POST endpoints (trades, execute-trade, quick-rec)
+- **Prompt Injection Prevention:** Chat history roles validated to "user"/"assistant" only, content truncated to 10k chars, history capped at 50 messages, control characters stripped
+- **Image Upload Validation:** Allowed types: JPEG/PNG/GIF/WebP only, max 4MB per image, max 5 images
+- **Password Hashing:** bcrypt (10 rounds) on all `createUser` calls; `verifyPassword` helper available
+- **Error Sanitization:** 500 errors return generic "Internal Server Error" — no raw error.message leakage
+- **CORS:** Configured via `ALLOWED_ORIGINS` env var (comma-separated origins); defaults to permissive in dev
+- **JSON Body Limit:** 5MB (reduced from 20MB)
+- **Dependencies:** npm audit fix applied; remaining 4 moderate vulns are in dev-only drizzle-kit (accepted risk)
+
 ## Quality & CI/CD
 
 ### Testing
