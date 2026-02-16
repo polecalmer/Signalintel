@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export const legacyUsers = pgTable("legacy_users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
+  username: text("username").notNull().unique("legacy_users_username_unique"),
   password: text("password").notNull(),
 });
 
