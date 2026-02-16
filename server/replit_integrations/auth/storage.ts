@@ -9,6 +9,8 @@ export interface IAuthStorage {
   linkTeam(privyId: string, teamId: number): Promise<User | undefined>;
   incrementPromptCount(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined>;
   getPromptStatus(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined>;
+  updateUsername(privyId: string, username: string): Promise<User | undefined>;
+  updateTwitterHandle(privyId: string, twitterHandle: string | null): Promise<User | undefined>;
 }
 
 class AuthStorage implements IAuthStorage {
@@ -75,6 +77,31 @@ class AuthStorage implements IAuthStorage {
       .from(users)
       .where(eq(users.privyId, privyId));
     return user;
+  }
+
+  async updateUsername(privyId: string, username: string): Promise<User | undefined> {
+    const existing = await this.getUserByPrivyId(privyId);
+    if (!existing || existing.usernameChangesLeft <= 0) return undefined;
+
+    const [updated] = await db
+      .update(users)
+      .set({
+        username,
+        usernameChangesLeft: existing.usernameChangesLeft - 1,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.privyId, privyId))
+      .returning();
+    return updated;
+  }
+
+  async updateTwitterHandle(privyId: string, twitterHandle: string | null): Promise<User | undefined> {
+    const [updated] = await db
+      .update(users)
+      .set({ twitterHandle, updatedAt: new Date() })
+      .where(eq(users.privyId, privyId))
+      .returning();
+    return updated;
   }
 }
 
