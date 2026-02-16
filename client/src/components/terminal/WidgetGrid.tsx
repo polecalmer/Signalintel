@@ -246,10 +246,10 @@ export function WidgetDropdown({
       <button
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex items-center gap-1.5 h-6 px-2 text-[10px] border rounded-lg transition-colors",
+          "flex items-center gap-1.5 h-6 px-2 text-[10px] rounded-lg transition-colors normal-case",
           open
-            ? "border-foreground/40 bg-white/[0.04] text-foreground"
-            : "border-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+            ? "bg-white/[0.08] text-foreground"
+            : "bg-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
         )}
         data-testid="button-customize-widgets"
       >
