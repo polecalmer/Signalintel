@@ -904,40 +904,36 @@ export default function Scout() {
 
           <div className="flex-1 overflow-y-auto p-4">
             {localMessages.length === 0 && !isStreaming && (
-              <div className="flex flex-col h-full max-w-3xl mx-auto justify-center gap-4">
+              <div className="flex flex-col h-full">
                 <PortalCard
                   title="Scout AI"
                   tagline="AI-powered match analysis & transfer recommendations"
                   image={portalScoutImg}
                   accentColor="#818cf8"
                   icon={Bot}
-                  stats={
-                    <span className="text-[10px] font-mono text-white/50">
-                      Claude Opus 4.6 — war room commander
-                    </span>
-                  }
+                  fullScreen
                 >
                   {!teamId && (
-                    <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2 mt-2">
+                    <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2">
                       <p className="text-[10px] font-mono text-amber-400/90">
                         Login on Terminal to get personalised analysis on your team and mini-leagues
                       </p>
                     </div>
                   )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full mt-4 max-w-2xl">
+                    {quickPrompts.map((prompt, i) => (
+                      <button
+                        key={i}
+                        data-testid={`quick-prompt-${i}`}
+                        className="text-left p-2.5 border border-white/[0.06] hover:bg-white/[0.03] transition-colors text-[10px] text-white/40 hover:text-white/70 font-mono"
+                        onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
+                      >
+                        <MessageSquare className="w-3 h-3 mb-1 text-white/50" />
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
                 </PortalCard>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
-                  {quickPrompts.map((prompt, i) => (
-                    <button
-                      key={i}
-                      data-testid={`quick-prompt-${i}`}
-                      className="text-left p-2.5 border border-white/[0.06] hover:bg-white/[0.03] transition-colors text-[10px] text-white/40 hover:text-white/70 font-mono"
-                      onClick={() => sendMessage(prompt)}
-                    >
-                      <MessageSquare className="w-3 h-3 mb-1 text-white/50" />
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 

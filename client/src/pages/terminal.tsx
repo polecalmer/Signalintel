@@ -405,18 +405,15 @@ export default function Terminal() {
   if (!teamId) {
     return (
       <TerminalLayout>
-        <div className="flex items-center justify-center h-full p-6">
-          <div className="w-full max-w-3xl">
-            <PortalLoginCard
-              title="Terminal"
-              tagline="Live FPL dashboard — rankings, projections, edge signals"
-              image={portalTerminalImg}
-              accentColor="#00d4aa"
-              icon={TerminalIcon}
-              onLogin={(id) => setTeamId(id)}
-            />
-          </div>
-        </div>
+        <PortalLoginCard
+          title="Terminal"
+          tagline="Live FPL dashboard — rankings, projections, edge signals"
+          image={portalTerminalImg}
+          accentColor="#00d4aa"
+          icon={TerminalIcon}
+          onLogin={(id) => setTeamId(id)}
+          fullScreen
+        />
       </TerminalLayout>
     );
   }
