@@ -140,15 +140,15 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
   );
 
   return (
-    <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
-      <div className="p-3 border-b border-border bg-background flex justify-between items-center">
+    <div className="flex flex-col h-full bg-background overflow-hidden">
+      <div className="p-3 border-b border-white/[0.04] bg-background flex justify-between items-center">
         <LeagueSelector
           leagues={leagues}
           activeLeagueId={activeLeagueId}
           leagueName={leagueInfo?.name || "Mini-League"}
           onSelect={(id) => { setSelectedLeagueId(id); localStorage.setItem("bespoke-mini-league-id", String(id)); }}
         />
-        <div className="flex items-center border border-border rounded-lg overflow-hidden">
+        <div className="flex items-center bg-white/[0.04] rounded-xl overflow-hidden">
           <button
             data-testid="button-mini-league-table"
             className={cn("px-2 py-1 text-[10px] flex items-center gap-1 transition-colors", view === "table" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
@@ -177,12 +177,12 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
       {!isLoading && view === "table" && (
         <>
-          <div className="grid border-b border-border bg-white/[0.02] text-[9px] text-white/40" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
-            <div className="h-5 flex items-center justify-center border-r border-border">#</div>
-            <div className="h-5 flex items-center px-2 border-r border-border">Team</div>
-            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">GW</div>
-            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">Tot</div>
-            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">OR</div>
+          <div className="grid border-b border-white/[0.04] bg-white/[0.02] text-[9px] text-white/40" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+            <div className="h-5 flex items-center justify-center">#</div>
+            <div className="h-5 flex items-center px-2">Team</div>
+            <div className="h-5 flex items-center justify-end px-1.5">GW</div>
+            <div className="h-5 flex items-center justify-end px-1.5">Tot</div>
+            <div className="h-5 flex items-center justify-end px-1.5">OR</div>
             <div className="h-5 flex items-center justify-end px-2">Win%</div>
           </div>
 
@@ -190,17 +190,17 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
             {standings.map((team: any, i: number) => {
               const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-border/50 items-center hover:bg-white/[0.04] transition-colors cursor-pointer" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
-                  <div className="flex items-center justify-center py-1.5 border-r border-border">
+                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-white/[0.03] items-center hover:bg-white/[0.03] transition-colors cursor-pointer rounded-lg mx-1" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+                  <div className="flex items-center justify-center py-1.5">
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
-                  <div className="flex flex-col overflow-hidden px-2 py-1 border-r border-border">
+                  <div className="flex flex-col overflow-hidden px-2 py-1">
                     <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
                     <span className="text-[8px] text-muted-foreground/60 truncate">{team.player_name}</span>
                   </div>
-                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 border-r border-border tabular-nums">{team.event_total}</div>
-                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.total}</div>
-                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
+                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 tabular-nums">{team.event_total}</div>
+                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 tabular-nums">{team.total}</div>
+                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1.5 py-1.5 tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
                   <div className="flex items-center justify-end px-2 py-1.5">
                     <span className="text-[9px] font-mono font-bold tabular-nums" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                   </div>
@@ -213,8 +213,8 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
       {!isLoading && view === "chart" && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 border-b border-border bg-white/[0.02] flex items-center justify-between gap-2">
-            <div className="flex items-center border border-border rounded-lg overflow-hidden shrink-0">
+          <div className="px-3 py-2 border-b border-white/[0.04] bg-white/[0.02] flex items-center justify-between gap-2">
+            <div className="flex items-center bg-white/[0.04] rounded-xl overflow-hidden shrink-0">
               <button
                 data-testid="button-chart-winprob"
                 className={cn("px-2 py-0.5 text-[9px] transition-colors", chartType === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}

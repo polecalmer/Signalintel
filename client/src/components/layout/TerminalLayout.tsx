@@ -130,7 +130,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
       
-      <header className="h-12 bg-background/95 backdrop-blur-md border-b border-border flex items-center justify-between px-4 sm:px-5 shrink-0 z-50 transition-colors duration-300">
+      <header className="h-12 bg-background/80 backdrop-blur-xl border-b border-white/[0.04] flex items-center justify-between px-4 sm:px-5 shrink-0 z-50 transition-colors duration-300">
          <div className="flex items-center gap-2 sm:gap-4">
             <button 
               className="md:hidden p-1.5 -ml-1 hover:bg-white/[0.06] rounded-xl transition-colors"
@@ -140,11 +140,11 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
             <div className="flex items-center gap-2">
-               <div className="w-5 h-5 sm:w-6 sm:h-6 border border-foreground rounded-md flex items-center justify-center">
-                  <div className="w-3 h-3 sm:w-4 sm:h-4 bg-foreground transform rotate-45 rounded-sm" />
+               <div className="w-5 h-5 sm:w-6 sm:h-6 bg-white/[0.1] rounded-lg flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 bg-foreground transform rotate-45 rounded-[3px]" />
                </div>
                <span className="font-semibold text-base sm:text-lg tracking-tight text-foreground">Signal</span>
-               <span className="text-[9px] sm:text-[10px] uppercase border border-foreground/30 px-1.5 py-0.5 rounded-md font-mono text-foreground/50">Beta</span>
+               <span className="text-[9px] sm:text-[10px] uppercase bg-white/[0.06] px-1.5 py-0.5 rounded-full font-mono text-foreground/40">Beta</span>
             </div>
          </div>
 
@@ -234,7 +234,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1 overflow-hidden">
         <aside className={cn(
-          "hidden md:flex bg-background/80 backdrop-blur-sm border-r border-border flex-col transition-all duration-300",
+          "hidden md:flex bg-white/[0.01] backdrop-blur-sm border-r border-white/[0.04] flex-col transition-all duration-300",
           sidebarCollapsed ? "w-14" : "w-52"
         )}>
           <div className="flex-1 py-4 space-y-0.5">
@@ -252,7 +252,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
           <button 
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="h-10 border-t border-border flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-white/[0.04] rounded-t-xl transition-colors normal-case tracking-normal"
+            className="h-10 border-t border-white/[0.04] flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-white/[0.04] rounded-t-xl transition-colors normal-case tracking-normal"
           >
             <ChevronRight className={cn("w-4 h-4 transition-transform", sidebarCollapsed ? "" : "rotate-180")} />
           </button>
@@ -263,7 +263,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
             <FeedbackWidget />
 
-            <div className="flex h-10 border-t border-border bg-background/95 backdrop-blur-sm shrink-0 items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3">
+            <div className="flex h-10 border-t border-white/[0.04] bg-background/80 backdrop-blur-xl shrink-0 items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3">
               {SECONDARY_NAV_ITEMS.map(item => {
                 const Icon = item.icon;
                 const isActive = location === item.href;
