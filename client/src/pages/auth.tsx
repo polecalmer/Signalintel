@@ -33,7 +33,7 @@ export default function AuthPage() {
           <div className="w-7 h-7 border border-white/80 flex items-center justify-center">
             <div className="w-4 h-4 bg-white/80 transform rotate-45" />
           </div>
-          <span className="font-serif font-medium text-2xl tracking-tight text-white/90">Signal</span>
+          <span className="font-medium text-2xl tracking-tight text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
         </div>
         <Loader2 className="w-6 h-6 animate-spin text-purple-400 mx-auto mb-4" />
         <p className="text-sm text-white/40 font-mono">Loading authentication...</p>

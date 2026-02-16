@@ -246,7 +246,7 @@ export function WidgetDropdown({
       <button
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex items-center gap-1.5 h-6 px-2 text-[10px] font-mono uppercase border transition-colors",
+          "flex items-center gap-1.5 h-6 px-2 text-[10px] font-mono uppercase border rounded-lg transition-colors",
           open
             ? "border-foreground/40 bg-secondary/30 text-foreground"
             : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary/20"
@@ -260,10 +260,10 @@ export function WidgetDropdown({
 
       {open && (
         <div
-          className="absolute top-full right-0 mt-1 z-50 w-64 bg-background border border-border shadow-xl"
+          className="absolute top-full right-0 mt-1 z-50 w-64 bg-background/95 backdrop-blur-md border border-white/10 shadow-xl rounded-xl overflow-hidden"
           data-testid="widget-dropdown"
         >
-          <div className="px-3 py-2 border-b border-border bg-secondary/10">
+          <div className="px-3 py-2 border-b border-white/5 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
             <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-muted-foreground">
               Toggle Widgets
             </span>
@@ -278,7 +278,7 @@ export function WidgetDropdown({
                 data-testid={`widget-toggle-${w.id}`}
               >
                 <div className={cn(
-                  "w-4 h-4 border flex items-center justify-center shrink-0 transition-colors",
+                  "w-4 h-4 border rounded flex items-center justify-center shrink-0 transition-colors",
                   w.visible
                     ? "border-emerald-500 bg-emerald-500/20"
                     : "border-border"
@@ -634,7 +634,7 @@ export function WidgetGrid({
         return (
           <React.Fragment key={w.id}>
             {showDropBefore && (
-              <div className="border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 flex items-center justify-center col-span-1 min-h-[60px]">
+              <div className="border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 rounded-xl flex items-center justify-center col-span-1 min-h-[60px]">
                 <span className="text-[9px] font-mono text-emerald-500/70 uppercase">Drop here</span>
               </div>
             )}
@@ -643,19 +643,19 @@ export function WidgetGrid({
               ref={(el) => { if (el) widgetRefs.current.set(w.id, el); }}
               data-testid={`widget-${w.id}`}
               className={cn(
-                "bg-background border overflow-hidden w-full relative group/widget",
+                "bg-background/80 backdrop-blur-sm border overflow-hidden w-full relative group/widget rounded-xl",
                 colSpanClass(effectiveCols),
                 rowSpanClass(effectiveRows),
                 isBeingDragged
                   ? "opacity-25 border-dashed border-muted-foreground/20 scale-[0.98]"
                   : isResizing
                     ? "border-emerald-500/60 shadow-lg shadow-emerald-500/10"
-                    : "border-border hover:border-border/80",
+                    : "border-white/[0.08] hover:border-white/[0.15]",
                 !isResizing && "transition-all duration-200"
               )}
             >
               <div
-                className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10 shrink-0 select-none cursor-grab active:cursor-grabbing touch-none"
+                className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.06] bg-gradient-to-r from-white/[0.03] to-transparent shrink-0 select-none cursor-grab active:cursor-grabbing touch-none"
                 onPointerDown={(e) => handlePointerDown(e, w.id)}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -668,7 +668,7 @@ export function WidgetGrid({
                 <button
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); cycleSize(w.id); }}
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-secondary/30 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 cursor-pointer active:scale-95"
+                  className="flex items-center gap-1.5 text-[9px] font-mono border border-white/10 bg-white/[0.04] hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
                   title="Click to cycle size"
                   data-testid={`widget-resize-${w.id}`}
                 >
@@ -685,8 +685,8 @@ export function WidgetGrid({
               </div>
 
               {sizeChanged && (
-                <div className="absolute inset-0 bg-emerald-500/5 border-2 border-emerald-500/40 pointer-events-none z-10 flex items-center justify-center">
-                  <div className="bg-background/90 border border-emerald-500/60 px-3 py-1.5 backdrop-blur-sm">
+                <div className="absolute inset-0 bg-emerald-500/5 border-2 border-emerald-500/40 rounded-xl pointer-events-none z-10 flex items-center justify-center">
+                  <div className="bg-background/90 border border-emerald-500/60 px-3 py-1.5 backdrop-blur-sm rounded-lg">
                     <span className="text-[11px] font-mono font-bold text-emerald-400 uppercase">
                       {effectiveCols}×{effectiveRows}
                     </span>
@@ -743,7 +743,7 @@ export function WidgetGrid({
             </div>
 
             {showDropAfter && (
-              <div className="border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 flex items-center justify-center col-span-1 min-h-[60px]">
+              <div className="border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 rounded-xl flex items-center justify-center col-span-1 min-h-[60px]">
                 <span className="text-[9px] font-mono text-emerald-500/70 uppercase">Drop here</span>
               </div>
             )}
@@ -753,7 +753,7 @@ export function WidgetGrid({
 
       <div
         ref={ghostRef}
-        className="fixed pointer-events-none z-[999] bg-background/95 border border-emerald-500/60 shadow-xl shadow-emerald-500/10 backdrop-blur-sm items-center gap-2 px-3 py-2"
+        className="fixed pointer-events-none z-[999] bg-background/95 border border-emerald-500/60 shadow-xl shadow-emerald-500/10 backdrop-blur-sm rounded-lg items-center gap-2 px-3 py-2"
         style={{ display: "none", height: 38 }}
       >
         <GripVertical className="w-3 h-3 text-emerald-500 shrink-0" />

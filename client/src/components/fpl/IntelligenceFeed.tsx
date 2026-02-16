@@ -155,7 +155,7 @@ function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void })
         )}
 
         {data?.recommendation && (
-          <div className="text-[11px] text-foreground/90 font-serif leading-relaxed whitespace-pre-wrap">
+          <div className="text-[11px] text-foreground/90 leading-relaxed whitespace-pre-wrap" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
             {data.recommendation}
           </div>
         )}
@@ -286,10 +286,10 @@ function FeedItem({ item }: { item: any }) {
           {item.source}
         </span>
         <span className="text-foreground/80 font-bold">[{item.type}]</span>
-        <span className="text-foreground font-bold font-serif">{item.title}</span>
+        <span className="text-foreground font-bold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{item.title}</span>
       </div>
 
-      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border ml-1 mb-2 font-serif">
+      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-white/[0.06] rounded-sm ml-1 mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
         {item.content}
       </p>
 
@@ -341,7 +341,7 @@ function MarketCard({ item }: { item: any }) {
       </div>
 
       <div className="px-2.5 py-2">
-        <div className="text-[11px] font-bold text-foreground font-serif leading-tight mb-2 group-hover:text-primary transition-colors">
+        <div className="text-[11px] font-bold text-foreground leading-tight mb-2 group-hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
           {item.title}
         </div>
 

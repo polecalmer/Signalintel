@@ -131,7 +131,7 @@ function FeedItem({
             </span>
           )}
         </div>
-        <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors leading-tight mb-1 font-serif">
+        <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors leading-tight mb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
           {item.title}
         </h3>
         <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
@@ -192,7 +192,7 @@ function InsightPanel({ item }: { item: any }) {
             {item.source}
           </span>
         </div>
-        <h2 className="text-sm font-bold text-foreground font-serif">{item.title}</h2>
+        <h2 className="text-sm font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{item.title}</h2>
       </div>
 
       <ScrollArea className="flex-1 p-4">
@@ -351,7 +351,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               <FileText className="w-4 h-4 text-foreground" />
             </div>
             <div>
-              <h1 className="text-sm font-semibold text-foreground font-serif">
+              <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 Analysis Terminal
               </h1>
               <p className="text-[10px] text-muted-foreground font-mono">

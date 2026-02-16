@@ -26,14 +26,14 @@ function getPercentile(rank: number): string {
 
 export function RankPanel({ overallRank, gwRank, gwPoints, overallPoints, percentileRank }: RankPanelProps) {
   return (
-    <div className="grid grid-cols-2 bg-background border border-border mb-4">
+    <div className="grid grid-cols-2 bg-background/80 backdrop-blur-sm border border-white/[0.08] rounded-xl mb-4 overflow-hidden">
        
-       <div className="p-3 border-r border-border hover:bg-secondary/10 transition-colors cursor-pointer group">
+       <div className="p-3 border-r border-white/[0.06] hover:bg-secondary/10 transition-colors cursor-pointer group">
           <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-foreground mb-1">
              <Globe className="w-3 h-3 group-hover:text-primary transition-colors" /> Overall Rank
           </div>
           <div className="flex items-baseline gap-2">
-             <span className="text-xl font-serif font-bold text-foreground tracking-tight">
+             <span className="text-xl font-bold text-foreground tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                {overallRank ? formatRank(overallRank) : "—"}
              </span>
           </div>
@@ -52,7 +52,7 @@ export function RankPanel({ overallRank, gwRank, gwPoints, overallPoints, percen
              <Target className="w-3 h-3 group-hover:text-primary transition-colors" /> GW Rank
           </div>
           <div className="flex items-baseline gap-2">
-             <span className="text-xl font-serif font-bold text-foreground tracking-tight">
+             <span className="text-xl font-bold text-foreground tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                {gwRank ? formatRank(gwRank) : "—"}
              </span>
           </div>
