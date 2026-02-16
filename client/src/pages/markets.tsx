@@ -478,50 +478,48 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
     <div
       data-testid={`card-market-${market.id}`}
       onClick={onClick}
-      className="group cursor-pointer relative bg-white/[0.015] hover:bg-white/[0.04] transition-all overflow-hidden"
+      className="group cursor-pointer relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+      style={{ background: `linear-gradient(135deg, ${color}18 0%, ${color}08 100%)` }}
     >
-      <div
-        className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{ background: `linear-gradient(to right, ${color}60, ${color}15 40%, transparent)` }}
-      />
-
-      <div className="p-4 pb-2">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="min-w-0 flex-1">
-            <h3 className="text-[11px] font-mono text-white/70 group-hover:text-white/95 transition-colors leading-snug line-clamp-2" data-testid={`text-market-name-${market.id}`}>
-              {market.name}
-            </h3>
-            {market.event_title && market.event_title !== market.name && (
-              <p className="text-[8px] text-white/20 font-mono mt-0.5 truncate">{market.event_title}</p>
-            )}
-          </div>
+      <div className="p-5 pb-3">
+        <div className="flex items-start justify-between gap-3 mb-1">
+          <h3 className="text-[13px] font-semibold text-white/80 group-hover:text-white transition-colors leading-snug line-clamp-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid={`text-market-name-${market.id}`}>
+            {market.name}
+          </h3>
           <div className="shrink-0 text-right">
-            <div className="text-xl font-bold font-mono tabular-nums" style={{ color }} data-testid={`text-yes-${market.id}`}>
+            <div className="text-2xl font-bold tabular-nums" style={{ color, fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid={`text-yes-${market.id}`}>
               {yesPrice}%
             </div>
-            <span className={cn(
-              "text-[9px] font-mono tabular-nums",
-              isPositive ? "text-emerald-500/40" : "text-rose-500/40"
-            )} data-testid={`text-change-${market.id}`}>
-              {market.change_pct || "+0%"}
-            </span>
           </div>
         </div>
-
-        <div className="h-[60px] -mx-1">
-          <MiniSparkline data={priceHistory || []} color={color} height={60} />
+        <div className="flex items-center gap-2">
+          {market.event_title && market.event_title !== market.name && (
+            <span className="text-[10px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market.event_title}</span>
+          )}
+          <span className={cn(
+            "text-[10px] font-medium tabular-nums",
+            isPositive ? "text-emerald-400/70" : "text-rose-400/70"
+          )} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid={`text-change-${market.id}`}>
+            {market.change_pct || "+0%"}
+          </span>
         </div>
       </div>
 
-      <div className="px-4 pb-3 flex items-center justify-between">
-        <div className="flex items-center gap-1">
+      <div className="px-3 pb-1">
+        <div className="h-[70px] rounded-xl overflow-hidden" style={{ background: `${color}08` }}>
+          <MiniSparkline data={priceHistory || []} color={color} height={70} />
+        </div>
+      </div>
+
+      <div className="px-5 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
           <div
             onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
             className={cn(
-              "p-1 transition-all cursor-pointer rounded-sm",
+              "p-1.5 transition-all cursor-pointer rounded-lg",
               userSignal === "yes_too_low"
-                ? "text-emerald-400 bg-emerald-500/10"
-                : "text-white/10 hover:text-emerald-400/50"
+                ? "text-emerald-400 bg-emerald-500/15"
+                : "text-white/15 hover:text-emerald-400/60 hover:bg-emerald-500/10"
             )}
             data-testid={`button-signal-low-${market.id}`}
           >
@@ -530,22 +528,22 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
           <div
             onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_high"); }}
             className={cn(
-              "p-1 transition-all cursor-pointer rounded-sm",
+              "p-1.5 transition-all cursor-pointer rounded-lg",
               userSignal === "yes_too_high"
-                ? "text-rose-400 bg-rose-500/10"
-                : "text-white/10 hover:text-rose-400/50"
+                ? "text-rose-400 bg-rose-500/15"
+                : "text-white/15 hover:text-rose-400/60 hover:bg-rose-500/10"
             )}
             data-testid={`button-signal-high-${market.id}`}
           >
             <ChevronDown className="w-3.5 h-3.5" />
           </div>
           {signalAgg && signalAgg.total > 0 && (
-            <span className="text-[8px] font-mono text-white/15 ml-1">
+            <span className="text-[9px] text-white/20 ml-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
               {signalAgg.total} signal{signalAgg.total !== 1 ? "s" : ""}
             </span>
           )}
         </div>
-        <span className="text-[8px] font-mono text-white/12 tabular-nums" data-testid={`text-volume-${market.id}`}>
+        <span className="text-[9px] text-white/15 tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid={`text-volume-${market.id}`}>
           {formatVolumeDisplay(market.volume || 0)}
         </span>
       </div>
@@ -1308,24 +1306,31 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             <div
                               key={fixture}
                               data-testid={`card-match-${mainMarket.id}`}
-                              className="group cursor-pointer relative overflow-hidden transition-all duration-500"
-                              style={{ aspectRatio: "16/9" }}
+                              className="group cursor-pointer relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
                               onClick={() => onSelectMarket(mainMarket.id)}
+                              style={{ background: `linear-gradient(135deg, ${homeColor}35 0%, ${awayColor}25 100%)` }}
                             >
-                              <div className="absolute inset-0" style={{
-                                background: `linear-gradient(135deg, ${homeColor}30 0%, ${homeColor}10 45%, ${awayColor}10 55%, ${awayColor}30 100%)`,
-                              }} />
-                              <div className="absolute inset-0" style={{
-                                background: "radial-gradient(ellipse at center, rgba(255,255,255,0.03) 0%, transparent 70%)",
-                              }} />
-                              <div className="absolute top-0 left-0 bottom-0 w-[3px]" style={{ background: homeColor }} />
-                              <div className="absolute top-0 right-0 bottom-0 w-[3px]" style={{ background: awayColor }} />
-                              <div className="absolute inset-0 flex items-center justify-center p-4 z-10">
-                                <div className="flex items-center gap-3">
-                                  <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate text-right">{homeTeam}</p>
-                                  <span className="text-[10px] font-mono text-white/30 uppercase tracking-wider shrink-0">vs</span>
-                                  <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight truncate text-left">{awayTeam}</p>
+                              <div className="p-5 pb-4">
+                                <div className="flex items-center gap-3 mb-4">
+                                  <div className="w-2 h-2 rounded-full" style={{ background: homeColor }} />
+                                  <span className="text-[10px] text-white/30 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
+                                  <span className="text-[10px] text-white/20 ml-auto" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
                                 </div>
+                                <div className="flex items-center justify-center gap-4 py-4">
+                                  <p className="text-base sm:text-lg font-bold text-white leading-tight text-right flex-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{homeTeam}</p>
+                                  <div className="w-10 h-10 rounded-full bg-black/20 flex items-center justify-center shrink-0">
+                                    <span className="text-[11px] font-bold text-white/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>VS</span>
+                                  </div>
+                                  <p className="text-base sm:text-lg font-bold text-white leading-tight text-left flex-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{awayTeam}</p>
+                                </div>
+                              </div>
+                              <div className="px-5 pb-4 flex items-center justify-between">
+                                {mainMarket.yes_price && (
+                                  <span className="text-[11px] font-bold text-white/60" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                    {mainMarket.yes_price}% YES
+                                  </span>
+                                )}
+                                <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors ml-auto" />
                               </div>
                             </div>
                           );
@@ -1415,43 +1420,43 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                           </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {groupedEvents.map(({ title, markets: mkts, topMarket }) => {
+                          {groupedEvents.map(({ title, markets: mkts, topMarket }, idx) => {
                             const color = getClubColor(topMarket.name);
                             const marketCount = mkts.length;
+                            const puntGradients = [
+                              `linear-gradient(135deg, ${color}30 0%, ${color}15 100%)`,
+                              `linear-gradient(135deg, ${color}25 0%, ${color}10 100%)`,
+                              `linear-gradient(135deg, ${color}20 0%, ${color}08 100%)`,
+                            ];
 
                             return (
                               <div
                                 key={title}
                                 data-testid={`card-punt-${topMarket.id}`}
-                                className="group cursor-pointer relative overflow-hidden transition-all duration-500"
-                                style={{ aspectRatio: "16/9" }}
+                                className="group cursor-pointer rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
                                 onClick={() => onSelectMarket(topMarket.id)}
+                                style={{ background: puntGradients[idx % puntGradients.length] }}
                               >
-                                <img
-                                  src={portalEventsImg}
-                                  alt={title}
-                                  className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                                />
-                                <div
-                                  className="absolute inset-0"
-                                  style={{
-                                    background: "linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.75) 60%, rgba(0,0,0,0.92) 100%)",
-                                  }}
-                                />
-                                <div className="absolute top-0 left-0 right-0 h-[3px]" style={{ background: `linear-gradient(to right, ${color}, ${color}40, transparent)` }} />
-                                <div className="absolute inset-0 flex flex-col justify-end p-4 z-10">
-                                  <p className="text-sm sm:text-base font-bold font-mono text-white leading-tight mb-1 line-clamp-2">{topMarket.name}</p>
+                                <div className="p-5">
+                                  <div className="flex items-center gap-2 mb-3">
+                                    <div className="w-2 h-2 rounded-full" style={{ background: color }} />
+                                    <span className="text-[10px] text-white/25 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                      {marketCount} market{marketCount !== 1 ? "s" : ""}
+                                    </span>
+                                  </div>
+                                  <h3 className="text-[14px] font-bold text-white/85 leading-snug mb-1.5 line-clamp-2 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                    {topMarket.name}
+                                  </h3>
                                   {title !== topMarket.name && (
-                                    <p className="text-[9px] font-mono text-white/30 truncate mb-2">{title}</p>
+                                    <p className="text-[11px] text-white/30 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{title}</p>
                                   )}
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-[9px] font-mono text-white/35">{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
-                                      {topMarket.yes_price && (
-                                        <span className="text-[9px] font-mono text-white/60 font-bold">{topMarket.yes_price}%</span>
-                                      )}
-                                    </div>
-                                    <ChevronRight className="w-3.5 h-3.5 text-white/20 group-hover:text-white/50 transition-colors" />
+                                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/[0.06]">
+                                    {topMarket.yes_price && (
+                                      <span className="text-lg font-bold tabular-nums" style={{ color, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                        {topMarket.yes_price}%
+                                      </span>
+                                    )}
+                                    <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/40 transition-colors ml-auto" />
                                   </div>
                                 </div>
                               </div>
