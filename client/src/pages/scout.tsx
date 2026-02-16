@@ -905,35 +905,46 @@ export default function Scout() {
             style={{ background: "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(139,92,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)" }}
           >
             {localMessages.length === 0 && !isStreaming && (
-              <div className="flex flex-col h-full">
-                <div className="flex-1" />
-
-                <div className="max-w-2xl mx-auto w-full px-2 pb-6">
-                  <p className="text-[13px] font-mono text-white/50 mb-5">
-                    What do you want to know?
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
-                    {quickPrompts.map((prompt, i) => (
-                      <button
-                        key={i}
-                        data-testid={`quick-prompt-${i}`}
-                        className="text-left px-4 py-3.5 rounded-xl border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200 font-mono group cursor-pointer"
-                        style={{ background: "rgba(255,255,255,0.025)" }}
-                        onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
-                      >
-                        <span className="text-[11px] text-white/30 group-hover:text-white/60 transition-colors duration-200 leading-relaxed">
-                          {prompt}
-                        </span>
-                      </button>
-                    ))}
+              <div className="flex flex-col items-center justify-center h-full px-4">
+                <div className="max-w-3xl w-full">
+                  <div className="text-center mb-10">
+                    <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em" }}>
+                      What do you want<br />to know?
+                    </h1>
+                    {!teamId && (
+                      <p className="text-sm text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                        Login on Terminal for personalised analysis
+                      </p>
+                    )}
                   </div>
 
-                  {!teamId && (
-                    <p className="text-[10px] font-mono text-white/20 text-center">
-                      <span className="text-amber-400/40">*</span> Login on Terminal for personalised team analysis
-                    </p>
-                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {quickPrompts.map((prompt, i) => {
+                      const gradients = [
+                        "linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)",
+                        "linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%)",
+                        "linear-gradient(135deg, #1e1e30 0%, #2d1b4e 100%)",
+                        "linear-gradient(135deg, #1a2332 0%, #1a3a4a 100%)",
+                      ];
+                      const accents = ["#6366f1", "#3b82f6", "#8b5cf6", "#06b6d4"];
+                      return (
+                        <button
+                          key={i}
+                          data-testid={`quick-prompt-${i}`}
+                          className="text-left p-5 rounded-3xl border border-white/[0.06] hover:border-white/[0.12] transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30"
+                          style={{ background: gradients[i % gradients.length] }}
+                          onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
+                        >
+                          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ background: `${accents[i % accents.length]}15`, border: `1px solid ${accents[i % accents.length]}25` }}>
+                            <MessageSquare className="w-3.5 h-3.5" style={{ color: accents[i % accents.length] }} />
+                          </div>
+                          <p className="text-[12px] text-white/50 group-hover:text-white/80 transition-colors duration-300 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                            {prompt}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
