@@ -22,11 +22,12 @@ app.use(
     contentSecurityPolicy: isDev ? false : {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://auth.privy.io", "https://*.privy.io"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "blob:"],
-        connectSrc: ["'self'", "https://gamma-api.polymarket.com", "https://clob.polymarket.com", "https://fantasy.premierleague.com"],
+        imgSrc: ["'self'", "data:", "blob:", "https:"],
+        connectSrc: ["'self'", "https://gamma-api.polymarket.com", "https://clob.polymarket.com", "https://fantasy.premierleague.com", "https://auth.privy.io", "https://*.privy.io", "wss://*.privy.io"],
+        frameSrc: ["'self'", "https://auth.privy.io", "https://*.privy.io"],
         frameAncestors: ["'self'", "https://*.replit.dev", "https://*.replit.app", "https://*.repl.co"],
       },
     },
