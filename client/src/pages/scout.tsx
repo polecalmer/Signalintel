@@ -778,7 +778,7 @@ function IntelligenceGate() {
               ))}
             </div>
             <a
-              href="/api/login"
+              href="/auth"
               className="inline-flex items-center gap-2 px-6 py-3 font-medium text-sm transition-all"
               style={{
                 background: "linear-gradient(135deg, rgba(139,92,246,0.9), rgba(99,102,241,0.9))",

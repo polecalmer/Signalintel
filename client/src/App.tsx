@@ -18,6 +18,7 @@ const Analysis = lazy(() => import("@/pages/research"));
 const Simulations = lazy(() => import("@/pages/simulations"));
 const History = lazy(() => import("@/pages/history"));
 const Status = lazy(() => import("@/pages/status"));
+const AuthPage = lazy(() => import("@/pages/auth"));
 
 function PageLoader() {
   return (
@@ -40,6 +41,7 @@ function Router() {
         <Route path="/vaults" component={Vaults} /> 
         <Route path="/portfolio" component={Dashboard} />
         <Route path="/status" component={Status} />
+        <Route path="/auth" component={AuthPage} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
