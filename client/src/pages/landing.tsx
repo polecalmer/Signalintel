@@ -153,30 +153,6 @@ export default function LandingPage() {
           padding: "96px 24px 80px",
         }}>
           <div style={{ textAlign: "center", maxWidth: "56rem", margin: "0 auto 96px" }}>
-            <div style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              borderRadius: "9999px",
-              border: "1px solid rgba(168,85,247,0.2)",
-              background: "rgba(168,85,247,0.05)",
-              marginBottom: "40px",
-            }}>
-              <div style={{
-                width: "6px",
-                height: "6px",
-                borderRadius: "50%",
-                backgroundColor: "#10b981",
-                animation: "pulse 2s infinite",
-              }} />
-              <span style={{
-                fontFamily: monoFont,
-                fontSize: "12px",
-                color: "rgba(196,167,231,0.8)",
-              }}>675+ live prediction markets</span>
-            </div>
-
             <h1 style={{
               fontFamily: sansFont,
               fontWeight: 700,
@@ -243,14 +219,6 @@ export default function LandingPage() {
               <ArrowRight size={16} />
             </button>
 
-            <p style={{
-              fontFamily: monoFont,
-              fontSize: "12px",
-              color: "rgba(255,255,255,0.25)",
-              marginTop: "20px",
-            }}>
-              Email or crypto wallet. Free to start — 5 AI prompts included.
-            </p>
           </div>
 
           <div style={{
