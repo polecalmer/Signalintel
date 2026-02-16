@@ -226,40 +226,40 @@ function PitchPlayerCard({
         compact ? "w-[80px]" : "w-[100px]",
         isSelected 
           ? "ring-1 ring-amber-400/60 bg-amber-500/10" 
-          : "hover:bg-secondary/30"
+          : "hover:bg-white/[0.04]"
       )}
     >
       <div className={cn(
-        "border border-border bg-background/90 backdrop-blur-sm",
+        "border border-white/[0.06] bg-background/90 backdrop-blur-sm rounded-lg",
         compact ? "px-2 py-1.5" : "px-2.5 py-2"
       )}>
         <div className="flex items-center gap-0.5 mb-0.5">
           {player.is_captain && (
-            <span className={cn("font-mono font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-0.5 leading-tight", compact ? "text-[7px]" : "text-[8px]")} data-testid={`captain-badge-${player.id}`}>C</span>
+            <span className={cn("font-mono font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-0.5 leading-tight rounded-lg", compact ? "text-[7px]" : "text-[8px]")} data-testid={`captain-badge-${player.id}`}>C</span>
           )}
           {player.is_vice_captain && (
-            <span className={cn("font-mono font-bold text-blue-400 bg-blue-400/10 border border-blue-400/30 px-0.5 leading-tight", compact ? "text-[7px]" : "text-[8px]")} data-testid={`vc-badge-${player.id}`}>V</span>
+            <span className={cn("font-mono font-bold text-blue-400 bg-blue-400/10 border border-blue-400/30 px-0.5 leading-tight rounded-lg", compact ? "text-[7px]" : "text-[8px]")} data-testid={`vc-badge-${player.id}`}>V</span>
           )}
-          <span className={cn("font-mono font-bold truncate", compact ? "text-[9px]" : "text-[10px]")}>
+          <span className={cn("font-bold truncate", compact ? "text-[9px]" : "text-[10px]")}>
             {player.name}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className={cn("font-mono text-muted-foreground/50", compact ? "text-[7px]" : "text-[8px]")}>{player.team_short}</span>
+          <span className={cn("text-muted-foreground/50", compact ? "text-[7px]" : "text-[8px]")}>{player.team_short}</span>
           <span className={cn("font-mono font-bold tabular-nums", compact ? "text-[10px]" : "text-[11px]", ptColor)}>
             {player.projected_pts.toFixed(1)}
           </span>
         </div>
         <div className="flex items-center justify-between mt-0.5">
-          <span className={cn("font-mono text-muted-foreground/30", compact ? "text-[6px]" : "text-[7px]")}>£{player.price.toFixed(1)}</span>
-          <span className={cn("font-mono text-muted-foreground/30", compact ? "text-[6px]" : "text-[7px]")}>{player.form.toFixed(1)}f</span>
+          <span className={cn("font-mono text-muted-foreground/30 tabular-nums", compact ? "text-[6px]" : "text-[7px]")}>£{player.price.toFixed(1)}</span>
+          <span className={cn("font-mono text-muted-foreground/30 tabular-nums", compact ? "text-[6px]" : "text-[7px]")}>{player.form.toFixed(1)}f</span>
         </div>
       </div>
 
       <div className="absolute -top-1.5 -right-1.5 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
         <button
           data-testid={`set-captain-${player.id}`}
-          className="w-5 h-5 bg-amber-500/80 text-black flex items-center justify-center text-[8px] font-bold hover:bg-amber-400"
+          className="w-5 h-5 bg-amber-500/80 text-black flex items-center justify-center text-[8px] font-bold hover:bg-amber-400 rounded-lg"
           onClick={(e) => { e.stopPropagation(); onCaptain(); }}
           title="Set Captain"
         >
@@ -267,7 +267,7 @@ function PitchPlayerCard({
         </button>
         <button
           data-testid={`set-vc-${player.id}`}
-          className="w-5 h-5 bg-blue-500/80 text-white flex items-center justify-center text-[8px] font-bold hover:bg-blue-400"
+          className="w-5 h-5 bg-blue-500/80 text-white flex items-center justify-center text-[8px] font-bold hover:bg-blue-400 rounded-lg"
           onClick={(e) => { e.stopPropagation(); onViceCaptain(); }}
           title="Set Vice Captain"
         >
@@ -694,7 +694,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
 
   const renderPitchRow = (rowPlayers: SquadPlayer[], label: string) => (
     <div className="flex flex-col items-center gap-1">
-      <span className="text-[7px] font-mono text-muted-foreground/30 uppercase tracking-widest">{label}</span>
+      <span className="text-[7px] text-muted-foreground/30 tracking-widest">{label}</span>
       <div className="flex items-center justify-center gap-2 flex-wrap">
         {rowPlayers.map(p => (
           <PitchPlayerCard
@@ -713,32 +713,32 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
   return (
     <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="border-b border-border px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 sm:flex sm:items-center sm:justify-between shrink-0 space-y-1 sm:space-y-0">
+        <div className="border-b border-white/[0.06] px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 sm:flex sm:items-center sm:justify-between shrink-0 space-y-1 sm:space-y-0">
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             <Users className="w-3 h-3 text-muted-foreground/50 hidden sm:block" />
-            <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Squad Test</span>
+            <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground">Squad Test</span>
             {liveLoaded && !userEdited && (
-              <span className="text-[7px] sm:text-[8px] font-mono text-green-500/80 border border-green-500/30 px-1 sm:px-1.5 py-0.5 bg-green-500/5">LIVE SQUAD</span>
+              <span className="text-[7px] sm:text-[8px] text-green-500/80 border border-green-500/30 px-1 sm:px-1.5 py-0.5 bg-green-500/5 rounded-lg">LIVE SQUAD</span>
             )}
             {!teamId && (
-              <span className="text-[7px] sm:text-[8px] font-mono text-amber-500/80 border border-amber-500/30 px-1 sm:px-1.5 py-0.5 bg-amber-500/5">NO TEAM ID</span>
+              <span className="text-[7px] sm:text-[8px] text-amber-500/80 border border-amber-500/30 px-1 sm:px-1.5 py-0.5 bg-amber-500/5 rounded-lg">NO TEAM ID</span>
             )}
             {violations.length > 0 && (
-              <span className="text-[7px] sm:text-[8px] font-mono text-rose-400 border border-rose-500/30 px-1 sm:px-1.5 py-0.5 bg-rose-500/5" data-testid="badge-violations">{violations.length} VIOLATION{violations.length > 1 ? "S" : ""}</span>
+              <span className="text-[7px] sm:text-[8px] text-rose-400 border border-rose-500/30 px-1 sm:px-1.5 py-0.5 bg-rose-500/5 rounded-lg" data-testid="badge-violations">{violations.length} VIOLATION{violations.length > 1 ? "S" : ""}</span>
             )}
             {violations.length === 0 && squad.length === 15 && (
-              <span className="text-[7px] sm:text-[8px] font-mono text-emerald-400 border border-emerald-500/30 px-1 sm:px-1.5 py-0.5 bg-emerald-500/5" data-testid="badge-valid">VALID</span>
+              <span className="text-[7px] sm:text-[8px] text-emerald-400 border border-emerald-500/30 px-1 sm:px-1.5 py-0.5 bg-emerald-500/5 rounded-lg" data-testid="badge-valid">VALID</span>
             )}
           </div>
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <div className="flex border border-border shrink-0">
+            <div className="flex gap-0.5 shrink-0">
               {(Object.keys(FORMATIONS) as Formation[]).map(f => (
                 <button
                   key={f}
                   data-testid={`formation-${f}`}
                   className={cn(
-                    "text-[7px] sm:text-[8px] font-mono px-1.5 sm:px-2 py-0.5 transition-colors border-r border-border last:border-r-0",
-                    formation === f ? "bg-foreground text-background font-bold" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20"
+                    "text-[7px] sm:text-[8px] px-1.5 sm:px-2 py-0.5 transition-colors rounded-lg",
+                    formation === f ? "bg-white/[0.06] text-foreground font-bold" : "text-muted-foreground/50 hover:text-foreground hover:bg-white/[0.04]"
                   )}
                   onClick={() => changeFormation(f)}
                 >
@@ -746,7 +746,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 </button>
               ))}
             </div>
-            <div className="flex border border-border">
+            <div className="flex gap-0.5">
               {([
                 { key: "none" as ChipType, label: "No Chip" },
                 { key: "tc" as ChipType, label: "TC" },
@@ -758,10 +758,10 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                   key={c.key}
                   data-testid={`chip-${c.key}`}
                   className={cn(
-                    "text-[8px] font-mono px-2 py-0.5 transition-colors border-r border-border last:border-r-0",
+                    "text-[8px] px-2 py-0.5 transition-colors rounded-lg",
                     activeChip === c.key
-                      ? c.key === "none" ? "bg-foreground/10 text-foreground font-bold" : "bg-amber-500/20 text-amber-400 font-bold border-amber-500/30"
-                      : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20"
+                      ? c.key === "none" ? "bg-white/[0.06] text-foreground font-bold" : "bg-amber-500/20 text-amber-400 font-bold"
+                      : "text-muted-foreground/50 hover:text-foreground hover:bg-white/[0.04]"
                   )}
                   onClick={() => setActiveChip(c.key)}
                 >
@@ -771,7 +771,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
             </div>
             <button
               data-testid="reset-squad"
-              className="text-[8px] font-mono px-2 py-0.5 border border-border text-muted-foreground/50 hover:text-foreground hover:bg-secondary/20 flex items-center gap-1"
+              className="text-[8px] px-2 py-0.5 border border-white/[0.06] text-muted-foreground/50 hover:text-foreground hover:bg-white/[0.04] flex items-center gap-1 rounded-lg"
               onClick={resetSquad}
             >
               <RefreshCw className="w-2.5 h-2.5" />
@@ -794,8 +794,8 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
 
             <div className="w-full border-t border-dashed border-muted-foreground/20 mt-2" />
 
-            <div className={cn("flex flex-col items-center gap-1", activeChip === "bb" && "bg-amber-500/5 border border-amber-500/20 px-4 py-2")}>
-              <span className={cn("text-[7px] font-mono uppercase tracking-widest", activeChip === "bb" ? "text-amber-400/70" : "text-muted-foreground/30")}>
+            <div className={cn("flex flex-col items-center gap-1 rounded-xl", activeChip === "bb" && "bg-amber-500/5 border border-amber-500/20 px-4 py-2")}>
+              <span className={cn("text-[7px] tracking-widest", activeChip === "bb" ? "text-amber-400/70" : "text-muted-foreground/30")}>
                 {activeChip === "bb" ? "bench boost active" : "bench"}
               </span>
               <div className="flex items-center justify-center gap-2">
@@ -814,23 +814,23 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
             </div>
 
             {selectedPlayer !== null && (
-              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-background/95 border border-border backdrop-blur-sm px-5 py-3 flex items-center gap-4 shadow-xl">
-                <span className="text-[10px] font-mono text-muted-foreground/60 font-bold">
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 backdrop-blur-sm px-5 py-3 flex items-center gap-4 shadow-xl border border-white/[0.06] rounded-xl" style={{ background: "rgba(10,10,15,0.9)" }}>
+                <span className="text-[10px] text-muted-foreground/60 font-bold">
                   {selectedPlayerData?.name} selected
                 </span>
-                <span className="text-[9px] font-mono text-muted-foreground/40">
+                <span className="text-[9px] text-muted-foreground/40">
                   Tap another player to swap
                 </span>
                 <button
                   data-testid="button-replace-player"
-                  className="text-[10px] font-mono px-3 py-1.5 border border-amber-500/40 text-amber-400 hover:bg-amber-500/10 font-bold"
+                  className="text-[10px] px-3 py-1.5 border border-amber-500/40 text-amber-400 hover:bg-amber-500/10 font-bold rounded-lg"
                   onClick={() => setShowReplacePicker(true)}
                 >
                   Replace
                 </button>
                 <button
                   data-testid="button-deselect"
-                  className="text-[10px] font-mono px-3 py-1.5 border border-border text-muted-foreground/50 hover:text-foreground"
+                  className="text-[10px] px-3 py-1.5 border border-white/[0.06] text-muted-foreground/50 hover:text-foreground rounded-lg"
                   onClick={() => { setSelectedPlayer(null); setShowReplacePicker(false); }}
                 >
                   Cancel
@@ -840,23 +840,23 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
           </div>
         </div>
 
-        <div className={cn("border-t border-border bg-background shrink-0 transition-all duration-300", scoutOpen ? "max-h-64" : "max-h-9")}>
+        <div className={cn("border-t border-white/[0.06] bg-background shrink-0 transition-all duration-300", scoutOpen ? "max-h-64" : "max-h-9")}>
           <button
             data-testid="toggle-scout-panel"
-            className="w-full h-9 flex items-center justify-between px-3 hover:bg-secondary/20 transition-colors"
+            className="w-full h-9 flex items-center justify-between px-3 hover:bg-white/[0.04] transition-colors"
             onClick={() => { if (!scoutOpen && !scoutContent) { askScout(); } else { setScoutOpen(!scoutOpen); } }}
           >
             <div className="flex items-center gap-2">
               <Radar className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="text-[9px] font-mono font-bold text-cyan-400 uppercase tracking-wider">Scout AI</span>
+              <span className="text-[9px] font-bold text-cyan-400">Scout AI</span>
               {scoutStreaming && <Loader2 className="w-3 h-3 text-cyan-400 animate-spin" />}
               {!scoutStreaming && scoutContent && (
-                <span className="text-[7px] font-mono text-cyan-400/50 border border-cyan-500/20 px-1 bg-cyan-500/5">READY</span>
+                <span className="text-[7px] text-cyan-400/50 border border-cyan-500/20 px-1 bg-cyan-500/5 rounded-lg">READY</span>
               )}
             </div>
             <div className="flex items-center gap-2">
               {!scoutContent && !scoutStreaming && (
-                <span className="text-[8px] font-mono text-muted-foreground/40">Click to analyze squad</span>
+                <span className="text-[8px] text-muted-foreground/40">Click to analyze squad</span>
               )}
               <ChevronUp className={cn("w-3 h-3 text-muted-foreground/40 transition-transform", scoutOpen && "rotate-180")} />
             </div>
@@ -868,7 +868,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 {scoutContent ? (
                   <div className="flex gap-2">
                     <Bot className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                    <div className="text-[10px] font-mono text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                    <div className="text-[10px] text-foreground/80 leading-relaxed whitespace-pre-wrap">
                       {scoutContent}
                       {scoutStreaming && <span className="inline-block w-1.5 h-3 bg-cyan-400 animate-pulse ml-0.5" />}
                     </div>
@@ -876,15 +876,15 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 ) : (
                   <div className="flex items-center justify-center py-4">
                     <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />
-                    <span className="text-[9px] font-mono text-muted-foreground/40 ml-2">Analyzing your squad...</span>
+                    <span className="text-[9px] text-muted-foreground/40 ml-2">Analyzing your squad...</span>
                   </div>
                 )}
               </div>
-              <div className="px-3 py-1.5 border-t border-border/50 flex items-center justify-between">
-                <span className="text-[7px] font-mono text-muted-foreground/30 uppercase">Powered by Scout AI · Claude</span>
+              <div className="px-3 py-1.5 border-t border-white/[0.04] flex items-center justify-between">
+                <span className="text-[7px] text-muted-foreground/30">Powered by Scout AI · Claude</span>
                 <button
                   data-testid="button-refresh-scout"
-                  className="text-[7px] font-mono text-cyan-400/60 hover:text-cyan-400 flex items-center gap-1 px-1.5 py-0.5 border border-cyan-500/20 hover:bg-cyan-500/5"
+                  className="text-[7px] text-cyan-400/60 hover:text-cyan-400 flex items-center gap-1 px-1.5 py-0.5 border border-cyan-500/20 hover:bg-cyan-500/5 rounded-lg"
                   onClick={(e) => { e.stopPropagation(); askScout(); }}
                   disabled={scoutStreaming}
                 >
@@ -897,10 +897,10 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
         </div>
       </div>
 
-      <div className="w-80 border-l border-border bg-background flex flex-col shrink-0">
-        <div className="p-3 border-b border-border space-y-3">
+      <div className="w-80 border-l border-white/[0.06] bg-background flex flex-col shrink-0">
+        <div className="p-3 border-b border-white/[0.06] space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider">Projected GW</span>
+            <span className="text-[9px] text-muted-foreground/50">Projected GW</span>
             <div className="flex items-center gap-1.5">
               <span className="text-lg font-mono font-bold text-foreground tabular-nums" data-testid="text-projected-gw">{totalProjected.toFixed(1)}</span>
               {chipDelta !== 0 && (
@@ -911,35 +911,35 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider">Projected 3GW</span>
+            <span className="text-[9px] text-muted-foreground/50">Projected 3GW</span>
             <span className="text-sm font-mono font-bold text-foreground/80 tabular-nums" data-testid="text-projected-3gw">{total3GW.toFixed(1)}</span>
           </div>
           {activeChip !== "none" && (
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Active Chip</span>
-              <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5">
+              <span className="text-[9px] text-muted-foreground/50">Active Chip</span>
+              <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 rounded-lg">
                 {activeChip === "tc" ? "TRIPLE CAPTAIN" : activeChip === "bb" ? "BENCH BOOST" : activeChip === "fh" ? "FREE HIT" : "WILDCARD"}
               </span>
             </div>
           )}
-          <div className="h-px bg-border" />
+          <div className="h-px bg-white/[0.06]" />
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Squad Value</span>
+            <span className="text-[9px] text-muted-foreground/50">Squad Value</span>
             <span className="text-[11px] font-mono text-foreground/70 tabular-nums">£{totalValue.toFixed(1)}m</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Budget Left</span>
+            <span className="text-[9px] text-muted-foreground/50">Budget Left</span>
             <span className={cn("text-[11px] font-mono tabular-nums", remaining >= 0 ? "text-emerald-400/80" : "text-rose-400")}>
               £{remaining.toFixed(1)}m
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Formation</span>
-            <span className="text-[11px] font-mono text-foreground/70">{formation}</span>
+            <span className="text-[9px] text-muted-foreground/50">Formation</span>
+            <span className="text-[11px] font-mono text-foreground/70 tabular-nums">{formation}</span>
           </div>
           {liveBudget !== 100.0 && (
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono text-muted-foreground/50 uppercase">Sell Value</span>
+              <span className="text-[9px] text-muted-foreground/50">Sell Value</span>
               <span className="text-[11px] font-mono text-foreground/70 tabular-nums">£{liveBudget.toFixed(1)}m</span>
             </div>
           )}
@@ -949,13 +949,13 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
           <div className="p-2 border-b border-rose-500/30 bg-rose-500/5 space-y-1" data-testid="violations-panel">
             <div className="flex items-center gap-1.5">
               <Shield className="w-3 h-3 text-rose-400" />
-              <span className="text-[8px] font-mono font-bold text-rose-400 uppercase tracking-wider">FPL Rule Violations</span>
-              <span className="text-[7px] font-mono text-rose-400/60 bg-rose-500/15 px-1 border border-rose-500/20">{violations.length}</span>
+              <span className="text-[8px] font-bold text-rose-400">FPL Rule Violations</span>
+              <span className="text-[7px] font-mono text-rose-400/60 bg-rose-500/15 px-1 border border-rose-500/20 rounded-lg">{violations.length}</span>
             </div>
             {violations.map((v, i) => (
               <div key={i} className="flex items-start gap-1.5 ml-4">
                 <X className="w-2.5 h-2.5 text-rose-400 shrink-0 mt-0.5" />
-                <span className="text-[8px] font-mono text-rose-300/80 leading-tight">{v.message}</span>
+                <span className="text-[8px] text-rose-300/80 leading-tight">{v.message}</span>
               </div>
             ))}
           </div>
@@ -963,12 +963,12 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
 
         {showReplacePicker && selectedPlayerData ? (
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-2 border-b border-border space-y-1.5">
+            <div className="p-2 border-b border-white/[0.06] space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[8px] font-mono text-muted-foreground/50 uppercase">Replace {selectedPlayerData.name}</span>
+                <span className="text-[8px] text-muted-foreground/50">Replace {selectedPlayerData.name}</span>
                 <button
                   data-testid="close-replace-picker"
-                  className="p-0.5 hover:bg-secondary/50 text-muted-foreground/40"
+                  className="p-0.5 hover:bg-white/[0.06] text-muted-foreground/40 rounded-lg"
                   onClick={() => { setShowReplacePicker(false); setSearchQuery(""); }}
                 >
                   <X className="w-3 h-3" />
@@ -976,7 +976,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
               </div>
               <input
                 data-testid="input-replace-search"
-                className="w-full bg-secondary/20 border border-border px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30"
+                className="w-full bg-white/[0.04] border border-white/[0.08] px-2 py-1 text-[10px] text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30 rounded-lg"
                 placeholder={`Search ${selectedPlayerData.position}s...`}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
@@ -991,23 +991,23 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                     key={p.id}
                     data-testid={`replace-option-${p.id}`}
                     className={cn(
-                      "w-full text-left px-2.5 py-2 border-b border-border/20 flex items-center justify-between",
-                      blocked ? "opacity-40 cursor-not-allowed" : "hover:bg-secondary/30 cursor-pointer"
+                      "w-full text-left px-2.5 py-2 border-b border-white/[0.04] flex items-center justify-between",
+                      blocked ? "opacity-40 cursor-not-allowed" : "hover:bg-white/[0.04] cursor-pointer"
                     )}
                     onClick={() => !blocked && replacePlayer(selectedPlayerData.id, p)}
                     disabled={blocked}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="text-[10px] font-mono font-bold text-foreground truncate">{p.name}</span>
-                        {p.overTeamLimit && <span className="text-[7px] font-mono text-rose-400 border border-rose-500/30 px-0.5 bg-rose-500/10 shrink-0">3+ {p.team_short}</span>}
-                        {p.overBudget && <span className="text-[7px] font-mono text-rose-400 border border-rose-500/30 px-0.5 bg-rose-500/10 shrink-0">£</span>}
+                        <span className="text-[10px] font-bold text-foreground truncate">{p.name}</span>
+                        {p.overTeamLimit && <span className="text-[7px] text-rose-400 border border-rose-500/30 px-0.5 bg-rose-500/10 shrink-0 rounded-lg">3+ {p.team_short}</span>}
+                        {p.overBudget && <span className="text-[7px] text-rose-400 border border-rose-500/30 px-0.5 bg-rose-500/10 shrink-0 rounded-lg">£</span>}
                       </div>
-                      <div className="text-[8px] font-mono text-muted-foreground/40">{p.team_short} · £{p.price.toFixed(1)} · {p.ownership_pct.toFixed(0)}%</div>
+                      <div className="text-[8px] text-muted-foreground/40">{p.team_short} · <span className="font-mono tabular-nums">£{p.price.toFixed(1)}</span> · <span className="font-mono tabular-nums">{p.ownership_pct.toFixed(0)}%</span></div>
                     </div>
                     <div className="text-right shrink-0 ml-2">
                       <div className={cn("text-[10px] font-mono font-bold tabular-nums", blocked ? "text-muted-foreground/30" : p.projected_pts >= 6 ? "text-emerald-400" : "text-foreground/70")}>{p.projected_pts.toFixed(1)}</div>
-                      <div className="text-[8px] font-mono text-muted-foreground/40">3gw: {p.projected_3gw.toFixed(1)}</div>
+                      <div className="text-[8px] text-muted-foreground/40">3gw: <span className="font-mono tabular-nums">{p.projected_3gw.toFixed(1)}</span></div>
                     </div>
                   </button>
                 );
@@ -1016,8 +1016,8 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="p-2 border-b border-border">
-              <span className="text-[8px] font-mono text-muted-foreground/40 uppercase tracking-wider">Starting XI</span>
+            <div className="p-2 border-b border-white/[0.06]">
+              <span className="text-[8px] text-muted-foreground/40">Starting XI</span>
             </div>
             {starters.sort((a, b) => {
               const posOrder: Record<string, number> = { GKP: 0, DEF: 1, MID: 2, FWD: 3 };
@@ -1029,21 +1029,21 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 key={p.id}
                 data-testid={`sidebar-player-${p.id}`}
                 className={cn(
-                  "px-2.5 py-2 border-b border-border/20 flex items-center justify-between hover:bg-secondary/20 cursor-pointer transition-colors",
+                  "px-2.5 py-2 border-b border-white/[0.04] flex items-center justify-between hover:bg-white/[0.04] cursor-pointer transition-colors",
                   selectedPlayer === p.id && "bg-amber-500/10",
                   teamOver && "bg-rose-500/5"
                 )}
                 onClick={() => handleSelectPlayer(p.id)}
               >
                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                  {p.is_captain && <span className="text-[8px] font-mono font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-0.5">C</span>}
-                  {p.is_vice_captain && <span className="text-[8px] font-mono font-bold text-blue-400 bg-blue-400/10 border border-blue-400/30 px-0.5">V</span>}
-                  <span className="text-[10px] font-mono font-bold text-foreground truncate">{p.name}</span>
-                  <span className="text-[8px] font-mono text-muted-foreground/30">{p.team_short}</span>
+                  {p.is_captain && <span className="text-[8px] font-mono font-bold text-amber-400 bg-amber-400/10 border border-amber-400/30 px-0.5 rounded-lg">C</span>}
+                  {p.is_vice_captain && <span className="text-[8px] font-mono font-bold text-blue-400 bg-blue-400/10 border border-blue-400/30 px-0.5 rounded-lg">V</span>}
+                  <span className="text-[10px] font-bold text-foreground truncate">{p.name}</span>
+                  <span className="text-[8px] text-muted-foreground/30">{p.team_short}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={cn(
-                    "text-[8px] font-mono px-1 py-0.5 border",
+                    "text-[8px] px-1 py-0.5 border rounded-lg",
                     p.position === "GKP" ? "text-amber-400/60 border-amber-500/20" :
                     p.position === "DEF" ? "text-blue-400/60 border-blue-500/20" :
                     p.position === "MID" ? "text-emerald-400/60 border-emerald-500/20" :
@@ -1058,25 +1058,25 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
               </div>
               );
             })}
-            <div className="p-2 border-b border-border mt-1">
-              <span className="text-[8px] font-mono text-muted-foreground/40 uppercase tracking-wider">Bench</span>
+            <div className="p-2 border-b border-white/[0.06] mt-1">
+              <span className="text-[8px] text-muted-foreground/40">Bench</span>
             </div>
             {bench.map(p => (
               <div
                 key={p.id}
                 data-testid={`sidebar-bench-${p.id}`}
                 className={cn(
-                  "px-2.5 py-2 border-b border-border/20 flex items-center justify-between hover:bg-secondary/20 cursor-pointer transition-colors opacity-60",
+                  "px-2.5 py-2 border-b border-white/[0.04] flex items-center justify-between hover:bg-white/[0.04] cursor-pointer transition-colors opacity-60",
                   selectedPlayer === p.id && "bg-amber-500/10 opacity-100"
                 )}
                 onClick={() => handleSelectPlayer(p.id)}
               >
                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                  <span className="text-[10px] font-mono text-foreground/60 truncate">{p.name}</span>
-                  <span className="text-[8px] font-mono text-muted-foreground/20">{p.team_short}</span>
+                  <span className="text-[10px] text-foreground/60 truncate">{p.name}</span>
+                  <span className="text-[8px] text-muted-foreground/20">{p.team_short}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[8px] font-mono text-muted-foreground/30 border border-border/30 px-1 py-0.5">{p.position}</span>
+                  <span className="text-[8px] text-muted-foreground/30 border border-white/[0.04] px-1 py-0.5 rounded-lg">{p.position}</span>
                   <span className="text-[10px] font-mono text-muted-foreground/50 tabular-nums">{p.projected_pts.toFixed(1)}</span>
                 </div>
               </div>

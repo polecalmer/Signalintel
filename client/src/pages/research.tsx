@@ -29,7 +29,7 @@ const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
 function ContextRow({ data, type }: { data: any; type: "TEAM" | "RIVAL" }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-border last:border-0 hover:bg-secondary/30 px-3 cursor-pointer group transition-colors">
+    <div className="flex items-center justify-between py-2 border-b border-white/[0.04] last:border-0 hover:bg-white/[0.04] px-3 cursor-pointer group transition-colors">
       <div className="flex items-center gap-2 min-w-0">
         <div
           className={cn(
@@ -45,7 +45,7 @@ function ContextRow({ data, type }: { data: any; type: "TEAM" | "RIVAL" }) {
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-foreground">{data.player}</span>
             {type === "RIVAL" && (
-              <span className="text-[9px] text-muted-foreground bg-secondary px-1 border border-border">
+              <span className="text-[9px] text-muted-foreground bg-white/[0.06] px-1.5 rounded border border-white/[0.06]">
                 {data.rival_context || data.team}
               </span>
             )}
@@ -95,8 +95,8 @@ function FeedItem({
     <div
       data-testid={`feed-item-${item.id}`}
       className={cn(
-        "flex gap-3 p-3 border-b border-border hover:bg-secondary/20 cursor-pointer group transition-colors",
-        isSelected && "bg-secondary/30 border-l-2 border-l-primary"
+        "flex gap-3 p-3 border-b border-white/[0.04] hover:bg-white/[0.04] cursor-pointer group transition-colors",
+        isSelected && "bg-white/[0.06] border-l-2 border-l-primary"
       )}
       onClick={onClick}
     >
@@ -108,7 +108,7 @@ function FeedItem({
           <Badge
             variant="outline"
             className={cn(
-              "text-[9px] px-1 py-0 h-4 rounded-none border font-mono uppercase",
+              "text-[9px] px-1 py-0 h-4 rounded-lg border uppercase",
               item.type === "REPORT"
                 ? "border-blue-500/30 text-blue-500 bg-blue-500/5"
                 : item.type === "DATA"
@@ -142,7 +142,7 @@ function FeedItem({
             {item.tags.map((tag: string) => (
               <span
                 key={tag}
-                className="text-[8px] font-mono uppercase px-1 py-0.5 bg-secondary/50 text-muted-foreground border border-border/50"
+                className="text-[8px] uppercase px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground border border-white/[0.06] rounded-lg"
               >
                 {tag}
               </span>
@@ -161,7 +161,7 @@ function InsightPanel({ item }: { item: any }) {
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="text-center text-muted-foreground">
           <FileText className="w-8 h-8 mx-auto mb-3 opacity-30" />
-          <p className="text-xs font-mono">Select an item from the feed to view details</p>
+          <p className="text-xs">Select an item from the feed to view details</p>
         </div>
       </div>
     );
@@ -169,12 +169,12 @@ function InsightPanel({ item }: { item: any }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-border">
+      <div className="p-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-2 mb-1.5">
           <Badge
             variant="outline"
             className={cn(
-              "text-[9px] px-1 py-0 h-4 rounded-none border font-mono uppercase",
+              "text-[9px] px-1 py-0 h-4 rounded-lg border uppercase",
               item.type === "REPORT"
                 ? "border-blue-500/30 text-blue-500 bg-blue-500/5"
                 : item.type === "DATA"
@@ -198,7 +198,7 @@ function InsightPanel({ item }: { item: any }) {
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-5">
           <div className="space-y-2">
-            <div className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">
+            <div className="text-[10px] font-bold uppercase text-muted-foreground">
               Analysis
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">{item.detail}</p>
@@ -206,10 +206,10 @@ function InsightPanel({ item }: { item: any }) {
 
           {item.key_stat && (
             <div className="space-y-2">
-              <div className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground">
                 Key Stat
               </div>
-              <div className="bg-background border border-border p-3">
+              <div className="bg-background border border-white/[0.06] p-3 rounded-lg">
                 <div className="flex justify-between items-end mb-1.5">
                   <span className="text-xs text-foreground">{item.key_stat.label}</span>
                   <span
@@ -225,7 +225,7 @@ function InsightPanel({ item }: { item: any }) {
                     {item.key_stat.value}
                   </span>
                 </div>
-                <div className="w-full bg-secondary h-1.5 overflow-hidden">
+                <div className="w-full bg-white/[0.04] h-1.5 overflow-hidden rounded-lg">
                   <div
                     className={cn(
                       "h-full transition-all",
@@ -243,15 +243,15 @@ function InsightPanel({ item }: { item: any }) {
           )}
 
           {item.related_players && item.related_players.length > 0 && (
-            <div className="border-t border-border pt-4">
-              <div className="text-[10px] font-bold uppercase text-muted-foreground mb-3 tracking-wider">
+            <div className="border-t border-white/[0.06] pt-4">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground mb-3">
                 Related Assets
               </div>
               <div className="space-y-2">
                 {item.related_players.map((rp: any, i: number) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between text-xs p-2 bg-secondary/30 border border-border"
+                    className="flex items-center justify-between text-xs p-2 bg-white/[0.04] border border-white/[0.06] rounded-lg"
                   >
                     <span className="font-semibold text-foreground">{rp.name}</span>
                     <span
@@ -273,15 +273,15 @@ function InsightPanel({ item }: { item: any }) {
           )}
 
           {item.tags && item.tags.length > 0 && (
-            <div className="border-t border-border pt-4">
-              <div className="text-[10px] font-bold uppercase text-muted-foreground mb-2 tracking-wider">
+            <div className="border-t border-white/[0.06] pt-4">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground mb-2">
                 Tags
               </div>
               <div className="flex gap-1.5 flex-wrap">
                 {item.tags.map((tag: string) => (
                   <span
                     key={tag}
-                    className="text-[9px] font-mono uppercase px-1.5 py-0.5 bg-secondary/50 text-muted-foreground border border-border"
+                    className="text-[9px] uppercase px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground border border-white/[0.06] rounded-lg"
                   >
                     {tag}
                   </span>
@@ -292,10 +292,10 @@ function InsightPanel({ item }: { item: any }) {
         </div>
       </ScrollArea>
 
-      <div className="p-4 border-t border-border bg-background">
+      <div className="p-4 border-t border-white/[0.06] bg-background">
         <Button
           data-testid="button-run-simulation"
-          className="w-full h-8 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 rounded-none font-mono uppercase"
+          className="w-full h-8 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 rounded-lg"
           onClick={() => {
             window.location.href = "/simulations";
           }}
@@ -345,16 +345,16 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
-        <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
+        <div className="h-14 border-b border-white/[0.06] flex items-center justify-between px-4 bg-background shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-1.5 bg-secondary/50 border border-border">
+            <div className="p-1.5 bg-white/[0.04] border border-white/[0.06] rounded-lg">
               <FileText className="w-4 h-4 text-foreground" />
             </div>
             <div>
               <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 Analysis Terminal
               </h1>
-              <p className="text-[10px] text-muted-foreground font-mono">
+              <p className="text-[10px] text-muted-foreground">
                 Squad Intelligence & Research
               </p>
             </div>
@@ -365,7 +365,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
               <input
                 data-testid="input-research-search"
-                className="bg-secondary/30 border border-border py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground font-mono"
+                className="bg-white/[0.04] border border-white/[0.06] rounded-lg py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground"
                 placeholder="Query knowledge base..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -373,7 +373,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
             </div>
             <Button
               variant="outline"
-              className="h-8 w-8 p-0 border-border hover:bg-secondary rounded-none"
+              className="h-8 w-8 p-0 border-white/[0.06] hover:bg-white/[0.04] rounded-lg"
             >
               <Filter className="w-3.5 h-3.5 text-muted-foreground" />
             </Button>
@@ -381,16 +381,16 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
         </div>
 
         <div className="flex flex-1 overflow-hidden">
-          <div className="w-72 border-r border-border bg-card/10 flex flex-col shrink-0 hidden lg:flex">
-            <div className="flex flex-col border-b border-border">
-              <div className="p-3 bg-secondary/20 border-b border-border flex justify-between items-center">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="w-72 border-r border-white/[0.06] bg-white/[0.02] flex flex-col shrink-0 hidden lg:flex">
+            <div className="flex flex-col border-b border-white/[0.06]">
+              <div className="p-3 bg-white/[0.03] border-b border-white/[0.06] flex justify-between items-center">
+                <span className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1.5">
                   <User className="w-3 h-3" /> My Squad Impact
                 </span>
                 {alertCount > 0 && (
                   <Badge
                     variant="outline"
-                    className="text-[9px] h-4 px-1 border-border font-mono text-muted-foreground rounded-none"
+                    className="text-[9px] h-4 px-1 border-white/[0.06] text-muted-foreground rounded-lg"
                   >
                     {alertCount} Alert{alertCount !== 1 ? "s" : ""}
                   </Badge>
@@ -399,11 +399,11 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               {squadLoading ? (
                 <div className="flex items-center justify-center py-6 gap-2 text-muted-foreground">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  <span className="text-[10px] font-mono">Loading squad...</span>
+                  <span className="text-[10px]">Loading squad...</span>
                 </div>
               ) : squadImpact.length === 0 ? (
                 <div className="p-3 text-center">
-                  <p className="text-[10px] text-muted-foreground font-mono">
+                  <p className="text-[10px] text-muted-foreground">
                     No squad data available
                   </p>
                 </div>
@@ -416,20 +416,20 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               )}
             </div>
 
-            <div className="flex flex-col border-b border-border">
-              <div className="p-3 bg-secondary/20 border-b border-border flex justify-between items-center">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <div className="flex flex-col border-b border-white/[0.06]">
+              <div className="p-3 bg-white/[0.03] border-b border-white/[0.06] flex justify-between items-center">
+                <span className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1.5">
                   <Users className="w-3 h-3" /> Rival Watch
                 </span>
               </div>
               {squadLoading ? (
                 <div className="flex items-center justify-center py-4 gap-2 text-muted-foreground">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  <span className="text-[10px] font-mono">Loading...</span>
+                  <span className="text-[10px]">Loading...</span>
                 </div>
               ) : rivalWatch.length === 0 ? (
                 <div className="p-3 text-center">
-                  <p className="text-[10px] text-muted-foreground font-mono">
+                  <p className="text-[10px] text-muted-foreground">
                     No rival data available
                   </p>
                 </div>
@@ -443,13 +443,13 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
             </div>
 
             <div className="flex-1 p-3 bg-background overflow-auto">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground mb-3 flex items-center gap-1.5">
                 <Target className="w-3 h-3" /> Quick Links
               </div>
               <div className="space-y-2">
                 <a
                   href="/scout"
-                  className="flex items-center gap-2 bg-secondary/30 border border-border p-2.5 hover:bg-secondary/50 transition-colors group"
+                  className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.06] p-2.5 hover:bg-white/[0.06] transition-colors group rounded-lg"
                 >
                   <Activity className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
                   <div className="flex-1">
@@ -464,7 +464,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
                 </a>
                 <a
                   href="/simulations"
-                  className="flex items-center gap-2 bg-secondary/30 border border-border p-2.5 hover:bg-secondary/50 transition-colors group"
+                  className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.06] p-2.5 hover:bg-white/[0.06] transition-colors group rounded-lg"
                 >
                   <TrendingUp className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
                   <div className="flex-1">
@@ -481,8 +481,8 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col min-w-0 bg-background border-r border-border">
-            <div className="h-10 border-b border-border flex items-center justify-between px-3 bg-card/20 shrink-0">
+          <div className="flex-1 flex flex-col min-w-0 bg-background border-r border-white/[0.06]">
+            <div className="h-10 border-b border-white/[0.06] flex items-center justify-between px-3 bg-white/[0.03] shrink-0">
               <div className="flex gap-4">
                 {["Relevance Feed", "Latest", "Saved"].map((tab) => (
                   <button
@@ -490,7 +490,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
                     data-testid={`button-feed-${tab.toLowerCase().replace(/\s/g, "-")}`}
                     onClick={() => setFeedTab(tab)}
                     className={cn(
-                      "text-xs font-medium h-10 px-1 transition-colors font-mono uppercase",
+                      "text-xs font-medium h-10 px-2 transition-colors",
                       feedTab === tab
                         ? "font-semibold text-foreground border-b-2 border-primary"
                         : "text-muted-foreground hover:text-foreground"
@@ -500,7 +500,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                 <span>Sources: {researchItems.length > 0 ? `${new Set(researchItems.map((i: any) => i.source)).size} Active` : "..."}</span>
               </div>
             </div>
@@ -509,13 +509,13 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               {researchLoading ? (
                 <div className="flex items-center justify-center py-16 gap-2 text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-xs font-mono">Loading research feed...</span>
+                  <span className="text-xs">Loading research feed...</span>
                 </div>
               ) : filteredItems.length === 0 ? (
                 <div className="flex items-center justify-center py-16 text-muted-foreground">
                   <div className="text-center">
                     <AlertTriangle className="w-5 h-5 mx-auto mb-2 opacity-30" />
-                    <p className="text-xs font-mono">
+                    <p className="text-xs">
                       {searchTerm ? "No results match your search" : "No research items available"}
                     </p>
                   </div>
@@ -533,7 +533,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
             </ScrollArea>
           </div>
 
-          <div className="w-80 bg-card/10 flex flex-col shrink-0 hidden xl:flex">
+          <div className="w-80 bg-white/[0.02] flex flex-col shrink-0 hidden xl:flex">
             <InsightPanel item={selectedItem} />
           </div>
         </div>

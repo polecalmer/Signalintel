@@ -43,7 +43,7 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
 
   if (!leagues || leagues.length <= 1) {
     return (
-      <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <h2 className="text-xs font-bold flex items-center gap-2 text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
         <Crown className="w-3 h-3 text-foreground" /> {leagueName}
       </h2>
     );
@@ -54,7 +54,7 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
       <button
         data-testid="button-league-selector"
         onClick={() => setOpen(!open)}
-        className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+        className="text-xs font-bold flex items-center gap-1.5 text-foreground hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
       >
         <Crown className="w-3 h-3" />
         <span className="max-w-[140px] truncate">{leagueName}</span>
@@ -68,8 +68,8 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
               data-testid={`button-league-option-${league.id}`}
               onClick={() => { onSelect(league.id); setOpen(false); }}
               className={cn(
-                "w-full text-left px-3 py-2 text-[11px] font-mono hover:bg-secondary/20 transition-colors border-b border-border/50 truncate",
-                league.id === activeLeagueId ? "bg-secondary/30 text-foreground font-bold" : "text-muted-foreground"
+                "w-full text-left px-3 py-2 text-[11px] hover:bg-white/[0.06] transition-colors border-b border-white/[0.04] truncate",
+                league.id === activeLeagueId ? "bg-white/[0.04] text-foreground font-bold" : "text-muted-foreground"
               )}
             >
               {league.name}
@@ -132,26 +132,26 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
       {standings.slice(0, 4).map((team: any, i: number) => (
         <div key={team.entry} className="flex items-center gap-1">
           <div className="w-1.5 h-1.5" style={{ backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
-          <span className="text-[8px] font-mono text-muted-foreground">{team.entry_name.split(' ')[0]}</span>
+          <span className="text-[8px] text-muted-foreground">{team.entry_name.split(' ')[0]}</span>
         </div>
       ))}
-      {standings.length > 4 && <span className="text-[8px] font-mono text-muted-foreground">+{standings.length - 4}</span>}
+      {standings.length > 4 && <span className="text-[8px] text-muted-foreground">+{standings.length - 4}</span>}
     </div>
   );
 
   return (
-    <div className="flex flex-col h-full bg-background border-t border-border overflow-hidden">
-      <div className="p-3 border-b border-border bg-background flex justify-between items-center">
+    <div className="flex flex-col h-full bg-background border-t border-white/[0.06] overflow-hidden">
+      <div className="p-3 border-b border-white/[0.06] bg-background flex justify-between items-center">
         <LeagueSelector
           leagues={leagues}
           activeLeagueId={activeLeagueId}
           leagueName={leagueInfo?.name || "Mini-League"}
           onSelect={(id) => { setSelectedLeagueId(id); localStorage.setItem("bespoke-mini-league-id", String(id)); }}
         />
-        <div className="flex items-center border border-border">
+        <div className="flex items-center border border-white/[0.06] rounded-lg overflow-hidden">
           <button
             data-testid="button-mini-league-table"
-            className={cn("px-2 py-1 text-[10px] font-mono uppercase flex items-center gap-1 transition-colors", view === "table" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+            className={cn("px-2 py-1 text-[10px] flex items-center gap-1 transition-colors", view === "table" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
             onClick={() => setView("table")}
           >
             <List className="w-3 h-3" />
@@ -159,7 +159,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
           </button>
           <button
             data-testid="button-mini-league-chart"
-            className={cn("px-2 py-1 text-[10px] font-mono uppercase flex items-center gap-1 transition-colors", view === "chart" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+            className={cn("px-2 py-1 text-[10px] flex items-center gap-1 transition-colors", view === "chart" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
             onClick={() => setView("chart")}
           >
             <BarChart3 className="w-3 h-3" />
@@ -171,18 +171,18 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
       {isLoading && (
         <div className="flex-1 flex items-center justify-center gap-2 text-muted-foreground">
           <Loader2 className="w-3 h-3 animate-spin" />
-          <span className="text-[10px] font-mono">Loading league...</span>
+          <span className="text-[10px]">Loading league...</span>
         </div>
       )}
 
       {!isLoading && view === "table" && (
         <>
-          <div className="grid border-b border-border bg-secondary/10 text-[9px] font-mono text-muted-foreground uppercase tracking-wider" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
-            <div className="h-5 flex items-center justify-center border-r border-border">#</div>
-            <div className="h-5 flex items-center px-2 border-r border-border">Team</div>
-            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">GW</div>
-            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">Tot</div>
-            <div className="h-5 flex items-center justify-end px-1.5 border-r border-border">OR</div>
+          <div className="grid border-b border-white/[0.06] bg-white/[0.02] text-[9px] text-white/40" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+            <div className="h-5 flex items-center justify-center border-r border-white/[0.06]">#</div>
+            <div className="h-5 flex items-center px-2 border-r border-white/[0.06]">Team</div>
+            <div className="h-5 flex items-center justify-end px-1.5 border-r border-white/[0.06]">GW</div>
+            <div className="h-5 flex items-center justify-end px-1.5 border-r border-white/[0.06]">Tot</div>
+            <div className="h-5 flex items-center justify-end px-1.5 border-r border-white/[0.06]">OR</div>
             <div className="h-5 flex items-center justify-end px-2">Win%</div>
           </div>
 
@@ -190,17 +190,17 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
             {standings.map((team: any, i: number) => {
               const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-border items-center hover:bg-secondary/5 transition-colors cursor-pointer" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
-                  <div className="flex items-center justify-center py-1.5 border-r border-border">
+                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-white/[0.04] items-center hover:bg-white/[0.04] transition-colors cursor-pointer" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+                  <div className="flex items-center justify-center py-1.5 border-r border-white/[0.06]">
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
-                  <div className="flex flex-col overflow-hidden px-2 py-1 border-r border-border">
+                  <div className="flex flex-col overflow-hidden px-2 py-1 border-r border-white/[0.06]">
                     <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
-                    <span className="text-[8px] text-muted-foreground/60 truncate font-mono">{team.player_name}</span>
+                    <span className="text-[8px] text-muted-foreground/60 truncate">{team.player_name}</span>
                   </div>
-                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 border-r border-border tabular-nums">{team.event_total}</div>
-                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.total}</div>
-                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1.5 py-1.5 border-r border-border tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
+                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 border-r border-white/[0.06] tabular-nums">{team.event_total}</div>
+                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 border-r border-white/[0.06] tabular-nums">{team.total}</div>
+                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1.5 py-1.5 border-r border-white/[0.06] tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
                   <div className="flex items-center justify-end px-2 py-1.5">
                     <span className="text-[9px] font-mono font-bold tabular-nums" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                   </div>
@@ -213,18 +213,18 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
       {!isLoading && view === "chart" && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 border-b border-border bg-secondary/10 flex items-center justify-between gap-2">
-            <div className="flex items-center border border-border shrink-0">
+          <div className="px-3 py-2 border-b border-white/[0.06] bg-white/[0.02] flex items-center justify-between gap-2">
+            <div className="flex items-center border border-white/[0.06] rounded-lg overflow-hidden shrink-0">
               <button
                 data-testid="button-chart-winprob"
-                className={cn("px-2 py-0.5 text-[9px] font-mono uppercase transition-colors", chartType === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                className={cn("px-2 py-0.5 text-[9px] transition-colors", chartType === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
                 onClick={() => setChartType("winprob")}
               >
                 Win %
               </button>
               <button
                 data-testid="button-chart-gwpoints"
-                className={cn("px-2 py-0.5 text-[9px] font-mono uppercase transition-colors", chartType === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                className={cn("px-2 py-0.5 text-[9px] transition-colors", chartType === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
                 onClick={() => setChartType("gwpoints")}
               >
                 GW Pts
@@ -258,13 +258,13 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
                     contentStyle={{
                       background: 'rgba(0,0,0,0.92)',
                       border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '0px',
+                      borderRadius: '8px',
                       fontSize: '9px',
                       fontFamily: 'var(--font-mono)',
                       padding: '6px 8px',
                       boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                     }}
-                    labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                    labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px' }}
                     itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
                     formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
                     separator=" "
@@ -312,13 +312,13 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
                     contentStyle={{
                       background: 'rgba(0,0,0,0.92)',
                       border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '0px',
+                      borderRadius: '8px',
                       fontSize: '9px',
                       fontFamily: 'var(--font-mono)',
                       padding: '6px 8px',
                       boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                     }}
-                    labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                    labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '8px' }}
                     itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
                     formatter={(value: number, name: string) => [`${value}`, name]}
                     separator=" "
@@ -344,10 +344,10 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
           )}
 
           {chartType === "winprob" && winProbData.length === 0 && (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px] font-mono">No win probability data available</div>
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px]">No win probability data available</div>
           )}
           {chartType === "gwpoints" && gwPointsData.length === 0 && (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px] font-mono">No GW points data available</div>
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px]">No GW points data available</div>
           )}
         </div>
       )}

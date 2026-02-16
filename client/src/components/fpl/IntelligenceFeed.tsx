@@ -41,7 +41,7 @@ function FplActionCard({ label, icon, url, variant = "default", internal, onClic
         onClick={onClick}
         data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
         className={cn(
-          "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+          "inline-flex items-center gap-1.5 px-2.5 py-1.5 border rounded-lg text-[9px] transition-all cursor-pointer group",
           colorMap[variant]
         )}
       >
@@ -57,7 +57,7 @@ function FplActionCard({ label, icon, url, variant = "default", internal, onClic
         onClick={() => url && navigate(url)}
         data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
         className={cn(
-          "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+          "inline-flex items-center gap-1.5 px-2.5 py-1.5 border rounded-lg text-[9px] transition-all cursor-pointer group",
           colorMap[variant]
         )}
       >
@@ -74,7 +74,7 @@ function FplActionCard({ label, icon, url, variant = "default", internal, onClic
       rel="noopener noreferrer"
       data-testid={`fpl-action-${label.toLowerCase().replace(/\s+/g, "-")}`}
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+        "inline-flex items-center gap-1.5 px-2.5 py-1.5 border rounded-lg text-[9px] transition-all cursor-pointer group",
         colorMap[variant]
       )}
     >
@@ -125,15 +125,15 @@ function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void })
   });
 
   return (
-    <div className="mt-2 border border-border bg-background relative" data-testid="replacement-popup">
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-secondary/10">
+    <div className="mt-2 border border-white/[0.06] bg-background relative rounded-lg" data-testid="replacement-popup">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.06] bg-white/[0.02]">
         <div className="flex items-center gap-1.5">
           <Bot className="w-3 h-3 text-foreground" />
-          <span className="text-[9px] font-mono uppercase font-bold tracking-wider text-foreground">Scout Recommendation</span>
+          <span className="text-[9px] font-bold text-foreground">Scout Recommendation</span>
         </div>
         <button
           onClick={onClose}
-          className="p-0.5 hover:bg-secondary/30 transition-colors"
+          className="p-0.5 hover:bg-white/[0.06] transition-colors rounded-lg"
           data-testid="button-close-replacement"
         >
           <X className="w-3 h-3 text-muted-foreground" />
@@ -144,12 +144,12 @@ function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void })
         {isLoading && (
           <div className="flex items-center gap-2 text-muted-foreground py-3">
             <Loader2 className="w-3 h-3 animate-spin" />
-            <span className="text-[10px] font-mono">Analyzing replacements for {name}...</span>
+            <span className="text-[10px]">Analyzing replacements for {name}...</span>
           </div>
         )}
 
         {error && (
-          <div className="text-[10px] font-mono text-red-400 py-2">
+          <div className="text-[10px] text-red-400 py-2">
             Scout is unavailable right now. Try the full Scout chat instead.
           </div>
         )}
@@ -162,7 +162,7 @@ function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void })
       </div>
 
       {data?.recommendation && (
-        <div className="px-3 py-2 border-t border-border/30 flex gap-2">
+        <div className="px-3 py-2 border-t border-white/[0.04] flex gap-2">
           <FplActionCard
             label="Make Transfer"
             icon={<ArrowRightLeft className="w-3 h-3" />}
@@ -289,7 +289,7 @@ function FeedItem({ item }: { item: any }) {
         <span className="text-foreground font-bold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{item.title}</span>
       </div>
 
-      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-white/[0.06] rounded-sm ml-1 mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-white/[0.06] rounded-lg ml-1 mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
         {item.content}
       </p>
 
@@ -311,7 +311,7 @@ function FeedItem({ item }: { item: any }) {
         </div>
       )}
 
-      <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border pb-2">
+      <div className="text-muted-foreground/60 text-[10px] text-right border-b border-white/[0.04] pb-2">
         {item.time} • GMT
       </div>
     </div>
@@ -327,10 +327,10 @@ function MarketCard({ item }: { item: any }) {
   return (
     <div
       data-testid={`feed-market-${item.id}`}
-      className="border border-border bg-secondary/5 hover:bg-secondary/15 transition-colors cursor-pointer group"
+      className="border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer group rounded-lg"
       onClick={() => navigate("/markets")}
     >
-      <div className="px-2.5 py-1.5 border-b border-border/50 flex items-center justify-between">
+      <div className="px-2.5 py-1.5 border-b border-white/[0.04] flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent bg-[#3b82f6] shrink-0">
             POLYMARKET
@@ -347,11 +347,11 @@ function MarketCard({ item }: { item: any }) {
 
         <div className="flex items-center gap-3 mb-1.5">
           <div className="flex items-center gap-1">
-            <span className="text-[9px] font-mono text-muted-foreground uppercase">Yes</span>
+            <span className="text-[9px] text-muted-foreground">Yes</span>
             <span className="text-xs font-mono font-bold text-emerald-500 tabular-nums">{item.yes_price}¢</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[9px] font-mono text-muted-foreground uppercase">No</span>
+            <span className="text-[9px] text-muted-foreground">No</span>
             <span className="text-xs font-mono font-bold text-red-400 tabular-nums">{item.no_price}¢</span>
           </div>
           <div className="flex items-center gap-1 ml-auto">
@@ -372,7 +372,7 @@ function MarketCard({ item }: { item: any }) {
         </div>
 
         {item.volume > 0 && (
-          <div className="text-[9px] font-mono text-muted-foreground/60">
+          <div className="text-[9px] text-muted-foreground/60">
             Vol: {item.volume >= 1_000_000 ? `$${(item.volume / 1_000_000).toFixed(1)}M` : item.volume >= 1_000 ? `$${(item.volume / 1_000).toFixed(0)}K` : `$${item.volume}`}
           </div>
         )}
@@ -387,16 +387,16 @@ export function IntelligenceFeed() {
   });
 
   return (
-    <div className="flex flex-col h-full bg-background border-r border-border font-mono text-xs w-full transition-colors duration-300">
-      <div className="bg-secondary/30 px-3 py-1 border-b border-border flex justify-between items-center shrink-0">
-        <span className="text-muted-foreground font-bold uppercase tracking-wider">INTELLIGENCE_FEED</span>
+    <div className="flex flex-col h-full bg-background border-r border-white/[0.06] text-xs w-full transition-colors duration-300">
+      <div className="bg-white/[0.04] px-3 py-1 border-b border-white/[0.06] flex justify-between items-center shrink-0">
+        <span className="text-muted-foreground font-bold">Intelligence Feed</span>
         <span className="text-emerald-500">LIVE</span>
       </div>
 
       {isLoading && (
         <div className="flex-1 flex items-center justify-center gap-2 text-muted-foreground">
           <Loader2 className="w-3 h-3 animate-spin" />
-          <span className="text-[10px] font-mono">Loading feed...</span>
+          <span className="text-[10px]">Loading feed...</span>
         </div>
       )}
 

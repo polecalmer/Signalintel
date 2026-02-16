@@ -87,45 +87,45 @@ export default function History() {
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
         
-        <div className="h-14 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
+        <div className="h-14 border-b border-white/[0.06] flex items-center justify-between px-6 bg-white/[0.03] backdrop-blur-md shrink-0">
            <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-secondary rounded-sm border border-border">
+              <div className="p-1.5 bg-white/[0.06] rounded-xl">
                  <Database className="w-4 h-4 text-foreground" />
               </div>
               <div>
                  <h1 className="text-sm font-semibold text-foreground">Player Data</h1>
-                 <p className="text-[10px] text-muted-foreground font-mono">Live FPL Data — GW{currentGW} — {players.length} Players</p>
+                 <p className="text-[10px] text-muted-foreground">Live FPL Data — GW{currentGW} — {players.length} Players</p>
               </div>
            </div>
            
            <div className="flex items-center gap-2">
-              <div className="flex items-center border border-border bg-secondary/30 p-0.5">
+              <div className="flex items-center bg-white/[0.04] rounded-lg p-0.5">
                  {POSITIONS.map(pos => (
                     <button
                        key={pos}
                        data-testid={`button-filter-${pos.toLowerCase()}`}
                        onClick={() => setPosFilter(pos)}
                        className={cn(
-                          "px-2 py-1 text-[10px] font-mono uppercase transition-colors",
-                          posFilter === pos ? "bg-foreground text-background font-bold" : "text-muted-foreground hover:text-foreground"
+                          "px-2 py-1 text-[10px] rounded-lg transition-colors",
+                          posFilter === pos ? "bg-white/[0.12] text-foreground font-bold" : "text-muted-foreground hover:text-foreground"
                        )}
                     >{pos}</button>
                  ))}
               </div>
 
-              <div className="h-8 w-px bg-border mx-1" />
+              <div className="h-8 w-px bg-white/[0.06] mx-1" />
 
               <div className="relative">
                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
                  <input 
                     data-testid="input-search-players"
-                    className="bg-secondary/30 border border-border rounded-sm py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" 
+                    className="bg-white/[0.04] border border-white/[0.06] rounded-lg py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" 
                     placeholder="Search players..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                  />
               </div>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-secondary" data-testid="button-export-csv" onClick={() => {
+              <Button variant="outline" className="h-8 w-8 p-0 border-white/[0.08] hover:bg-white/[0.06] rounded-lg" data-testid="button-export-csv" onClick={() => {
                     if (sortedPlayers.length === 0) return;
                     const headers = ["Rank","Name","Team","Pos","Price","Pts","Goals","Assists","CS","Mins","xG","xA","Form","Own%","ICT","BPS","PPG"];
                     const rows = sortedPlayers.map((p: any, i: number) => [i+1, p.name, p.team_short, p.position, p.price, p.total_points, p.goals, p.assists, p.clean_sheets, p.minutes, p.xG.toFixed(2), p.xA.toFixed(2), p.form.toFixed(1), p.ownership_pct.toFixed(1), p.ict.toFixed(1), p.bps, p.ppg.toFixed(1)].join(","));
@@ -145,7 +145,7 @@ export default function History() {
         </div>
 
         <div className="flex-1 overflow-hidden flex flex-col">
-           <div className="h-10 bg-card/50 border-b border-border flex items-center px-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider sticky top-0 font-mono">
+           <div className="h-10 bg-white/[0.03] backdrop-blur-md border-b border-white/[0.06] flex items-center px-4 text-[10px] font-bold text-white/40 sticky top-0">
               <div className="w-12 text-center">Rank</div>
               <div className="w-56">Player / Team</div>
               <div className="w-16 text-center">Pos</div>
@@ -169,11 +169,11 @@ export default function History() {
               {isLoading && (
                  <div className="flex items-center justify-center h-32 gap-2 text-muted-foreground">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span className="text-sm font-mono">Loading FPL player data...</span>
+                    <span className="text-sm">Loading FPL player data...</span>
                  </div>
               )}
               {error && (
-                 <div className="flex items-center justify-center h-32 text-rose-500 text-sm font-mono">
+                 <div className="flex items-center justify-center h-32 text-rose-500 text-sm">
                     Failed to load player data. Please try again.
                  </div>
               )}
@@ -181,16 +181,16 @@ export default function History() {
                  <div 
                     key={player.id}
                     data-testid={`row-player-${player.id}`}
-                    className="h-11 border-b border-border flex items-center px-4 text-xs text-foreground hover:bg-secondary/20 transition-colors group cursor-pointer"
+                    className="h-11 border-b border-white/[0.04] flex items-center px-4 text-xs text-foreground hover:bg-white/[0.04] transition-colors group cursor-pointer"
                  >
-                    <div className="w-12 text-center font-mono text-muted-foreground">{index + 1}</div>
+                    <div className="w-12 text-center font-mono tabular-nums text-muted-foreground">{index + 1}</div>
                     <div className="w-56">
                        <div className="font-semibold truncate">{player.name}</div>
-                       <div className="text-[10px] text-muted-foreground font-mono">{player.team_short}</div>
+                       <div className="text-[10px] text-muted-foreground">{player.team_short}</div>
                     </div>
                     <div className="w-16 text-center">
                        <Badge variant="outline" className={cn(
-                          "text-[9px] h-5 font-mono border-border",
+                          "text-[9px] h-5 border-white/[0.06]",
                           player.position === "FWD" ? "text-blue-400 bg-blue-400/5" :
                           player.position === "MID" ? "text-emerald-400 bg-emerald-400/5" :
                           player.position === "DEF" ? "text-orange-400 bg-orange-400/5" :
@@ -199,19 +199,19 @@ export default function History() {
                           {player.position}
                        </Badge>
                     </div>
-                    <div className="w-20 text-right font-mono text-muted-foreground">£{player.price.toFixed(1)}m</div>
-                    <div className="w-20 text-right font-mono font-bold text-primary">{player.total_points}</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.goals}</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.assists}</div>
-                    <div className="w-12 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.clean_sheets}</div>
-                    <div className="w-16 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.minutes.toLocaleString()}</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.xG.toFixed(2)}</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.xA.toFixed(2)}</div>
-                    <div className={cn("w-14 text-right font-mono", player.form >= 6 ? "text-emerald-500" : player.form >= 4 ? "text-foreground" : "text-muted-foreground")}>{player.form.toFixed(1)}</div>
-                    <div className="w-16 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.ownership_pct.toFixed(1)}%</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.ict.toFixed(1)}</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.bps}</div>
-                    <div className="w-14 text-right font-mono text-muted-foreground group-hover:text-foreground">{player.ppg.toFixed(1)}</div>
+                    <div className="w-20 text-right font-mono tabular-nums text-muted-foreground">£{player.price.toFixed(1)}m</div>
+                    <div className="w-20 text-right font-mono tabular-nums font-bold text-primary">{player.total_points}</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.goals}</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.assists}</div>
+                    <div className="w-12 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.clean_sheets}</div>
+                    <div className="w-16 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.minutes.toLocaleString()}</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.xG.toFixed(2)}</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.xA.toFixed(2)}</div>
+                    <div className={cn("w-14 text-right font-mono tabular-nums", player.form >= 6 ? "text-emerald-500" : player.form >= 4 ? "text-foreground" : "text-muted-foreground")}>{player.form.toFixed(1)}</div>
+                    <div className="w-16 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.ownership_pct.toFixed(1)}%</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.ict.toFixed(1)}</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.bps}</div>
+                    <div className="w-14 text-right font-mono tabular-nums text-muted-foreground group-hover:text-foreground">{player.ppg.toFixed(1)}</div>
                     <div className="flex-1 text-right pr-4 opacity-0 group-hover:opacity-100 transition-opacity">
                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" data-testid={`button-player-detail-${player.id}`} onClick={() => { toast({ title: player.full_name, description: `${player.team} • ${player.position} • £${player.price.toFixed(1)}m | ${player.total_points} pts, ${player.goals}G ${player.assists}A | Form: ${player.form.toFixed(1)} | xG: ${player.xG.toFixed(2)}, xA: ${player.xA.toFixed(2)} | Own: ${player.ownership_pct.toFixed(1)}%` }); }}>
                           <MoreHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
@@ -221,13 +221,13 @@ export default function History() {
               ))}
            </div>
 
-           <div className="h-8 border-t border-border bg-card flex items-center px-4 justify-between shrink-0">
-              <span className="text-[10px] text-muted-foreground font-mono">
+           <div className="h-8 border-t border-white/[0.06] bg-white/[0.03] backdrop-blur-md flex items-center px-4 justify-between shrink-0">
+              <span className="text-[10px] text-muted-foreground">
                  {sortedPlayers.length} of {players.length} Players — GW{currentGW} — Sorted by {sortField.toUpperCase()} {sortDir === 'desc' ? '↓' : '↑'}
               </span>
-              <div className="flex gap-4 text-[10px] text-muted-foreground font-mono">
-                 <span>Avg Pts: {sortedPlayers.length > 0 ? Math.round(sortedPlayers.reduce((sum: number, p: any) => sum + p.total_points, 0) / sortedPlayers.length) : 0}</span>
-                 <span>Avg Cost: £{sortedPlayers.length > 0 ? (sortedPlayers.reduce((sum: number, p: any) => sum + p.price, 0) / sortedPlayers.length).toFixed(1) : "0.0"}m</span>
+              <div className="flex gap-4 text-[10px] text-muted-foreground">
+                 <span>Avg Pts: <span className="font-mono tabular-nums">{sortedPlayers.length > 0 ? Math.round(sortedPlayers.reduce((sum: number, p: any) => sum + p.total_points, 0) / sortedPlayers.length) : 0}</span></span>
+                 <span>Avg Cost: <span className="font-mono tabular-nums">£{sortedPlayers.length > 0 ? (sortedPlayers.reduce((sum: number, p: any) => sum + p.price, 0) / sortedPlayers.length).toFixed(1) : "0.0"}m</span></span>
               </div>
            </div>
         </div>

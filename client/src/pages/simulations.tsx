@@ -102,22 +102,21 @@ function SimulationsLoginGate() {
             <Calculator className="w-7 h-7 text-purple-400" />
           </div>
           <h1 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Transfers & Squad</h1>
-          <p className="text-xs text-white/40 font-mono mb-6">Login required to access transfer planning and squad tools</p>
+          <p className="text-xs text-white/40 mb-6">Login required to access transfer planning and squad tools</p>
           <div className="p-5 mb-6" style={{
             background: "rgba(139,92,246,0.06)",
             border: "1px solid rgba(139,92,246,0.12)",
             borderRadius: "0.75rem",
           }}>
-            <p className="text-[11px] text-white/50 font-mono leading-relaxed mb-4">
+            <p className="text-[11px] text-white/50 leading-relaxed mb-4">
               Connect your FPL team on the Terminal page to unlock transfer planning, squad testing, leakage detection, and player projections.
             </p>
             <button
               data-testid="button-goto-terminal"
               onClick={() => navigate("/")}
-              className="w-full py-2.5 text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="w-full py-2.5 text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer rounded-lg"
               style={{
                 background: "linear-gradient(135deg, rgba(139,92,246,0.85), rgba(99,102,241,0.85))",
-                borderRadius: "0.625rem",
                 color: "white",
                 border: "1px solid rgba(139,92,246,0.3)",
               }}
@@ -212,28 +211,28 @@ function SimulationsInner({ teamId }: { teamId: number }) {
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
-        <div className="border-b border-border bg-background shrink-0 px-3 sm:px-6 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
+        <div className="border-b border-white/[0.06] bg-background shrink-0 px-3 sm:px-6 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="p-1 sm:p-1.5 bg-secondary border border-border">
+            <div className="p-1 sm:p-1.5 bg-white/[0.04] border border-white/[0.06] rounded-lg">
               <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
             </div>
             <div>
-              <h1 className="text-xs sm:text-sm font-semibold text-foreground font-mono uppercase tracking-wider">GW Simulator</h1>
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground font-mono uppercase">
+              <h1 className="text-xs sm:text-sm font-semibold text-foreground">GW Simulator</h1>
+              <p className="text-[8px] sm:text-[9px] text-muted-foreground">
                 {data ? `GW${data.gameweeks?.[0] ?? ""}–${data.gameweeks?.[data.gameweeks.length - 1] ?? ""} · ${data.player_projections.length} players` : "Loading..."}
               </p>
             </div>
           </div>
           
           <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar">
-            <div className="flex border border-border shrink-0">
+            <div className="flex gap-1 shrink-0">
               <button
                 data-testid="tab-projections"
                 className={cn(
-                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
+                  "text-[8px] sm:text-[9px] px-2 sm:px-3 py-1.5 transition-colors flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg",
                   activeTab === "projections"
-                    ? "bg-secondary/50 text-foreground"
-                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
+                    ? "bg-white/[0.06] text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-white/[0.04]"
                 )}
                 onClick={() => setActiveTab("projections")}
               >
@@ -244,10 +243,10 @@ function SimulationsInner({ teamId }: { teamId: number }) {
               <button
                 data-testid="tab-transfers"
                 className={cn(
-                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
+                  "text-[8px] sm:text-[9px] px-2 sm:px-3 py-1.5 transition-colors flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg",
                   activeTab === "transfers"
-                    ? "bg-secondary/50 text-foreground"
-                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
+                    ? "bg-white/[0.06] text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-white/[0.04]"
                 )}
                 onClick={() => setActiveTab("transfers")}
               >
@@ -258,10 +257,10 @@ function SimulationsInner({ teamId }: { teamId: number }) {
               <button
                 data-testid="tab-leakage"
                 className={cn(
-                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
+                  "text-[8px] sm:text-[9px] px-2 sm:px-3 py-1.5 transition-colors flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg",
                   activeTab === "leakage"
-                    ? "bg-secondary/50 text-foreground"
-                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
+                    ? "bg-white/[0.06] text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-white/[0.04]"
                 )}
                 onClick={() => setActiveTab("leakage")}
               >
@@ -271,10 +270,10 @@ function SimulationsInner({ teamId }: { teamId: number }) {
               <button
                 data-testid="tab-squad"
                 className={cn(
-                  "text-[8px] sm:text-[9px] font-mono px-2 sm:px-3 py-1.5 transition-colors uppercase tracking-wider border-l border-border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap",
+                  "text-[8px] sm:text-[9px] px-2 sm:px-3 py-1.5 transition-colors flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg",
                   activeTab === "squad"
-                    ? "bg-secondary/50 text-foreground"
-                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/20"
+                    ? "bg-white/[0.06] text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-white/[0.04]"
                 )}
                 onClick={() => setActiveTab("squad")}
               >
@@ -284,10 +283,10 @@ function SimulationsInner({ teamId }: { teamId: number }) {
               </button>
             </div>
             {data && activeTab === "projections" && (
-              <div className="hidden sm:flex items-center gap-2 bg-secondary/30 border border-border px-3 py-1 shrink-0">
-                <span className="text-[9px] text-muted-foreground font-mono uppercase">Top 15 Avg:</span>
+              <div className="hidden sm:flex items-center gap-2 bg-white/[0.03] border border-white/[0.06] px-3 py-1 rounded-lg shrink-0">
+                <span className="text-[9px] text-muted-foreground">Top 15 Avg:</span>
                 <span className="text-sm font-mono font-bold text-foreground tabular-nums">{data.gw_avg_projected}</span>
-                <span className="text-[9px] text-muted-foreground font-mono">pts</span>
+                <span className="text-[9px] text-muted-foreground">pts</span>
               </div>
             )}
           </div>
@@ -296,13 +295,13 @@ function SimulationsInner({ teamId }: { teamId: number }) {
         {isLoading ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
-              <div className="w-5 h-5 border border-foreground/30 border-t-foreground animate-spin" />
-              <span className="text-[10px] font-mono text-muted-foreground uppercase">Running simulations...</span>
+              <div className="w-5 h-5 border border-foreground/30 border-t-foreground animate-spin rounded-full" />
+              <span className="text-[10px] text-muted-foreground">Running simulations...</span>
             </div>
           </div>
         ) : error ? (
           <div className="flex-1 flex items-center justify-center">
-            <span className="text-[10px] font-mono text-red-400">Failed to load simulation data</span>
+            <span className="text-[10px] text-red-400">Failed to load simulation data</span>
           </div>
         ) : data ? (
           <div className="flex flex-col sm:flex-row flex-1 overflow-hidden">

@@ -14,7 +14,7 @@ export function ProjectionsWidget() {
     return (
       <div className="flex items-center justify-center h-32 gap-2 text-muted-foreground">
         <Loader2 className="w-3 h-3 animate-spin" />
-        <span className="text-[10px] font-mono">Loading projections...</span>
+        <span className="text-[10px]">Loading projections...</span>
       </div>
     );
   }
@@ -23,17 +23,17 @@ export function ProjectionsWidget() {
 
   return (
     <table className="w-full text-left border-collapse">
-      <thead className="bg-secondary/20 sticky top-0 z-10">
+      <thead className="bg-white/[0.03] sticky top-0 z-10">
         <tr>
-          <th className="p-2 text-[9px] font-mono text-muted-foreground font-normal uppercase">Player</th>
-          <th className="p-2 text-[9px] font-mono text-muted-foreground font-normal text-right uppercase">GW</th>
-          <th className="p-2 text-[9px] font-mono text-muted-foreground font-normal text-right uppercase">3GW</th>
-          <th className="p-2 text-[9px] font-mono text-muted-foreground font-normal text-right uppercase">Fix</th>
+          <th className="p-2 text-[9px] text-white/40 font-normal">Player</th>
+          <th className="p-2 text-[9px] text-white/40 font-normal text-right">GW</th>
+          <th className="p-2 text-[9px] text-white/40 font-normal text-right">3GW</th>
+          <th className="p-2 text-[9px] text-white/40 font-normal text-right">Fix</th>
         </tr>
       </thead>
       <tbody>
         {projections.map((p: any, i: number) => (
-          <tr key={i} className="border-b border-border/30 hover:bg-secondary/10 transition-colors" data-testid={`projection-row-${i}`}>
+          <tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`projection-row-${i}`}>
             <td className="p-2">
               <div className="flex flex-col">
                 <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{p.name}</span>

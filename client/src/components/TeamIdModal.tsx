@@ -55,7 +55,7 @@ export function TeamIdModal({
             <h2 className="text-lg font-bold text-white" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
               Link Your FPL Team
             </h2>
-            <p className="text-xs text-white/40 font-mono">Personalise your Signal experience</p>
+            <p className="text-xs text-white/40">Personalise your Signal experience</p>
           </div>
         </div>
 
@@ -68,7 +68,7 @@ export function TeamIdModal({
           border: "1px solid rgba(139,92,246,0.12)",
           borderRadius: "0.625rem",
         }}>
-          <p className="text-xs text-white/40 font-mono leading-relaxed">
+          <p className="text-xs text-white/40 leading-relaxed">
             Find your Team ID at fantasy.premierleague.com → Points → check the URL number after /entry/
           </p>
         </div>
@@ -86,7 +86,7 @@ export function TeamIdModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-white/40 mb-1.5">
+            <label className="block text-xs text-white/40 mb-1.5">
               FPL Team ID
             </label>
             <input

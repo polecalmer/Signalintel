@@ -46,7 +46,7 @@ function DefconBadge({ level }: { level: number }) {
     : level <= 4 ? "text-rose-400/70 border-rose-500/20"
     : "text-rose-400 border-rose-500/30";
   return (
-    <span className={cn("text-[8px] font-mono border px-1 py-0 leading-tight", color)} data-testid={`defcon-badge-${level}`}>
+    <span className={cn("text-[8px] font-mono border px-1 py-0 leading-tight rounded-lg", color)} data-testid={`defcon-badge-${level}`}>
       DC{level}
     </span>
   );
@@ -168,18 +168,18 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
     return (
       <div className="relative flex-1">
         {current ? (
-          <div className="flex items-center gap-1.5 bg-secondary/30 border border-border px-2 py-1.5">
+          <div className="flex items-center gap-1.5 bg-white/[0.03] border border-white/[0.06] px-2 py-1.5 rounded-lg">
             <div className="flex-1 min-w-0">
-              <div className="text-[10px] font-mono font-bold text-foreground truncate">{current.name}</div>
-              <div className="text-[8px] font-mono text-muted-foreground/50">{current.team_short} · {current.position} · £{current.price.toFixed(1)}</div>
+              <div className="text-[10px] font-bold text-foreground truncate">{current.name}</div>
+              <div className="text-[8px] text-muted-foreground/50">{current.team_short} · {current.position} · <span className="font-mono tabular-nums">£{current.price.toFixed(1)}</span></div>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-[9px] font-mono text-foreground/80">{current.projected_pts.toFixed(1)}</div>
-              <div className="text-[8px] font-mono text-muted-foreground/40">3gw: {current.projected_3gw.toFixed(1)}</div>
+              <div className="text-[9px] font-mono tabular-nums text-foreground/80">{current.projected_pts.toFixed(1)}</div>
+              <div className="text-[8px] font-mono tabular-nums text-muted-foreground/40">3gw: {current.projected_3gw.toFixed(1)}</div>
             </div>
             <button
               data-testid={`clear-${direction}-${idx}`}
-              className="p-0.5 hover:bg-secondary/50 text-muted-foreground/40 hover:text-foreground"
+              className="p-0.5 hover:bg-white/[0.06] text-muted-foreground/40 hover:text-foreground rounded-lg"
               onClick={() => {
                 const setter = direction === "out"
                   ? (t: TransferPair[]) => t.map((tr, i) => i === idx ? { ...tr, out: null } : tr)
@@ -194,7 +194,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
           <div>
             <input
               data-testid={`search-${direction}-${idx}`}
-              className="w-full bg-background border border-border px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30"
+              className="w-full bg-white/[0.04] border border-white/[0.08] px-2 py-1.5 text-[10px] text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30 rounded-lg"
               placeholder={direction === "out" ? (userSquadPlayers.length > 0 ? "Pick from your squad or search..." : "Search player to sell...") : "Search player to buy..."}
               value={query}
               onChange={e => {
@@ -204,22 +204,22 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
               onFocus={() => setActiveDropdown(key)}
             />
             {isOpen && (results.length > 0 || squadQuickPickList.length > 0) && (
-              <div className="absolute z-50 top-full left-0 right-0 bg-background border border-border border-t-0 max-h-48 overflow-y-auto">
+              <div className="absolute z-50 top-full left-0 right-0 border border-white/[0.06] border-t-0 max-h-48 overflow-y-auto rounded-b-lg" style={{ background: "rgba(10,10,15,0.9)" }}>
                 {squadQuickPickList.length > 0 && (
                   <>
-                    <div className="px-2 py-1 text-[8px] font-mono text-emerald-400/70 uppercase tracking-wider border-b border-border bg-emerald-500/5">Your Squad</div>
+                    <div className="px-2 py-1 text-[8px] text-emerald-400/70 border-b border-white/[0.06] bg-emerald-500/5">Your Squad</div>
                     {squadQuickPickList.map(p => (
                       <button
                         key={p.id}
                         data-testid={`select-${direction}-${idx}-${p.id}`}
-                        className="w-full text-left px-2 py-1.5 hover:bg-secondary/30 flex items-center justify-between"
+                        className="w-full text-left px-2 py-1.5 hover:bg-white/[0.04] flex items-center justify-between"
                         onClick={() => onSelect(p)}
                       >
                         <div>
-                          <span className="text-[10px] font-mono font-bold text-foreground">{p.name}</span>
-                          <span className="text-[8px] font-mono text-muted-foreground/40 ml-1">{p.team_short} · {p.position} · £{p.price.toFixed(1)}</span>
+                          <span className="text-[10px] font-bold text-foreground">{p.name}</span>
+                          <span className="text-[8px] text-muted-foreground/40 ml-1">{p.team_short} · {p.position} · <span className="font-mono tabular-nums">£{p.price.toFixed(1)}</span></span>
                         </div>
-                        <span className="text-[9px] font-mono text-foreground/60">{p.projected_3gw.toFixed(1)}</span>
+                        <span className="text-[9px] font-mono tabular-nums text-foreground/60">{p.projected_3gw.toFixed(1)}</span>
                       </button>
                     ))}
                   </>
@@ -228,14 +228,14 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                   <button
                     key={p.id}
                     data-testid={`select-${direction}-${idx}-${p.id}`}
-                    className="w-full text-left px-2 py-1.5 hover:bg-secondary/30 flex items-center justify-between"
+                    className="w-full text-left px-2 py-1.5 hover:bg-white/[0.04] flex items-center justify-between"
                     onClick={() => onSelect(p)}
                   >
                     <div>
-                      <span className="text-[10px] font-mono font-bold text-foreground">{p.name}</span>
-                      <span className="text-[8px] font-mono text-muted-foreground/40 ml-1">{p.team_short} · {p.position} · £{p.price.toFixed(1)}</span>
+                      <span className="text-[10px] font-bold text-foreground">{p.name}</span>
+                      <span className="text-[8px] text-muted-foreground/40 ml-1">{p.team_short} · {p.position} · <span className="font-mono tabular-nums">£{p.price.toFixed(1)}</span></span>
                     </div>
-                    <span className="text-[9px] font-mono text-foreground/60">{p.projected_3gw.toFixed(1)}</span>
+                    <span className="text-[9px] font-mono tabular-nums text-foreground/60">{p.projected_3gw.toFixed(1)}</span>
                   </button>
                 ))}
               </div>
@@ -249,16 +249,16 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
   return (
     <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
+        <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 shrink-0">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-3 h-3 text-muted-foreground/50" />
-            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Top Transfer Targets</span>
+            <span className="text-[10px] font-bold text-muted-foreground">Top Transfer Targets</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               data-testid="toggle-differential"
               className={cn(
-                "text-[8px] font-mono px-2 py-0.5 border transition-colors",
+                "text-[8px] px-2 py-0.5 border transition-colors rounded-lg",
                 diffMode ? "border-purple-500/30 text-purple-400 bg-purple-500/10" : "border-transparent text-muted-foreground/40 hover:text-muted-foreground"
               )}
               onClick={() => {
@@ -266,10 +266,10 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                 if (!diffMode) { setSortBy("differential"); setSortDir("desc"); }
               }}
             >
-              DIFFERENTIALS
+              Differentials
             </button>
             <div className="flex items-center gap-1">
-              <span className="text-[8px] font-mono text-muted-foreground/40">Max £</span>
+              <span className="text-[8px] text-muted-foreground/40">Max £</span>
               <input
                 data-testid="input-max-price"
                 type="number"
@@ -278,20 +278,20 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                 max="15"
                 value={maxPrice}
                 onChange={e => setMaxPrice(parseFloat(e.target.value) || 15)}
-                className="w-12 bg-background border border-border px-1 py-0 text-[9px] font-mono text-foreground text-center focus:outline-none focus:border-foreground/30"
+                className="w-12 bg-white/[0.04] border border-white/[0.08] px-1 py-0 text-[9px] font-mono tabular-nums text-foreground text-center focus:outline-none focus:border-foreground/30 rounded-lg"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex gap-1 px-3 py-2 border-b border-border shrink-0">
+        <div className="flex gap-1 px-3 py-2 border-b border-white/[0.06] shrink-0">
           {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
             <button
               key={pos}
               data-testid={`target-filter-${pos}`}
               className={cn(
-                "text-[9px] font-mono px-2 py-0.5 border transition-colors uppercase",
-                posFilter === pos ? "border-foreground/30 text-foreground bg-secondary/50" : "border-transparent text-muted-foreground/50 hover:text-muted-foreground"
+                "text-[9px] px-2 py-0.5 transition-colors rounded-lg",
+                posFilter === pos ? "text-foreground bg-white/[0.06]" : "text-muted-foreground/50 hover:text-muted-foreground"
               )}
               onClick={() => setPosFilter(pos)}
             >
@@ -301,9 +301,9 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
         </div>
 
         <div className="overflow-y-auto flex-1 custom-scrollbar">
-          <table className="w-full text-[10px] font-mono">
-            <thead className="sticky top-0 bg-background z-10">
-              <tr className="border-b border-border text-muted-foreground/60 uppercase">
+          <table className="w-full text-[10px]">
+            <thead className="sticky top-0 bg-white/[0.03] z-10">
+              <tr className="border-b border-white/[0.06] text-white/40">
                 <th className="text-left py-1.5 px-2 font-normal w-[140px]">Player</th>
                 <th className="text-center py-1.5 px-1 font-normal w-20">Fixtures</th>
                 <th className="text-center py-1.5 px-1 font-normal w-10 cursor-pointer hover:text-foreground" onClick={() => toggleSort("form")}>
@@ -333,14 +333,14 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
             </thead>
             <tbody>
               {(diffMode ? sorted.filter(p => p.ownership_pct < 15) : sorted).slice(0, 50).map(p => (
-                <tr key={p.id} className="border-b border-border/20 hover:bg-secondary/20 transition-colors" data-testid={`target-row-${p.id}`}>
+                <tr key={p.id} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`target-row-${p.id}`}>
                   <td className="py-1.5 px-2">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1">
                         <span className="text-foreground font-bold text-[10px] truncate">{p.name}</span>
                         {(p.position === "GKP" || p.position === "DEF" || p.position === "MID") && <DefconBadge level={p.defcon} />}
                       </div>
-                      <span className="text-muted-foreground/40 text-[8px]">{p.team_short} · {p.position} · {p.ownership_pct.toFixed(0)}% owned</span>
+                      <span className="text-muted-foreground/40 text-[8px]">{p.team_short} · {p.position} · <span className="font-mono tabular-nums">{p.ownership_pct.toFixed(0)}%</span> owned</span>
                     </div>
                   </td>
                   <td className="text-center py-1.5 px-1">
@@ -351,32 +351,32 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                         const label = fx.replace(/[+-]$/, "");
                         return (
                           <span key={i} className={cn(
-                            "text-[8px] px-1 py-0 border",
-                            isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-border/50"
+                            "text-[8px] px-1 py-0 border rounded-lg",
+                            isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-white/[0.06]"
                           )}>{label}</span>
                         );
                       })}
                     </div>
                   </td>
                   <td className="text-center py-1.5 px-1">
-                    <span className={cn(p.form >= 6 ? "text-emerald-400/80" : p.form >= 4 ? "text-foreground/70" : "text-muted-foreground/50")}>{p.form.toFixed(1)}</span>
+                    <span className={cn("font-mono tabular-nums", p.form >= 6 ? "text-emerald-400/80" : p.form >= 4 ? "text-foreground/70" : "text-muted-foreground/50")}>{p.form.toFixed(1)}</span>
                   </td>
-                  <td className="text-center py-1.5 px-1 text-foreground/70">{p.projected_pts.toFixed(1)}</td>
+                  <td className="text-center py-1.5 px-1 text-foreground/70 font-mono tabular-nums">{p.projected_pts.toFixed(1)}</td>
                   <td className="text-center py-1.5 px-1">
-                    <span className={cn("font-bold", p.projected_3gw >= 15 ? "text-emerald-400" : p.projected_3gw >= 10 ? "text-foreground" : "text-muted-foreground/60")}>{p.projected_3gw.toFixed(1)}</span>
-                  </td>
-                  <td className="text-center py-1.5 px-1">
-                    <span className={cn(p.value_1gw >= 1.0 ? "text-emerald-400/80" : "text-foreground/50")}>{p.value_1gw.toFixed(2)}</span>
+                    <span className={cn("font-bold font-mono tabular-nums", p.projected_3gw >= 15 ? "text-emerald-400" : p.projected_3gw >= 10 ? "text-foreground" : "text-muted-foreground/60")}>{p.projected_3gw.toFixed(1)}</span>
                   </td>
                   <td className="text-center py-1.5 px-1">
-                    <span className={cn("font-bold", p.value_3gw >= 2.5 ? "text-emerald-400" : p.value_3gw >= 1.5 ? "text-foreground" : "text-muted-foreground/60")}>{p.value_3gw.toFixed(2)}</span>
+                    <span className={cn("font-mono tabular-nums", p.value_1gw >= 1.0 ? "text-emerald-400/80" : "text-foreground/50")}>{p.value_1gw.toFixed(2)}</span>
+                  </td>
+                  <td className="text-center py-1.5 px-1">
+                    <span className={cn("font-bold font-mono tabular-nums", p.value_3gw >= 2.5 ? "text-emerald-400" : p.value_3gw >= 1.5 ? "text-foreground" : "text-muted-foreground/60")}>{p.value_3gw.toFixed(2)}</span>
                   </td>
                   {diffMode && (
                     <td className="text-center py-1.5 px-1">
-                      <span className="text-purple-400/80">{p.differential.toFixed(1)}</span>
+                      <span className="text-purple-400/80 font-mono tabular-nums">{p.differential.toFixed(1)}</span>
                     </td>
                   )}
-                  <td className="text-right py-1.5 px-2 text-foreground/60">£{p.price.toFixed(1)}</td>
+                  <td className="text-right py-1.5 px-2 text-foreground/60 font-mono tabular-nums">£{p.price.toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>
@@ -384,19 +384,19 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
         </div>
       </div>
 
-      <div className="w-80 border-l border-border bg-background flex flex-col shrink-0">
-        <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
+      <div className="w-80 border-l border-white/[0.06] bg-background flex flex-col shrink-0">
+        <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 shrink-0">
           <div className="flex items-center gap-2">
             <Zap className="w-3 h-3 text-amber-400/60" />
-            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Hit Simulator</span>
+            <span className="text-[10px] font-bold text-muted-foreground">Hit Simulator</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[8px] font-mono text-muted-foreground/40">FT:</span>
-            <button data-testid="ft-minus" className="p-0.5 hover:bg-secondary/50 text-muted-foreground/50" onClick={() => setFreeTransfers(Math.max(0, freeTransfers - 1))}>
+            <span className="text-[8px] text-muted-foreground/40">FT:</span>
+            <button data-testid="ft-minus" className="p-0.5 hover:bg-white/[0.06] text-muted-foreground/50 rounded-lg" onClick={() => setFreeTransfers(Math.max(0, freeTransfers - 1))}>
               <Minus className="w-3 h-3" />
             </button>
-            <span className="text-[10px] font-mono text-foreground w-4 text-center" data-testid="text-free-transfers">{freeTransfers}</span>
-            <button data-testid="ft-plus" className="p-0.5 hover:bg-secondary/50 text-muted-foreground/50" onClick={() => setFreeTransfers(Math.min(5, freeTransfers + 1))}>
+            <span className="text-[10px] font-mono tabular-nums text-foreground w-4 text-center" data-testid="text-free-transfers">{freeTransfers}</span>
+            <button data-testid="ft-plus" className="p-0.5 hover:bg-white/[0.06] text-muted-foreground/50 rounded-lg" onClick={() => setFreeTransfers(Math.min(5, freeTransfers + 1))}>
               <Plus className="w-3 h-3" />
             </button>
           </div>
@@ -404,28 +404,28 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
 
         <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
           {transfers.map((t, idx) => (
-            <div key={idx} className="border border-border bg-secondary/10 p-2 space-y-1.5" data-testid={`transfer-pair-${idx}`}>
+            <div key={idx} className="border border-white/[0.06] bg-white/[0.02] p-2 space-y-1.5 rounded-xl" data-testid={`transfer-pair-${idx}`}>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[8px] font-mono text-muted-foreground/50 uppercase">Transfer {idx + 1}</span>
+                <span className="text-[8px] text-muted-foreground/50">Transfer {idx + 1}</span>
                 {transfers.length > 1 && (
-                  <button data-testid={`remove-transfer-${idx}`} className="p-0.5 hover:bg-secondary/50 text-muted-foreground/30 hover:text-rose-400" onClick={() => removeTransfer(idx)}>
+                  <button data-testid={`remove-transfer-${idx}`} className="p-0.5 hover:bg-white/[0.06] text-muted-foreground/30 hover:text-rose-400 rounded-lg" onClick={() => removeTransfer(idx)}>
                     <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
               <div className="space-y-1">
-                <div className="text-[7px] font-mono text-rose-400/60 uppercase tracking-wider">Sell</div>
+                <div className="text-[7px] text-rose-400/60">Sell</div>
                 {renderPlayerSearch("out", idx, t.out, (p) => setOut(idx, p), selectedInIds)}
               </div>
               <div className="flex justify-center">
                 <ArrowRightLeft className="w-3 h-3 text-muted-foreground/20" />
               </div>
               <div className="space-y-1">
-                <div className="text-[7px] font-mono text-emerald-400/60 uppercase tracking-wider">Buy</div>
+                <div className="text-[7px] text-emerald-400/60">Buy</div>
                 {renderPlayerSearch("in", idx, t.in_, (p) => setIn(idx, p), selectedOutIds)}
               </div>
               {t.out && t.in_ && (
-                <div className="border-t border-border/30 pt-1.5 mt-1.5 flex justify-between text-[9px] font-mono">
+                <div className="border-t border-white/[0.04] pt-1.5 mt-1.5 flex justify-between text-[9px] font-mono tabular-nums">
                   <span className="text-muted-foreground/50">Net GW:</span>
                   <span className={cn(t.in_.projected_pts - t.out.projected_pts >= 0 ? "text-emerald-400" : "text-rose-400")}>
                     {(t.in_.projected_pts - t.out.projected_pts) >= 0 ? "+" : ""}{(t.in_.projected_pts - t.out.projected_pts).toFixed(1)}
@@ -441,44 +441,44 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
 
           <button
             data-testid="add-transfer"
-            className="w-full border border-dashed border-border/50 py-2 text-[9px] font-mono text-muted-foreground/40 hover:text-muted-foreground hover:border-foreground/20 transition-colors flex items-center justify-center gap-1.5"
+            className="w-full border border-dashed border-white/[0.06] py-2 text-[9px] text-muted-foreground/40 hover:text-muted-foreground hover:border-foreground/20 transition-colors flex items-center justify-center gap-1.5 rounded-lg"
             onClick={addTransfer}
           >
             <Plus className="w-3 h-3" /> Add Transfer
           </button>
         </div>
 
-        <div className="border-t border-border p-3 space-y-2 shrink-0 bg-background">
-          <div className="text-[8px] font-mono text-muted-foreground/50 uppercase tracking-wider mb-2">Impact Summary</div>
+        <div className="border-t border-white/[0.06] p-3 space-y-2 shrink-0 bg-background">
+          <div className="text-[8px] text-muted-foreground/50 mb-2">Impact Summary</div>
           <div className="grid grid-cols-2 gap-2">
-            <div className="bg-secondary/20 border border-border p-2" data-testid="summary-net-gw">
-              <div className="text-[7px] font-mono text-muted-foreground/40 uppercase">Net GW Gain</div>
-              <div className={cn("text-sm font-mono font-bold", netAfterHitGw >= 0 ? "text-emerald-400" : "text-rose-400")}>
+            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-net-gw">
+              <div className="text-[7px] text-muted-foreground/40">Net GW Gain</div>
+              <div className={cn("text-sm font-mono font-bold tabular-nums", netAfterHitGw >= 0 ? "text-emerald-400" : "text-rose-400")}>
                 {netAfterHitGw >= 0 ? "+" : ""}{netAfterHitGw.toFixed(1)}
               </div>
             </div>
-            <div className="bg-secondary/20 border border-border p-2" data-testid="summary-net-3gw">
-              <div className="text-[7px] font-mono text-muted-foreground/40 uppercase">Net 3GW Gain</div>
-              <div className={cn("text-sm font-mono font-bold", netAfterHit3gw >= 0 ? "text-emerald-400" : "text-rose-400")}>
+            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-net-3gw">
+              <div className="text-[7px] text-muted-foreground/40">Net 3GW Gain</div>
+              <div className={cn("text-sm font-mono font-bold tabular-nums", netAfterHit3gw >= 0 ? "text-emerald-400" : "text-rose-400")}>
                 {netAfterHit3gw >= 0 ? "+" : ""}{netAfterHit3gw.toFixed(1)}
               </div>
             </div>
-            <div className="bg-secondary/20 border border-border p-2" data-testid="summary-hit-cost">
-              <div className="text-[7px] font-mono text-muted-foreground/40 uppercase">Hit Cost</div>
-              <div className={cn("text-sm font-mono font-bold", hitCost > 0 ? "text-rose-400" : "text-foreground/40")}>
+            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-hit-cost">
+              <div className="text-[7px] text-muted-foreground/40">Hit Cost</div>
+              <div className={cn("text-sm font-mono font-bold tabular-nums", hitCost > 0 ? "text-rose-400" : "text-foreground/40")}>
                 {hitCost > 0 ? `-${hitCost}` : "0"}
               </div>
             </div>
-            <div className="bg-secondary/20 border border-border p-2" data-testid="summary-breakeven">
-              <div className="text-[7px] font-mono text-muted-foreground/40 uppercase">Break-even</div>
-              <div className="text-sm font-mono font-bold text-foreground/60">
+            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-breakeven">
+              <div className="text-[7px] text-muted-foreground/40">Break-even</div>
+              <div className="text-sm font-mono font-bold tabular-nums text-foreground/60">
                 {hitCost === 0 ? "—" : breakEvenGw > 0 ? `${breakEvenGw} GW` : "N/A"}
               </div>
             </div>
           </div>
           {hitCost > 0 && (
-            <div className="text-[8px] font-mono text-muted-foreground/40 text-center pt-1">
-              {transfers.length} transfers · {freeTransfers} free · {Math.max(0, transfers.length - freeTransfers)} hits
+            <div className="text-[8px] text-muted-foreground/40 text-center pt-1">
+              <span className="font-mono tabular-nums">{transfers.length}</span> transfers · <span className="font-mono tabular-nums">{freeTransfers}</span> free · <span className="font-mono tabular-nums">{Math.max(0, transfers.length - freeTransfers)}</span> hits
             </div>
           )}
         </div>

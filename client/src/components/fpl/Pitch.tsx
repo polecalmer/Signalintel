@@ -97,7 +97,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
 
           <div className={cn(
             "px-1.5 py-1 border-t flex justify-between items-center",
-            fixtureStartedButDidntPlay ? "border-red-500/20 bg-red-950/20" : "border-border/50"
+            fixtureStartedButDidntPlay ? "border-red-500/20 bg-red-950/20" : "border-white/[0.06]"
           )}>
             {hasPlayed || fixtureStartedButDidntPlay ? (
               <>

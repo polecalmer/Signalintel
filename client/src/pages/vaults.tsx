@@ -49,7 +49,7 @@ function LeagueListView({ leagues, isLoading, onSelect }: {
     return (
       <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
         <Loader2 className="w-4 h-4 animate-spin" />
-        <span className="text-sm font-mono">Loading your leagues...</span>
+        <span className="text-sm">Loading your leagues...</span>
       </div>
     );
   }
@@ -58,17 +58,17 @@ function LeagueListView({ leagues, isLoading, onSelect }: {
     return (
       <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
         <AlertTriangle className="w-4 h-4" />
-        <span className="text-sm font-mono">No leagues found. Log in with your Team ID on the Terminal page first.</span>
+        <span className="text-sm">No leagues found. Log in with your Team ID on the Terminal page first.</span>
       </div>
     );
   }
 
   return (
     <div className="flex-1 overflow-auto custom-scrollbar">
-      <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '48px 1fr 120px 48px' }}>
-        <div className="h-7 flex items-center justify-center border-r border-border">#</div>
-        <div className="h-7 flex items-center px-4 border-r border-border">League Name</div>
-        <div className="h-7 flex items-center justify-end px-4 border-r border-border">Your Rank</div>
+      <div className="grid border-b border-white/[0.06] bg-white/[0.03] sticky top-0 z-10 text-[9px] text-white/40" style={{ gridTemplateColumns: '48px 1fr 120px 48px' }}>
+        <div className="h-7 flex items-center justify-center border-r border-white/[0.06]">#</div>
+        <div className="h-7 flex items-center px-4 border-r border-white/[0.06]">League Name</div>
+        <div className="h-7 flex items-center justify-end px-4 border-r border-white/[0.06]">Your Rank</div>
         <div className="h-7 flex items-center justify-center"></div>
       </div>
       {leagues.map((league, i) => (
@@ -76,24 +76,24 @@ function LeagueListView({ leagues, isLoading, onSelect }: {
           key={league.id}
           data-testid={`row-league-list-${league.id}`}
           onClick={() => onSelect(league)}
-          className="grid border-b border-border hover:bg-secondary/10 transition-colors cursor-pointer group text-[12px] font-mono"
+          className="grid border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors cursor-pointer group text-[12px]"
           style={{ gridTemplateColumns: '48px 1fr 120px 48px' }}
         >
-          <div className="flex items-center justify-center px-1 py-3 border-r border-border">
-            <span className="text-muted-foreground font-bold tabular-nums">{i + 1}</span>
+          <div className="flex items-center justify-center px-1 py-3 border-r border-white/[0.06]">
+            <span className="text-muted-foreground font-bold font-mono tabular-nums">{i + 1}</span>
           </div>
-          <div className="flex items-center px-4 py-3 border-r border-border overflow-hidden gap-3">
-            <div className="p-1.5 bg-secondary/50 border border-border group-hover:bg-foreground group-hover:text-background transition-colors">
+          <div className="flex items-center px-4 py-3 border-r border-white/[0.06] overflow-hidden gap-3">
+            <div className="p-1.5 bg-white/[0.06] rounded-lg group-hover:bg-foreground group-hover:text-background transition-colors">
               <Trophy className="w-3.5 h-3.5" />
             </div>
             <div className="flex flex-col overflow-hidden">
               <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{league.name}</span>
-              <span className="text-[9px] text-muted-foreground font-mono">ID: {league.id}</span>
+              <span className="text-[9px] text-muted-foreground font-mono tabular-nums">ID: {league.id}</span>
             </div>
           </div>
-          <div className="flex items-center justify-end px-4 py-3 border-r border-border">
+          <div className="flex items-center justify-end px-4 py-3 border-r border-white/[0.06]">
             {league.rank ? (
-              <span className="tabular-nums text-foreground font-medium">{formatRank(league.rank)}</span>
+              <span className="font-mono tabular-nums text-foreground font-medium">{formatRank(league.rank)}</span>
             ) : (
               <span className="text-muted-foreground">—</span>
             )}
@@ -159,29 +159,29 @@ function LeagueDetailView({ league, onBack }: {
 
   return (
     <>
-      <div className="h-9 border-b border-border flex items-center justify-between px-3 bg-background shrink-0">
+      <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 bg-background shrink-0">
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
             data-testid="button-back-to-leagues"
             onClick={onBack}
-            className="h-7 px-2 rounded-none text-muted-foreground hover:text-foreground hover:bg-secondary"
+            className="h-7 px-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
           >
             <ArrowLeft className="w-3.5 h-3.5 mr-1" /> All Leagues
           </Button>
-          <div className="h-4 w-px bg-border" />
-          <div className="p-1 bg-secondary border border-border">
+          <div className="h-4 w-px bg-white/[0.06]" />
+          <div className="p-1 bg-white/[0.06] rounded-lg">
             <Trophy className="w-3.5 h-3.5 text-foreground" />
           </div>
           <div>
-            <h1 className="text-xs font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{league.name}</h1>
-            <p className="text-[9px] text-muted-foreground font-mono uppercase">FPL League #{league.id} — Live Data</p>
+            <h1 className="text-xs font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{league.name}</h1>
+            <p className="text-[9px] text-muted-foreground">FPL League <span className="font-mono tabular-nums">#{league.id}</span> — Live Data</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="h-7 text-xs font-medium border-border hover:bg-secondary text-muted-foreground font-mono uppercase rounded-none" onClick={() => {
+          <Button variant="outline" className="h-7 text-xs font-medium border-white/[0.06] hover:bg-white/[0.04] text-muted-foreground rounded-lg" onClick={() => {
             if (!standings.length) return;
             const headers = ["Rank","Team","Manager","GW Pts","Total Pts","Overall Rank","Hits","GW Transfers","Win Prob %"];
             const rows = standings.map((r: any) => [r.rank, r.entry_name, r.player_name, r.event_total, r.total, r.overall_rank || "", r.total_hits, r.gw_transfers, lastGWProbs[r.entry_name] || 0].join(","));
@@ -200,13 +200,13 @@ function LeagueDetailView({ league, onBack }: {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 border-b border-border bg-secondary/10 divide-x divide-border shrink-0">
+      <div className="grid grid-cols-4 border-b border-white/[0.06] bg-white/[0.02] divide-x divide-white/[0.06] shrink-0">
         {kpiData.map((stat, i) => (
           <div key={i} className="px-3 py-1.5 flex flex-col">
-            <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-medium font-mono">{stat.label}</span>
+            <span className="text-[9px] text-white/40 font-medium">{stat.label}</span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-medium text-foreground tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{stat.value}</span>
-              <span className="text-[9px] font-mono text-muted-foreground">{stat.change}</span>
+              <span className="text-[9px] text-muted-foreground">{stat.change}</span>
             </div>
           </div>
         ))}
@@ -214,16 +214,16 @@ function LeagueDetailView({ league, onBack }: {
 
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 flex flex-col bg-background min-w-0">
-          <div className="h-8 border-b border-border flex items-center justify-between px-3 bg-background">
+          <div className="h-8 border-b border-white/[0.06] flex items-center justify-between px-3 bg-background">
             <div className="flex items-center gap-3">
-              <h2 className="text-xs font-bold text-foreground flex items-center gap-2 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <h2 className="text-xs font-bold text-foreground flex items-center gap-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 {leagueInfo?.name || league.name}
-                <span className="text-[9px] font-normal text-muted-foreground font-mono px-1 py-0.5 bg-secondary border border-border">ID: {league.id}</span>
+                <span className="text-[9px] font-normal text-muted-foreground font-mono tabular-nums px-1 py-0.5 bg-white/[0.04] rounded-lg">ID: {league.id}</span>
               </h2>
-              <div className="h-3 w-px bg-border" />
-              <div className="flex gap-3 text-[10px] font-mono">
-                <span className="text-muted-foreground">Managers: <span className="text-foreground">{standings.length}</span></span>
-                <span className="text-muted-foreground">GW: <span className="text-foreground">{currentGW}</span></span>
+              <div className="h-3 w-px bg-white/[0.06]" />
+              <div className="flex gap-3 text-[10px]">
+                <span className="text-muted-foreground">Managers: <span className="text-foreground font-mono tabular-nums">{standings.length}</span></span>
+                <span className="text-muted-foreground">GW: <span className="text-foreground font-mono tabular-nums">{currentGW}</span></span>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -233,8 +233,8 @@ function LeagueDetailView({ league, onBack }: {
                   data-testid={`button-detail-${tab.toLowerCase()}`}
                   onClick={() => setDetailTab(tab)}
                   className={cn(
-                    "px-2 py-1 text-[10px] font-medium rounded-none font-mono uppercase transition-colors",
-                    detailTab === tab ? "bg-foreground text-background border border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                    "px-2 py-1 text-[10px] font-medium rounded-lg transition-colors",
+                    detailTab === tab ? "bg-foreground text-background border border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
                   )}
                 >{tab}</button>
               ))}
@@ -245,32 +245,32 @@ function LeagueDetailView({ league, onBack }: {
             {isLoading && (
               <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span className="text-sm font-mono">Loading FPL data...</span>
+                <span className="text-sm">Loading FPL data...</span>
               </div>
             )}
             {error && (
-              <div className="flex items-center justify-center h-full text-rose-500 text-sm font-mono">
+              <div className="flex items-center justify-center h-full text-rose-500 text-sm">
                 Failed to load league data. Please try again.
               </div>
             )}
             {detailTab === "Analytics" && !isLoading && standings.length > 0 && (
               <div className="p-6 space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-4">Performance Analytics — {leagueInfo?.name || league.name}</div>
+                <div className="text-xs font-bold text-muted-foreground mb-4">Performance Analytics — {leagueInfo?.name || league.name}</div>
                 <div className="grid grid-cols-3 gap-4">
-                  <div className="bg-background border border-border p-4">
-                    <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Avg GW Points</div>
+                  <div className="bg-white/[0.03] border border-white/[0.06] p-4 rounded-lg">
+                    <div className="text-[10px] text-white/40 mb-1">Avg GW Points</div>
                     <div className="text-xl font-medium text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{standings.length > 0 && currentGW > 0 ? (avgEstTotal / currentGW).toFixed(1) : "--"}</div>
-                    <div className="text-[10px] text-muted-foreground font-mono">per gameweek avg</div>
+                    <div className="text-[10px] text-muted-foreground">per gameweek avg</div>
                   </div>
-                  <div className="bg-background border border-border p-4">
-                    <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Leader PPG</div>
+                  <div className="bg-white/[0.03] border border-white/[0.06] p-4 rounded-lg">
+                    <div className="text-[10px] text-white/40 mb-1">Leader PPG</div>
                     <div className="text-xl font-medium text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{currentGW > 0 ? (estLeaderTotal / currentGW).toFixed(1) : "--"}</div>
-                    <div className="text-[10px] text-emerald-600 font-mono">{estLeader?.entry_name}</div>
+                    <div className="text-[10px] text-emerald-600">{estLeader?.entry_name}</div>
                   </div>
-                  <div className="bg-background border border-border p-4">
-                    <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Competitiveness</div>
+                  <div className="bg-white/[0.03] border border-white/[0.06] p-4 rounded-lg">
+                    <div className="text-[10px] text-white/40 mb-1">Competitiveness</div>
                     <div className="text-xl font-medium text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{standings.length > 1 && estLeaderTotal > 0 ? Math.round((estLastTotal / estLeaderTotal) * 100) : 100}%</div>
-                    <div className="text-[10px] text-muted-foreground font-mono">last/first ratio</div>
+                    <div className="text-[10px] text-muted-foreground">last/first ratio</div>
                   </div>
                 </div>
                 {(() => {
@@ -294,11 +294,11 @@ function LeagueDetailView({ league, onBack }: {
                   }
 
                   return (
-                    <div className="bg-background border border-border flex flex-col">
-                      <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
-                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">Squad Heatmap — Live GW</span>
+                    <div className="bg-white/[0.03] border border-white/[0.06] flex flex-col rounded-lg">
+                      <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-white/[0.02]">
+                        <span className="text-[10px] text-white/40 font-bold">Squad Heatmap — Live GW</span>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[8px] font-mono text-muted-foreground/50">PTS:</span>
+                          <span className="text-[8px] text-muted-foreground/50">PTS:</span>
                           {[
                             { label: "0", bg: "rgba(255,255,255,0.03)" },
                             { label: "1-3", bg: "rgba(0,212,170,0.15)" },
@@ -308,18 +308,18 @@ function LeagueDetailView({ league, onBack }: {
                             { label: "13+", bg: "rgba(0,212,170,0.90)" },
                           ].map((item) => (
                             <div key={item.label} className="flex items-center gap-0.5">
-                              <div className="w-2 h-2" style={{ backgroundColor: item.bg }} />
-                              <span className="text-[7px] font-mono text-muted-foreground/40">{item.label}</span>
+                              <div className="w-2 h-2 rounded-sm" style={{ backgroundColor: item.bg }} />
+                              <span className="text-[7px] text-muted-foreground/40 font-mono tabular-nums">{item.label}</span>
                             </div>
                           ))}
                         </div>
                       </div>
-                      <div className="divide-y divide-border/30">
+                      <div className="divide-y divide-white/[0.04]">
                         {standings.map((team: any, teamIdx: number) => {
                           const picks: any[] = heatmap[team.entry] || [];
                           const teamTotal = picks.reduce((s: number, p: any) => s + p.total, 0);
                           return (
-                            <div key={team.entry} data-testid={`heatmap-row-${team.entry}`} className="hover:bg-secondary/5 transition-colors">
+                            <div key={team.entry} data-testid={`heatmap-row-${team.entry}`} className="hover:bg-white/[0.04] transition-colors">
                               <div className="flex items-center justify-between px-4 py-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 shrink-0">{team.rank}</span>
@@ -337,14 +337,14 @@ function LeagueDetailView({ league, onBack }: {
                                         key={idx}
                                         data-testid={`heatmap-cell-${team.entry}-${idx}`}
                                         className={cn(
-                                          "flex flex-col items-center justify-center py-1 px-0.5 transition-all",
+                                          "flex flex-col items-center justify-center py-1 px-0.5 rounded-sm transition-all",
                                           pick.total > 5 && "ring-1 ring-[#00d4aa]/40"
                                         )}
                                         style={{ backgroundColor: getHeatBg(pick.total, pick.minutes) }}
                                         title={`${pick.web_name}${pick.is_captain ? " (C)" : ""}: ${pick.live_points} pts${pick.est_bonus > 0 ? ` + ${pick.est_bonus} est. bonus` : ""}${pick.multiplier > 1 ? ` ×${pick.multiplier}` : ""}${pick.minutes === 0 ? " — Not played" : ""}`}
                                       >
                                         <span
-                                          className="text-[7px] font-mono truncate w-full text-center leading-tight"
+                                          className="text-[7px] truncate w-full text-center leading-tight"
                                           style={{ color: getHeatText(pick.total, pick.minutes) }}
                                         >
                                           {pick.web_name}{pick.is_captain ? "*" : ""}
@@ -360,7 +360,7 @@ function LeagueDetailView({ league, onBack }: {
                                   </div>
                                 </div>
                               ) : (
-                                <div className="px-4 pb-2 text-[9px] font-mono text-muted-foreground/50">No squad data</div>
+                                <div className="px-4 pb-2 text-[9px] text-muted-foreground/50">No squad data</div>
                               )}
                             </div>
                           );
@@ -371,23 +371,23 @@ function LeagueDetailView({ league, onBack }: {
                 })()}
 
                 {(winProbData.length > 0 || gwPointsData.length > 0) && (
-                  <div className="bg-background border border-border flex flex-col">
-                    <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/10">
+                  <div className="bg-white/[0.03] border border-white/[0.06] flex flex-col rounded-lg">
+                    <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-white/[0.02]">
                       <div className="flex items-center gap-3">
-                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-bold">
+                        <span className="text-[10px] text-white/40 font-bold">
                           {analyticsChart === "winprob" ? "Implied Win Probability by Gameweek" : "GW Points by Gameweek"}
                         </span>
-                        <div className="flex items-center border border-border">
+                        <div className="flex items-center border border-white/[0.06] rounded-lg overflow-hidden">
                           <button
                             data-testid="button-vaults-chart-winprob"
-                            className={`px-2 py-0.5 text-[9px] font-mono uppercase transition-colors ${analyticsChart === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                            className={`px-2 py-0.5 text-[9px] transition-colors ${analyticsChart === "winprob" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
                             onClick={() => setAnalyticsChart("winprob")}
                           >
                             Win %
                           </button>
                           <button
                             data-testid="button-vaults-chart-gwpoints"
-                            className={`px-2 py-0.5 text-[9px] font-mono uppercase transition-colors ${analyticsChart === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                            className={`px-2 py-0.5 text-[9px] transition-colors ${analyticsChart === "gwpoints" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
                             onClick={() => setAnalyticsChart("gwpoints")}
                           >
                             GW Pts
@@ -410,18 +410,18 @@ function LeagueDetailView({ league, onBack }: {
                                 });
                               }}
                               className={cn(
-                                "flex items-center gap-1 px-1.5 py-0.5 border transition-all",
+                                "flex items-center gap-1 px-1.5 py-0.5 border rounded-lg transition-all",
                                 isHidden
-                                  ? "border-border/30 opacity-30 hover:opacity-60"
-                                  : "border-border hover:bg-secondary/20"
+                                  ? "border-white/[0.04] opacity-30 hover:opacity-60"
+                                  : "border-white/[0.06] hover:bg-white/[0.04]"
                               )}
                             >
                               <div
-                                className="w-2 h-2 shrink-0"
+                                className="w-2 h-2 shrink-0 rounded-sm"
                                 data-testid={`swatch-team-${team.entry}`}
                                 style={{ backgroundColor: isHidden ? "transparent" : LINE_COLORS[i % LINE_COLORS.length], border: isHidden ? `1px solid ${LINE_COLORS[i % LINE_COLORS.length]}` : "none" }}
                               />
-                              <span data-testid={`text-team-${team.entry}`} className={cn("text-[9px] font-mono", isHidden ? "text-muted-foreground line-through" : "text-muted-foreground")}>{team.entry_name}</span>
+                              <span data-testid={`text-team-${team.entry}`} className={cn("text-[9px]", isHidden ? "text-muted-foreground line-through" : "text-muted-foreground")}>{team.entry_name}</span>
                             </button>
                           );
                         })}
@@ -450,17 +450,18 @@ function LeagueDetailView({ league, onBack }: {
                             />
                             <Tooltip
                               contentStyle={{
-                                background: 'rgba(0,0,0,0.92)',
-                                border: '1px solid rgba(255,255,255,0.12)',
-                                borderRadius: '0px',
+                                background: 'rgba(15,15,20,0.85)',
+                                backdropFilter: 'blur(12px)',
+                                border: '1px solid rgba(255,255,255,0.08)',
+                                borderRadius: '12px',
                                 fontSize: '10px',
                                 fontFamily: 'var(--font-mono)',
                                 padding: '8px 10px',
                                 maxHeight: '300px',
                                 overflowY: 'auto',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
                               }}
-                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '9px' }}
                               itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
                               formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
                               separator=" "
@@ -506,17 +507,18 @@ function LeagueDetailView({ league, onBack }: {
                             />
                             <Tooltip
                               contentStyle={{
-                                background: 'rgba(0,0,0,0.92)',
-                                border: '1px solid rgba(255,255,255,0.12)',
-                                borderRadius: '0px',
+                                background: 'rgba(15,15,20,0.85)',
+                                backdropFilter: 'blur(12px)',
+                                border: '1px solid rgba(255,255,255,0.08)',
+                                borderRadius: '12px',
                                 fontSize: '10px',
                                 fontFamily: 'var(--font-mono)',
                                 padding: '8px 10px',
                                 maxHeight: '300px',
                                 overflowY: 'auto',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
                               }}
-                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                              labelStyle={{ fontWeight: '600', marginBottom: '4px', color: 'rgba(255,255,255,0.7)', fontSize: '9px' }}
                               itemStyle={{ padding: '1px 0', color: 'rgba(255,255,255,0.8)' }}
                               formatter={(value: number, name: string) => [`${value}`, name]}
                               separator=" "
@@ -543,10 +545,10 @@ function LeagueDetailView({ league, onBack }: {
                         </ResponsiveContainer>
                       )}
                       {analyticsChart === "winprob" && winProbData.length === 0 && (
-                        <div className="h-full flex items-center justify-center text-muted-foreground text-[10px] font-mono">No win probability data available</div>
+                        <div className="h-full flex items-center justify-center text-muted-foreground text-[10px]">No win probability data available</div>
                       )}
                       {analyticsChart === "gwpoints" && gwPointsData.length === 0 && (
-                        <div className="h-full flex items-center justify-center text-muted-foreground text-[10px] font-mono">No GW points data available</div>
+                        <div className="h-full flex items-center justify-center text-muted-foreground text-[10px]">No GW points data available</div>
                       )}
                     </div>
                   </div>
@@ -557,30 +559,30 @@ function LeagueDetailView({ league, onBack }: {
                   const chipKeys = ["wildcard", "freehit", "bboost", "3xc"];
                   const allChips: Record<number, any[]> = leagueData?.chips || {};
                   return (
-                    <div className="bg-background border border-border">
-                      <div className="px-4 py-2 border-b border-border flex items-center gap-2">
+                    <div className="bg-white/[0.03] border border-white/[0.06] rounded-lg">
+                      <div className="px-4 py-2 border-b border-white/[0.06] flex items-center gap-2">
                         <Zap className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Chip Usage</span>
+                        <span className="text-[10px] font-bold text-white/40">Chip Usage</span>
                       </div>
-                      <div className="grid bg-secondary/10 border-b border-border text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
-                        <div className="h-6 flex items-center px-3 border-r border-border">Team</div>
+                      <div className="grid bg-white/[0.03] border-b border-white/[0.06] text-[9px] text-white/40" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
+                        <div className="h-6 flex items-center px-3 border-r border-white/[0.06]">Team</div>
                         {chipKeys.map(ck => (
-                          <div key={ck} className="h-6 flex items-center justify-center border-r border-border last:border-r-0">{chipNames[ck]}</div>
+                          <div key={ck} className="h-6 flex items-center justify-center border-r border-white/[0.06] last:border-r-0">{chipNames[ck]}</div>
                         ))}
                       </div>
                       {standings.map((s: any) => {
                         const entryChips = allChips[s.entry] || [];
                         return (
-                          <div key={s.entry} data-testid={`row-chip-${s.entry}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono last:border-b-0" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
-                            <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden">
+                          <div key={s.entry} data-testid={`row-chip-${s.entry}`} className="grid border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors text-[11px] last:border-b-0" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
+                            <div className="flex items-center px-3 py-1.5 border-r border-white/[0.06] overflow-hidden">
                               <span className="font-semibold text-foreground truncate">{s.entry_name}</span>
                             </div>
                             {chipKeys.map(ck => {
                               const used = entryChips.find((c: any) => c.name === ck);
                               return (
-                                <div key={ck} className="flex items-center justify-center py-1.5 border-r border-border last:border-r-0">
+                                <div key={ck} className="flex items-center justify-center py-1.5 border-r border-white/[0.06] last:border-r-0">
                                   {used ? (
-                                    <span className="text-emerald-500 text-[10px]">GW{used.event}</span>
+                                    <span className="text-emerald-500 text-[10px] font-mono tabular-nums">GW{used.event}</span>
                                   ) : (
                                     <span className="text-muted-foreground/40">—</span>
                                   )}
@@ -605,15 +607,15 @@ function LeagueDetailView({ league, onBack }: {
               const topEstTotal = sorted[0]?.est_total ?? sorted[0]?.total ?? 0;
               return (
               <div className="w-full">
-                <div className="grid border-b border-border bg-secondary/10 sticky top-0 z-10 text-[9px] text-muted-foreground font-medium uppercase tracking-wider font-mono" style={{ gridTemplateColumns: '40px 1fr 70px 80px 56px 72px 56px 48px 100px' }}>
-                  <div className="h-6 flex items-center justify-center border-r border-border">#</div>
-                  <div className="h-6 flex items-center px-3 border-r border-border">Team / Manager</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Est GW</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Est Total</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Gap</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">OR</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">Hits</div>
-                  <div className="h-6 flex items-center justify-end px-3 border-r border-border">TF</div>
+                <div className="grid border-b border-white/[0.06] bg-white/[0.03] sticky top-0 z-10 text-[9px] text-white/40" style={{ gridTemplateColumns: '40px 1fr 70px 80px 56px 72px 56px 48px 100px' }}>
+                  <div className="h-6 flex items-center justify-center border-r border-white/[0.06]">#</div>
+                  <div className="h-6 flex items-center px-3 border-r border-white/[0.06]">Team / Manager</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-white/[0.06]">Est GW</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-white/[0.06]">Est Total</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-white/[0.06]">Gap</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-white/[0.06]">OR</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-white/[0.06]">Hits</div>
+                  <div className="h-6 flex items-center justify-end px-3 border-r border-white/[0.06]">TF</div>
                   <div className="h-6 flex items-center justify-end px-3">Win Prob</div>
                 </div>
                 {sorted.map((row: any, i: number) => {
@@ -624,31 +626,31 @@ function LeagueDetailView({ league, onBack }: {
                   const winProb = lastGWProbs[row.entry_name] || 0;
                   const maxProb = Math.max(...Object.values(lastGWProbs).map((v: any) => Number(v) || 0), 1);
                   return (
-                    <div key={row.entry} data-testid={`row-league-${i + 1}`} className="grid border-b border-border hover:bg-secondary/5 transition-colors text-[11px] font-mono" style={{ gridTemplateColumns: '40px 1fr 70px 80px 56px 72px 56px 48px 100px' }}>
-                      <div className="flex items-center justify-center px-1 py-1.5 border-r border-border">
-                        <span className={cn("font-bold tabular-nums", i === 0 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
+                    <div key={row.entry} data-testid={`row-league-${i + 1}`} className="grid border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors text-[11px]" style={{ gridTemplateColumns: '40px 1fr 70px 80px 56px 72px 56px 48px 100px' }}>
+                      <div className="flex items-center justify-center px-1 py-1.5 border-r border-white/[0.06]">
+                        <span className={cn("font-bold font-mono tabular-nums", i === 0 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
                       </div>
-                      <div className="flex items-center px-3 py-1.5 border-r border-border overflow-hidden gap-1.5">
+                      <div className="flex items-center px-3 py-1.5 border-r border-white/[0.06] overflow-hidden gap-1.5">
                         <span className="font-semibold text-foreground text-[11px] truncate">{row.entry_name}</span>
                         {rankMove > 0 && <span className="text-[8px] text-emerald-500 shrink-0">+{rankMove}</span>}
                         {rankMove < 0 && <span className="text-[8px] text-rose-500 shrink-0">{rankMove}</span>}
-                        {row.active_chip && <span className="text-[8px] px-1 py-0.5 bg-amber-500/20 text-amber-500 border border-amber-500/30 shrink-0">{chipLabels[row.active_chip] || row.active_chip}</span>}
-                        <span className="text-[9px] text-muted-foreground/60 font-mono ml-auto truncate shrink-0">{row.player_name}</span>
+                        {row.active_chip && <span className="text-[8px] px-1 py-0.5 bg-amber-500/20 text-amber-500 border border-amber-500/30 rounded-lg shrink-0">{chipLabels[row.active_chip] || row.active_chip}</span>}
+                        <span className="text-[9px] text-muted-foreground/60 ml-auto truncate shrink-0">{row.player_name}</span>
                       </div>
-                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums" title={row.est_bonus > 0 || row.auto_sub_points > 0 ? `Est bonus: +${row.est_bonus}, Auto-subs: +${row.auto_sub_points}` : undefined}>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-white/[0.06] font-mono tabular-nums" title={row.est_bonus > 0 || row.auto_sub_points > 0 ? `Est bonus: +${row.est_bonus}, Auto-subs: +${row.auto_sub_points}` : undefined}>
                         <span className="text-foreground">{estGW}</span>
                         {(row.est_bonus > 0 || row.auto_sub_points > 0) && <span className="text-[8px] text-emerald-500 ml-0.5">*</span>}
                       </div>
-                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums font-bold text-foreground">{estTotal}</div>
-                      <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</div>
-                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground text-[10px]">{row.overall_rank ? formatRank(row.overall_rank) : "—"}</div>
-                      <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums", row.total_hits > 0 ? "text-rose-500" : "text-muted-foreground")}>{row.total_hits > 0 ? `-${row.total_hits}` : "0"}</div>
-                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-border tabular-nums text-muted-foreground">{row.gw_transfers}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-white/[0.06] font-mono tabular-nums font-bold text-foreground">{estTotal}</div>
+                      <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-white/[0.06] font-mono tabular-nums", gap === 0 ? "text-muted-foreground" : "text-rose-600 font-medium")}>{gap === 0 ? "—" : gap}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-white/[0.06] font-mono tabular-nums text-muted-foreground text-[10px]">{row.overall_rank ? formatRank(row.overall_rank) : "—"}</div>
+                      <div className={cn("flex items-center justify-end px-3 py-1.5 border-r border-white/[0.06] font-mono tabular-nums", row.total_hits > 0 ? "text-rose-500" : "text-muted-foreground")}>{row.total_hits > 0 ? `-${row.total_hits}` : "0"}</div>
+                      <div className="flex items-center justify-end px-3 py-1.5 border-r border-white/[0.06] font-mono tabular-nums text-muted-foreground">{row.gw_transfers}</div>
                       <div className="flex items-center justify-end px-3 py-1.5 gap-2">
-                        <div className="w-8 h-1 bg-secondary/20 overflow-hidden shrink-0">
-                          <div className="h-full" style={{ width: `${(winProb / maxProb) * 100}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
+                        <div className="w-8 h-1 bg-white/[0.04] overflow-hidden rounded-full shrink-0">
+                          <div className="h-full rounded-full" style={{ width: `${(winProb / maxProb) * 100}%`, backgroundColor: LINE_COLORS[i % LINE_COLORS.length] }} />
                         </div>
-                        <span className="font-bold tabular-nums text-[10px] font-mono" style={{ color: LINE_COLORS[i % LINE_COLORS.length], width: 40, textAlign: 'right', display: 'inline-block' }}>{winProb.toFixed(1)}%</span>
+                        <span className="font-bold font-mono tabular-nums text-[10px]" style={{ color: LINE_COLORS[i % LINE_COLORS.length], width: 40, textAlign: 'right', display: 'inline-block' }}>{winProb.toFixed(1)}%</span>
                       </div>
                     </div>
                   );
@@ -704,7 +706,7 @@ export default function Vaults() {
 
         {!selectedLeague && (
           <>
-            <div className="h-9 border-b border-border flex items-center justify-between px-3 bg-background shrink-0">
+            <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 bg-background shrink-0">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 flex items-center justify-center" style={{
                   background: "linear-gradient(135deg, rgba(139,92,246,0.15), rgba(59,130,246,0.1))",
@@ -714,14 +716,14 @@ export default function Vaults() {
                   <Trophy className="w-3.5 h-3.5 text-purple-400" />
                 </div>
                 <div>
-                  <h1 className="text-xs font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>My Mini-Leagues</h1>
-                  <p className="text-[9px] text-muted-foreground font-mono uppercase">
+                  <h1 className="text-xs font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>My Mini-Leagues</h1>
+                  <p className="text-[9px] text-muted-foreground">
                     {teamId ? `${leagues.length} league${leagues.length !== 1 ? 's' : ''} found` : 'Log in on Terminal page to see your leagues'}
                   </p>
                 </div>
               </div>
               {teamData?.entry?.name && (
-                <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
+                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                   <Users className="w-3 h-3" />
                   <span>{teamData.entry.name}</span>
                 </div>

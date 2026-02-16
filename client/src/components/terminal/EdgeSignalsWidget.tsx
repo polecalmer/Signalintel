@@ -35,7 +35,7 @@ export function EdgeSignalsWidget() {
     return (
       <div className="flex items-center justify-center h-32 gap-2 text-muted-foreground">
         <Loader2 className="w-3 h-3 animate-spin" />
-        <span className="text-[10px] font-mono">Computing edges...</span>
+        <span className="text-[10px]">Computing edges...</span>
       </div>
     );
   }
@@ -43,25 +43,25 @@ export function EdgeSignalsWidget() {
   if (signals.length === 0) {
     return (
       <div className="flex items-center justify-center h-32 text-muted-foreground">
-        <span className="text-[10px] font-mono">No edge signals detected</span>
+        <span className="text-[10px]">No edge signals detected</span>
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-border/30">
+    <div className="divide-y divide-white/[0.04]">
       {signals.map((s) => (
         <div
           key={s.id}
           data-testid={`edge-signal-${s.id}`}
-          className="px-3 py-2.5 hover:bg-secondary/10 transition-colors cursor-pointer group"
+          className="px-3 py-2.5 hover:bg-white/[0.04] transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{s.player_name}</span>
-              <span className="text-[9px] font-mono text-muted-foreground uppercase">{s.player_team}</span>
+              <span className="text-[9px] text-muted-foreground">{s.player_team}</span>
               <span className={cn(
-                "text-[8px] font-mono px-1.5 py-0.5 border rounded-md",
+                "text-[8px] font-mono px-1.5 py-0.5 border rounded-lg",
                 s.position === "FWD" ? "text-red-400 border-red-500/30 bg-red-500/5" :
                 s.position === "MID" ? "text-blue-400 border-blue-500/30 bg-blue-500/5" :
                 s.position === "DEF" ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/5" :
@@ -70,7 +70,7 @@ export function EdgeSignalsWidget() {
             </div>
 
             <div className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 border rounded-md text-[10px] font-mono font-bold",
+              "flex items-center gap-1 px-1.5 py-0.5 border rounded-lg text-[10px] font-mono font-bold",
               s.edge_pct > 0
                 ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/5"
                 : "text-red-400 border-red-500/30 bg-red-500/5"
@@ -82,7 +82,7 @@ export function EdgeSignalsWidget() {
 
           <div className="flex items-center gap-3 mb-1.5">
             <div className="flex-1">
-              <div className="h-1.5 w-full bg-secondary/30 rounded-full relative overflow-hidden">
+              <div className="h-1.5 w-full bg-white/[0.04] rounded-full relative overflow-hidden">
                 <div
                   className="absolute top-0 bottom-0 bg-muted-foreground/40"
                   style={{ left: 0, width: `${s.market_prob}%` }}
@@ -102,7 +102,7 @@ export function EdgeSignalsWidget() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
+          <div className="flex items-center justify-between text-[9px] text-muted-foreground">
             <div className="flex items-center gap-3">
               <span>Proj: <span className="text-foreground font-bold">{s.projected_pts.toFixed(1)}pts</span></span>
               <span>£{s.price.toFixed(1)}m</span>
@@ -111,18 +111,18 @@ export function EdgeSignalsWidget() {
             <div className="flex items-center gap-3">
               <span>Form: <span className="text-foreground">{s.form.toFixed(1)}</span></span>
               <span className={cn(
-                "uppercase font-bold",
+                "font-bold",
                 s.confidence === "high" ? "text-emerald-400" :
                 s.confidence === "medium" ? "text-yellow-400" : "text-red-400"
               )}>{s.confidence}</span>
             </div>
           </div>
 
-          <div className="mt-0.5 text-[8px] font-mono text-muted-foreground/50">
+          <div className="mt-0.5 text-[8px] text-muted-foreground/50">
             {s.market_context}
           </div>
 
-          <div className="mt-1 text-[9px] font-mono text-muted-foreground/60 italic opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="mt-1 text-[9px] text-muted-foreground/60 italic opacity-0 group-hover:opacity-100 transition-opacity">
             {s.reasoning}
           </div>
         </div>

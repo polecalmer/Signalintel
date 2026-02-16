@@ -67,7 +67,7 @@ function DefconBadge({ level }: { level: number }) {
     : level <= 4 ? "text-rose-400/70 border-rose-500/20"
     : "text-rose-400 border-rose-500/30";
   return (
-    <span className={cn("text-[8px] font-mono border px-1 py-0 leading-tight", color)} data-testid={`defcon-badge-${level}`}>
+    <span className={cn("text-[8px] font-mono border px-1 py-0 leading-tight rounded-lg", color)} data-testid={`defcon-badge-${level}`}>
       DC{level}
     </span>
   );
@@ -78,49 +78,49 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
   const timeStr = kickoff.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   
   return (
-    <div className="bg-background border border-border p-3 hover:border-foreground/30 transition-colors group" data-testid={`fixture-card-${fixture.id}`}>
+    <div className="bg-white/[0.03] border border-white/[0.06] p-3 hover:border-foreground/30 transition-colors group rounded-xl" data-testid={`fixture-card-${fixture.id}`}>
       <div className="flex justify-between items-center mb-2">
-        <div className="flex items-center gap-2 font-bold text-sm font-mono">
+        <div className="flex items-center gap-2 font-bold text-sm">
           <span className="text-foreground">{fixture.home_short}</span>
           <span className="text-muted-foreground/40 text-xs">v</span>
           <span className="text-foreground">{fixture.away_short}</span>
         </div>
         <Badge variant="outline" className={cn(
-          "text-[8px] h-4 font-mono border rounded-none uppercase",
+          "text-[8px] h-4 border rounded-lg",
           fixture.confidence === "High" ? "text-emerald-400/80 border-emerald-500/30"
             : fixture.confidence === "Med" ? "text-amber-400/80 border-amber-500/30"
-            : "text-muted-foreground border-border"
+            : "text-muted-foreground border-white/[0.06]"
         )}>
           {fixture.confidence}
         </Badge>
       </div>
       
-      <div className="flex h-1.5 w-full overflow-hidden mb-1.5">
+      <div className="flex h-1.5 w-full overflow-hidden mb-1.5 rounded-lg">
         <div className="bg-emerald-500/70 h-full transition-all" style={{ width: `${fixture.home_win_pct}%` }} />
         <div className="bg-muted-foreground/20 h-full transition-all" style={{ width: `${fixture.draw_pct}%` }} />
         <div className="bg-rose-500/70 h-full transition-all" style={{ width: `${fixture.away_win_pct}%` }} />
       </div>
       
-      <div className="flex justify-between text-[9px] text-muted-foreground font-mono mb-2">
+      <div className="flex justify-between text-[9px] text-muted-foreground font-mono tabular-nums mb-2">
         <span>{fixture.home_win_pct}%</span>
         <span>{fixture.draw_pct}%</span>
         <span>{fixture.away_win_pct}%</span>
       </div>
 
-      <div className="flex justify-between items-center border-t border-border/30 pt-1.5 mb-1">
-        <div className="text-[9px] text-muted-foreground font-mono">
-          xG <span className="text-foreground/70">{fixture.predicted_home_goals}</span>
+      <div className="flex justify-between items-center border-t border-white/[0.04] pt-1.5 mb-1">
+        <div className="text-[9px] text-muted-foreground">
+          xG <span className="font-mono tabular-nums text-foreground/70">{fixture.predicted_home_goals}</span>
           <span className="text-muted-foreground/30 mx-1">-</span>
-          <span className="text-foreground/70">{fixture.predicted_away_goals}</span>
+          <span className="font-mono tabular-nums text-foreground/70">{fixture.predicted_away_goals}</span>
         </div>
-        <div className="text-[8px] font-mono text-muted-foreground/50">
+        <div className="text-[8px] text-muted-foreground/50">
           {fixture.finished ? (
-            <span className="text-foreground/60">FT {fixture.actual_score}</span>
+            <span className="text-foreground/60 font-mono tabular-nums">FT {fixture.actual_score}</span>
           ) : timeStr}
         </div>
       </div>
 
-      <div className="flex justify-between items-center text-[8px] font-mono text-muted-foreground/60">
+      <div className="flex justify-between items-center text-[8px] text-muted-foreground/60">
         <div className="flex items-center gap-1.5">
           <Shield className="w-2.5 h-2.5" />
           <DefconBadge level={fixture.home_defcon} />
@@ -129,9 +129,9 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
         </div>
         <div className="flex items-center gap-1">
           <span>CS</span>
-          <span className="text-foreground/50">{fixture.home_cs_pct}%</span>
+          <span className="font-mono tabular-nums text-foreground/50">{fixture.home_cs_pct}%</span>
           <span className="text-muted-foreground/30">-</span>
-          <span className="text-foreground/50">{fixture.away_cs_pct}%</span>
+          <span className="font-mono tabular-nums text-foreground/50">{fixture.away_cs_pct}%</span>
         </div>
       </div>
     </div>
@@ -170,16 +170,16 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex gap-1 px-3 py-2 border-b border-border">
+      <div className="flex gap-1 px-3 py-2 border-b border-white/[0.06]">
         {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
           <button
             key={pos}
             data-testid={`filter-position-${pos}`}
             className={cn(
-              "text-[9px] font-mono px-2 py-0.5 border transition-colors uppercase",
+              "text-[9px] px-2 py-0.5 transition-colors rounded-lg",
               posFilter === pos
-                ? "border-foreground/30 text-foreground bg-secondary/50"
-                : "border-transparent text-muted-foreground/50 hover:text-muted-foreground"
+                ? "text-foreground bg-white/[0.06]"
+                : "text-muted-foreground/50 hover:text-muted-foreground"
             )}
             onClick={() => setPosFilter(pos)}
           >
@@ -189,9 +189,9 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
       </div>
 
       <div className="overflow-y-auto flex-1 custom-scrollbar">
-        <table className="w-full text-[10px] font-mono">
-          <thead className="sticky top-0 bg-background z-10">
-            <tr className="border-b border-border text-muted-foreground/60 uppercase">
+        <table className="w-full text-[10px]">
+          <thead className="sticky top-0 bg-white/[0.03] z-10">
+            <tr className="border-b border-white/[0.06] text-white/40">
               <th className="text-left py-1.5 px-2 font-normal w-[140px]">Player</th>
               <th className="text-center py-1.5 px-1 font-normal w-20">Fixtures</th>
               <th className="text-center py-1.5 px-1 font-normal w-8 cursor-pointer hover:text-foreground" onClick={() => toggleSort("form")}>
@@ -217,7 +217,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
           </thead>
           <tbody>
             {sorted.map((p) => (
-              <tr key={p.id} className="border-b border-border/20 hover:bg-secondary/20 transition-colors" data-testid={`player-projection-${p.id}`}>
+              <tr key={p.id} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`player-projection-${p.id}`}>
                 <td className="py-1.5 px-2">
                   <div className="flex flex-col">
                     <div className="flex items-center gap-1">
@@ -226,7 +226,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
                         <DefconBadge level={p.defcon} />
                       )}
                     </div>
-                    <span className="text-muted-foreground/40 text-[8px]">{p.team_short} · {p.position} · £{p.price.toFixed(1)}</span>
+                    <span className="text-muted-foreground/40 text-[8px]">{p.team_short} · {p.position} · <span className="font-mono tabular-nums">£{p.price.toFixed(1)}</span></span>
                   </div>
                 </td>
                 <td className="text-center py-1.5 px-1">
@@ -237,10 +237,10 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
                       const label = fx.replace(/[+-]$/, "");
                       return (
                         <span key={i} className={cn(
-                          "text-[8px] px-1 py-0 border",
+                          "text-[8px] px-1 py-0 border rounded-lg",
                           isEasy ? "text-emerald-400/80 border-emerald-500/20" 
                             : isHard ? "text-rose-400/80 border-rose-500/20" 
-                            : "text-foreground/50 border-border/50"
+                            : "text-foreground/50 border-white/[0.06]"
                         )}>
                           {label}
                         </span>
@@ -250,30 +250,32 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
                 </td>
                 <td className="text-center py-1.5 px-1">
                   <span className={cn(
+                    "font-mono tabular-nums",
                     p.form >= 6 ? "text-emerald-400/80" : p.form >= 4 ? "text-foreground/70" : "text-muted-foreground/50"
                   )}>{p.form.toFixed(1)}</span>
                 </td>
-                <td className="text-center py-1.5 px-1 text-foreground/60">{p.xGI.toFixed(1)}</td>
-                <td className="text-center py-1.5 px-1 text-muted-foreground/50">{p.ownership_pct.toFixed(0)}%</td>
-                <td className="text-center py-1.5 px-1">
+                <td className="text-center py-1.5 px-1 text-foreground/60 font-mono tabular-nums">{p.xGI.toFixed(1)}</td>
+                <td className="text-center py-1.5 px-1 text-muted-foreground/50 font-mono tabular-nums">{p.ownership_pct.toFixed(0)}%</td>
+                <td className="text-center py-1.5 px-1 font-mono tabular-nums">
                   <span className="text-muted-foreground/40">{p.floor}</span>
                   <span className="text-muted-foreground/20 mx-0.5">-</span>
                   <span className="text-muted-foreground/60">{p.ceiling}</span>
                 </td>
                 <td className="text-center py-1.5 px-1">
                   <span className={cn(
+                    "font-mono tabular-nums",
                     p.prob_return >= 60 ? "text-emerald-400/80" : p.prob_return >= 40 ? "text-amber-400/70" : "text-muted-foreground/50"
                   )}>{p.prob_return}%</span>
                 </td>
                 <td className="text-right py-1.5 px-1">
                   <span className={cn(
-                    "font-bold",
+                    "font-bold font-mono tabular-nums",
                     p.projected_pts >= 6 ? "text-emerald-400" : p.projected_pts >= 4 ? "text-foreground" : "text-muted-foreground/60"
                   )}>{p.projected_pts.toFixed(1)}</span>
                 </td>
                 <td className="text-right py-1.5 px-2">
                   <span className={cn(
-                    "font-bold",
+                    "font-bold font-mono tabular-nums",
                     p.projected_3gw >= 15 ? "text-emerald-400" : p.projected_3gw >= 10 ? "text-foreground" : "text-muted-foreground/60"
                   )}>{p.projected_3gw.toFixed(1)}</span>
                 </td>
@@ -297,10 +299,10 @@ interface GWSimulatorProps {
 export default function GWSimulator({ fixtures, gameweeks, activeGw, onSelectGw, players }: GWSimulatorProps) {
   return (
     <div className="flex flex-col sm:flex-row flex-1 overflow-hidden">
-      <div className="hidden sm:flex w-64 border-r border-border bg-background flex-col shrink-0">
-        <div className="p-3 border-b border-border">
+      <div className="hidden sm:flex w-64 border-r border-white/[0.06] bg-background flex-col shrink-0">
+        <div className="p-3 border-b border-white/[0.06]">
           <div className="flex justify-between items-center mb-2">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
+            <h3 className="text-[10px] font-bold text-muted-foreground flex items-center gap-1.5">
               <Activity className="w-3 h-3" /> Match Probabilities
             </h3>
           </div>
@@ -310,10 +312,10 @@ export default function GWSimulator({ fixtures, gameweeks, activeGw, onSelectGw,
                 key={gw}
                 data-testid={`gw-tab-${gw}`}
                 className={cn(
-                  "text-[9px] font-mono px-2 py-0.5 border transition-colors",
+                  "text-[9px] px-2 py-0.5 transition-colors rounded-lg",
                   activeGw === gw
-                    ? "border-foreground/30 text-foreground bg-secondary/50"
-                    : "border-transparent text-muted-foreground/50 hover:text-muted-foreground"
+                    ? "text-foreground bg-white/[0.06]"
+                    : "text-muted-foreground/50 hover:text-muted-foreground"
                 )}
                 onClick={() => onSelectGw(gw)}
               >
@@ -328,19 +330,19 @@ export default function GWSimulator({ fixtures, gameweeks, activeGw, onSelectGw,
           ))}
           {fixtures.length === 0 && (
             <div className="text-center py-8">
-              <span className="text-[10px] font-mono text-muted-foreground/50">No fixtures for this gameweek</span>
+              <span className="text-[10px] text-muted-foreground/50">No fixtures for this gameweek</span>
             </div>
           )}
         </div>
       </div>
 
       <div className="flex-1 flex flex-col min-w-0 bg-background">
-        <div className="h-9 border-b border-border flex items-center justify-between px-3">
+        <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3">
           <div className="flex items-center gap-2">
             <Filter className="w-3 h-3 text-muted-foreground/50" />
-            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Player Projections</span>
+            <span className="text-[10px] font-bold text-muted-foreground">Player Projections</span>
           </div>
-          <span className="text-[8px] font-mono text-muted-foreground/40">DEFCON + xG + Form + FDR · 3GW Lookahead</span>
+          <span className="text-[8px] text-muted-foreground/40">DEFCON + xG + Form + FDR · 3GW Lookahead</span>
         </div>
         <PlayerTable players={players} />
       </div>
