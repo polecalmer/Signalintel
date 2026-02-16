@@ -168,7 +168,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
     return (
       <div className="relative flex-1">
         {current ? (
-          <div className="flex items-center gap-1.5 bg-white/[0.03] border border-white/[0.06] px-2 py-1.5 rounded-lg">
+          <div className="flex items-center gap-1.5 bg-white/[0.03] border border-border px-2 py-1.5 rounded-lg">
             <div className="flex-1 min-w-0">
               <div className="text-[10px] font-bold text-foreground truncate">{current.name}</div>
               <div className="text-[8px] text-muted-foreground/50">{current.team_short} · {current.position} · <span className="font-mono tabular-nums">£{current.price.toFixed(1)}</span></div>
@@ -194,7 +194,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
           <div>
             <input
               data-testid={`search-${direction}-${idx}`}
-              className="w-full bg-white/[0.04] border border-white/[0.08] px-2 py-1.5 text-[10px] text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30 rounded-lg"
+              className="w-full bg-white/[0.04] border border-border px-2 py-1.5 text-[10px] text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30 rounded-lg"
               placeholder={direction === "out" ? (userSquadPlayers.length > 0 ? "Pick from your squad or search..." : "Search player to sell...") : "Search player to buy..."}
               value={query}
               onChange={e => {
@@ -204,10 +204,10 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
               onFocus={() => setActiveDropdown(key)}
             />
             {isOpen && (results.length > 0 || squadQuickPickList.length > 0) && (
-              <div className="absolute z-50 top-full left-0 right-0 border border-white/[0.06] border-t-0 max-h-48 overflow-y-auto rounded-b-lg" style={{ background: "rgba(10,10,15,0.9)" }}>
+              <div className="absolute z-50 top-full left-0 right-0 border border-border border-t-0 max-h-48 overflow-y-auto rounded-b-lg" style={{ background: "rgba(10,10,15,0.9)" }}>
                 {squadQuickPickList.length > 0 && (
                   <>
-                    <div className="px-2 py-1 text-[8px] text-emerald-400/70 border-b border-white/[0.06] bg-emerald-500/5">Your Squad</div>
+                    <div className="px-2 py-1 text-[8px] text-emerald-400/70 border-b border-border bg-emerald-500/5">Your Squad</div>
                     {squadQuickPickList.map(p => (
                       <button
                         key={p.id}
@@ -249,7 +249,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
   return (
     <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 shrink-0">
+        <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-3 h-3 text-muted-foreground/50" />
             <span className="text-[10px] font-bold text-muted-foreground">Top Transfer Targets</span>
@@ -278,13 +278,13 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                 max="15"
                 value={maxPrice}
                 onChange={e => setMaxPrice(parseFloat(e.target.value) || 15)}
-                className="w-12 bg-white/[0.04] border border-white/[0.08] px-1 py-0 text-[9px] font-mono tabular-nums text-foreground text-center focus:outline-none focus:border-foreground/30 rounded-lg"
+                className="w-12 bg-white/[0.04] border border-border px-1 py-0 text-[9px] font-mono tabular-nums text-foreground text-center focus:outline-none focus:border-foreground/30 rounded-lg"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex gap-1 px-3 py-2 border-b border-white/[0.06] shrink-0">
+        <div className="flex gap-1 px-3 py-2 border-b border-border shrink-0">
           {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
             <button
               key={pos}
@@ -303,7 +303,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
         <div className="overflow-y-auto flex-1 custom-scrollbar">
           <table className="w-full text-[10px]">
             <thead className="sticky top-0 bg-white/[0.03] z-10">
-              <tr className="border-b border-white/[0.06] text-white/40">
+              <tr className="border-b border-border text-white/40">
                 <th className="text-left py-1.5 px-2 font-normal w-[140px]">Player</th>
                 <th className="text-center py-1.5 px-1 font-normal w-20">Fixtures</th>
                 <th className="text-center py-1.5 px-1 font-normal w-10 cursor-pointer hover:text-foreground" onClick={() => toggleSort("form")}>
@@ -333,7 +333,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
             </thead>
             <tbody>
               {(diffMode ? sorted.filter(p => p.ownership_pct < 15) : sorted).slice(0, 50).map(p => (
-                <tr key={p.id} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`target-row-${p.id}`}>
+                <tr key={p.id} className="border-b border-border/50 hover:bg-white/[0.04] transition-colors" data-testid={`target-row-${p.id}`}>
                   <td className="py-1.5 px-2">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1">
@@ -352,7 +352,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                         return (
                           <span key={i} className={cn(
                             "text-[8px] px-1 py-0 border rounded-lg",
-                            isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-white/[0.06]"
+                            isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-border"
                           )}>{label}</span>
                         );
                       })}
@@ -384,8 +384,8 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
         </div>
       </div>
 
-      <div className="w-80 border-l border-white/[0.06] bg-background flex flex-col shrink-0">
-        <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 shrink-0">
+      <div className="w-80 border-l border-border bg-background flex flex-col shrink-0">
+        <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
           <div className="flex items-center gap-2">
             <Zap className="w-3 h-3 text-amber-400/60" />
             <span className="text-[10px] font-bold text-muted-foreground">Hit Simulator</span>
@@ -404,7 +404,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
 
         <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
           {transfers.map((t, idx) => (
-            <div key={idx} className="border border-white/[0.06] bg-white/[0.02] p-2 space-y-1.5 rounded-xl" data-testid={`transfer-pair-${idx}`}>
+            <div key={idx} className="border border-border bg-white/[0.02] p-2 space-y-1.5 rounded-xl" data-testid={`transfer-pair-${idx}`}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[8px] text-muted-foreground/50">Transfer {idx + 1}</span>
                 {transfers.length > 1 && (
@@ -425,7 +425,7 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
                 {renderPlayerSearch("in", idx, t.in_, (p) => setIn(idx, p), selectedOutIds)}
               </div>
               {t.out && t.in_ && (
-                <div className="border-t border-white/[0.04] pt-1.5 mt-1.5 flex justify-between text-[9px] font-mono tabular-nums">
+                <div className="border-t border-border/50 pt-1.5 mt-1.5 flex justify-between text-[9px] font-mono tabular-nums">
                   <span className="text-muted-foreground/50">Net GW:</span>
                   <span className={cn(t.in_.projected_pts - t.out.projected_pts >= 0 ? "text-emerald-400" : "text-rose-400")}>
                     {(t.in_.projected_pts - t.out.projected_pts) >= 0 ? "+" : ""}{(t.in_.projected_pts - t.out.projected_pts).toFixed(1)}
@@ -441,35 +441,35 @@ export default function TransferPlanner({ players, userSquadPlayerIds }: { playe
 
           <button
             data-testid="add-transfer"
-            className="w-full border border-dashed border-white/[0.06] py-2 text-[9px] text-muted-foreground/40 hover:text-muted-foreground hover:border-foreground/20 transition-colors flex items-center justify-center gap-1.5 rounded-lg"
+            className="w-full border border-dashed border-border py-2 text-[9px] text-muted-foreground/40 hover:text-muted-foreground hover:border-foreground/20 transition-colors flex items-center justify-center gap-1.5 rounded-lg"
             onClick={addTransfer}
           >
             <Plus className="w-3 h-3" /> Add Transfer
           </button>
         </div>
 
-        <div className="border-t border-white/[0.06] p-3 space-y-2 shrink-0 bg-background">
+        <div className="border-t border-border p-3 space-y-2 shrink-0 bg-background">
           <div className="text-[8px] text-muted-foreground/50 mb-2">Impact Summary</div>
           <div className="grid grid-cols-2 gap-2">
-            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-net-gw">
+            <div className="bg-white/[0.03] border border-border p-2 rounded-xl" data-testid="summary-net-gw">
               <div className="text-[7px] text-muted-foreground/40">Net GW Gain</div>
               <div className={cn("text-sm font-mono font-bold tabular-nums", netAfterHitGw >= 0 ? "text-emerald-400" : "text-rose-400")}>
                 {netAfterHitGw >= 0 ? "+" : ""}{netAfterHitGw.toFixed(1)}
               </div>
             </div>
-            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-net-3gw">
+            <div className="bg-white/[0.03] border border-border p-2 rounded-xl" data-testid="summary-net-3gw">
               <div className="text-[7px] text-muted-foreground/40">Net 3GW Gain</div>
               <div className={cn("text-sm font-mono font-bold tabular-nums", netAfterHit3gw >= 0 ? "text-emerald-400" : "text-rose-400")}>
                 {netAfterHit3gw >= 0 ? "+" : ""}{netAfterHit3gw.toFixed(1)}
               </div>
             </div>
-            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-hit-cost">
+            <div className="bg-white/[0.03] border border-border p-2 rounded-xl" data-testid="summary-hit-cost">
               <div className="text-[7px] text-muted-foreground/40">Hit Cost</div>
               <div className={cn("text-sm font-mono font-bold tabular-nums", hitCost > 0 ? "text-rose-400" : "text-foreground/40")}>
                 {hitCost > 0 ? `-${hitCost}` : "0"}
               </div>
             </div>
-            <div className="bg-white/[0.03] border border-white/[0.06] p-2 rounded-xl" data-testid="summary-breakeven">
+            <div className="bg-white/[0.03] border border-border p-2 rounded-xl" data-testid="summary-breakeven">
               <div className="text-[7px] text-muted-foreground/40">Break-even</div>
               <div className="text-sm font-mono font-bold tabular-nums text-foreground/60">
                 {hitCost === 0 ? "—" : breakEvenGw > 0 ? `${breakEvenGw} GW` : "N/A"}

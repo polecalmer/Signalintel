@@ -41,7 +41,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
   return (
     <div className="flex flex-col items-center group cursor-pointer relative">
 
-      <div className="absolute -top-14 opacity-0 group-hover:opacity-100 transition-all duration-150 z-30 bg-background/95 backdrop-blur-md border border-white/10 p-2 shadow-lg rounded-lg min-w-[130px] pointer-events-none">
+      <div className="absolute -top-14 opacity-0 group-hover:opacity-100 transition-all duration-150 z-30 bg-background/95 backdrop-blur-md border border-border p-2 shadow-lg rounded-lg min-w-[130px] pointer-events-none">
         <div className="flex justify-between items-center text-[9px] font-mono mb-0.5">
           <span className="text-muted-foreground uppercase">GW</span>
           <span className="text-foreground tabular-nums">{displayPoints}</span>
@@ -73,7 +73,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
           player.is_captain ? "border-amber-500/50"
             : player.is_vice_captain ? "border-sky-400/40"
             : fixtureStartedButDidntPlay ? "border-red-500/30"
-            : hasPlayed ? "border-white/[0.08]"
+            : hasPlayed ? "border-border"
             : "border-white/[0.05]",
         )}>
           {(player.is_captain || player.is_vice_captain) && (
@@ -97,7 +97,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
 
           <div className={cn(
             "px-1.5 py-1 border-t flex justify-between items-center",
-            fixtureStartedButDidntPlay ? "border-red-500/20 bg-red-950/20" : "border-white/[0.06]"
+            fixtureStartedButDidntPlay ? "border-red-500/20 bg-red-950/20" : "border-border"
           )}>
             {hasPlayed || fixtureStartedButDidntPlay ? (
               <>
@@ -137,14 +137,14 @@ export function Pitch({ picks }: PitchProps) {
 
   if (!picks || picks.length === 0) {
     return (
-      <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background border border-white/[0.06] rounded-xl overflow-hidden select-none flex items-center justify-center">
+      <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background border border-border rounded-xl overflow-hidden select-none flex items-center justify-center">
         <span className="text-muted-foreground font-mono text-sm">Enter your Team ID to view your squad</span>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background border border-white/[0.06] rounded-xl overflow-hidden select-none">
+    <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background border border-border rounded-xl overflow-hidden select-none">
       <div 
         className="absolute inset-0 z-0 opacity-[0.03] dark:opacity-[0.08]"
         style={{

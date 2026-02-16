@@ -78,7 +78,7 @@ function StatCard({ icon: Icon, label, value, sub, accent }: {
 }) {
   return (
     <div className={cn(
-      "border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md flex flex-col gap-2",
+      "border border-border bg-white/[0.04] rounded-xl p-5 backdrop-blur-md flex flex-col gap-2",
       accent && "border-primary/40"
     )} data-testid={`stat-${label.toLowerCase().replace(/\s/g, "-")}`}>
       <div className="flex items-center gap-2 text-white/40">
@@ -99,7 +99,7 @@ function StatCard({ icon: Icon, label, value, sub, accent }: {
 function ActiveViewersPanel({ data }: { data: StatusData }) {
   const pages = Object.entries(data.currentPages);
   return (
-    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
+    <div className="border border-border bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
         <span className="text-xs text-white/40">Live Users by Page</span>
@@ -125,7 +125,7 @@ function ActiveViewersPanel({ data }: { data: StatusData }) {
 
 function TopPagesPanel({ data }: { data: StatusData }) {
   return (
-    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
+    <div className="border border-border bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
         <BarChart3 size={14} className="text-white/40" />
         <span className="text-xs text-white/40">Top Pages (24h)</span>
@@ -152,7 +152,7 @@ function TopPagesPanel({ data }: { data: StatusData }) {
 function HourlyChart({ data }: { data: StatusData["hourlyActivity"] }) {
   const maxViews = Math.max(...data.map(d => d.views), 1);
   return (
-    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
+    <div className="border border-border bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
         <Activity size={14} className="text-white/40" />
         <span className="text-xs text-white/40">24h Activity</span>
@@ -210,13 +210,13 @@ function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]
   const xKey = tab === "daily" ? "date" : "week";
 
   return (
-    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
+    <div className="border border-border bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
         {tab === "daily" ? <Calendar size={14} className="text-white/40" /> : <CalendarDays size={14} className="text-white/40" />}
         <span className="text-xs text-white/40">
           {tab === "daily" ? "Last 7 Days" : "Last 4 Weeks"}
         </span>
-        <div className="ml-auto flex items-center border border-white/[0.06] rounded-lg overflow-hidden">
+        <div className="ml-auto flex items-center border border-border rounded-lg overflow-hidden">
           <button
             onClick={() => setTab("daily")}
             className={cn(
@@ -282,7 +282,7 @@ function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]
 function SystemPanel({ data }: { data: StatusData }) {
   const memPercent = Math.round((data.memory.heapUsed / data.memory.heapTotal) * 100);
   return (
-    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
+    <div className="border border-border bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
         <Cpu size={14} className="text-white/40" />
         <span className="text-xs text-white/40">System</span>
@@ -357,7 +357,7 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
-          className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+          className="w-full bg-white/[0.04] border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
           autoFocus
           data-testid="input-admin-password"
         />

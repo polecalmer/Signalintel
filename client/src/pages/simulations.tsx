@@ -211,9 +211,9 @@ function SimulationsInner({ teamId }: { teamId: number }) {
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
         
-        <div className="border-b border-white/[0.06] bg-background shrink-0 px-3 sm:px-6 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
+        <div className="border-b border-border bg-background shrink-0 px-3 sm:px-6 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between space-y-2 sm:space-y-0">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="p-1 sm:p-1.5 bg-white/[0.04] border border-white/[0.06] rounded-lg">
+            <div className="p-1 sm:p-1.5 bg-white/[0.04] border border-border rounded-lg">
               <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
             </div>
             <div>
@@ -283,7 +283,7 @@ function SimulationsInner({ teamId }: { teamId: number }) {
               </button>
             </div>
             {data && activeTab === "projections" && (
-              <div className="hidden sm:flex items-center gap-2 bg-white/[0.03] border border-white/[0.06] px-3 py-1 rounded-lg shrink-0">
+              <div className="hidden sm:flex items-center gap-2 bg-white/[0.03] border border-border px-3 py-1 rounded-lg shrink-0">
                 <span className="text-[9px] text-muted-foreground">Top 15 Avg:</span>
                 <span className="text-sm font-mono font-bold text-foreground tabular-nums">{data.gw_avg_projected}</span>
                 <span className="text-[9px] text-muted-foreground">pts</span>

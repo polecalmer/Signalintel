@@ -78,7 +78,7 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
   const timeStr = kickoff.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   
   return (
-    <div className="bg-white/[0.03] border border-white/[0.06] p-3 hover:border-foreground/30 transition-colors group rounded-xl" data-testid={`fixture-card-${fixture.id}`}>
+    <div className="bg-white/[0.03] border border-border p-3 hover:border-foreground/30 transition-colors group rounded-xl" data-testid={`fixture-card-${fixture.id}`}>
       <div className="flex justify-between items-center mb-2">
         <div className="flex items-center gap-2 font-bold text-sm">
           <span className="text-foreground">{fixture.home_short}</span>
@@ -89,7 +89,7 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
           "text-[8px] h-4 border rounded-lg",
           fixture.confidence === "High" ? "text-emerald-400/80 border-emerald-500/30"
             : fixture.confidence === "Med" ? "text-amber-400/80 border-amber-500/30"
-            : "text-muted-foreground border-white/[0.06]"
+            : "text-muted-foreground border-border"
         )}>
           {fixture.confidence}
         </Badge>
@@ -107,7 +107,7 @@ function FixtureCard({ fixture }: { fixture: SimFixture }) {
         <span>{fixture.away_win_pct}%</span>
       </div>
 
-      <div className="flex justify-between items-center border-t border-white/[0.04] pt-1.5 mb-1">
+      <div className="flex justify-between items-center border-t border-border/50 pt-1.5 mb-1">
         <div className="text-[9px] text-muted-foreground">
           xG <span className="font-mono tabular-nums text-foreground/70">{fixture.predicted_home_goals}</span>
           <span className="text-muted-foreground/30 mx-1">-</span>
@@ -170,7 +170,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex gap-1 px-3 py-2 border-b border-white/[0.06]">
+      <div className="flex gap-1 px-3 py-2 border-b border-border">
         {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
           <button
             key={pos}
@@ -191,7 +191,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
       <div className="overflow-y-auto flex-1 custom-scrollbar">
         <table className="w-full text-[10px]">
           <thead className="sticky top-0 bg-white/[0.03] z-10">
-            <tr className="border-b border-white/[0.06] text-white/40">
+            <tr className="border-b border-border text-white/40">
               <th className="text-left py-1.5 px-2 font-normal w-[140px]">Player</th>
               <th className="text-center py-1.5 px-1 font-normal w-20">Fixtures</th>
               <th className="text-center py-1.5 px-1 font-normal w-8 cursor-pointer hover:text-foreground" onClick={() => toggleSort("form")}>
@@ -217,7 +217,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
           </thead>
           <tbody>
             {sorted.map((p) => (
-              <tr key={p.id} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`player-projection-${p.id}`}>
+              <tr key={p.id} className="border-b border-border/50 hover:bg-white/[0.04] transition-colors" data-testid={`player-projection-${p.id}`}>
                 <td className="py-1.5 px-2">
                   <div className="flex flex-col">
                     <div className="flex items-center gap-1">
@@ -240,7 +240,7 @@ function PlayerTable({ players }: { players: PlayerProjection[] }) {
                           "text-[8px] px-1 py-0 border rounded-lg",
                           isEasy ? "text-emerald-400/80 border-emerald-500/20" 
                             : isHard ? "text-rose-400/80 border-rose-500/20" 
-                            : "text-foreground/50 border-white/[0.06]"
+                            : "text-foreground/50 border-border"
                         )}>
                           {label}
                         </span>
@@ -299,8 +299,8 @@ interface GWSimulatorProps {
 export default function GWSimulator({ fixtures, gameweeks, activeGw, onSelectGw, players }: GWSimulatorProps) {
   return (
     <div className="flex flex-col sm:flex-row flex-1 overflow-hidden">
-      <div className="hidden sm:flex w-64 border-r border-white/[0.06] bg-background flex-col shrink-0">
-        <div className="p-3 border-b border-white/[0.06]">
+      <div className="hidden sm:flex w-64 border-r border-border bg-background flex-col shrink-0">
+        <div className="p-3 border-b border-border">
           <div className="flex justify-between items-center mb-2">
             <h3 className="text-[10px] font-bold text-muted-foreground flex items-center gap-1.5">
               <Activity className="w-3 h-3" /> Match Probabilities
@@ -337,7 +337,7 @@ export default function GWSimulator({ fixtures, gameweeks, activeGw, onSelectGw,
       </div>
 
       <div className="flex-1 flex flex-col min-w-0 bg-background">
-        <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3">
+        <div className="h-9 border-b border-border flex items-center justify-between px-3">
           <div className="flex items-center gap-2">
             <Filter className="w-3 h-3 text-muted-foreground/50" />
             <span className="text-[10px] font-bold text-muted-foreground">Player Projections</span>

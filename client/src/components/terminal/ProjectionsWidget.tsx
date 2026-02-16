@@ -33,7 +33,7 @@ export function ProjectionsWidget() {
       </thead>
       <tbody>
         {projections.map((p: any, i: number) => (
-          <tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`projection-row-${i}`}>
+          <tr key={i} className="border-b border-border/50 hover:bg-white/[0.04] transition-colors" data-testid={`projection-row-${i}`}>
             <td className="p-2">
               <div className="flex flex-col">
                 <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{p.name}</span>
@@ -45,7 +45,7 @@ export function ProjectionsWidget() {
             <td className="p-2 text-[9px] font-mono text-right text-muted-foreground">
               {(p.fixtures_3gw || []).slice(0, 3).map((f: string, j: number) => (
                 <span key={j} className={cn(
-                  "inline-block px-1 py-0.5 ml-0.5 border border-white/[0.06] rounded",
+                  "inline-block px-1 py-0.5 ml-0.5 border border-border rounded",
                   f.includes("(H)") ? "text-foreground" : "text-muted-foreground"
                 )}>{f}</span>
               ))}

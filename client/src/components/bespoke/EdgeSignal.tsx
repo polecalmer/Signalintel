@@ -32,14 +32,14 @@ export function EdgeSignal({
   const edgePercent = Math.abs(edge).toFixed(1);
 
   return (
-    <Card className="bg-white/[0.04] border-white/[0.06] hover:border-primary/50 transition-all duration-300 group overflow-hidden backdrop-blur-md rounded-lg">
+    <Card className="bg-white/[0.04] border-border hover:border-primary/50 transition-all duration-300 group overflow-hidden backdrop-blur-md rounded-lg">
       <CardContent className="p-0">
         <div className="p-4 flex flex-col gap-4">
           
           <div className="flex justify-between items-start">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs px-1.5 py-0.5 rounded-lg bg-white/[0.04] text-muted-foreground border border-white/[0.06]">FPL GW23</span>
+                <span className="text-xs px-1.5 py-0.5 rounded-lg bg-white/[0.04] text-muted-foreground border border-border">FPL GW23</span>
                 <span className="text-xs text-muted-foreground">{team} vs {opponent}</span>
               </div>
               <h3 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
@@ -88,7 +88,7 @@ export function EdgeSignal({
             </p>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+          <div className="flex items-center justify-between pt-2 border-t border-border">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Zap className="w-3 h-3 text-yellow-500" />
               <span>Liq: {liquidity}</span>

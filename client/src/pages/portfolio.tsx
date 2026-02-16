@@ -55,7 +55,7 @@ function SummaryCard({
 }) {
   return (
     <div
-      className="border border-white/[0.08] p-5 rounded-xl flex flex-col gap-2"
+      className="border border-border p-5 rounded-xl flex flex-col gap-2"
       style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
       data-testid={testId}
     >
@@ -89,7 +89,7 @@ function EquityCurveTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
     <div
-      className="border border-white/[0.08] rounded-lg backdrop-blur-md p-2 text-xs"
+      className="border border-border rounded-lg backdrop-blur-md p-2 text-xs"
       style={{ background: "rgba(10,10,15,0.9)" }}
     >
       <p className="text-muted-foreground">{label}</p>
@@ -242,9 +242,9 @@ export default function Portfolio() {
     return (
       <TerminalLayout>
         <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-          <div className="h-12 border-b border-white/[0.06] flex items-center px-6 bg-background shrink-0">
+          <div className="h-12 border-b border-border flex items-center px-6 bg-background shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-lg">
+              <div className="p-1.5 bg-white/[0.03] border border-border rounded-lg">
                 <Wallet className="w-4 h-4 text-foreground" />
               </div>
               <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -267,9 +267,9 @@ export default function Portfolio() {
     return (
       <TerminalLayout>
         <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-          <div className="h-12 border-b border-white/[0.06] flex items-center px-6 bg-background shrink-0">
+          <div className="h-12 border-b border-border flex items-center px-6 bg-background shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-lg">
+              <div className="p-1.5 bg-white/[0.03] border border-border rounded-lg">
                 <Wallet className="w-4 h-4 text-foreground" />
               </div>
               <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -279,11 +279,11 @@ export default function Portfolio() {
           </div>
           <div className="flex-1 flex items-center justify-center p-6">
             <div
-              className="border border-white/[0.08] p-8 text-center max-w-md rounded-xl"
+              className="border border-border p-8 text-center max-w-md rounded-xl"
               style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="empty-portfolio"
             >
-              <div className="p-4 border border-white/[0.06] bg-white/[0.03] inline-block mb-4 rounded-lg">
+              <div className="p-4 border border-border bg-white/[0.03] inline-block mb-4 rounded-lg">
                 <Activity className="w-8 h-8 text-muted-foreground" />
               </div>
               <h2 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -313,9 +313,9 @@ export default function Portfolio() {
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-        <div className="h-12 border-b border-white/[0.06] flex items-center justify-between px-6 bg-background shrink-0">
+        <div className="h-12 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-lg">
+            <div className="p-1.5 bg-white/[0.03] border border-border rounded-lg">
               <Wallet className="w-4 h-4 text-foreground" />
             </div>
             <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -366,7 +366,7 @@ export default function Portfolio() {
 
           {equityCurve.length > 1 && (
             <div
-              className="border border-white/[0.08] p-5 rounded-xl"
+              className="border border-border p-5 rounded-xl"
               style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="equity-curve"
             >
@@ -429,11 +429,11 @@ export default function Portfolio() {
 
           {positions.length > 0 && (
             <div
-              className="border border-white/[0.08] rounded-xl overflow-hidden"
+              className="border border-border rounded-xl overflow-hidden"
               style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="positions-table"
             >
-              <div className="px-5 py-3 border-b border-white/[0.06]">
+              <div className="px-5 py-3 border-b border-border">
                 <h2 className="text-xs text-white/40">
                   Open Positions
                 </h2>
@@ -441,7 +441,7 @@ export default function Portfolio() {
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-white/[0.06] text-white/40">
+                    <tr className="border-b border-border text-white/40">
                       <th className="text-left px-4 py-2">
                         Market
                       </th>
@@ -466,7 +466,7 @@ export default function Portfolio() {
                     {positions.map((pos, i) => (
                       <tr
                         key={pos.key}
-                        className="border-b border-white/[0.06] hover:bg-white/[0.06] transition-colors"
+                        className="border-b border-border hover:bg-white/[0.06] transition-colors"
                         data-testid={`row-position-${i}`}
                       >
                         <td className="px-4 py-2.5 text-foreground max-w-[200px] truncate">
@@ -509,11 +509,11 @@ export default function Portfolio() {
           )}
 
           <div
-            className="border border-white/[0.08] rounded-xl overflow-hidden"
+            className="border border-border rounded-xl overflow-hidden"
             style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
             data-testid="trades-table"
           >
-            <div className="px-5 py-3 border-b border-white/[0.06]">
+            <div className="px-5 py-3 border-b border-border">
               <h2 className="text-xs text-white/40">
                 Trade History
               </h2>
@@ -521,7 +521,7 @@ export default function Portfolio() {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-white/[0.06] text-white/40">
+                  <tr className="border-b border-border text-white/40">
                     <th className="text-left px-4 py-2">
                       Market
                     </th>
@@ -548,7 +548,7 @@ export default function Portfolio() {
                     return (
                       <tr
                         key={trade.id}
-                        className="border-b border-white/[0.06] hover:bg-white/[0.06] transition-colors"
+                        className="border-b border-border hover:bg-white/[0.06] transition-colors"
                         data-testid={`row-trade-${i}`}
                       >
                         <td className="px-4 py-2.5 text-foreground max-w-[200px] truncate">

@@ -110,10 +110,10 @@ function TradePanel({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
       <div
-        className="bg-white/[0.04] border border-white/[0.06] w-full max-w-md mx-4 flex flex-col rounded-xl backdrop-blur-xl"
+        className="bg-white/[0.04] border border-border w-full max-w-md mx-4 flex flex-col rounded-xl backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-foreground" />
             <span className="text-xs font-bold text-foreground">Execute Trade</span>
@@ -134,7 +134,7 @@ function TradePanel({
               <div className="text-sm font-bold text-foreground mb-1">Trade Confirmed</div>
               <div className="text-[10px] font-mono text-muted-foreground">ID: {result.trade?.id?.slice(0, 8) || "---"}</div>
             </div>
-            <div className="space-y-2 bg-white/[0.04] border border-white/[0.06] p-3 rounded-lg">
+            <div className="space-y-2 bg-white/[0.04] border border-border p-3 rounded-lg">
               <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Market</span>
                 <span className="text-foreground font-medium truncate max-w-[60%] text-right">{result.market_name}</span>
@@ -197,7 +197,7 @@ function TradePanel({
                 <span>Position Size</span>
                 <span>Balance: <span className="text-foreground font-mono tabular-nums">$2,450</span></span>
               </div>
-              <div className="bg-white/[0.04] border border-white/[0.06] px-3 py-2.5 flex items-center justify-between rounded-lg">
+              <div className="bg-white/[0.04] border border-border px-3 py-2.5 flex items-center justify-between rounded-lg">
                 <span className="text-sm font-mono text-foreground">$</span>
                 <input
                   data-testid="input-trade-amount"
@@ -217,7 +217,7 @@ function TradePanel({
                       "py-1.5 text-[10px] font-mono tabular-nums border transition-colors rounded-lg",
                       amount === amt
                         ? "bg-foreground text-background border-foreground"
-                        : "bg-white/[0.03] text-muted-foreground border-white/[0.06] hover:bg-white/[0.06] hover:text-foreground"
+                        : "bg-white/[0.03] text-muted-foreground border-border hover:bg-white/[0.06] hover:text-foreground"
                     )}
                   >
                     ${amt}
@@ -226,7 +226,7 @@ function TradePanel({
               </div>
             </div>
 
-            <div className="space-y-1.5 bg-white/[0.04] border border-white/[0.06] p-3 rounded-lg">
+            <div className="space-y-1.5 bg-white/[0.04] border border-border p-3 rounded-lg">
               <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Side</span>
                 <span className={cn("font-bold uppercase", side === "yes" ? "text-emerald-400" : "text-red-400")}>{side}</span>
@@ -652,7 +652,7 @@ function FplScoutActionCards({ content }: { content: string }) {
   };
 
   return (
-    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-white/[0.04]">
+    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-border/50">
       {actions.map((action, i) => (
         <a
           key={i}
@@ -691,7 +691,7 @@ function MessageBubble({
   return (
     <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-4", msg.role === "user" ? "flex-row-reverse" : "")}>
       <div className={cn(
-        "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.06]",
+        "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-border",
         msg.role === "assistant" ? "bg-white/[0.04] text-foreground" : "bg-foreground text-background"
       )}>
         {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <span className="text-[9px] font-bold">YOU</span>}
@@ -699,11 +699,11 @@ function MessageBubble({
 
       <div className={cn("flex-1 max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
         {msg.role === "user" ? (
-          <div className="bg-white/[0.04] border border-white/[0.06] text-xs p-3 inline-block text-left text-foreground rounded-2xl backdrop-blur-sm">
+          <div className="bg-white/[0.04] border border-border text-xs p-3 inline-block text-left text-foreground rounded-2xl backdrop-blur-sm">
             {msg.images && msg.images.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2">
                 {msg.images.map((src, i) => (
-                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-white/[0.06] rounded-lg object-contain" />
+                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-border rounded-lg object-contain" />
                 ))}
               </div>
             )}
@@ -936,11 +936,11 @@ export default function Scout() {
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="h-10 border-b border-white/[0.06] flex items-center px-4 justify-between">
+          <div className="h-10 border-b border-border flex items-center px-4 justify-between">
             <div className="flex items-center gap-2">
               <Radar className="w-4 h-4 text-foreground" />
               <span className="font-bold text-sm text-foreground">Intelligence</span>
-              <span className="text-[9px] text-muted-foreground border border-white/[0.06] px-1.5 py-0.5 rounded-lg">CLAUDE</span>
+              <span className="text-[9px] text-muted-foreground border border-border px-1.5 py-0.5 rounded-lg">CLAUDE</span>
             </div>
             <div className="flex items-center gap-2">
               {localMessages.length > 0 && (
@@ -1030,7 +1030,7 @@ export default function Scout() {
 
             {isStreaming && !streamingContent && (
               <div className="flex gap-3 mb-4">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.06] bg-white/[0.04]">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-border bg-white/[0.04]">
                   <Bot className="w-4 h-4 text-foreground" />
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -1043,16 +1043,16 @@ export default function Scout() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-3 border-t border-white/[0.06]">
+          <div className="p-3 border-t border-border">
             <div className="max-w-3xl mx-auto">
               {pendingImages.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2 p-2 border border-white/[0.06] bg-white/[0.03] rounded-xl">
+                <div className="flex flex-wrap gap-2 mb-2 p-2 border border-border bg-white/[0.03] rounded-xl">
                   {pendingImages.map((img, i) => (
                     <div key={i} className="relative group">
-                      <img src={img.preview} alt="Upload" className="h-16 w-auto border border-white/[0.06] rounded-lg object-contain" />
+                      <img src={img.preview} alt="Upload" className="h-16 w-auto border border-border rounded-lg object-contain" />
                       <button
                         data-testid={`button-remove-image-${i}`}
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-white/[0.04] border border-white/[0.06] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-white/[0.04] border border-border rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
                         onClick={() => setPendingImages(prev => prev.filter((_, j) => j !== i))}
                       >
                         <X className="w-2.5 h-2.5" />
@@ -1078,7 +1078,7 @@ export default function Scout() {
                 <input
                   ref={inputRef}
                   data-testid="input-chat-message"
-                  className="w-full bg-white/[0.04] border border-white/[0.08] py-3 pl-10 pr-10 text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
+                  className="w-full bg-white/[0.04] border border-border py-3 pl-10 pr-10 text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
                   placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : "Ask about players, markets, or paste/upload a screenshot..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
