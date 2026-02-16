@@ -907,8 +907,8 @@ export default function Scout() {
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full px-4">
                 <div className="max-w-3xl w-full">
-                  <div className="text-center mb-10">
-                    <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em" }}>
+                  <div className="text-center mb-14">
+                    <h1 className="text-5xl sm:text-6xl font-bold text-white mb-5" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1" }}>
                       What do you want<br />to know?
                     </h1>
                     {!teamId && (
