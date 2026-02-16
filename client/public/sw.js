@@ -1,6 +1,5 @@
-const CACHE_NAME = 'signal-v1';
+const CACHE_NAME = 'signal-v3';
 const PRECACHE = [
-  '/',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
@@ -43,30 +42,23 @@ self.addEventListener('fetch', (event) => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
-          return response;
-        })
-        .catch(() => caches.match('/'))
+      fetch(event.request).catch(() => caches.match('/'))
     );
     return;
   }
 
-  const isAsset = /\.(js|css|woff2?|ttf|png|jpg|svg|ico)(\?|$)/.test(url.pathname);
-  if (isAsset) {
+  const isStaticAsset = PRECACHE.some((p) => url.pathname === p);
+  if (isStaticAsset) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((response) => {
+      fetch(event.request)
+        .then((response) => {
           if (response.ok) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
-        });
-      })
+        })
+        .catch(() => caches.match(event.request).then((c) => c || fetch(event.request)))
     );
     return;
   }
