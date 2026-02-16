@@ -10,9 +10,15 @@ import {
 export default function LandingPage() {
   const { login } = usePrivy();
 
+  const sansFont = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const monoFont = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
+
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-auto" style={{
+    <div style={{
+      minHeight: "100vh",
       background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)",
+      color: "#e4e4e7",
+      overflowY: "auto",
     }}>
       <div style={{
         position: "fixed",
@@ -21,69 +27,175 @@ export default function LandingPage() {
         pointerEvents: "none",
       }} />
 
-      <div className="relative z-10">
-        <header className="flex items-center justify-between px-6 py-4 max-w-6xl mx-auto">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 border border-white/80 rounded-md flex items-center justify-center">
-              <div className="w-4 h-4 bg-white/80 transform rotate-45 rounded-sm" />
+      <div style={{ position: "relative", zIndex: 10 }}>
+        <header style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 24px",
+          maxWidth: "72rem",
+          margin: "0 auto",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{
+              width: "24px",
+              height: "24px",
+              border: "1px solid rgba(255,255,255,0.8)",
+              borderRadius: "6px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}>
+              <div style={{
+                width: "16px",
+                height: "16px",
+                backgroundColor: "rgba(255,255,255,0.8)",
+                transform: "rotate(45deg)",
+                borderRadius: "3px",
+              }} />
             </div>
-            <span className="font-medium text-lg tracking-tight text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
-            <span className="text-[9px] uppercase border border-white/30 px-1.5 py-0.5 rounded-md font-mono text-white/50">Beta</span>
+            <span style={{
+              fontFamily: sansFont,
+              fontWeight: 500,
+              fontSize: "18px",
+              letterSpacing: "-0.01em",
+              color: "rgba(255,255,255,0.9)",
+            }}>Signal</span>
+            <span style={{
+              fontFamily: monoFont,
+              fontSize: "9px",
+              textTransform: "uppercase",
+              border: "1px solid rgba(255,255,255,0.3)",
+              padding: "2px 6px",
+              borderRadius: "6px",
+              color: "rgba(255,255,255,0.5)",
+            }}>Beta</span>
           </div>
           <button
             onClick={() => login()}
-            className="flex items-center gap-2 px-5 py-2.5 text-xs font-medium transition-all border border-white/15 rounded-lg hover:bg-white/5 text-white/80"
-            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+            style={{
+              fontFamily: sansFont,
+              fontSize: "12px",
+              fontWeight: 500,
+              padding: "10px 20px",
+              border: "1px solid rgba(255,255,255,0.15)",
+              borderRadius: "8px",
+              background: "transparent",
+              color: "rgba(255,255,255,0.8)",
+              cursor: "pointer",
+              letterSpacing: "0.05em",
+            }}
             data-testid="button-header-login"
           >
             SIGN IN
           </button>
         </header>
 
-        <main className="max-w-6xl mx-auto px-6 pt-24 sm:pt-32 md:pt-40 pb-20">
-          <div className="text-center max-w-4xl mx-auto mb-24">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-purple-500/20 bg-purple-500/5 mb-10">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-mono text-purple-300/80">675+ live prediction markets</span>
+        <main style={{
+          maxWidth: "72rem",
+          margin: "0 auto",
+          padding: "96px 24px 80px",
+        }}>
+          <div style={{ textAlign: "center", maxWidth: "56rem", margin: "0 auto 96px" }}>
+            <div style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              borderRadius: "9999px",
+              border: "1px solid rgba(168,85,247,0.2)",
+              background: "rgba(168,85,247,0.05)",
+              marginBottom: "40px",
+            }}>
+              <div style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "50%",
+                backgroundColor: "#10b981",
+                animation: "pulse 2s infinite",
+              }} />
+              <span style={{
+                fontFamily: monoFont,
+                fontSize: "12px",
+                color: "rgba(196,167,231,0.8)",
+              }}>675+ live prediction markets</span>
             </div>
 
-            <h1 className="font-bold tracking-tight mb-8 leading-[1.05]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-              <span className="text-white block text-5xl sm:text-6xl md:text-7xl lg:text-8xl">The Intelligence</span>
-              <span className="block text-5xl sm:text-6xl md:text-7xl lg:text-8xl" style={{
+            <h1 style={{
+              fontFamily: sansFont,
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+              lineHeight: 1.05,
+              marginBottom: "32px",
+            }}>
+              <span style={{
+                display: "block",
+                color: "white",
+                fontSize: "clamp(3rem, 8vw, 6rem)",
+              }}>The Intelligence</span>
+              <span style={{
+                display: "block",
+                fontSize: "clamp(3rem, 8vw, 6rem)",
                 background: "linear-gradient(135deg, #a855f7, #6366f1, #3b82f6)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
               }}>Platform for FPL</span>
             </h1>
 
-            <p className="text-base sm:text-lg md:text-xl text-white/40 max-w-2xl mx-auto mb-12 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <p style={{
+              fontFamily: sansFont,
+              fontSize: "clamp(16px, 2vw, 20px)",
+              color: "rgba(255,255,255,0.4)",
+              maxWidth: "32rem",
+              margin: "0 auto 48px",
+              lineHeight: 1.7,
+            }}>
               AI-powered analytics, live prediction markets, and squad intelligence. 
               Create your wallet to start trading insights.
             </p>
 
             <button
               onClick={() => login()}
-              className="inline-flex items-center gap-3 px-10 py-5 text-sm font-semibold tracking-wide transition-all cursor-pointer group uppercase"
               style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "12px",
+                padding: "20px 40px",
+                fontSize: "14px",
+                fontWeight: 600,
+                fontFamily: sansFont,
+                letterSpacing: "0.05em",
+                textTransform: "uppercase" as const,
                 background: "linear-gradient(135deg, rgba(139,92,246,0.9), rgba(99,102,241,0.9))",
-                borderRadius: "1rem",
+                borderRadius: "16px",
                 color: "white",
                 border: "1px solid rgba(139,92,246,0.3)",
-                fontFamily: "system-ui, -apple-system, sans-serif",
+                cursor: "pointer",
               }}
               data-testid="button-create-wallet"
             >
-              <Wallet className="w-5 h-5" />
+              <Wallet size={20} />
               Create Wallet & Get Started
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              <ArrowRight size={16} />
             </button>
 
-            <p className="text-xs text-white/25 mt-5 font-mono">
+            <p style={{
+              fontFamily: monoFont,
+              fontSize: "12px",
+              color: "rgba(255,255,255,0.25)",
+              marginTop: "20px",
+            }}>
               Email or crypto wallet. Free to start — 5 AI prompts included.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: "16px",
+            maxWidth: "56rem",
+            margin: "0 auto",
+          }}>
             {[
               {
                 icon: Radar,
@@ -106,28 +218,53 @@ export default function LandingPage() {
             ].map((feature) => (
               <div
                 key={feature.title}
-                className="relative overflow-hidden p-6 transition-all hover:-translate-y-0.5"
                 style={{
+                  position: "relative",
+                  overflow: "hidden",
+                  padding: "24px",
                   background: `linear-gradient(135deg, ${feature.accent}08, ${feature.accent}04, rgba(20,20,30,0.8))`,
-                  borderRadius: "1rem",
+                  borderRadius: "16px",
                   border: `1px solid ${feature.accent}15`,
+                  transition: "transform 0.2s",
                 }}
                 data-testid={`card-feature-${feature.title.toLowerCase().replace(/\s/g, "-")}`}
               >
-                <div className="absolute inset-0 opacity-20 pointer-events-none" style={{
+                <div style={{
+                  position: "absolute",
+                  inset: 0,
+                  opacity: 0.2,
+                  pointerEvents: "none",
                   background: `radial-gradient(ellipse at 80% 20%, ${feature.accent}20 0%, transparent 60%)`,
                 }} />
-                <div className="relative z-10">
-                  <div className="w-10 h-10 flex items-center justify-center rounded-lg mb-4" style={{
+                <div style={{ position: "relative", zIndex: 1 }}>
+                  <div style={{
+                    width: "40px",
+                    height: "40px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: "8px",
+                    marginBottom: "16px",
                     background: `${feature.accent}15`,
                     border: `1px solid ${feature.accent}20`,
                   }}>
-                    <feature.icon className="w-5 h-5" style={{ color: feature.accent }} />
+                    <feature.icon size={20} style={{ color: feature.accent }} />
                   </div>
-                  <h3 className="text-sm font-semibold text-white/80 mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                  <h3 style={{
+                    fontFamily: sansFont,
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    color: "rgba(255,255,255,0.8)",
+                    marginBottom: "8px",
+                  }}>
                     {feature.title}
                   </h3>
-                  <p className="text-[12px] text-white/30 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                  <p style={{
+                    fontFamily: sansFont,
+                    fontSize: "12px",
+                    color: "rgba(255,255,255,0.3)",
+                    lineHeight: 1.7,
+                  }}>
                     {feature.description}
                   </p>
                 </div>
@@ -136,8 +273,16 @@ export default function LandingPage() {
           </div>
         </main>
 
-        <footer className="border-t border-white/[0.04] py-6 text-center">
-          <p className="text-[10px] font-mono text-white/15">
+        <footer style={{
+          borderTop: "1px solid rgba(255,255,255,0.04)",
+          padding: "24px 0",
+          textAlign: "center",
+        }}>
+          <p style={{
+            fontFamily: monoFont,
+            fontSize: "10px",
+            color: "rgba(255,255,255,0.15)",
+          }}>
             Signal Beta — Analytics-only. Not financial advice.
           </p>
         </footer>
