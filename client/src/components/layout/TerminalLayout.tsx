@@ -170,7 +170,11 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              {!authLoading && (
                isLoggedIn && user ? (
                  <div className="flex items-center gap-2">
-                   <div className="flex items-center gap-1.5">
+                   <Link
+                     href="/settings"
+                     className="flex items-center gap-1.5 hover:bg-white/[0.06] rounded-xl px-2 py-1 transition-colors"
+                     data-testid="link-settings"
+                   >
                      {user.profileImageUrl ? (
                        <img src={user.profileImageUrl} alt="" className="w-5 h-5 rounded-full" />
                      ) : (
@@ -179,7 +183,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                      <span className="hidden sm:inline text-xs text-white/50 truncate max-w-[160px]" data-testid="text-username">
                        {user.displayName || "User"}
                      </span>
-                   </div>
+                   </Link>
                    <button
                      onClick={() => logout()}
                      className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors normal-case tracking-normal"
