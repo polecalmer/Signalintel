@@ -125,8 +125,8 @@ function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void })
   });
 
   return (
-    <div className="mt-2 border border-border bg-background relative rounded-lg" data-testid="replacement-popup">
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-white/[0.02]">
+    <div className="mt-2 border border-white/[0.04] bg-background relative rounded-lg" data-testid="replacement-popup">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.04] bg-white/[0.02]">
         <div className="flex items-center gap-1.5">
           <Bot className="w-3 h-3 text-foreground" />
           <span className="text-[9px] font-bold text-foreground">Scout Recommendation</span>
@@ -162,7 +162,7 @@ function ReplacementPopup({ item, onClose }: { item: any; onClose: () => void })
       </div>
 
       {data?.recommendation && (
-        <div className="px-3 py-2 border-t border-border/50 flex gap-2">
+        <div className="px-3 py-2 border-t border-white/[0.02] flex gap-2">
           <FplActionCard
             label="Make Transfer"
             icon={<ArrowRightLeft className="w-3 h-3" />}
@@ -289,7 +289,7 @@ function FeedItem({ item }: { item: any }) {
         <span className="text-foreground font-bold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{item.title}</span>
       </div>
 
-      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-border rounded-lg ml-1 mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <p className="text-muted-foreground leading-relaxed pl-1 border-l border-white/[0.04] rounded-lg ml-1 mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
         {item.content}
       </p>
 
@@ -311,7 +311,7 @@ function FeedItem({ item }: { item: any }) {
         </div>
       )}
 
-      <div className="text-muted-foreground/60 text-[10px] text-right border-b border-border/50 pb-2">
+      <div className="text-muted-foreground/60 text-[10px] text-right border-b border-white/[0.02] pb-2">
         {item.time} • GMT
       </div>
     </div>
@@ -327,10 +327,10 @@ function MarketCard({ item }: { item: any }) {
   return (
     <div
       data-testid={`feed-market-${item.id}`}
-      className="border border-border bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer group rounded-lg"
+      className="border border-white/[0.04] bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer group rounded-lg"
       onClick={() => navigate("/markets")}
     >
-      <div className="px-2.5 py-1.5 border-b border-border/50 flex items-center justify-between">
+      <div className="px-2.5 py-1.5 border-b border-white/[0.02] flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent bg-[#3b82f6] shrink-0">
             POLYMARKET
@@ -387,8 +387,8 @@ export function IntelligenceFeed() {
   });
 
   return (
-    <div className="flex flex-col h-full bg-background border-r border-border text-xs w-full transition-colors duration-300">
-      <div className="bg-white/[0.04] px-3 py-1 border-b border-border flex justify-between items-center shrink-0">
+    <div className="flex flex-col h-full bg-background border-r border-white/[0.04] text-xs w-full transition-colors duration-300">
+      <div className="bg-white/[0.04] px-3 py-1 border-b border-white/[0.04] flex justify-between items-center shrink-0">
         <span className="text-muted-foreground font-bold">Intelligence Feed</span>
         <span className="text-emerald-500">LIVE</span>
       </div>

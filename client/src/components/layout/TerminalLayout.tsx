@@ -152,8 +152,8 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              <Link
                href="/status"
                className={cn(
-                 "p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-border",
-                 location === "/status" && "bg-white/[0.08] border-border"
+                 "p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-white/[0.04]",
+                 location === "/status" && "bg-white/[0.08] border-white/[0.04]"
                )}
                data-testid="button-status"
              >
@@ -161,7 +161,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              </Link>
              <button 
                onClick={() => setIsDark(!isDark)}
-               className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-border normal-case tracking-normal"
+               className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-white/[0.04] normal-case tracking-normal"
                data-testid="button-theme-toggle"
              >
                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -182,7 +182,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                    </div>
                    <button
                      onClick={() => logout()}
-                     className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-border normal-case tracking-normal"
+                     className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-white/[0.04] normal-case tracking-normal"
                      data-testid="button-logout"
                      title="Log out"
                    >
@@ -192,7 +192,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                ) : (
                  <button
                    onClick={() => login()}
-                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-white/[0.06] transition-colors border border-border rounded-xl normal-case tracking-normal"
+                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-white/[0.06] transition-colors border border-white/[0.04] rounded-xl normal-case tracking-normal"
                    data-testid="button-login"
                  >
                    <LogIn className="w-3.5 h-3.5" />
@@ -213,7 +213,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
         <div className="md:hidden fixed inset-0 top-12 z-40" onClick={() => setMobileMenuOpen(false)}>
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <nav 
-            className="absolute left-0 top-0 bottom-0 w-64 bg-background/95 backdrop-blur-md border-r border-border flex flex-col overflow-y-auto"
+            className="absolute left-0 top-0 bottom-0 w-64 bg-background/95 backdrop-blur-md border-r border-white/[0.04] flex flex-col overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex-1 py-3">

@@ -87,7 +87,7 @@ export default function History() {
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
         
-        <div className="h-14 border-b border-border flex items-center justify-between px-6 bg-white/[0.03] backdrop-blur-md shrink-0">
+        <div className="h-14 border-b border-white/[0.04] flex items-center justify-between px-6 bg-white/[0.03] backdrop-blur-md shrink-0">
            <div className="flex items-center gap-3">
               <div className="p-1.5 bg-white/[0.06] rounded-xl">
                  <Database className="w-4 h-4 text-foreground" />
@@ -119,13 +119,13 @@ export default function History() {
                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
                  <input 
                     data-testid="input-search-players"
-                    className="bg-white/[0.04] border border-border rounded-lg py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" 
+                    className="bg-white/[0.04] border border-white/[0.04] rounded-lg py-1.5 pl-8 pr-3 text-xs w-48 focus:w-64 transition-all outline-none placeholder:text-muted-foreground" 
                     placeholder="Search players..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                  />
               </div>
-              <Button variant="outline" className="h-8 w-8 p-0 border-border hover:bg-white/[0.06] rounded-lg" data-testid="button-export-csv" onClick={() => {
+              <Button variant="outline" className="h-8 w-8 p-0 border-white/[0.04] hover:bg-white/[0.06] rounded-lg" data-testid="button-export-csv" onClick={() => {
                     if (sortedPlayers.length === 0) return;
                     const headers = ["Rank","Name","Team","Pos","Price","Pts","Goals","Assists","CS","Mins","xG","xA","Form","Own%","ICT","BPS","PPG"];
                     const rows = sortedPlayers.map((p: any, i: number) => [i+1, p.name, p.team_short, p.position, p.price, p.total_points, p.goals, p.assists, p.clean_sheets, p.minutes, p.xG.toFixed(2), p.xA.toFixed(2), p.form.toFixed(1), p.ownership_pct.toFixed(1), p.ict.toFixed(1), p.bps, p.ppg.toFixed(1)].join(","));
@@ -145,7 +145,7 @@ export default function History() {
         </div>
 
         <div className="flex-1 overflow-hidden flex flex-col">
-           <div className="h-10 bg-white/[0.03] backdrop-blur-md border-b border-border flex items-center px-4 text-[10px] font-bold text-white/40 sticky top-0">
+           <div className="h-10 bg-white/[0.03] backdrop-blur-md border-b border-white/[0.04] flex items-center px-4 text-[10px] font-bold text-white/40 sticky top-0">
               <div className="w-12 text-center">Rank</div>
               <div className="w-56">Player / Team</div>
               <div className="w-16 text-center">Pos</div>
@@ -181,7 +181,7 @@ export default function History() {
                  <div 
                     key={player.id}
                     data-testid={`row-player-${player.id}`}
-                    className="h-11 border-b border-border/50 flex items-center px-4 text-xs text-foreground hover:bg-white/[0.04] transition-colors group cursor-pointer"
+                    className="h-11 border-b border-white/[0.02] flex items-center px-4 text-xs text-foreground hover:bg-white/[0.04] transition-colors group cursor-pointer"
                  >
                     <div className="w-12 text-center font-mono tabular-nums text-muted-foreground">{index + 1}</div>
                     <div className="w-56">
@@ -190,7 +190,7 @@ export default function History() {
                     </div>
                     <div className="w-16 text-center">
                        <Badge variant="outline" className={cn(
-                          "text-[9px] h-5 border-border",
+                          "text-[9px] h-5 border-white/[0.04]",
                           player.position === "FWD" ? "text-blue-400 bg-blue-400/5" :
                           player.position === "MID" ? "text-emerald-400 bg-emerald-400/5" :
                           player.position === "DEF" ? "text-orange-400 bg-orange-400/5" :
@@ -221,7 +221,7 @@ export default function History() {
               ))}
            </div>
 
-           <div className="h-8 border-t border-border bg-white/[0.03] backdrop-blur-md flex items-center px-4 justify-between shrink-0">
+           <div className="h-8 border-t border-white/[0.04] bg-white/[0.03] backdrop-blur-md flex items-center px-4 justify-between shrink-0">
               <span className="text-[10px] text-muted-foreground">
                  {sortedPlayers.length} of {players.length} Players — GW{currentGW} — Sorted by {sortField.toUpperCase()} {sortDir === 'desc' ? '↓' : '↑'}
               </span>

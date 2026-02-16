@@ -61,14 +61,14 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background/95 backdrop-blur-md border border-border shadow-lg rounded-xl max-h-60 overflow-y-auto overflow-hidden">
+        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background/95 backdrop-blur-md border border-white/[0.04] shadow-lg rounded-xl max-h-60 overflow-y-auto overflow-hidden">
           {leagues.map((league) => (
             <button
               key={league.id}
               data-testid={`button-league-option-${league.id}`}
               onClick={() => { onSelect(league.id); setOpen(false); }}
               className={cn(
-                "w-full text-left px-3 py-2 text-[11px] hover:bg-white/[0.06] transition-colors border-b border-border/50 truncate",
+                "w-full text-left px-3 py-2 text-[11px] hover:bg-white/[0.06] transition-colors border-b border-white/[0.02] truncate",
                 league.id === activeLeagueId ? "bg-white/[0.04] text-foreground font-bold" : "text-muted-foreground"
               )}
             >
