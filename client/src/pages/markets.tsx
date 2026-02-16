@@ -569,45 +569,37 @@ function MarketInfoPanel({ market }: { market: any }) {
   const noPercent = market.no_price || 50;
 
   return (
-    <div className="flex flex-col h-full bg-background border-b border-white/[0.04] w-full shrink-0 text-[10px] overflow-y-auto">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.04]">
-        <span className="text-white/50 font-semibold">Market Info</span>
+    <div className="flex flex-col h-full bg-white/[0.01] w-full shrink-0 text-[10px] overflow-y-auto">
+      <div className="flex items-center justify-between px-4 py-3">
+        <span className="text-white/40 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Market Info</span>
       </div>
 
-      <div className="flex px-3 py-3 gap-1 mb-1">
-         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden border border-white/[0.04]">
-            <div className="h-full bg-emerald-500 transition-all" style={{ width: `${yesPercent}%` }} />
+      <div className="flex px-4 py-2 gap-1.5 mb-1">
+         <div className="h-2 flex-1 bg-white/[0.04] rounded-full overflow-hidden">
+            <div className="h-full bg-emerald-500/80 rounded-full transition-all" style={{ width: `${yesPercent}%` }} />
          </div>
-         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden flex justify-end border border-white/[0.04]">
-            <div className="h-full bg-rose-500 transition-all" style={{ width: `${noPercent}%` }} />
+         <div className="h-2 flex-1 bg-white/[0.04] rounded-full overflow-hidden flex justify-end">
+            <div className="h-full bg-rose-500/80 rounded-full transition-all" style={{ width: `${noPercent}%` }} />
          </div>
       </div>
-      <div className="flex justify-between px-3 text-[9px] text-white/50 font-medium mb-3">
-         <span className="text-emerald-500">Yes {yesPercent}%</span>
-         <span className="text-rose-500">{noPercent}% No</span>
+      <div className="flex justify-between px-4 text-[9px] font-medium mb-4" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+         <span className="text-emerald-400">Yes {yesPercent}%</span>
+         <span className="text-rose-400">{noPercent}% No</span>
       </div>
 
-      <div className="px-3 space-y-3">
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.02]">
-          <span className="text-white/50 text-[9px]">Volume</span>
-          <span className="text-foreground font-medium font-mono tabular-nums">{formatVolumeDisplay(market.volume || 0)}</span>
-        </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.02]">
-          <span className="text-white/50 text-[9px]">24h Change</span>
-          <span className={cn("font-medium font-mono tabular-nums", market.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market.change_pct || "--"}</span>
-        </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.02]">
-          <span className="text-white/50 text-[9px]">End Date</span>
-          <span className="text-foreground font-medium font-mono tabular-nums">{market.end_date || "--"}</span>
-        </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.02]">
-          <span className="text-white/50 text-[9px]">Category</span>
-          <span className="text-foreground font-medium">{market.category || "--"}</span>
-        </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.02]">
-          <span className="text-white/50 text-[9px]">Event</span>
-          <span className="text-foreground font-medium text-right max-w-[60%] truncate">{market.event_title || "--"}</span>
-        </div>
+      <div className="px-4 space-y-0">
+        {[
+          { label: "Volume", value: formatVolumeDisplay(market.volume || 0) },
+          { label: "24h Change", value: market.change_pct || "--", color: market.change_pct?.startsWith('+') ? "text-emerald-400" : "text-rose-400" },
+          { label: "End Date", value: market.end_date || "--" },
+          { label: "Category", value: market.category || "--" },
+          { label: "Event", value: market.event_title || "--", truncate: true },
+        ].map((row) => (
+          <div key={row.label} className="flex justify-between items-center py-2">
+            <span className="text-white/30 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{row.label}</span>
+            <span className={cn("font-medium tabular-nums", row.color || "text-white/70", row.truncate && "text-right max-w-[60%] truncate")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{row.value}</span>
+          </div>
+        ))}
 
         {market.slug && (
           <a 
@@ -615,7 +607,8 @@ function MarketInfoPanel({ market }: { market: any }) {
             href={`https://polymarket.com/event/${market.event_slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full text-center py-2 mt-2 border border-white/[0.04] rounded-lg text-[10px] text-white/50 hover:text-foreground hover:bg-white/[0.06] transition-colors"
+            className="block w-full text-center py-2 mt-3 bg-white/[0.03] rounded-lg text-[10px] text-white/40 hover:text-white/80 hover:bg-white/[0.06] transition-colors"
+            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
           >
             View on Polymarket
           </a>
@@ -631,19 +624,19 @@ function TradeRedirectPanel({ market }: { market?: any }) {
     : "https://polymarket.com";
   
   return (
-    <div className="flex-1 bg-background flex flex-col h-full border-l border-white/[0.04] shrink-0">
-      <div className="border-b border-white/[0.04] py-3 px-4">
-         <span className="text-xs font-semibold text-foreground">Trade</span>
+    <div className="flex-1 bg-white/[0.01] flex flex-col h-full shrink-0">
+      <div className="py-3 px-4">
+         <span className="text-xs font-semibold text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade</span>
       </div>
 
       <div className="p-4 flex flex-col h-full items-center justify-center text-center">
          <div className="space-y-4 max-w-[240px]">
-            <div className="w-10 h-10 mx-auto bg-white/[0.04] rounded-lg flex items-center justify-center border border-white/[0.04]">
-               <Globe className="w-5 h-5 text-white/50" />
+            <div className="w-10 h-10 mx-auto bg-white/[0.04] rounded-xl flex items-center justify-center">
+               <Globe className="w-5 h-5 text-white/30" />
             </div>
             <div className="space-y-2">
-               <p className="text-xs text-foreground font-medium">Trade on Polymarket</p>
-               <p className="text-[10px] text-white/50 leading-relaxed">
+               <p className="text-xs text-white/80 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade on Polymarket</p>
+               <p className="text-[10px] text-white/30 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                   Place bets directly on Polymarket's platform. We provide the analysis — they handle the trading.
                </p>
             </div>
@@ -652,12 +645,13 @@ function TradeRedirectPanel({ market }: { market?: any }) {
                href={polymarketUrl}
                target="_blank"
                rel="noopener noreferrer"
-               className="flex items-center justify-center gap-2 w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm rounded-lg transition-colors"
+               className="flex items-center justify-center gap-2 w-full bg-white/90 text-black hover:bg-white font-bold h-10 text-sm rounded-xl transition-colors"
+               style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
             >
                <Globe className="w-4 h-4" />
                Open Polymarket
             </a>
-            <p className="text-[9px] text-white/50">
+            <p className="text-[9px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                Opens in a new tab
             </p>
          </div>
@@ -1668,47 +1662,49 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const changeVal = parseFloat(changePct.replace('%', '')) || 0;
    const isPositive = chartMode === "YES" ? changeVal >= 0 : changeVal <= 0;
 
+   const mainLineColor = chartMode === "YES" ? "#10b981" : "#f43f5e";
+   const chartGradientId = "market-chart-gradient";
+
    return (
       <div className="flex flex-col h-full overflow-hidden transition-colors duration-300">
         
-        {/* Top Header Bar */}
-        <div className="border-b border-white/[0.04] shrink-0 px-3 sm:px-4 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between">
-           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-              <button data-testid="button-back" onClick={onBack} className="p-1 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.04] transition-colors shrink-0">
-                 <ArrowLeft className="w-4 h-4 text-white/30" />
+        <div className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between bg-white/[0.01]">
+           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <button data-testid="button-back" onClick={onBack} className="p-1.5 hover:bg-white/[0.04] rounded-lg transition-colors shrink-0">
+                 <ArrowLeft className="w-4 h-4 text-white/25" />
               </button>
               {market?.icon && (
-              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/[0.03] flex items-center justify-center border border-white/[0.04] overflow-hidden shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/[0.03] flex items-center justify-center rounded-lg overflow-hidden shrink-0">
                  <img src={market.icon} className="w-4 h-4 sm:w-5 sm:h-5 object-contain" alt="market icon" />
               </div>
               )}
               <div className="min-w-0 flex-1">
                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-xs sm:text-sm text-white/90 truncate">{market?.event_title || market?.name || "Loading..."}</span>
-                    <span className="bg-white/[0.05] px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/40 border border-white/[0.04] rounded-lg shrink-0">{market?.category || "..."}</span>
+                    <span className="font-medium text-xs sm:text-sm text-white/90 truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.event_title || market?.name || "Loading..."}</span>
+                    <span className="bg-white/[0.04] px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/30 rounded-md shrink-0">{market?.category || "..."}</span>
                  </div>
                  {market?.event_title && market.event_title !== market.name && (
-                   <div className="text-[10px] sm:text-xs text-white/30 mt-0.5 truncate">{market.name}</div>
+                   <div className="text-[10px] sm:text-xs text-white/25 mt-0.5 truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market.name}</div>
                  )}
               </div>
-              <div className="flex gap-1 shrink-0 h-7">
-                 <span className="bg-emerald-500/10 text-emerald-600 px-2 sm:px-3 text-[10px] sm:text-xs font-semibold border border-emerald-500/20 font-mono flex items-center" data-testid="text-yes-price">YES {market ? `${market.yes_price}%` : "--"}</span>
-                 <span className="bg-rose-500/10 text-rose-500 px-2 sm:px-3 text-[10px] sm:text-xs font-medium border border-rose-500/20 font-mono flex items-center" data-testid="text-no-price">NO {market ? `${market.no_price}%` : "--"}</span>
+              <div className="flex gap-1.5 shrink-0">
+                 <span className="bg-emerald-500/8 text-emerald-500 px-2.5 py-1 text-[10px] sm:text-xs font-semibold rounded-lg flex items-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="text-yes-price">YES {market ? `${market.yes_price}%` : "--"}</span>
+                 <span className="bg-rose-500/8 text-rose-400 px-2.5 py-1 text-[10px] sm:text-xs font-medium rounded-lg flex items-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="text-no-price">NO {market ? `${market.no_price}%` : "--"}</span>
               </div>
            </div>
 
-           <div className="hidden lg:flex items-center gap-8 text-[11px] text-white/30 font-mono">
+           <div className="hidden lg:flex items-center gap-8 text-[11px] text-white/30">
               <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/25 mb-0.5">End Date</span>
-                 <span className="text-white/80 font-bold tabular-nums">{market?.end_date || "--"}</span>
+                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>End Date</span>
+                 <span className="text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.end_date || "--"}</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/25 mb-0.5">Total Vol</span>
-                 <span className="text-white/80 font-bold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span>
+                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Total Vol</span>
+                 <span className="text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market ? formatVolumeDisplay(market.volume) : "--"}</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/25 mb-0.5">Change</span>
-                 <span className={cn("font-bold tabular-nums", isPositive ? "text-emerald-500" : "text-rose-500")}>{market?.change_pct || "--"}</span>
+                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Change</span>
+                 <span className={cn("font-semibold tabular-nums", isPositive ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.change_pct || "--"}</span>
               </div>
            </div>
 
@@ -1718,75 +1714,71 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                   href={`https://polymarket.com/event/${market.event_slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/[0.04] rounded-lg text-xs text-white/30 hover:text-white/90 hover:bg-white/[0.03] transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.03] rounded-lg text-xs text-white/30 hover:text-white/80 hover:bg-white/[0.06] transition-colors"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   Polymarket
                 </a>
               )}
-              <button className="p-1.5 hover:bg-white/[0.05] text-white/30 hover:text-white/90 transition-colors" onClick={() => { toast({ title: "Display Settings", description: "Market display settings including chart type and color themes will be available in a future update." }); }}><Settings className="w-4 h-4" /></button>
+              <button className="p-1.5 hover:bg-white/[0.04] rounded-lg text-white/20 hover:text-white/70 transition-colors" onClick={() => { toast({ title: "Display Settings", description: "Market display settings including chart type and color themes will be available in a future update." }); }}><Settings className="w-4 h-4" /></button>
            </div>
         </div>
 
-        {/* Main Workspace */}
         <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-auto lg:overflow-hidden">
-           {/* Left Section (Chart + Bottom Panel) */}
            <div className="flex flex-col flex-1 min-w-0">
-              {/* Chart Section */}
-              <div className="flex-[3] border-b border-white/[0.04] relative flex flex-col">
-                 {/* Chart Toolbar */}
-                 <div className="h-10 border-b border-white/[0.04] flex items-center px-2 sm:px-4 gap-2 sm:gap-4 bg-white/[0.02] overflow-x-auto no-scrollbar">
-                    <div className="flex items-center p-0.5 border border-white/[0.04] shrink-0">
+              <div className="flex-[3] relative flex flex-col">
+                 <div className="h-10 flex items-center px-3 sm:px-5 gap-3 sm:gap-4 overflow-x-auto no-scrollbar">
+                    <div className="flex items-center gap-0.5 bg-white/[0.03] rounded-lg p-0.5 shrink-0">
                        {["1H", "4H", "1D", "1W", "1M", "3M", "ALL"].map((tf) => (
                           <button 
                              key={tf} 
                              data-testid={`button-timeframe-${tf}`}
                              onClick={() => setTimeframe(tf)}
-                             className={cn("px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-all font-mono", timeframe === tf ? "bg-white/10 text-white" : "text-white/30 hover:text-white/90")}
+                             className={cn("px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-all rounded-md", timeframe === tf ? "bg-white/[0.08] text-white shadow-sm" : "text-white/25 hover:text-white/70")}
+                             style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                           >{tf}</button>
                        ))}
                     </div>
-                    <div className="w-px h-4 bg-white/[0.06] shrink-0" />
-                    <div className="flex items-center p-0.5 border border-white/[0.04] shrink-0">
+                    <div className="flex items-center gap-0.5 bg-white/[0.03] rounded-lg p-0.5 shrink-0">
                        <button 
                           data-testid="button-chart-yes"
                           onClick={() => setChartMode("YES")}
-                          className={cn("px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-all font-mono", chartMode === "YES" ? "bg-emerald-500/20 text-emerald-600 border border-emerald-500/30" : "text-white/30 hover:text-white/90 border border-transparent")}
+                          className={cn("px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-all rounded-md", chartMode === "YES" ? "bg-emerald-500/15 text-emerald-400" : "text-white/25 hover:text-white/70")}
+                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                        >YES</button>
                        <button 
                           data-testid="button-chart-no"
                           onClick={() => setChartMode("NO")}
-                          className={cn("px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-all font-mono", chartMode === "NO" ? "bg-rose-500/20 text-rose-500 border border-rose-500/30" : "text-white/30 hover:text-white/90 border border-transparent")}
+                          className={cn("px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-all rounded-md", chartMode === "NO" ? "bg-rose-500/15 text-rose-400" : "text-white/25 hover:text-white/70")}
+                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                        >NO</button>
                     </div>
-                    <div className="w-px h-4 bg-white/[0.06] shrink-0 hidden sm:block" />
                     <div className="hidden sm:flex items-center gap-1 shrink-0">
-                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-white/[0.05] text-white/30 hover:text-white/90 text-xs font-medium transition-colors" onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
+                       <button className="flex items-center gap-1.5 px-2.5 py-1 hover:bg-white/[0.04] rounded-lg text-white/20 hover:text-white/60 text-[11px] font-medium transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
                        </button>
                     </div>
                  </div>
 
-                 <div className="flex-1 relative p-2">
-                    {/* Price Info Overlay */}
-                    <div className="absolute top-4 left-4 z-10">
+                 <div className="flex-1 relative px-3 sm:px-5 pb-2">
+                    <div className="absolute top-4 left-5 sm:left-7 z-10">
                        <div className="flex items-baseline gap-3">
-                          <span className="text-3xl font-bold text-white/90 tabular-nums tracking-tight font-mono">{currentPrice}%</span>
-                          <span className={cn("text-sm font-medium tabular-nums font-mono", isPositive ? "text-emerald-600" : "text-rose-600")}>{changePct}</span>
+                          <span className="text-3xl font-bold text-white/90 tabular-nums tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{currentPrice}%</span>
+                          <span className={cn("text-sm font-medium tabular-nums", isPositive ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{changePct}</span>
                        </div>
-                       <div className="text-xs text-white/30 mt-1">{market?.name || chartMode} — {chartMode} Price</div>
+                       <div className="text-[11px] text-white/25 mt-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.name || chartMode} — {chartMode} Price</div>
                        {siblingMarkets.length > 0 && (
                          <div className="flex flex-wrap items-center gap-3 mt-2">
-                           <span className="flex items-center gap-1.5 text-[9px] font-mono">
-                             <span className="w-3 h-[2px] shrink-0" style={{ background: chartMode === "YES" ? "#00d4aa" : "#ff6b6b" }} />
-                             <span className="text-white/60 truncate max-w-[100px]">{market?.name}</span>
+                           <span className="flex items-center gap-1.5 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                             <span className="w-3 h-[2px] rounded-full shrink-0" style={{ background: mainLineColor }} />
+                             <span className="text-white/50 truncate max-w-[100px]">{market?.name}</span>
                            </span>
                            {siblingMarkets.map((sib: any, idx: number) => (
-                             <span key={sib.id} className="flex items-center gap-1.5 text-[9px] font-mono">
-                               <span className="w-3 h-[2px] shrink-0" style={{ background: siblingColors[idx % siblingColors.length] }} />
-                               <span className="text-white/60 truncate max-w-[100px]">{sib.name}</span>
-                               <span className="text-white/30 tabular-nums">{sib.yes_price}%</span>
+                             <span key={sib.id} className="flex items-center gap-1.5 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                               <span className="w-3 h-[2px] rounded-full shrink-0" style={{ background: siblingColors[idx % siblingColors.length] }} />
+                               <span className="text-white/50 truncate max-w-[100px]">{sib.name}</span>
+                               <span className="text-white/25 tabular-nums">{sib.yes_price}%</span>
                              </span>
                            ))}
                          </div>
@@ -1794,15 +1786,22 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                     </div>
 
                     {isChartLoading ? (
-                      <div className="flex items-center justify-center h-full text-white/30 text-sm animate-pulse">Loading price history from Polymarket...</div>
+                      <div className="flex items-center justify-center h-full text-white/25 text-sm animate-pulse" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading price history...</div>
                     ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                       <LineChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                          <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={true} horizontal={true} strokeDasharray="" />
+                       <AreaChart data={chartData} margin={{ top: 60, right: 10, left: 0, bottom: 0 }}>
+                          <defs>
+                            <linearGradient id={chartGradientId} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={mainLineColor} stopOpacity={0.15} />
+                              <stop offset="50%" stopColor={mainLineColor} stopOpacity={0.05} />
+                              <stop offset="100%" stopColor={mainLineColor} stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid stroke="rgba(255,255,255,0.02)" vertical={false} horizontal={true} strokeDasharray="" />
                           <XAxis 
                              dataKey="label" 
-                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)'}} 
-                             axisLine={{stroke: 'rgba(255,255,255,0.08)'}} 
+                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.15)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
+                             axisLine={false} 
                              tickLine={false}
                              interval={Math.floor(chartData.length / 6)}
                              height={25}
@@ -1810,40 +1809,43 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           <YAxis 
                              domain={['auto', 'auto']} 
                              orientation="right" 
-                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-mono)'}} 
-                             axisLine={{stroke: 'rgba(255,255,255,0.08)'}} 
+                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.15)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
+                             axisLine={false} 
                              tickLine={false}
                              width={40}
                              tickFormatter={(value) => `${value}%`}
                           />
                           <Tooltip 
                              contentStyle={{
-                                background: 'rgba(0,0,0,0.92)', 
-                                border: '1px solid rgba(255,255,255,0.12)', 
-                                borderRadius: '0px',
-                                fontSize: '10px',
-                                fontFamily: 'var(--font-mono)',
-                                padding: '6px 8px',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                                background: 'rgba(0,0,0,0.75)', 
+                                border: 'none', 
+                                borderRadius: '10px',
+                                fontSize: '11px',
+                                fontFamily: 'system-ui, -apple-system, sans-serif',
+                                padding: '8px 12px',
+                                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                                backdropFilter: 'blur(12px)',
                              }}
                              labelStyle={{ display: 'none' }}
-                             itemStyle={{ color: 'rgba(255,255,255,0.8)' }}
+                             itemStyle={{ color: 'rgba(255,255,255,0.7)' }}
                              formatter={(value: number, name: string) => [`${value}%`, name]}
+                             cursor={{ stroke: 'rgba(255,255,255,0.06)', strokeWidth: 1 }}
                           />
                           
-                          <Line 
-                             type="linear" 
+                          <Area 
+                             type="monotone" 
                              dataKey="price" 
-                             stroke={chartMode === "YES" ? "#00d4aa" : "#ff6b6b"}
-                             strokeWidth={1.5} 
+                             stroke={mainLineColor}
+                             strokeWidth={2} 
+                             fill={`url(#${chartGradientId})`}
                              dot={false}
-                             activeDot={{ r: 2.5, strokeWidth: 0, fill: chartMode === "YES" ? "#00d4aa" : "#ff6b6b" }}
+                             activeDot={{ r: 3, strokeWidth: 0, fill: mainLineColor }}
                              name={market?.name || "Yes"}
                           />
                           {siblingMarkets.map((sib: any, idx: number) => (
                             <Line
                               key={sib.id}
-                              type="linear"
+                              type="monotone"
                               dataKey={`sib_${sib.id}`}
                               stroke={siblingColors[idx % siblingColors.length]}
                               strokeWidth={1.2}
@@ -1854,18 +1856,16 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                               connectNulls
                             />
                           ))}
-                       </LineChart>
+                       </AreaChart>
                     </ResponsiveContainer>
                     ) : (
-                      <div className="flex items-center justify-center h-full text-white/30 text-sm">No price history available for this market</div>
+                      <div className="flex items-center justify-center h-full text-white/25 text-sm" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No price history available for this market</div>
                     )}
                  </div>
               </div>
 
-              {/* Bottom Panel - Market Details */}
               <div className="flex-[2] flex flex-col min-h-0">
-                 {/* Tabs */}
-                 <div className="flex border-b border-white/[0.04] px-4 gap-6">
+                 <div className="flex px-5 gap-6">
                     {["Description", "Analysis", "Resolution", "Related Markets"].map((tab) => (
                        <button 
                           key={tab} 
@@ -1873,24 +1873,24 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           onClick={() => setBottomTab(tab)}
                           className={cn(
                              "py-3 text-xs font-medium transition-colors border-b-2",
-                             bottomTab === tab ? "text-white/90 border-white/60" : "text-white/30 border-transparent hover:text-white/60"
+                             bottomTab === tab ? "text-white/80 border-white/40" : "text-white/20 border-transparent hover:text-white/50"
                           )}
+                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                        >
                           {tab}
                        </button>
                     ))}
                  </div>
                  
-                 {/* Content */}
-                 <div className="flex-1 overflow-auto p-4">
+                 <div className="flex-1 overflow-auto p-5">
                     {bottomTab === "Description" && (
                       <div className="space-y-4">
-                        <div className="flex items-center gap-4 text-xs text-white/30 border-b border-white/[0.04] pb-3">
-                           <span>Volume: <span className="text-white/80 font-bold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
-                           <span>End: <span className="text-white/80 font-bold tabular-nums">{market?.end_date || "--"}</span></span>
-                           <span>Event: <span className="text-white/80 font-bold">{market?.event_title || "--"}</span></span>
+                        <div className="flex items-center gap-4 text-xs text-white/25 pb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                           <span>Volume: <span className="text-white/70 font-semibold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
+                           <span>End: <span className="text-white/70 font-semibold tabular-nums">{market?.end_date || "--"}</span></span>
+                           <span>Event: <span className="text-white/70 font-semibold">{market?.event_title || "--"}</span></span>
                         </div>
-                        <p className="text-xs text-white/50 leading-relaxed whitespace-pre-wrap">
+                        <p className="text-xs text-white/40 leading-relaxed whitespace-pre-wrap" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                           {market?.description || "No description available."}
                         </p>
                       </div>
@@ -1900,14 +1900,15 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                         {!analysisGenerated && !analysisLoading && (
                           <div className="flex flex-col items-center justify-center py-8 gap-4">
                             <div className="text-center space-y-2">
-                              <p className="text-xs text-white/50">
+                              <p className="text-xs text-white/35" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                                 Generate a neutral pricing analysis using live FPL stats, league standings, and team data.
                               </p>
                             </div>
                             <button
                               data-testid="button-generate-analysis"
                               onClick={generateAnalysis}
-                              className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 rounded-lg text-xs font-medium transition-colors"
+                              className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-xl text-xs font-medium transition-colors"
+                              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                             >
                               <Zap className="w-3.5 h-3.5" />
                               Generate Analysis
@@ -1931,7 +1932,8 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                                 <button
                                   data-testid="button-regenerate-analysis"
                                   onClick={generateAnalysis}
-                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/30 hover:text-white/90 border border-white/[0.04] rounded-lg hover:bg-white/[0.03] transition-colors"
+                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/25 hover:text-white/70 bg-white/[0.03] rounded-lg hover:bg-white/[0.06] transition-colors"
+                                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                                 >
                                   <Zap className="w-3 h-3" />
                                   Regenerate
@@ -1944,21 +1946,21 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                     )}
                     {bottomTab === "Resolution" && (
                       <div className="space-y-3">
-                        <p className="text-xs text-white/50 leading-relaxed">
+                        <p className="text-xs text-white/40 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                           This market resolves based on official results. Resolution details are included in the market description above.
                         </p>
                         <div className="grid grid-cols-2 gap-3 mt-4">
-                          <div className="border border-white/[0.04] p-3">
-                            <div className="text-[10px] text-white/25 mb-1">Outcomes</div>
+                          <div className="bg-white/[0.03] rounded-lg p-3">
+                            <div className="text-[10px] text-white/20 mb-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Outcomes</div>
                             <div className="flex gap-2">
                               {market?.outcomes?.map((o: string, i: number) => (
-                                <span key={i} className={cn("text-xs font-medium px-2 py-1 border", i === 0 ? "border-emerald-500/30 text-emerald-500" : "border-rose-500/30 text-rose-500")}>{o}</span>
+                                <span key={i} className={cn("text-xs font-medium px-2 py-1 rounded-md", i === 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{o}</span>
                               )) || <span className="text-xs text-white/30">--</span>}
                             </div>
                           </div>
-                          <div className="border border-white/[0.04] p-3">
-                            <div className="text-[10px] text-white/25 mb-1">Source</div>
-                            <span className="text-xs text-white/80 font-bold">Polymarket</span>
+                          <div className="bg-white/[0.03] rounded-lg p-3">
+                            <div className="text-[10px] text-white/20 mb-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Source</div>
+                            <span className="text-xs text-white/70 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Polymarket</span>
                           </div>
                         </div>
                       </div>
@@ -1972,10 +1974,9 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               </div>
            </div>
 
-           {/* Right Section (Market Info + Trade Ticket) */}
-           <div className="flex shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.04] w-full lg:w-[320px]">
+           <div className="flex shrink-0 w-full lg:w-[300px] bg-white/[0.015]">
                <div className="flex flex-col w-full h-full">
-                  <div className="h-1/2 flex flex-col border-b border-white/[0.04] min-h-0">
+                  <div className="h-1/2 flex flex-col min-h-0">
                      <MarketInfoPanel market={market} />
                   </div>
                   <div className="h-1/2 flex flex-col min-h-0">
@@ -1985,17 +1986,16 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
            </div>
         </div>
         
-        {/* Status Bar */}
-        <div className="h-7 border-t border-white/[0.04] flex items-center justify-between px-4 text-[10px] text-white/25 select-none font-mono">
+        <div className="h-7 bg-white/[0.01] flex items-center justify-between px-5 text-[10px] text-white/15 select-none" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-              <span className="font-medium text-emerald-600">Live</span>
-              <span className="text-white/15">•</span>
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/70"></div>
+              <span className="font-medium text-emerald-500/50">Live</span>
+              <span className="text-white/10">·</span>
               <span>Polymarket Data</span>
            </div>
            <div className="flex items-center gap-4 tabular-nums">
               <span>{market ? `${market.outcomes?.length || 2} outcomes` : "--"}</span>
-              <span className="text-white/15">v2.4.0</span>
+              <span className="text-white/10">v2.4.0</span>
            </div>
         </div>
       </div>
