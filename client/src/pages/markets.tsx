@@ -161,7 +161,7 @@ const EPL_RACE_CATEGORIES: RaceCategory[] = [
   {
     id: "top4-race",
     title: "Top 4 Race",
-    description: "Champions League qualification battle",
+    description: "Who finishes in the top four?",
     matchEventTitles: ["English Premier League - Top 4 Finish"],
   },
   {
