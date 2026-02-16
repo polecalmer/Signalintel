@@ -1411,9 +1411,6 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                 <div className="relative p-5">
                                   <div className="flex items-center gap-2 mb-4">
                                     <div className="w-2 h-2" style={{ background: color, borderRadius: "50%" }} />
-                                    <span className="text-[10px] text-white/30 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                      {marketCount} market{marketCount !== 1 ? "s" : ""}
-                                    </span>
                                   </div>
                                   <h3 className="text-[14px] font-bold text-white/85 leading-snug mb-1.5 line-clamp-2 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                                     {title !== topMarket.name ? title : topMarket.event_title || topMarket.name}
