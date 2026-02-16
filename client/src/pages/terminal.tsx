@@ -23,12 +23,11 @@ import {
   Newspaper,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const TEAM_ID_KEY = "bespoke-fpl-team-id";
-
 import { PortalLoginCard } from "@/components/PortalCard";
 import portalTerminalImg from "@/assets/images/portal-terminal.png";
 import { Terminal as TerminalIcon } from "lucide-react";
+
+const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
 function formatRankShort(rank: number): string {
   if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
