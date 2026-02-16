@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PortalCard } from "@/components/PortalCard";
-import portalScoutImg from "@/assets/images/portal-scout-aerial.jpg";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 
 interface TradeIntent {
@@ -904,17 +903,36 @@ export default function Scout() {
 
           <div className="flex-1 overflow-y-auto p-4">
             {localMessages.length === 0 && !isStreaming && (
-              <div className="flex flex-col h-full">
-                <PortalCard
-                  title="Scout AI"
-                  tagline="AI-powered match analysis & transfer recommendations"
-                  image={portalScoutImg}
-                  accentColor="#818cf8"
-                  icon={Bot}
-                  fullScreen
-                >
+              <div className="flex flex-col h-full relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-[0.04]">
+                  <svg viewBox="0 0 680 440" className="w-full max-w-2xl" fill="none" stroke="white" strokeWidth="1.5">
+                    <rect x="40" y="20" width="600" height="400" />
+                    <line x1="340" y1="20" x2="340" y2="420" />
+                    <circle cx="340" cy="220" r="60" />
+                    <circle cx="340" cy="220" r="2" fill="white" />
+                    <rect x="40" y="130" width="100" height="180" />
+                    <rect x="540" y="130" width="100" height="180" />
+                    <rect x="40" y="170" width="40" height="100" />
+                    <rect x="600" y="170" width="40" height="100" />
+                    <path d="M 140 195 A 25 25 0 0 1 140 245" />
+                    <path d="M 540 195 A 25 25 0 0 0 540 245" />
+                  </svg>
+                </div>
+
+                <div className="relative flex flex-col justify-end h-full p-6 sm:p-8">
+                  <div className="mb-auto" />
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Bot className="w-5 h-5 text-indigo-400" />
+                      <h2 className="text-xl sm:text-2xl font-bold font-mono leading-tight text-white">
+                        Scout AI
+                      </h2>
+                    </div>
+                    <p className="text-xs font-mono text-white/40">AI-powered match analysis & transfer recommendations</p>
+                  </div>
+
                   {!teamId && (
-                    <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2">
+                    <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2 mt-4">
                       <p className="text-[10px] font-mono text-amber-400/90">
                         Login on Terminal to get personalised analysis on your team and mini-leagues
                       </p>
@@ -933,7 +951,8 @@ export default function Scout() {
                       </button>
                     ))}
                   </div>
-                </PortalCard>
+                  <div className="absolute bottom-0 left-0 right-0 h-[2px]" style={{ background: "linear-gradient(to right, #818cf8, #818cf860, transparent)" }} />
+                </div>
               </div>
             )}
 
