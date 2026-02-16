@@ -180,11 +180,11 @@ export default function LandingPage() {
               <span style={{
                 display: "block",
                 color: "white",
-                fontSize: "clamp(3rem, 8vw, 6rem)",
+                fontSize: "clamp(2.25rem, 6vw, 4.5rem)",
               }}>The Intelligence</span>
               <span style={{
                 display: "block",
-                fontSize: "clamp(3rem, 8vw, 6rem)",
+                fontSize: "clamp(2.25rem, 6vw, 4.5rem)",
                 background: "linear-gradient(135deg, #a855f7, #6366f1, #3b82f6)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
