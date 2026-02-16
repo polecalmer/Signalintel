@@ -118,6 +118,8 @@ const NON_SOCCER_KEYWORDS = [
   "stanley cup", "australian open", "atp", "tennis",
   "nascar", "formula 1", "f1", "ufc", "mma", "boxing",
   "cricket", "ipl champion", "t20 world cup", "icc t20",
+  "dota", "csgo", "cs2", "counter-strike", "valorant", "league of legends",
+  "esports", "e-sports", "world series southeast asia",
   "mayoral election", "mayoral", "afa president",
   "announce his retirement", "announce her retirement",
   "knicks", "celtics", "lakers", "bulls", "nets", "76ers", "sixers",
@@ -168,9 +170,13 @@ function determineCategory(event: PolymarketEvent): string {
   const titleLower = event.title.toLowerCase();
   const allText = [...tagLabels, titleLower].join(" ");
 
-  if (allText.includes("epl") || allText.includes("english premier league") || allText.includes("premier league")) return "epl";
+  if (!isSoccerEvent(event)) return "other";
+
+  if (allText.includes("english premier league") || allText.includes("premier league")) return "epl";
   if (allText.includes("pfa player")) return "epl";
-  if (allText.includes("champions league") || allText.includes("ucl") || allText.includes("europa league") || allText.includes("uefa")) return "ucl";
+  if (/\bepl\b/.test(allText) && !allText.includes("world series")) return "epl";
+  if (allText.includes("champions league") || allText.includes("europa league") || allText.includes("uefa")) return "ucl";
+  if (/\bucl\b/.test(allText)) return "ucl";
   if (allText.includes("la liga") || allText.includes("laliga")) return "laliga";
   if (allText.includes("world cup") || allText.includes("copa america") || allText.includes("euro 20")) return "worldcup";
   if (allText.includes("mls") || allText.includes("major league soccer")) return "mls";
@@ -179,7 +185,11 @@ function determineCategory(event: PolymarketEvent): string {
   if (allText.includes("ligue 1")) return "ligue1";
   if (allText.includes("ballon d'or")) return "other";
 
-  if (EPL_TEAMS.some(team => titleLower.includes(team))) return "epl";
+  const eplTeamCount = EPL_TEAMS.filter(team => titleLower.includes(team)).length;
+  if (eplTeamCount >= 2) return "epl";
+  if (eplTeamCount === 1 && (titleLower.includes(" vs ") || titleLower.includes(" v "))) {
+    if (tagLabels.some(t => t === "soccer" || t === "epl" || t === "premier league")) return "epl";
+  }
 
   return "other";
 }
