@@ -947,9 +947,6 @@ export default function Scout() {
                         >
                           <div className="absolute inset-0 pointer-events-none" style={{ background: glows[i % glows.length] }} />
                           <div className="relative">
-                            <div className="w-9 h-9 flex items-center justify-center mb-4" style={{ background: `${accents[i % accents.length]}15`, borderRadius: "0.75rem" }}>
-                              <MessageSquare className="w-4 h-4" style={{ color: accents[i % accents.length] }} />
-                            </div>
                             <p className="text-[12px] text-white/45 group-hover:text-white/80 transition-colors duration-300 leading-relaxed uppercase tracking-wide font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                               {prompt}
                             </p>
