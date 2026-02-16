@@ -762,163 +762,109 @@ OUTPUT FORMAT (strict — no deviations):
       const zone17th = parsedStandings.length >= 17 ? parsedStandings[16].pts : 0;
       const zone18th = parsedStandings.length >= 18 ? parsedStandings[17].pts : 0;
 
-      const categoryContext = categories.map(c => {
-        const teamLines = c.markets.map(m => {
-          const s = findTeamStanding(m.name);
-          if (!s) return `  ${m.name}: ${m.yes_price}% market price`;
+      const insights: any[] = [];
 
-          let context = `  ${m.name}: ${m.yes_price}% market price | ${s.position}${ordinal(s.position)} place, ${s.pts} pts, ${s.played} played`;
+      for (const cat of categories) {
+        const teamsWithData = cat.markets
+          .map(m => ({ ...m, standing: findTeamStanding(m.name) }))
+          .filter(t => t.standing !== null) as Array<{ name: string; yes_price: number; standing: NonNullable<ReturnType<typeof findTeamStanding>> }>;
 
-          if (c.id === "title-race") {
-            if (s.position === 1) {
-              const secondPts = parsedStandings.length >= 2 ? parsedStandings[1].pts : 0;
-              context += `, ${s.pts - secondPts} points ahead of 2nd`;
-            } else {
-              context += `, ${leaderPts - s.pts} points behind 1st`;
-            }
-          } else if (c.id === "top4-race") {
-            if (s.position <= 4) {
-              context += `, ${s.pts - zone5th} points above 5th`;
-            } else {
-              context += `, ${zone4th - s.pts} points behind 4th`;
-            }
-          } else if (c.id === "relegation") {
-            if (s.position >= 18) {
-              context += `, ${zone17th - s.pts} points from safety`;
-            } else {
-              context += `, ${s.pts - zone18th} points above 18th`;
+        if (teamsWithData.length === 0) continue;
+
+        let best: { team: string; price: number; insight: string; reasoning: string; score: number } | null = null;
+
+        if (cat.id === "title-race") {
+          for (const t of teamsWithData) {
+            const gap = leaderPts - t.standing.pts;
+            const expectedPrice = t.standing.position === 1 ? 70 : Math.max(1, 50 - gap * 4);
+            const diff = expectedPrice - t.yes_price;
+            if (diff > 0 && (!best || diff > best.score)) {
+              const pos = `${t.standing.position}${ordinal(t.standing.position)}`;
+              best = {
+                team: t.name,
+                price: t.yes_price,
+                insight: t.standing.position === 1
+                  ? `${t.name} leading the league but priced at just ${t.yes_price}%.`
+                  : `${t.name} only ${gap} points behind the leaders but priced at just ${t.yes_price}%.`,
+                reasoning: `Close to leaders, very low price.`,
+                score: diff,
+              };
             }
           }
+        } else if (cat.id === "top4-race") {
+          for (const t of teamsWithData) {
+            const behindFourth = zone4th - t.standing.pts;
+            const aboveFifth = t.standing.pts - zone5th;
+            const pos = `${t.standing.position}${ordinal(t.standing.position)}`;
 
-          return context;
-        }).join("\n");
-        return `[categoryId="${c.id}"] ${c.title}:\n${teamLines}`;
-      }).join("\n\n");
-
-      const categoryIds = categories.map(c => `"${c.id}"`).join(", ");
-
-      const anthropic = new Anthropic({
-        apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-        baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-      });
-
-      const message = await anthropic.messages.create({
-        model: "claude-haiku-4-5",
-        max_tokens: 512,
-        messages: [
-          {
-            role: "user",
-            content: `Here is the ONLY data you may use. Every number in your response MUST appear verbatim in this data. If a fact is not written below, you DO NOT know it.
-
-${categoryContext}
-
-For each category, pick the team whose market price looks most misaligned with its league position. Write one calm sentence.
-
-TONE: A knowledgeable friend casually pointing something out.
-
-GOOD examples (structure only — do NOT copy these facts):
-- "[Team] only 4 points behind [leader] but priced at just 15%."
-- "[Team] sitting in 5th, 6 clear of the drop — 30% seems high."
-
-FORBIDDEN — never mention any of these unless the data above explicitly states it:
-- Games in hand
-- Goal difference
-- Form or momentum
-- Injuries or suspensions
-- Head-to-head records
-- Remaining fixtures difficulty
-- Any stat not printed above
-
-RULES:
-- ONLY reference points, position, or gap that appear in the data above.
-- CRITICAL: If you mention a team's position, it MUST exactly match the number before their name (e.g. if data says "15th place", do NOT say "4th place").
-- EXACT categoryId values: ${categoryIds}
-- Max 18 words. Natural spoken English.
-- One fact from the data — nothing else.
-- Use "behind" not "back" for points gaps.
-- No rhetorical questions, exclamation marks, ALL CAPS, or jargon.
-- Reasoning: max 6 words, referencing data above.
-
-JSON array, one per category:
-[{"categoryId":"${categories[0]?.id || "id"}","team":"Name","currentPrice":28,"direction":"undervalued","insight":"sentence","reasoning":"6 words"}]
-
-ONLY valid JSON.`
+            if (t.standing.position <= 4) {
+              const expectedMin = 40;
+              const diff = expectedMin - t.yes_price;
+              if (diff > 0 && (!best || diff > best.score)) {
+                best = {
+                  team: t.name,
+                  price: t.yes_price,
+                  insight: `${t.name} sitting ${pos}, ${aboveFifth} points above 5th, yet ${t.yes_price}% priced.`,
+                  reasoning: `Currently in top four, low price.`,
+                  score: diff,
+                };
+              }
+            } else if (t.standing.position >= 5 && t.standing.position <= 8) {
+              const diff = t.yes_price - (Math.max(5, 30 - behindFourth * 3));
+              if (diff > 10 && (!best || t.yes_price > (best?.price || 0))) {
+                best = {
+                  team: t.name,
+                  price: t.yes_price,
+                  insight: `${t.name} sitting ${pos}, ${behindFourth} behind 4th, yet ${t.yes_price}% priced.`,
+                  reasoning: `Outside top four, still highly priced.`,
+                  score: diff,
+                };
+              }
+            }
           }
-        ],
-      });
+        } else if (cat.id === "relegation") {
+          for (const t of teamsWithData) {
+            const aboveDrop = t.standing.pts - zone18th;
+            const belowSafety = zone17th - t.standing.pts;
+            const pos = `${t.standing.position}${ordinal(t.standing.position)}`;
 
-      const text = (message.content[0] as any).text || "[]";
-      let insights: any[] = [];
-      try {
-        const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-        insights = JSON.parse(cleaned);
-      } catch {
-        console.error("[mispricing] Failed to parse AI response:", text);
-        insights = [];
-      }
-
-      const hallucinationPatterns = [
-        /game[s]?\s+in\s+hand/i,
-        /goal\s+differ/i,
-        /form\b/i,
-        /momentum/i,
-        /injur/i,
-        /suspend/i,
-        /head.to.head/i,
-        /remaining\s+fix/i,
-        /run.in/i,
-        /easier\s+fix/i,
-        /harder\s+fix/i,
-      ];
-
-      const validIds = new Set(categories.map(c => c.id));
-
-      const verifyPositionClaims = (text: string, teamName: string): boolean => {
-        const standing = findTeamStanding(teamName);
-        if (!standing) return true;
-
-        const positionPatterns = [
-          /(?:sitting|sit|placed|in|at)\s+(\d+)(?:st|nd|rd|th)/gi,
-          /(\d+)(?:st|nd|rd|th)\s+(?:place|position|spot)/gi,
-          /(?:despite|despite sitting|despite being)\s+(\d+)(?:st|nd|rd|th)/gi,
-        ];
-        for (const pattern of positionPatterns) {
-          let match;
-          while ((match = pattern.exec(text)) !== null) {
-            const claimedPos = parseInt(match[1]);
-            if (claimedPos !== standing.position) {
-              console.warn(`[mispricing] Position hallucination for ${teamName}: claimed ${claimedPos}${ordinal(claimedPos)}, actual ${standing.position}${ordinal(standing.position)}`);
-              return false;
+            if (t.standing.position <= 14 && t.yes_price >= 10) {
+              const score = t.yes_price - 5;
+              if (!best || score > best.score) {
+                best = {
+                  team: t.name,
+                  price: t.yes_price,
+                  insight: `${t.name} ${pos} place, ${aboveDrop} points above the drop — ${t.yes_price}% seems high.`,
+                  reasoning: `${pos} place team, low relegation odds.`,
+                  score,
+                };
+              }
+            } else if (t.standing.position >= 18 && t.yes_price <= 60) {
+              const score = 70 - t.yes_price;
+              if (!best || score > best.score) {
+                best = {
+                  team: t.name,
+                  price: t.yes_price,
+                  insight: `${t.name} in ${pos} place, ${belowSafety} points from safety — only ${t.yes_price}% priced.`,
+                  reasoning: `Bottom placed, priced like safe team.`,
+                  score,
+                };
+              }
             }
           }
         }
-        return true;
-      };
 
-      insights = insights
-        .map((ins: any) => {
-          if (!validIds.has(ins.categoryId)) {
-            const match = categories.find(c =>
-              c.title.toLowerCase().replace(/\s+/g, "-").includes(ins.categoryId?.toLowerCase()?.replace(/\s+/g, "-")) ||
-              ins.categoryId?.toLowerCase()?.replace(/\s+/g, "-")?.includes(c.id.toLowerCase())
-            );
-            if (match) ins.categoryId = match.id;
-          }
-          return ins;
-        })
-        .filter((ins: any) => validIds.has(ins.categoryId))
-        .filter((ins: any) => {
-          const text = `${ins.insight || ""} ${ins.reasoning || ""}`;
-          const flagged = hallucinationPatterns.some(p => p.test(text));
-          if (flagged) {
-            console.warn(`[mispricing] Filtered hallucination: "${ins.insight}"`);
-          }
-          return !flagged;
-        })
-        .filter((ins: any) => {
-          const text = `${ins.insight || ""} ${ins.reasoning || ""}`;
-          return verifyPositionClaims(text, ins.team || "");
-        });
+        if (best) {
+          insights.push({
+            categoryId: cat.id,
+            team: best.team,
+            currentPrice: best.price,
+            direction: cat.id === "relegation" ? (best.price > 30 ? "overvalued" : "undervalued") : "undervalued",
+            insight: best.insight,
+            reasoning: best.reasoning,
+          });
+        }
+      }
 
       const result = { insights };
       mispricingCache.set(cacheKey, { data: result, ts: Date.now() });
