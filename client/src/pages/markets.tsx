@@ -478,8 +478,8 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
     <div
       data-testid={`card-market-${market.id}`}
       onClick={onClick}
-      className="group cursor-pointer relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
-      style={{ background: `linear-gradient(135deg, ${color}18 0%, ${color}08 100%)` }}
+      className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+      style={{ background: `linear-gradient(135deg, ${color}18 0%, ${color}08 100%)`, borderRadius: "1rem" }}
     >
       <div className="p-5 pb-3">
         <div className="flex items-start justify-between gap-3 mb-1">
@@ -1306,9 +1306,9 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             <div
                               key={fixture}
                               data-testid={`card-match-${mainMarket.id}`}
-                              className="group cursor-pointer relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+                              className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
                               onClick={() => onSelectMarket(mainMarket.id)}
-                              style={{ background: `linear-gradient(135deg, ${homeColor}35 0%, ${awayColor}25 100%)` }}
+                              style={{ background: `linear-gradient(135deg, ${homeColor}35 0%, ${awayColor}25 100%)`, borderRadius: "1rem" }}
                             >
                               <div className="p-5 pb-4">
                                 <div className="flex items-center gap-3 mb-4">
@@ -1433,9 +1433,9 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                               <div
                                 key={title}
                                 data-testid={`card-punt-${topMarket.id}`}
-                                className="group cursor-pointer rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+                                className="group cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
                                 onClick={() => onSelectMarket(topMarket.id)}
-                                style={{ background: puntGradients[idx % puntGradients.length] }}
+                                style={{ background: puntGradients[idx % puntGradients.length], borderRadius: "1rem" }}
                               >
                                 <div className="p-5">
                                   <div className="flex items-center gap-2 mb-3">
