@@ -11,6 +11,7 @@ export function PortalCard({
   stats,
   actionLabel = "Enter",
   children,
+  fullScreen = false,
 }: {
   title: string;
   tagline: string;
@@ -21,6 +22,7 @@ export function PortalCard({
   stats?: React.ReactNode;
   actionLabel?: string;
   children?: React.ReactNode;
+  fullScreen?: boolean;
 }) {
   return (
     <div
@@ -29,8 +31,8 @@ export function PortalCard({
       role={onEnter ? "button" : undefined}
       tabIndex={onEnter ? 0 : undefined}
       onKeyDown={onEnter ? (e) => { if (e.key === "Enter") onEnter(); } : undefined}
-      className={`group relative w-full overflow-hidden transition-all duration-500 ${onEnter ? "cursor-pointer" : ""}`}
-      style={{ aspectRatio: children ? undefined : "3/1" }}
+      className={`group relative w-full overflow-hidden transition-all duration-500 ${fullScreen ? "h-full" : ""} ${onEnter ? "cursor-pointer" : ""}`}
+      style={fullScreen ? undefined : { aspectRatio: children ? undefined : "3/1" }}
     >
       <img
         src={image}
@@ -48,21 +50,22 @@ export function PortalCard({
         style={{ background: `linear-gradient(to right, ${accentColor}, ${accentColor}60, transparent)` }}
       />
 
-      <div className="relative flex flex-col justify-between p-4 sm:p-5" style={children ? undefined : { height: "100%" }}>
+      <div className="relative flex flex-col justify-end h-full p-6 sm:p-8">
+        <div className="mb-auto" />
         <div>
-          <div className="flex items-center gap-2">
-            <Icon className="w-4 h-4" style={{ color: accentColor }} />
-            <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight text-white">
+          <div className="flex items-center gap-2 mb-1">
+            <Icon className="w-5 h-5" style={{ color: accentColor }} />
+            <h2 className="text-xl sm:text-2xl font-bold font-mono leading-tight text-white">
               {title}
             </h2>
           </div>
-          <p className="text-[10px] font-mono mt-0.5 text-white/40">{tagline}</p>
+          <p className="text-xs font-mono text-white/40">{tagline}</p>
         </div>
 
         {children ? (
-          <div className="mt-4">{children}</div>
+          <div className="mt-6">{children}</div>
         ) : (
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex items-end justify-between gap-4 mt-4">
             {stats && <div className="flex items-center gap-3 sm:gap-4 flex-wrap">{stats}</div>}
             {onEnter && (
               <span
@@ -89,6 +92,7 @@ export function PortalLoginCard({
   accentColor,
   icon,
   onLogin,
+  fullScreen = false,
 }: {
   title: string;
   tagline: string;
@@ -96,6 +100,7 @@ export function PortalLoginCard({
   accentColor: string;
   icon: React.ElementType;
   onLogin: (id: number) => void;
+  fullScreen?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
@@ -134,6 +139,7 @@ export function PortalLoginCard({
         image={image}
         accentColor={accentColor}
         icon={icon}
+        fullScreen={fullScreen}
         onEnter={() => setExpanded(true)}
         actionLabel="Login"
         stats={
@@ -150,6 +156,7 @@ export function PortalLoginCard({
       image={image}
       accentColor={accentColor}
       icon={icon}
+      fullScreen={fullScreen}
     >
       <div className="space-y-3">
         <div className="text-[10px] font-mono text-white/50 uppercase tracking-wider">FPL Team ID</div>

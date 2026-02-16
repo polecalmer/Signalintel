@@ -555,18 +555,15 @@ export default function Analysis() {
   if (!teamId) {
     return (
       <TerminalLayout>
-        <div className="flex items-center justify-center h-full p-6">
-          <div className="w-full max-w-3xl">
-            <PortalLoginCard
-              title="Analysis"
-              tagline="Squad intelligence & research feed"
-              image={portalResearchImg}
-              accentColor="#f59e0b"
-              icon={ClipboardList}
-              onLogin={(id) => setTeamId(id)}
-            />
-          </div>
-        </div>
+        <PortalLoginCard
+          title="Analysis"
+          tagline="Squad intelligence & research feed"
+          image={portalResearchImg}
+          accentColor="#f59e0b"
+          icon={ClipboardList}
+          onLogin={(id) => setTeamId(id)}
+          fullScreen
+        />
       </TerminalLayout>
     );
   }
