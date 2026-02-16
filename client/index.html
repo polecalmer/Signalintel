@@ -34,6 +34,17 @@
       })();
     </script>
     <div id="root"></div>
+    <script>
+      window.addEventListener('error', function(e) {
+        var root = document.getElementById('root');
+        if (root && !root.hasChildNodes()) {
+          root.innerHTML = '<div style="color:#fff;font-family:monospace;padding:40px;text-align:center"><p>Loading error: ' + (e.message || 'Unknown') + '</p><p style="color:#888;margin-top:8px">Try clearing your browser cache or opening in an incognito window.</p></div>';
+        }
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        console.error('Unhandled rejection:', e.reason);
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
