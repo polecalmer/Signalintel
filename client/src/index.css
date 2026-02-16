@@ -119,8 +119,8 @@
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 240 10% 7%;        /* Nearly invisible borders - only 3% above bg */
-  --input: 240 10% 8%;
+  --border: 240 6% 12%;        /* Soft subtle borders */
+  --input: 240 6% 14%;
   --ring: 0 0% 100%;
 
   --radius: 0.625rem;

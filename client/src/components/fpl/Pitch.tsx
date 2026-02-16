@@ -41,7 +41,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
   return (
     <div className="flex flex-col items-center group cursor-pointer relative">
 
-      <div className="absolute -top-14 opacity-0 group-hover:opacity-100 transition-all duration-150 z-30 bg-background/95 backdrop-blur-md border border-border p-2 shadow-lg rounded-lg min-w-[130px] pointer-events-none">
+      <div className="absolute -top-14 opacity-0 group-hover:opacity-100 transition-all duration-150 z-30 bg-background/95 backdrop-blur-xl border border-white/[0.06] p-2 shadow-xl shadow-black/30 rounded-xl min-w-[130px] pointer-events-none">
         <div className="flex justify-between items-center text-[9px] font-mono mb-0.5">
           <span className="text-muted-foreground uppercase">GW</span>
           <span className="text-foreground tabular-nums">{displayPoints}</span>
@@ -69,16 +69,15 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
         fixtureStartedButDidntPlay && "opacity-50"
       )}>
         <div className={cn(
-          "border bg-background/90 backdrop-blur-sm rounded-lg",
-          player.is_captain ? "border-amber-500/50"
-            : player.is_vice_captain ? "border-sky-400/40"
-            : fixtureStartedButDidntPlay ? "border-red-500/30"
-            : hasPlayed ? "border-border"
-            : "border-white/[0.05]",
+          "bg-background/80 backdrop-blur-md rounded-xl shadow-lg shadow-black/20",
+          player.is_captain ? "ring-1 ring-amber-500/40"
+            : player.is_vice_captain ? "ring-1 ring-sky-400/30"
+            : fixtureStartedButDidntPlay ? "ring-1 ring-red-500/20"
+            : "ring-1 ring-white/[0.06]",
         )}>
           {(player.is_captain || player.is_vice_captain) && (
             <div className={cn(
-              "absolute -top-0.5 -right-0.5 z-20 text-[7px] font-bold font-mono w-3.5 h-3.5 flex items-center justify-center rounded",
+              "absolute -top-0.5 -right-0.5 z-20 text-[7px] font-bold font-mono w-3.5 h-3.5 flex items-center justify-center rounded-md",
               player.is_captain ? "bg-amber-500/80 text-black" : "bg-sky-400/70 text-white"
             )}>
               {player.is_captain ? "C" : "V"}
@@ -97,7 +96,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
 
           <div className={cn(
             "px-1.5 py-1 border-t flex justify-between items-center",
-            fixtureStartedButDidntPlay ? "border-red-500/20 bg-red-950/20" : "border-border"
+            fixtureStartedButDidntPlay ? "border-red-500/10 bg-red-950/20" : "border-white/[0.04]"
           )}>
             {hasPlayed || fixtureStartedButDidntPlay ? (
               <>
@@ -137,14 +136,14 @@ export function Pitch({ picks }: PitchProps) {
 
   if (!picks || picks.length === 0) {
     return (
-      <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background border border-border rounded-xl overflow-hidden select-none flex items-center justify-center">
-        <span className="text-muted-foreground font-mono text-sm">Enter your Team ID to view your squad</span>
+      <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-white/[0.01] rounded-2xl overflow-hidden select-none flex items-center justify-center">
+        <span className="text-muted-foreground text-sm">Enter your Team ID to view your squad</span>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-background border border-border rounded-xl overflow-hidden select-none">
+    <div className="relative w-full aspect-[3/4] md:aspect-[4/3] max-w-4xl mx-auto bg-white/[0.01] rounded-2xl overflow-hidden select-none">
       <div 
         className="absolute inset-0 z-0 opacity-[0.03] dark:opacity-[0.08]"
         style={{
