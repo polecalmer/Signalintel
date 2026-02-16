@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PortalCard } from "@/components/PortalCard";
-import portalScoutImg from "@/assets/images/portal-scout.png";
+import portalScoutImg from "@/assets/images/scout-banner.png";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 
 interface TradeIntent {
