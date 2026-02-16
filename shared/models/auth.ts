@@ -22,6 +22,9 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  username: varchar("username", { length: 30 }),
+  twitterHandle: varchar("twitter_handle", { length: 50 }),
+  usernameChangesLeft: integer("username_changes_left").notNull().default(3),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
