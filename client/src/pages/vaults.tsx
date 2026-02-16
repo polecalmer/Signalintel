@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 const LINE_COLORS = [
   "#00d4aa", "#4a9eff", "#ff9f43", "#a78bfa", "#ff6b6b",
@@ -86,7 +87,7 @@ function LeagueListView({ leagues, isLoading, onSelect }: {
               <Trophy className="w-3.5 h-3.5" />
             </div>
             <div className="flex flex-col overflow-hidden">
-              <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors font-serif">{league.name}</span>
+              <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{league.name}</span>
               <span className="text-[9px] text-muted-foreground font-mono">ID: {league.id}</span>
             </div>
           </div>
@@ -174,7 +175,7 @@ function LeagueDetailView({ league, onBack }: {
             <Trophy className="w-3.5 h-3.5 text-foreground" />
           </div>
           <div>
-            <h1 className="text-xs font-semibold text-foreground font-serif uppercase tracking-wider">{league.name}</h1>
+            <h1 className="text-xs font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{league.name}</h1>
             <p className="text-[9px] text-muted-foreground font-mono uppercase">FPL League #{league.id} — Live Data</p>
           </div>
         </div>
@@ -204,7 +205,7 @@ function LeagueDetailView({ league, onBack }: {
           <div key={i} className="px-3 py-1.5 flex flex-col">
             <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-medium font-mono">{stat.label}</span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-sm font-serif font-medium text-foreground tracking-tight">{stat.value}</span>
+              <span className="text-sm font-medium text-foreground tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{stat.value}</span>
               <span className="text-[9px] font-mono text-muted-foreground">{stat.change}</span>
             </div>
           </div>
@@ -215,7 +216,7 @@ function LeagueDetailView({ league, onBack }: {
         <div className="flex-1 flex flex-col bg-background min-w-0">
           <div className="h-8 border-b border-border flex items-center justify-between px-3 bg-background">
             <div className="flex items-center gap-3">
-              <h2 className="text-xs font-bold text-foreground flex items-center gap-2 font-serif uppercase tracking-wider">
+              <h2 className="text-xs font-bold text-foreground flex items-center gap-2 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 {leagueInfo?.name || league.name}
                 <span className="text-[9px] font-normal text-muted-foreground font-mono px-1 py-0.5 bg-secondary border border-border">ID: {league.id}</span>
               </h2>
@@ -258,17 +259,17 @@ function LeagueDetailView({ league, onBack }: {
                 <div className="grid grid-cols-3 gap-4">
                   <div className="bg-background border border-border p-4">
                     <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Avg GW Points</div>
-                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 0 && currentGW > 0 ? (avgEstTotal / currentGW).toFixed(1) : "--"}</div>
+                    <div className="text-xl font-medium text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{standings.length > 0 && currentGW > 0 ? (avgEstTotal / currentGW).toFixed(1) : "--"}</div>
                     <div className="text-[10px] text-muted-foreground font-mono">per gameweek avg</div>
                   </div>
                   <div className="bg-background border border-border p-4">
                     <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Leader PPG</div>
-                    <div className="text-xl font-serif font-medium text-foreground">{currentGW > 0 ? (estLeaderTotal / currentGW).toFixed(1) : "--"}</div>
+                    <div className="text-xl font-medium text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{currentGW > 0 ? (estLeaderTotal / currentGW).toFixed(1) : "--"}</div>
                     <div className="text-[10px] text-emerald-600 font-mono">{estLeader?.entry_name}</div>
                   </div>
                   <div className="bg-background border border-border p-4">
                     <div className="text-[10px] text-muted-foreground uppercase font-mono mb-1">Competitiveness</div>
-                    <div className="text-xl font-serif font-medium text-foreground">{standings.length > 1 && estLeaderTotal > 0 ? Math.round((estLastTotal / estLeaderTotal) * 100) : 100}%</div>
+                    <div className="text-xl font-medium text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{standings.length > 1 && estLeaderTotal > 0 ? Math.round((estLastTotal / estLeaderTotal) * 100) : 100}%</div>
                     <div className="text-[10px] text-muted-foreground font-mono">last/first ratio</div>
                   </div>
                 </div>
@@ -322,7 +323,7 @@ function LeagueDetailView({ league, onBack }: {
                               <div className="flex items-center justify-between px-4 py-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 shrink-0">{team.rank}</span>
-                                  <span className="text-[10px] font-bold text-foreground truncate font-serif">{team.entry_name}</span>
+                                  <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
                                 </div>
                                 <span className="text-[10px] font-mono font-bold tabular-nums shrink-0" style={{ color: LINE_COLORS[teamIdx % LINE_COLORS.length] }}>
                                   {picks.length > 0 ? `${teamTotal}` : `${team.event_total}`} pts
@@ -664,15 +665,21 @@ function LeagueDetailView({ league, onBack }: {
 
 export default function Vaults() {
   const [selectedLeague, setSelectedLeague] = useState<LeagueInfo | null>(null);
+  const { teamId: linkedTeamId, profileLoading } = useUserProfile();
   const [teamId, setTeamId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (linkedTeamId) {
+      setTeamId(linkedTeamId);
+      localStorage.setItem(TEAM_ID_KEY, String(linkedTeamId));
+      return;
+    }
     const stored = localStorage.getItem(TEAM_ID_KEY);
     if (stored) {
       const id = parseInt(stored);
       if (!isNaN(id) && id > 0) setTeamId(id);
     }
-  }, []);
+  }, [linkedTeamId]);
 
   const { data: teamData, isLoading: teamLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -680,6 +687,16 @@ export default function Vaults() {
   });
 
   const leagues: LeagueInfo[] = teamData?.leagues || [];
+
+  if (profileLoading) {
+    return (
+      <TerminalLayout>
+        <div className="flex items-center justify-center h-full">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      </TerminalLayout>
+    );
+  }
 
   return (
     <TerminalLayout>
@@ -689,11 +706,15 @@ export default function Vaults() {
           <>
             <div className="h-9 border-b border-border flex items-center justify-between px-3 bg-background shrink-0">
               <div className="flex items-center gap-2">
-                <div className="p-1 bg-secondary border border-border">
-                  <Trophy className="w-3.5 h-3.5 text-foreground" />
+                <div className="p-1.5 flex items-center justify-center" style={{
+                  background: "linear-gradient(135deg, rgba(139,92,246,0.15), rgba(59,130,246,0.1))",
+                  borderRadius: "0.5rem",
+                  border: "1px solid rgba(139,92,246,0.15)",
+                }}>
+                  <Trophy className="w-3.5 h-3.5 text-purple-400" />
                 </div>
                 <div>
-                  <h1 className="text-xs font-semibold text-foreground font-serif uppercase tracking-wider">My Mini-Leagues</h1>
+                  <h1 className="text-xs font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>My Mini-Leagues</h1>
                   <p className="text-[9px] text-muted-foreground font-mono uppercase">
                     {teamId ? `${leagues.length} league${leagues.length !== 1 ? 's' : ''} found` : 'Log in on Terminal page to see your leagues'}
                   </p>

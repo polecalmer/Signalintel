@@ -34,7 +34,7 @@ export function PortalCard({
       tabIndex={onEnter ? 0 : undefined}
       onKeyDown={onEnter ? (e) => { if (e.key === "Enter") onEnter(); } : undefined}
       className={`group relative w-full overflow-hidden transition-all duration-500 ${fullScreen ? "h-full" : ""} ${onEnter ? "cursor-pointer" : ""}`}
-      style={fullScreen ? undefined : { aspectRatio: children ? undefined : "3/1" }}
+      style={fullScreen ? { borderRadius: "0" } : { aspectRatio: children ? undefined : "3/1", borderRadius: "1rem" }}
     >
       {image ? (
         <img
@@ -49,8 +49,8 @@ export function PortalCard({
         className="absolute inset-0"
         style={{
           background: image
-            ? `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`
-            : `linear-gradient(135deg, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0) 100%)`,
+            ? `linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.65) 50%, rgba(0,0,0,0.3) 100%)`
+            : `linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0) 100%)`,
         }}
       />
       <div
@@ -61,13 +61,19 @@ export function PortalCard({
       <div className="relative flex flex-col justify-end h-full p-6 sm:p-8">
         <div className="mb-auto" />
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Icon className="w-5 h-5" style={{ color: accentColor }} />
-            <h2 className="text-xl sm:text-2xl font-bold font-mono leading-tight text-white">
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <div className="w-8 h-8 flex items-center justify-center" style={{
+              background: `linear-gradient(135deg, ${accentColor}30, ${accentColor}15)`,
+              borderRadius: "0.5rem",
+              border: `1px solid ${accentColor}25`,
+            }}>
+              <Icon className="w-4 h-4" style={{ color: accentColor }} />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold leading-tight text-white" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.02em" }}>
               {title}
             </h2>
           </div>
-          <p className="text-xs font-mono text-white/40">{tagline}</p>
+          <p className="text-xs text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{tagline}</p>
         </div>
 
         {children ? (
@@ -77,8 +83,8 @@ export function PortalCard({
             {stats && <div className="flex items-center gap-3 sm:gap-4 flex-wrap">{stats}</div>}
             {onEnter && (
               <span
-                className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2 ml-auto"
-                style={{ color: accentColor }}
+                className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2.5 ml-auto"
+                style={{ color: accentColor, fontFamily: "system-ui, -apple-system, sans-serif" }}
               >
                 {actionLabel}
                 <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -151,7 +157,7 @@ export function PortalLoginCard({
         onEnter={() => setExpanded(true)}
         actionLabel="Login"
         stats={
-          <span className="text-[10px] font-mono text-white/40">Enter your FPL Team ID to access</span>
+          <span className="text-[10px] text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Enter your FPL Team ID to access</span>
         }
       />
     );
@@ -167,7 +173,7 @@ export function PortalLoginCard({
       fullScreen={fullScreen}
     >
       <div className="space-y-3">
-        <div className="text-[10px] font-mono text-white/50 uppercase tracking-wider">FPL Team ID</div>
+        <div className="text-[10px] text-white/50 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>FPL Team ID</div>
         <div className="flex gap-2">
           <input
             data-testid="input-team-id"
@@ -176,32 +182,42 @@ export function PortalLoginCard({
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); }}
             placeholder="e.g. 1234567"
-            className="flex-1 bg-white/[0.05] border border-white/[0.1] text-white font-mono text-xs px-3 py-2 placeholder:text-white/20 focus:outline-none focus:border-white/20"
+            className="flex-1 bg-white/[0.05] text-white text-xs px-3 py-2.5 placeholder:text-white/20 focus:outline-none transition-all"
+            style={{
+              border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: "0.625rem",
+            }}
             autoFocus
           />
           <button
             data-testid="button-login"
             onClick={handleSubmit}
             disabled={!inputValue.trim() || loading}
-            className="px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-all disabled:opacity-30 flex items-center gap-2"
-            style={{ background: `${accentColor}20`, color: accentColor, border: `1px solid ${accentColor}40` }}
+            className="px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider transition-all disabled:opacity-30 flex items-center gap-2"
+            style={{
+              background: `linear-gradient(135deg, ${accentColor}dd, ${accentColor}aa)`,
+              color: "white",
+              border: `1px solid ${accentColor}40`,
+              borderRadius: "0.625rem",
+            }}
           >
             {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
             {loading ? "Connecting" : "Enter"}
           </button>
         </div>
         {error && (
-          <div className="flex items-center gap-2 text-rose-400 text-[10px] font-mono">
+          <div className="flex items-center gap-2 text-rose-400 text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
             <AlertTriangle className="w-3 h-3 shrink-0" />
             {error}
           </div>
         )}
-        <div className="text-[9px] font-mono text-white/25">
+        <div className="text-[9px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
           Find your Team ID: fantasy.premierleague.com/entry/<span className="text-white/50">YOUR_ID</span>/event/25
         </div>
         <button
           onClick={() => setExpanded(false)}
-          className="text-[9px] font-mono text-white/30 hover:text-white/50 uppercase tracking-wider transition-colors"
+          className="text-[9px] text-white/30 hover:text-white/50 uppercase tracking-wider transition-colors"
+          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
         >
           Cancel
         </button>

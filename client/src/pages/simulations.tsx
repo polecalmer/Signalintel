@@ -6,6 +6,7 @@ import {
   Droplets,
   Filter,
   Users,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import GWSimulator from "@/components/simulations/GWSimulator";
 import TransferPlanner from "@/components/simulations/TransferPlanner";
 import LeakageDetector from "@/components/simulations/LeakageDetector";
 import SquadTestMode from "@/components/simulations/SquadTestMode";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 interface SimFixture {
   id: number;
@@ -86,20 +88,39 @@ function SimulationsLoginGate() {
   return (
     <TerminalLayout>
       <div className="flex items-center justify-center h-full bg-background">
-        <div className="w-full max-w-md p-8 border border-border bg-background text-center">
-          <div className="w-12 h-12 border border-border flex items-center justify-center mb-4 bg-secondary mx-auto">
-            <Calculator className="w-6 h-6 text-foreground" />
+        <div className="w-full max-w-md text-center" style={{
+          background: "linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))",
+          borderRadius: "1.25rem",
+          border: "1px solid rgba(255,255,255,0.1)",
+          padding: "2.5rem 2rem",
+        }}>
+          <div className="w-14 h-14 flex items-center justify-center mx-auto mb-5" style={{
+            background: "linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.15))",
+            borderRadius: "1rem",
+            border: "1px solid rgba(139,92,246,0.2)",
+          }}>
+            <Calculator className="w-7 h-7 text-purple-400" />
           </div>
-          <h1 className="text-xl font-bold font-serif text-foreground mb-2">TRANSFERS & SQUAD</h1>
-          <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-6">Login required to access transfer planning and squad tools</p>
-          <div className="border border-border p-5 mb-6">
-            <p className="text-[11px] text-muted-foreground font-mono leading-relaxed mb-4">
+          <h1 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Transfers & Squad</h1>
+          <p className="text-xs text-white/40 font-mono mb-6">Login required to access transfer planning and squad tools</p>
+          <div className="p-5 mb-6" style={{
+            background: "rgba(139,92,246,0.06)",
+            border: "1px solid rgba(139,92,246,0.12)",
+            borderRadius: "0.75rem",
+          }}>
+            <p className="text-[11px] text-white/50 font-mono leading-relaxed mb-4">
               Connect your FPL team on the Terminal page to unlock transfer planning, squad testing, leakage detection, and player projections.
             </p>
             <button
               data-testid="button-goto-terminal"
               onClick={() => navigate("/")}
-              className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm font-mono uppercase flex items-center justify-center gap-2"
+              className="w-full py-2.5 text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer"
+              style={{
+                background: "linear-gradient(135deg, rgba(139,92,246,0.85), rgba(99,102,241,0.85))",
+                borderRadius: "0.625rem",
+                color: "white",
+                border: "1px solid rgba(139,92,246,0.3)",
+              }}
             >
               Go to Terminal to Login
             </button>
@@ -111,6 +132,7 @@ function SimulationsLoginGate() {
 }
 
 function useTeamId() {
+  const { teamId: linkedTeamId, profileLoading } = useUserProfile();
   const [teamId, setTeamId] = useState<number | null>(() => {
     const stored = localStorage.getItem(TEAM_ID_KEY);
     if (stored) {
@@ -121,6 +143,11 @@ function useTeamId() {
   });
 
   useEffect(() => {
+    if (linkedTeamId) {
+      setTeamId(linkedTeamId);
+      localStorage.setItem(TEAM_ID_KEY, String(linkedTeamId));
+      return;
+    }
     const checkStorage = () => {
       const stored = localStorage.getItem(TEAM_ID_KEY);
       if (stored) {
@@ -128,6 +155,7 @@ function useTeamId() {
         if (!isNaN(id) && id > 0) setTeamId(prev => prev === id ? prev : id);
       }
     };
+    checkStorage();
     window.addEventListener("storage", checkStorage);
     window.addEventListener("focus", checkStorage);
     const interval = setInterval(checkStorage, 2000);
@@ -136,13 +164,23 @@ function useTeamId() {
       window.removeEventListener("focus", checkStorage);
       clearInterval(interval);
     };
-  }, []);
+  }, [linkedTeamId]);
 
-  return [teamId, setTeamId] as const;
+  return [teamId, setTeamId, profileLoading] as const;
 }
 
 export default function Simulations() {
-  const [teamId, setTeamId] = useTeamId();
+  const [teamId, setTeamId, profileLoading] = useTeamId();
+
+  if (profileLoading) {
+    return (
+      <TerminalLayout>
+        <div className="flex items-center justify-center h-full">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      </TerminalLayout>
+    );
+  }
 
   if (!teamId) {
     return <SimulationsLoginGate />;
