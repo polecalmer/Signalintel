@@ -1110,7 +1110,7 @@ export default function Scout() {
               </div>
             </div>
             <div className="text-[9px] text-center text-muted-foreground mt-1.5">
-              Powered by live FPL data + Polymarket odds. Upload screenshots or paste images to discuss transfers.
+              Powered by Claude + Polymarket. Upload screenshots or paste images to discuss transfers.
             </div>
           </div>
         </div>
