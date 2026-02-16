@@ -18,6 +18,7 @@ const Analysis = lazy(() => import("@/pages/research"));
 const Simulations = lazy(() => import("@/pages/simulations"));
 const History = lazy(() => import("@/pages/history"));
 const Status = lazy(() => import("@/pages/status"));
+const Settings = lazy(() => import("@/pages/settings"));
 const LandingPage = lazy(() => import("@/pages/landing"));
 
 function PageLoader() {
@@ -41,6 +42,7 @@ function AuthenticatedRouter() {
         <Route path="/vaults" component={Vaults} /> 
         <Route path="/portfolio" component={Dashboard} />
         <Route path="/status" component={Status} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>

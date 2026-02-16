@@ -9,6 +9,7 @@ export interface IAuthStorage {
   linkTeam(privyId: string, teamId: number): Promise<User | undefined>;
   incrementPromptCount(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined>;
   getPromptStatus(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined>;
+  isUsernameTaken(username: string, excludePrivyId?: string): Promise<boolean>;
   updateUsername(privyId: string, username: string): Promise<User | undefined>;
   updateTwitterHandle(privyId: string, twitterHandle: string | null): Promise<User | undefined>;
 }
@@ -79,9 +80,18 @@ class AuthStorage implements IAuthStorage {
     return user;
   }
 
+  async isUsernameTaken(username: string, excludePrivyId?: string): Promise<boolean> {
+    const results = await db.select({ id: users.id, privyId: users.privyId }).from(users).where(eq(users.username, username));
+    return results.some(r => r.privyId !== excludePrivyId);
+  }
+
   async updateUsername(privyId: string, username: string): Promise<User | undefined> {
     const existing = await this.getUserByPrivyId(privyId);
     if (!existing || existing.usernameChangesLeft <= 0) return undefined;
+    if (existing.username === username) return existing;
+
+    const taken = await this.isUsernameTaken(username, privyId);
+    if (taken) return undefined;
 
     const [updated] = await db
       .update(users)
