@@ -831,6 +831,7 @@ FORBIDDEN — never mention any of these unless the data above explicitly states
 
 RULES:
 - ONLY reference points, position, or gap that appear in the data above.
+- CRITICAL: If you mention a team's position, it MUST exactly match the number before their name (e.g. if data says "15th place", do NOT say "4th place").
 - EXACT categoryId values: ${categoryIds}
 - Max 18 words. Natural spoken English.
 - One fact from the data — nothing else.
@@ -871,6 +872,29 @@ ONLY valid JSON.`
       ];
 
       const validIds = new Set(categories.map(c => c.id));
+
+      const verifyPositionClaims = (text: string, teamName: string): boolean => {
+        const standing = findTeamStanding(teamName);
+        if (!standing) return true;
+
+        const positionPatterns = [
+          /(?:sitting|sit|placed|in|at)\s+(\d+)(?:st|nd|rd|th)/gi,
+          /(\d+)(?:st|nd|rd|th)\s+(?:place|position|spot)/gi,
+          /(?:despite|despite sitting|despite being)\s+(\d+)(?:st|nd|rd|th)/gi,
+        ];
+        for (const pattern of positionPatterns) {
+          let match;
+          while ((match = pattern.exec(text)) !== null) {
+            const claimedPos = parseInt(match[1]);
+            if (claimedPos !== standing.position) {
+              console.warn(`[mispricing] Position hallucination for ${teamName}: claimed ${claimedPos}${ordinal(claimedPos)}, actual ${standing.position}${ordinal(standing.position)}`);
+              return false;
+            }
+          }
+        }
+        return true;
+      };
+
       insights = insights
         .map((ins: any) => {
           if (!validIds.has(ins.categoryId)) {
@@ -890,6 +914,10 @@ ONLY valid JSON.`
             console.warn(`[mispricing] Filtered hallucination: "${ins.insight}"`);
           }
           return !flagged;
+        })
+        .filter((ins: any) => {
+          const text = `${ins.insight || ""} ${ins.reasoning || ""}`;
+          return verifyPositionClaims(text, ins.team || "");
         });
 
       const result = { insights };
