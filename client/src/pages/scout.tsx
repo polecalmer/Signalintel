@@ -900,14 +900,14 @@ export default function Scout() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="relative flex-1 overflow-y-auto p-4">
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+              <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[500px] h-[500px] rounded-full" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)" }} />
+              <div className="absolute bottom-[10%] left-[20%] w-[350px] h-[350px] rounded-full" style={{ background: "radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 70%)" }} />
+              <div className="absolute top-[30%] right-[10%] w-[250px] h-[250px] rounded-full" style={{ background: "radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%)" }} />
+            </div>
             {localMessages.length === 0 && !isStreaming && (
-              <div className="relative flex flex-col items-center justify-center h-full overflow-hidden">
-                <div className="absolute inset-0 pointer-events-none">
-                  <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-indigo-500/[0.07] blur-[120px]" />
-                  <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] rounded-full bg-purple-600/[0.04] blur-[100px]" />
-                  <div className="absolute top-1/3 right-0 w-[300px] h-[300px] rounded-full bg-cyan-500/[0.03] blur-[80px]" />
-                </div>
+              <div className="relative z-10 flex flex-col items-center justify-center h-full">
 
                 <div className="relative z-10 flex flex-col items-center text-center px-4 py-12 max-w-2xl mx-auto">
                   <div className="relative mb-6">
@@ -940,7 +940,8 @@ export default function Scout() {
                       <button
                         key={i}
                         data-testid={`quick-prompt-${i}`}
-                        className="text-left p-4 bg-white/[0.03] border border-white/[0.06] rounded-2xl hover:bg-white/[0.06] hover:border-indigo-400/20 hover:shadow-[0_0_30px_-5px_rgba(99,102,241,0.1)] transition-all duration-300 font-mono group"
+                        className="text-left p-4 rounded-2xl border border-white/[0.08] hover:border-indigo-400/25 transition-all duration-300 font-mono group"
+                        style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%)" }}
                         onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                       >
                         <div className="flex items-start gap-3">
