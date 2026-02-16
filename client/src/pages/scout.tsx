@@ -914,8 +914,9 @@ export default function Scout() {
                   fullScreen
                 >
                   {!teamId && (
-                    <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2">
-                      <p className="text-[10px] font-mono text-amber-400/90">
+                    <div className="backdrop-blur-md bg-white/[0.04] border border-white/[0.08] rounded-sm px-3 py-2 inline-flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-amber-400/80 shrink-0" />
+                      <p className="text-[10px] font-mono text-white/50">
                         Login on Terminal to get personalised analysis on your team and mini-leagues
                       </p>
                     </div>
@@ -925,10 +926,10 @@ export default function Scout() {
                       <button
                         key={i}
                         data-testid={`quick-prompt-${i}`}
-                        className="text-left p-2.5 border border-white/[0.06] hover:bg-white/[0.03] transition-colors text-[10px] text-white/40 hover:text-white/70 font-mono"
+                        className="text-left p-3 backdrop-blur-md bg-white/[0.03] border border-white/[0.06] rounded-sm hover:bg-white/[0.07] hover:border-white/[0.12] transition-all duration-200 text-[10px] text-white/40 hover:text-white/70 font-mono group"
                         onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                       >
-                        <MessageSquare className="w-3 h-3 mb-1 text-white/50" />
+                        <MessageSquare className="w-3 h-3 mb-1.5 text-white/20 group-hover:text-white/50 transition-colors" />
                         {prompt}
                       </button>
                     ))}
