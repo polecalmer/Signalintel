@@ -110,10 +110,10 @@ export function TeamIdModal({
             disabled={isLinking}
             className="w-full py-2.5 text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer"
             style={{
-              background: "linear-gradient(135deg, rgba(59,130,246,0.85), rgba(99,102,241,0.85))",
+              background: "linear-gradient(135deg, rgba(29,78,216,0.85), rgba(37,99,235,0.85))",
               borderRadius: "0.625rem",
               color: "white",
-              border: "1px solid rgba(59,130,246,0.3)",
+              border: "1px solid rgba(29,78,216,0.3)",
               opacity: isLinking ? 0.7 : 1,
             }}
             data-testid="button-link-team"
