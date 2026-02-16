@@ -43,9 +43,9 @@ interface NavItemProps {
 
 const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavItemProps) => (
   <Link href={href} onClick={onClick} className={cn(
-      "flex items-center gap-3 px-4 py-3 transition-all duration-150 group cursor-pointer border-b border-transparent mx-0 rounded-none",
+      "flex items-center gap-3 px-4 py-2.5 transition-all duration-150 group cursor-pointer mx-1.5 my-0.5 rounded-lg",
       active 
-        ? "bg-secondary text-foreground border-b-foreground font-bold" 
+        ? "bg-secondary text-foreground font-bold" 
         : "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
       collapsed && "justify-center px-2"
     )}>
@@ -129,21 +129,21 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground font-mono selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
       
-      <header className="h-12 bg-background border-b border-border flex items-center justify-between px-3 sm:px-4 shrink-0 z-50 transition-colors duration-300">
+      <header className="h-12 bg-background/95 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between px-3 sm:px-4 shrink-0 z-50 transition-colors duration-300">
          <div className="flex items-center gap-2 sm:gap-4">
             <button 
-              className="md:hidden p-1.5 -ml-1 hover:bg-secondary transition-colors"
+              className="md:hidden p-1.5 -ml-1 hover:bg-secondary rounded-lg transition-colors"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               data-testid="button-mobile-menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
             <div className="flex items-center gap-2">
-               <div className="w-5 h-5 sm:w-6 sm:h-6 border border-foreground flex items-center justify-center">
-                  <div className="w-3 h-3 sm:w-4 sm:h-4 bg-foreground transform rotate-45" />
+               <div className="w-5 h-5 sm:w-6 sm:h-6 border border-foreground rounded-md flex items-center justify-center">
+                  <div className="w-3 h-3 sm:w-4 sm:h-4 bg-foreground transform rotate-45 rounded-sm" />
                </div>
-               <span className="font-serif font-medium text-base sm:text-lg tracking-tight text-foreground">Signal</span>
-               <span className="text-[9px] sm:text-[10px] uppercase border border-foreground px-1 font-mono text-foreground">Beta</span>
+               <span className="font-medium text-base sm:text-lg tracking-tight text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
+               <span className="text-[9px] sm:text-[10px] uppercase border border-foreground/50 px-1.5 py-0.5 rounded-md font-mono text-foreground/70">Beta</span>
             </div>
          </div>
 
@@ -151,8 +151,8 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              <Link
                href="/status"
                className={cn(
-                 "p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border",
-                 location === "/status" && "bg-secondary border-border"
+                 "p-1.5 hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-white/10",
+                 location === "/status" && "bg-secondary border-white/10"
                )}
                data-testid="button-status"
              >
@@ -160,12 +160,12 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              </Link>
              <button 
                onClick={() => setIsDark(!isDark)}
-               className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
+               className="p-1.5 hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-white/10"
                data-testid="button-theme-toggle"
              >
                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
              </button>
-             <div className="hidden sm:block h-6 w-px bg-foreground" />
+             <div className="hidden sm:block h-6 w-px bg-white/10" />
              {!authLoading && (
                isLoggedIn && user ? (
                  <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                    </div>
                    <button
                      onClick={() => logout()}
-                     className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
+                     className="p-1.5 hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-white/10"
                      data-testid="button-logout"
                      title="Log out"
                    >
@@ -191,7 +191,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                ) : (
                  <button
                    onClick={() => login()}
-                   className="flex items-center gap-1.5 px-2 py-1 text-xs font-mono uppercase tracking-wider hover:bg-secondary transition-colors border border-border"
+                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono uppercase tracking-wider hover:bg-secondary transition-colors border border-white/10 rounded-lg"
                    data-testid="button-login"
                  >
                    <LogIn className="w-3.5 h-3.5" />
@@ -209,7 +209,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
         <div className="md:hidden fixed inset-0 top-12 z-40" onClick={() => setMobileMenuOpen(false)}>
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <nav 
-            className="absolute left-0 top-0 bottom-0 w-64 bg-background border-r border-border flex flex-col overflow-y-auto"
+            className="absolute left-0 top-0 bottom-0 w-64 bg-background/95 backdrop-blur-md border-r border-white/[0.06] flex flex-col overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex-1 py-2">
@@ -230,7 +230,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1 overflow-hidden">
         <aside className={cn(
-          "hidden md:flex bg-background border-r border-border flex-col transition-all duration-300",
+          "hidden md:flex bg-background/80 backdrop-blur-sm border-r border-white/[0.06] flex-col transition-all duration-300",
           sidebarCollapsed ? "w-14" : "w-52"
         )}>
           <div className="flex-1 py-4 space-y-0">
@@ -248,7 +248,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
           <button 
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="h-10 border-t border-border flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
+            className="h-10 border-t border-white/[0.06] flex items-center justify-center text-foreground hover:bg-secondary rounded-t-lg transition-colors"
           >
             <ChevronRight className={cn("w-4 h-4 transition-transform", sidebarCollapsed ? "" : "rotate-180")} />
           </button>
@@ -257,7 +257,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
             {children}
 
-            <div className="flex h-9 border-t border-border bg-background shrink-0 items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2">
+            <div className="flex h-9 border-t border-white/[0.06] bg-background/95 backdrop-blur-sm shrink-0 items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2">
               {SECONDARY_NAV_ITEMS.map(item => {
                 const Icon = item.icon;
                 const isActive = location === item.href;
@@ -267,7 +267,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     data-testid={`button-secondary-nav-${item.label.toLowerCase().replace(/\s/g, "-")}`}
                     className={cn(
-                      "flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 transition-all text-[9px] sm:text-[10px] font-mono uppercase tracking-wider",
+                      "flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-all text-[9px] sm:text-[10px] font-mono uppercase tracking-wider",
                       isActive
                         ? "text-foreground bg-secondary font-bold"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"

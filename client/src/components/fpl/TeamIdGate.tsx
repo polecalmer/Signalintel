@@ -38,13 +38,13 @@ export function TeamIdGate({ onLogin, title, subtitle }: { onLogin: (id: number)
   return (
     <TerminalLayout>
       <div className="flex items-center justify-center h-full bg-background">
-        <div className="w-full max-w-md p-8 border border-border bg-background">
+        <div className="w-full max-w-md p-8 border border-white/[0.08] bg-background/80 backdrop-blur-sm rounded-2xl">
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold font-serif text-foreground mb-2">{title || "SIGNAL TERMINAL"}</h1>
+            <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{title || "SIGNAL TERMINAL"}</h1>
             <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider">{subtitle || "FPL Analytics Dashboard"}</p>
           </div>
 
-          <div className="border border-border p-6 mb-6">
+          <div className="border border-white/[0.06] rounded-xl p-6 mb-6">
             <div className="text-[10px] font-mono uppercase text-muted-foreground mb-4 tracking-wider">Enter your FPL Team ID to continue</div>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -55,7 +55,7 @@ export function TeamIdGate({ onLogin, title, subtitle }: { onLogin: (id: number)
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="e.g. 1234567"
-                  className="w-full bg-background border border-border px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-foreground transition-colors"
+                  className="w-full bg-background border border-white/[0.08] rounded-lg px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-foreground transition-colors"
                   autoFocus
                 />
               </div>
@@ -69,7 +69,7 @@ export function TeamIdGate({ onLogin, title, subtitle }: { onLogin: (id: number)
                 data-testid="button-login"
                 type="submit"
                 disabled={loading}
-                className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-none text-sm font-mono uppercase"
+                className="w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 rounded-lg text-sm font-mono uppercase"
               >
                 {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Connecting...</> : "Connect"}
               </Button>

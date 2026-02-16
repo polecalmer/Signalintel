@@ -49,7 +49,7 @@ export function MarketsTickerWidget() {
             onClick={() => navigate("/markets")}
           >
             <div className="flex-1 min-w-0">
-              <div className="text-[11px] font-bold font-serif text-foreground truncate">{m.name}</div>
+              <div className="text-[11px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{m.name}</div>
               <div className="text-[9px] font-mono text-muted-foreground">
                 Vol: {m.volume >= 1_000_000 ? `$${(m.volume / 1_000_000).toFixed(1)}M` : m.volume >= 1_000 ? `$${(m.volume / 1_000).toFixed(0)}K` : `$${m.volume}`}
               </div>

@@ -43,7 +43,7 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
 
   if (!leagues || leagues.length <= 1) {
     return (
-      <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 font-serif text-foreground">
+      <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
         <Crown className="w-3 h-3 text-foreground" /> {leagueName}
       </h2>
     );
@@ -54,14 +54,14 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
       <button
         data-testid="button-league-selector"
         onClick={() => setOpen(!open)}
-        className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 font-serif text-foreground hover:text-primary transition-colors"
+        className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
       >
         <Crown className="w-3 h-3" />
         <span className="max-w-[140px] truncate">{leagueName}</span>
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background border border-border shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background/95 backdrop-blur-md border border-white/10 shadow-lg rounded-xl max-h-60 overflow-y-auto overflow-hidden">
           {leagues.map((league) => (
             <button
               key={league.id}
@@ -195,7 +195,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
                   <div className="flex flex-col overflow-hidden px-2 py-1 border-r border-border">
-                    <span className="text-[10px] font-bold text-foreground truncate font-serif">{team.entry_name}</span>
+                    <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
                     <span className="text-[8px] text-muted-foreground/60 truncate font-mono">{team.player_name}</span>
                   </div>
                   <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 border-r border-border tabular-nums">{team.event_total}</div>

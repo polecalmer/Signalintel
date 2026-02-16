@@ -243,7 +243,7 @@ export default function Portfolio() {
               <div className="p-1.5 bg-secondary border border-border">
                 <Wallet className="w-4 h-4 text-foreground" />
               </div>
-              <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">
+              <h1 className="text-sm font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 Portfolio
               </h1>
             </div>
@@ -268,7 +268,7 @@ export default function Portfolio() {
               <div className="p-1.5 bg-secondary border border-border">
                 <Wallet className="w-4 h-4 text-foreground" />
               </div>
-              <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">
+              <h1 className="text-sm font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 Portfolio
               </h1>
             </div>
@@ -281,7 +281,7 @@ export default function Portfolio() {
               <div className="p-4 border border-border bg-secondary/5 inline-block mb-4">
                 <Activity className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h2 className="text-lg font-serif font-bold text-foreground mb-2 uppercase tracking-wider">
+              <h2 className="text-lg font-bold text-foreground mb-2 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 No Trade Activity Yet
               </h2>
               <p className="text-sm font-mono text-muted-foreground leading-relaxed mb-6">
@@ -313,7 +313,7 @@ export default function Portfolio() {
             <div className="p-1.5 bg-secondary border border-border">
               <Wallet className="w-4 h-4 text-foreground" />
             </div>
-            <h1 className="text-sm font-semibold text-foreground font-serif uppercase tracking-wider">
+            <h1 className="text-sm font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
               Portfolio
             </h1>
           </div>

@@ -58,19 +58,19 @@ export function EdgeSignalsWidget() {
         >
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold font-serif text-foreground">{s.player_name}</span>
+              <span className="text-xs font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{s.player_name}</span>
               <span className="text-[9px] font-mono text-muted-foreground uppercase">{s.player_team}</span>
               <span className={cn(
-                "text-[8px] font-mono px-1 py-0.5 border",
-                s.position === "FWD" ? "text-red-400 border-red-500/30" :
-                s.position === "MID" ? "text-blue-400 border-blue-500/30" :
-                s.position === "DEF" ? "text-emerald-400 border-emerald-500/30" :
-                "text-amber-400 border-amber-500/30"
+                "text-[8px] font-mono px-1.5 py-0.5 border rounded-md",
+                s.position === "FWD" ? "text-red-400 border-red-500/30 bg-red-500/5" :
+                s.position === "MID" ? "text-blue-400 border-blue-500/30 bg-blue-500/5" :
+                s.position === "DEF" ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/5" :
+                "text-amber-400 border-amber-500/30 bg-amber-500/5"
               )}>{s.position}</span>
             </div>
 
             <div className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 border text-[10px] font-mono font-bold",
+              "flex items-center gap-1 px-1.5 py-0.5 border rounded-md text-[10px] font-mono font-bold",
               s.edge_pct > 0
                 ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/5"
                 : "text-red-400 border-red-500/30 bg-red-500/5"
@@ -82,7 +82,7 @@ export function EdgeSignalsWidget() {
 
           <div className="flex items-center gap-3 mb-1.5">
             <div className="flex-1">
-              <div className="h-1.5 w-full bg-secondary/30 relative overflow-hidden">
+              <div className="h-1.5 w-full bg-secondary/30 rounded-full relative overflow-hidden">
                 <div
                   className="absolute top-0 bottom-0 bg-muted-foreground/40"
                   style={{ left: 0, width: `${s.market_prob}%` }}
