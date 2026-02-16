@@ -86,9 +86,9 @@ function renderMarkdown(text: string) {
 
     if (headerMatch) {
       const level = headerMatch[1].length;
-      const cls = level === 1 ? "text-xs font-bold" : "text-[11px] font-bold uppercase tracking-wide";
+      const cls = level === 1 ? "text-xs font-bold" : "text-[11px] font-semibold";
       elements.push(
-        <div key={i} className={cn(cls, "text-foreground mt-2 mb-1 font-mono flex items-center gap-1.5")}>
+        <div key={i} className={cn(cls, "text-foreground mt-2 mb-1 flex items-center gap-1.5")}>
           <div className="w-0.5 h-2.5 bg-foreground" />
           {headerMatch[2]}
         </div>
@@ -147,14 +147,14 @@ function MiniMarketCard({ data }: { data: Record<string, string> }) {
       <div className="px-2.5 py-2">
         <div className="text-[10px] font-semibold text-foreground/85">{data.market}</div>
         {data.edge && (
-          <div className="text-[9px] font-mono mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>Edge <span className="text-emerald-400 font-bold">{data.edge}</span></div>
+          <div className="text-[9px] font-mono tabular-nums mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>Edge <span className="text-emerald-400 font-bold">{data.edge}</span></div>
         )}
         <div className="flex items-center gap-2 mt-1.5">
           {(yesPrice > 0 || noPrice > 0) && (
             <>
-              <span className="text-[10px] font-mono font-bold text-emerald-400">{yesPrice > 0 ? `${(yesPrice * 100).toFixed(0)}¢` : "—"}</span>
+              <span className="text-[10px] font-mono tabular-nums font-bold text-emerald-400">{yesPrice > 0 ? `${(yesPrice * 100).toFixed(0)}¢` : "—"}</span>
               <span className="text-[8px]" style={{ color: "rgba(255,255,255,0.15)" }}>/</span>
-              <span className="text-[10px] font-mono font-bold text-red-400">{noPrice > 0 ? `${(noPrice * 100).toFixed(0)}¢` : "—"}</span>
+              <span className="text-[10px] font-mono tabular-nums font-bold text-red-400">{noPrice > 0 ? `${(noPrice * 100).toFixed(0)}¢` : "—"}</span>
             </>
           )}
           <button
@@ -317,18 +317,18 @@ export function ScoutCommandPalette() {
     return (
       <div key={i} className={cn("flex gap-2 mb-3", msg.role === "user" ? "flex-row-reverse" : "")}>
         <div className={cn(
-          "w-5 h-5 flex items-center justify-center shrink-0 border border-border text-[7px]",
-          msg.role === "assistant" ? "bg-secondary text-foreground" : "bg-foreground text-background"
+          "w-5 h-5 flex items-center justify-center shrink-0 border border-white/[0.06] rounded-lg text-[7px]",
+          msg.role === "assistant" ? "bg-white/[0.04] text-foreground" : "bg-foreground text-background"
         )}>
           {msg.role === "assistant" ? <Bot className="w-3 h-3" /> : "YOU"}
         </div>
         <div className={cn("flex-1 max-w-[90%]", msg.role === "user" ? "text-right" : "")}>
           {msg.role === "user" ? (
-            <div className="bg-secondary border border-border text-[11px] p-2 inline-block text-left text-foreground">
+            <div className="bg-white/[0.04] border border-white/[0.06] rounded-lg text-[11px] p-2 inline-block text-left text-foreground">
               {msg.images && msg.images.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-1.5">
                   {msg.images.map((src, j) => (
-                    <img key={j} src={src} alt="Screenshot" className="max-w-[120px] max-h-[80px] border border-border object-contain" />
+                    <img key={j} src={src} alt="Screenshot" className="max-w-[120px] max-h-[80px] border border-white/[0.06] rounded-lg object-contain" />
                   ))}
                 </div>
               )}
@@ -355,12 +355,12 @@ export function ScoutCommandPalette() {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 bg-background border border-border shadow-lg hover:bg-secondary transition-colors group"
+        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 bg-background border border-white/[0.06] rounded-lg shadow-lg hover:bg-white/[0.06] backdrop-blur-md transition-colors group"
         data-testid="button-open-scout"
       >
         <Radar className="w-4 h-4 text-foreground" />
-        <span className="text-[10px] font-mono uppercase font-bold text-foreground hidden sm:inline">Scout AI</span>
-        <kbd className="text-[9px] font-mono text-muted-foreground border border-border px-1 py-0.5 hidden sm:inline-flex items-center gap-0.5">
+        <span className="text-[10px] font-bold text-foreground hidden sm:inline">Scout AI</span>
+        <kbd className="text-[9px] text-muted-foreground border border-white/[0.06] rounded-lg px-1 py-0.5 hidden sm:inline-flex items-center gap-0.5">
           <Command className="w-2.5 h-2.5" />K
         </kbd>
       </button>
@@ -370,19 +370,19 @@ export function ScoutCommandPalette() {
   return (
     <div
       className={cn(
-        "fixed z-50 flex flex-col bg-background border border-border shadow-2xl transition-all duration-200",
+        "fixed z-50 flex flex-col bg-background/80 backdrop-blur-md border border-white/[0.06] rounded-lg shadow-2xl transition-all duration-200",
         isExpanded
           ? "inset-2 sm:inset-4 md:inset-8"
           : "inset-2 sm:bottom-4 sm:right-4 sm:inset-auto sm:w-[420px] sm:h-[520px] sm:max-w-[calc(100vw-2rem)] sm:max-h-[calc(100vh-2rem)]"
       )}
       data-testid="scout-command-palette"
     >
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-secondary/10 shrink-0">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.06] bg-white/[0.02] shrink-0">
         <div className="flex items-center gap-2">
           <Radar className="w-3.5 h-3.5 text-foreground" />
-          <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground">Scout AI</span>
-          <span className="text-[8px] font-mono text-muted-foreground border border-border px-1 py-0.5">CLAUDE</span>
-          <div className="flex items-center gap-1 text-[8px] font-mono text-emerald-500">
+          <span className="text-[10px] font-bold text-foreground">Scout AI</span>
+          <span className="text-[8px] text-muted-foreground border border-white/[0.06] rounded-lg px-1 py-0.5">CLAUDE</span>
+          <div className="flex items-center gap-1 text-[8px] text-emerald-500">
             <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
             LIVE
           </div>
@@ -390,15 +390,15 @@ export function ScoutCommandPalette() {
         <div className="flex items-center gap-1">
           <button
             onClick={() => { setLocalMessages([]); setStreamingContent(""); }}
-            className="p-1 hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground text-[9px] font-mono"
+            className="p-1 hover:bg-white/[0.06] rounded-lg transition-colors text-muted-foreground hover:text-foreground text-[9px]"
             data-testid="button-new-scout-chat"
           >
             NEW
           </button>
-          <button onClick={() => setIsExpanded(!isExpanded)} className="p-1 hover:bg-secondary transition-colors" data-testid="button-expand-scout">
+          <button onClick={() => setIsExpanded(!isExpanded)} className="p-1 hover:bg-white/[0.06] rounded-lg transition-colors" data-testid="button-expand-scout">
             {isExpanded ? <Minimize2 className="w-3 h-3 text-muted-foreground" /> : <Maximize2 className="w-3 h-3 text-muted-foreground" />}
           </button>
-          <button onClick={() => setIsOpen(false)} className="p-1 hover:bg-secondary transition-colors" data-testid="button-close-scout">
+          <button onClick={() => setIsOpen(false)} className="p-1 hover:bg-white/[0.06] rounded-lg transition-colors" data-testid="button-close-scout">
             <X className="w-3 h-3 text-muted-foreground" />
           </button>
         </div>
@@ -408,7 +408,7 @@ export function ScoutCommandPalette() {
         {localMessages.length === 0 && !isStreaming && (
           <div className="flex flex-col items-center justify-center h-full">
             <Bot className="w-8 h-8 text-muted-foreground mb-3" />
-            <p className="text-[11px] text-muted-foreground text-center font-mono mb-4 max-w-[280px]">
+            <p className="text-[11px] text-muted-foreground text-center mb-4 max-w-[280px]">
               Ask about players, markets, your squad, or express a trading intent
             </p>
             <div className="grid grid-cols-2 gap-1.5 w-full max-w-sm">
@@ -420,7 +420,7 @@ export function ScoutCommandPalette() {
               ].map((prompt, i) => (
                 <button
                   key={i}
-                  className="text-left p-2 border border-border hover:bg-secondary/50 transition-colors text-[9px] text-muted-foreground hover:text-foreground font-mono"
+                  className="text-left p-2 border border-white/[0.06] rounded-lg hover:bg-white/[0.06] transition-colors text-[9px] text-muted-foreground hover:text-foreground"
                   onClick={() => sendMessage(prompt)}
                   data-testid={`scout-quick-prompt-${i}`}
                 >
@@ -437,10 +437,10 @@ export function ScoutCommandPalette() {
 
         {isStreaming && !streamingContent && (
           <div className="flex gap-2 mb-3">
-            <div className="w-5 h-5 flex items-center justify-center shrink-0 border border-border bg-secondary">
+            <div className="w-5 h-5 flex items-center justify-center shrink-0 border border-white/[0.06] rounded-lg bg-white/[0.04]">
               <Bot className="w-3 h-3 text-foreground" />
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
               <Loader2 className="w-3 h-3 animate-spin" />
               Analyzing...
             </div>
@@ -450,15 +450,15 @@ export function ScoutCommandPalette() {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-2 border-t border-border shrink-0">
+      <div className="p-2 border-t border-white/[0.06] shrink-0">
         {pendingImages.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-1.5 p-1.5 border border-border bg-secondary/20">
+          <div className="flex flex-wrap gap-1.5 mb-1.5 p-1.5 border border-white/[0.06] rounded-lg bg-white/[0.04]">
             {pendingImages.map((img, i) => (
               <div key={i} className="relative group">
-                <img src={img.preview} alt="Upload" className="h-10 w-auto border border-border object-contain" />
+                <img src={img.preview} alt="Upload" className="h-10 w-auto border border-white/[0.06] rounded-lg object-contain" />
                 <button
                   data-testid={`button-remove-palette-image-${i}`}
-                  className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-background border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
+                  className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-background border border-white/[0.06] rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
                   onClick={() => setPendingImages(prev => prev.filter((_, j) => j !== i))}
                 >
                   <X className="w-2 h-2" />
@@ -482,7 +482,7 @@ export function ScoutCommandPalette() {
           />
           <input
             ref={inputRef}
-            className="w-full bg-background border border-border py-2 pl-8 pr-8 text-[11px] text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
+            className="w-full bg-background border border-white/[0.06] rounded-lg py-2 pl-8 pr-8 text-[11px] text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50"
             placeholder={pendingImages.length > 0 ? "Describe your transfer question..." : "Ask Scout anything... (paste screenshots)"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -501,10 +501,10 @@ export function ScoutCommandPalette() {
           </button>
           <button
             className={cn(
-              "absolute right-1 top-1 p-1 transition-colors border",
+              "absolute right-1 top-1 p-1 transition-colors border rounded-lg",
               (input.trim() || pendingImages.length > 0) && !isStreaming
                 ? "bg-foreground text-background border-foreground hover:opacity-80"
-                : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
+                : "bg-white/[0.04] text-muted-foreground border-white/[0.06] cursor-not-allowed"
             )}
             onClick={() => sendMessage(input)}
             disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
@@ -514,10 +514,10 @@ export function ScoutCommandPalette() {
           </button>
         </div>
         <div className="flex items-center justify-between mt-1">
-          <span className="text-[8px] text-muted-foreground font-mono">
-            <kbd className="border border-border px-0.5">Esc</kbd> close
+          <span className="text-[8px] text-muted-foreground">
+            <kbd className="border border-white/[0.06] rounded-lg px-0.5">Esc</kbd> close
           </span>
-          <span className="text-[8px] text-muted-foreground font-mono">Upload screenshots or paste images</span>
+          <span className="text-[8px] text-muted-foreground">Upload screenshots or paste images</span>
         </div>
       </div>
     </div>

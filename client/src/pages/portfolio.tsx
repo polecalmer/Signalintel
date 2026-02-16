@@ -55,19 +55,20 @@ function SummaryCard({
 }) {
   return (
     <div
-      className="bg-background border border-border p-4 flex flex-col gap-2"
+      className="border border-white/[0.08] p-5 rounded-xl flex flex-col gap-2"
+      style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
       data-testid={testId}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+        <span className="text-[10px] text-white/40">
           {label}
         </span>
         <Icon className="w-4 h-4 text-muted-foreground" />
       </div>
-      <div className="text-xl font-mono font-bold text-foreground">{value}</div>
+      <div className="text-xl font-bold font-mono tabular-nums text-foreground">{value}</div>
       {subValue && (
         <span
-          className={`text-xs font-mono ${
+          className={`text-xs font-mono tabular-nums ${
             positive === true
               ? "text-green-500"
               : positive === false
@@ -87,9 +88,12 @@ function SummaryCard({
 function EquityCurveTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-background border border-border p-2 font-mono text-xs">
+    <div
+      className="border border-white/[0.08] rounded-lg backdrop-blur-md p-2 text-xs"
+      style={{ background: "rgba(10,10,15,0.9)" }}
+    >
       <p className="text-muted-foreground">{label}</p>
-      <p className="text-foreground font-bold">
+      <p className="text-foreground font-bold font-mono tabular-nums">
         P&L: {formatCurrency(payload[0].value)}
       </p>
     </div>
@@ -238,12 +242,12 @@ export default function Portfolio() {
     return (
       <TerminalLayout>
         <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-          <div className="h-12 border-b border-border flex items-center px-6 bg-background shrink-0">
+          <div className="h-12 border-b border-white/[0.06] flex items-center px-6 bg-background shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-secondary border border-border">
+              <div className="p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-lg">
                 <Wallet className="w-4 h-4 text-foreground" />
               </div>
-              <h1 className="text-sm font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 Portfolio
               </h1>
             </div>
@@ -263,33 +267,34 @@ export default function Portfolio() {
     return (
       <TerminalLayout>
         <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-          <div className="h-12 border-b border-border flex items-center px-6 bg-background shrink-0">
+          <div className="h-12 border-b border-white/[0.06] flex items-center px-6 bg-background shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-secondary border border-border">
+              <div className="p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-lg">
                 <Wallet className="w-4 h-4 text-foreground" />
               </div>
-              <h1 className="text-sm font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 Portfolio
               </h1>
             </div>
           </div>
           <div className="flex-1 flex items-center justify-center p-6">
             <div
-              className="border border-border p-8 text-center max-w-md"
+              className="border border-white/[0.08] p-8 text-center max-w-md rounded-xl"
+              style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="empty-portfolio"
             >
-              <div className="p-4 border border-border bg-secondary/5 inline-block mb-4">
+              <div className="p-4 border border-white/[0.06] bg-white/[0.03] inline-block mb-4 rounded-lg">
                 <Activity className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h2 className="text-lg font-bold text-foreground mb-2 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <h2 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 No Trade Activity Yet
               </h2>
-              <p className="text-sm font-mono text-muted-foreground leading-relaxed mb-6">
+              <p className="text-sm text-muted-foreground leading-relaxed mb-6">
                 Your portfolio will populate once you start trading. Use Scout
                 AI to discover edge and execute trades on prediction markets.
               </p>
               <Link href="/markets" data-testid="link-markets-cta">
-                <span className="inline-flex items-center gap-2 px-4 py-2 bg-foreground text-background text-xs font-mono font-bold uppercase cursor-pointer hover:bg-foreground/90 transition-colors">
+                <span className="inline-flex items-center gap-2 px-4 py-2 bg-foreground text-background text-xs font-bold cursor-pointer hover:bg-foreground/90 transition-colors rounded-lg">
                   Browse Markets <ArrowRight className="w-3 h-3" />
                 </span>
               </Link>
@@ -308,16 +313,16 @@ export default function Portfolio() {
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden transition-colors duration-300">
-        <div className="h-12 border-b border-border flex items-center justify-between px-6 bg-background shrink-0">
+        <div className="h-12 border-b border-white/[0.06] flex items-center justify-between px-6 bg-background shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-1.5 bg-secondary border border-border">
+            <div className="p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-lg">
               <Wallet className="w-4 h-4 text-foreground" />
             </div>
-            <h1 className="text-sm font-semibold text-foreground uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <h1 className="text-sm font-semibold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
               Portfolio
             </h1>
           </div>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase">
+          <span className="text-[10px] text-white/40">
             Live
           </span>
         </div>
@@ -361,10 +366,11 @@ export default function Portfolio() {
 
           {equityCurve.length > 1 && (
             <div
-              className="border border-border bg-background p-4"
+              className="border border-white/[0.08] p-5 rounded-xl"
+              style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="equity-curve"
             >
-              <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-4">
+              <h2 className="text-xs text-white/40 mb-4">
                 Equity Curve — Cumulative P&L
               </h2>
               <div className="h-48 sm:h-64">
@@ -423,34 +429,35 @@ export default function Portfolio() {
 
           {positions.length > 0 && (
             <div
-              className="border border-border bg-background"
+              className="border border-white/[0.08] rounded-xl overflow-hidden"
+              style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="positions-table"
             >
-              <div className="px-4 py-3 border-b border-border">
-                <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+              <div className="px-5 py-3 border-b border-white/[0.06]">
+                <h2 className="text-xs text-white/40">
                   Open Positions
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-xs font-mono">
+                <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                      <th className="text-left px-4 py-2 uppercase tracking-wider">
+                    <tr className="border-b border-white/[0.06] text-white/40">
+                      <th className="text-left px-4 py-2">
                         Market
                       </th>
-                      <th className="text-left px-4 py-2 uppercase tracking-wider">
+                      <th className="text-left px-4 py-2">
                         Side
                       </th>
-                      <th className="text-right px-4 py-2 uppercase tracking-wider">
+                      <th className="text-right px-4 py-2">
                         Shares
                       </th>
-                      <th className="text-right px-4 py-2 uppercase tracking-wider">
+                      <th className="text-right px-4 py-2">
                         Avg Price
                       </th>
-                      <th className="text-right px-4 py-2 uppercase tracking-wider">
+                      <th className="text-right px-4 py-2">
                         Value
                       </th>
-                      <th className="text-right px-4 py-2 uppercase tracking-wider">
+                      <th className="text-right px-4 py-2">
                         P&L
                       </th>
                     </tr>
@@ -459,7 +466,7 @@ export default function Portfolio() {
                     {positions.map((pos, i) => (
                       <tr
                         key={pos.key}
-                        className="border-b border-border/50 hover:bg-secondary/30 transition-colors"
+                        className="border-b border-white/[0.06] hover:bg-white/[0.06] transition-colors"
                         data-testid={`row-position-${i}`}
                       >
                         <td className="px-4 py-2.5 text-foreground max-w-[200px] truncate">
@@ -472,18 +479,18 @@ export default function Portfolio() {
                             {pos.side}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-right text-foreground">
+                        <td className="px-4 py-2.5 text-right text-foreground font-mono tabular-nums">
                           {pos.shares}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-foreground">
+                        <td className="px-4 py-2.5 text-right text-foreground font-mono tabular-nums">
                           ${pos.avgPrice.toFixed(2)}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-foreground">
+                        <td className="px-4 py-2.5 text-right text-foreground font-mono tabular-nums">
                           {formatCurrency(pos.currentValue)}
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           <span
-                            className={`inline-flex items-center gap-1 ${pos.pnl >= 0 ? "text-green-500" : "text-red-500"}`}
+                            className={`inline-flex items-center gap-1 font-mono tabular-nums ${pos.pnl >= 0 ? "text-green-500" : "text-red-500"}`}
                           >
                             {pos.pnl >= 0 ? (
                               <ArrowUpRight className="w-3 h-3" />
@@ -502,34 +509,35 @@ export default function Portfolio() {
           )}
 
           <div
-            className="border border-border bg-background"
+            className="border border-white/[0.08] rounded-xl overflow-hidden"
+            style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
             data-testid="trades-table"
           >
-            <div className="px-4 py-3 border-b border-border">
-              <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+            <div className="px-5 py-3 border-b border-white/[0.06]">
+              <h2 className="text-xs text-white/40">
                 Trade History
               </h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs font-mono">
+              <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-border text-muted-foreground">
-                    <th className="text-left px-4 py-2 uppercase tracking-wider">
+                  <tr className="border-b border-white/[0.06] text-white/40">
+                    <th className="text-left px-4 py-2">
                       Market
                     </th>
-                    <th className="text-left px-4 py-2 uppercase tracking-wider">
+                    <th className="text-left px-4 py-2">
                       Side
                     </th>
-                    <th className="text-right px-4 py-2 uppercase tracking-wider">
+                    <th className="text-right px-4 py-2">
                       Price
                     </th>
-                    <th className="text-right px-4 py-2 uppercase tracking-wider">
+                    <th className="text-right px-4 py-2">
                       Amount
                     </th>
-                    <th className="text-right px-4 py-2 uppercase tracking-wider">
+                    <th className="text-right px-4 py-2">
                       Total
                     </th>
-                    <th className="text-right px-4 py-2 uppercase tracking-wider">
+                    <th className="text-right px-4 py-2">
                       Date
                     </th>
                   </tr>
@@ -540,7 +548,7 @@ export default function Portfolio() {
                     return (
                       <tr
                         key={trade.id}
-                        className="border-b border-border/50 hover:bg-secondary/30 transition-colors"
+                        className="border-b border-white/[0.06] hover:bg-white/[0.06] transition-colors"
                         data-testid={`row-trade-${i}`}
                       >
                         <td className="px-4 py-2.5 text-foreground max-w-[200px] truncate">
@@ -553,16 +561,16 @@ export default function Portfolio() {
                             {trade.side}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-right text-foreground">
+                        <td className="px-4 py-2.5 text-right text-foreground font-mono tabular-nums">
                           ${trade.price.toFixed(2)}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-foreground">
+                        <td className="px-4 py-2.5 text-right text-foreground font-mono tabular-nums">
                           {trade.amount}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-foreground">
+                        <td className="px-4 py-2.5 text-right text-foreground font-mono tabular-nums">
                           {formatCurrency(trade.total)}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-muted-foreground">
+                        <td className="px-4 py-2.5 text-right text-muted-foreground font-mono tabular-nums">
                           {formatDate(trade.created_at)}
                         </td>
                       </tr>

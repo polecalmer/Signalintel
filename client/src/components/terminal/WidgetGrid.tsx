@@ -246,10 +246,10 @@ export function WidgetDropdown({
       <button
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex items-center gap-1.5 h-6 px-2 text-[10px] font-mono uppercase border rounded-lg transition-colors",
+          "flex items-center gap-1.5 h-6 px-2 text-[10px] border rounded-lg transition-colors",
           open
-            ? "border-foreground/40 bg-secondary/30 text-foreground"
-            : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary/20"
+            ? "border-foreground/40 bg-white/[0.04] text-foreground"
+            : "border-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
         )}
         data-testid="button-customize-widgets"
       >
@@ -264,7 +264,7 @@ export function WidgetDropdown({
           data-testid="widget-dropdown"
         >
           <div className="px-3 py-2 border-b border-white/5 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
-            <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-muted-foreground">
+            <span className="text-[10px] font-bold text-muted-foreground">
               Toggle Widgets
             </span>
           </div>
@@ -274,29 +274,29 @@ export function WidgetDropdown({
               <button
                 key={w.id}
                 onClick={() => onToggle(w.id)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-secondary/20 transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-white/[0.06] transition-colors text-left"
                 data-testid={`widget-toggle-${w.id}`}
               >
                 <div className={cn(
                   "w-4 h-4 border rounded flex items-center justify-center shrink-0 transition-colors",
                   w.visible
                     ? "border-emerald-500 bg-emerald-500/20"
-                    : "border-border"
+                    : "border-white/[0.06]"
                 )}>
                   {w.visible && <Check className="w-3 h-3 text-emerald-400" />}
                 </div>
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <span className="text-muted-foreground shrink-0">{w.icon}</span>
-                  <span className="text-[11px] font-mono truncate text-foreground">{w.title}</span>
+                  <span className="text-[11px] truncate text-foreground">{w.title}</span>
                 </div>
               </button>
             ))}
           </div>
 
-          <div className="px-3 py-2 border-t border-border">
+          <div className="px-3 py-2 border-t border-white/[0.06]">
             <button
               onClick={() => { onReset(); setOpen(false); }}
-              className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors uppercase"
+              className="flex items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
               data-testid="button-reset-layout"
             >
               <RotateCcw className="w-3 h-3" />
@@ -661,7 +661,7 @@ export function WidgetGrid({
                 <div className="flex items-center gap-2 min-w-0">
                   <GripVertical className="w-3 h-3 text-muted-foreground/40 shrink-0" />
                   {w.icon}
-                  <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground truncate">
+                  <span className="text-[10px] font-bold text-foreground truncate">
                     {w.title}
                   </span>
                 </div>
@@ -757,7 +757,7 @@ export function WidgetGrid({
         style={{ display: "none", height: 38 }}
       >
         <GripVertical className="w-3 h-3 text-emerald-500 shrink-0" />
-        <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-foreground truncate">
+        <span className="text-[10px] font-bold text-foreground truncate">
           {drag ? visibleWidgets.find(w => w.id === drag.id)?.title : ""}
         </span>
       </div>

@@ -78,12 +78,12 @@ function StatCard({ icon: Icon, label, value, sub, accent }: {
 }) {
   return (
     <div className={cn(
-      "border border-border bg-card p-4 flex flex-col gap-2",
+      "border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md flex flex-col gap-2",
       accent && "border-primary/40"
     )} data-testid={`stat-${label.toLowerCase().replace(/\s/g, "-")}`}>
-      <div className="flex items-center gap-2 text-muted-foreground">
+      <div className="flex items-center gap-2 text-white/40">
         <Icon size={14} />
-        <span className="text-[10px] uppercase tracking-widest font-mono">{label}</span>
+        <span className="text-[10px]">{label}</span>
       </div>
       <div className={cn(
         "text-2xl font-bold font-mono tabular-nums",
@@ -91,7 +91,7 @@ function StatCard({ icon: Icon, label, value, sub, accent }: {
       )}>
         {value}
       </div>
-      {sub && <span className="text-[10px] text-muted-foreground font-mono">{sub}</span>}
+      {sub && <span className="text-[10px] text-white/50">{sub}</span>}
     </div>
   );
 }
@@ -99,20 +99,20 @@ function StatCard({ icon: Icon, label, value, sub, accent }: {
 function ActiveViewersPanel({ data }: { data: StatusData }) {
   const pages = Object.entries(data.currentPages);
   return (
-    <div className="border border-border bg-card p-4">
+    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Live Users by Page</span>
+        <span className="text-xs text-white/40">Live Users by Page</span>
       </div>
       {pages.length === 0 ? (
-        <p className="text-xs text-muted-foreground font-mono">No active users tracked yet</p>
+        <p className="text-xs text-white/50">No active users tracked yet</p>
       ) : (
         <div className="space-y-2">
           {pages.sort((a, b) => b[1] - a[1]).map(([page, count]) => (
             <div key={page} className="flex items-center justify-between" data-testid={`viewer-page-${page}`}>
-              <span className="text-xs font-mono text-foreground">{PAGE_LABELS[page] || page}</span>
+              <span className="text-xs text-foreground">{PAGE_LABELS[page] || page}</span>
               <div className="flex items-center gap-2">
-                <div className="h-1.5 bg-primary/30" style={{ width: `${Math.max(20, count * 40)}px` }} />
+                <div className="h-1.5 rounded-lg bg-primary/30" style={{ width: `${Math.max(20, count * 40)}px` }} />
                 <span className="text-xs font-mono font-bold tabular-nums w-6 text-right">{count}</span>
               </div>
             </div>
@@ -125,20 +125,20 @@ function ActiveViewersPanel({ data }: { data: StatusData }) {
 
 function TopPagesPanel({ data }: { data: StatusData }) {
   return (
-    <div className="border border-border bg-card p-4">
+    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
-        <BarChart3 size={14} className="text-muted-foreground" />
-        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Top Pages (24h)</span>
+        <BarChart3 size={14} className="text-white/40" />
+        <span className="text-xs text-white/40">Top Pages (24h)</span>
       </div>
       {data.topPages.length === 0 ? (
-        <p className="text-xs text-muted-foreground font-mono">No page view data yet</p>
+        <p className="text-xs text-white/50">No page view data yet</p>
       ) : (
         <div className="space-y-2">
           {data.topPages.map((p, i) => (
             <div key={p.page} className="flex items-center justify-between" data-testid={`top-page-${i}`}>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono text-muted-foreground w-4">{i + 1}.</span>
-                <span className="text-xs font-mono text-foreground">{PAGE_LABELS[p.page] || p.page}</span>
+                <span className="text-[10px] font-mono tabular-nums text-white/40 w-4">{i + 1}.</span>
+                <span className="text-xs text-foreground">{PAGE_LABELS[p.page] || p.page}</span>
               </div>
               <span className="text-xs font-mono font-bold tabular-nums">{p.views}</span>
             </div>
@@ -152,18 +152,18 @@ function TopPagesPanel({ data }: { data: StatusData }) {
 function HourlyChart({ data }: { data: StatusData["hourlyActivity"] }) {
   const maxViews = Math.max(...data.map(d => d.views), 1);
   return (
-    <div className="border border-border bg-card p-4">
+    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
-        <Activity size={14} className="text-muted-foreground" />
-        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">24h Activity</span>
+        <Activity size={14} className="text-white/40" />
+        <span className="text-xs text-white/40">24h Activity</span>
         <div className="flex items-center gap-3 ml-auto">
           <div className="flex items-center gap-1">
-            <div className="w-2 h-2" style={{ backgroundColor: "hsl(var(--primary))" }} />
-            <span className="text-[8px] font-mono text-muted-foreground">Views</span>
+            <div className="w-2 h-2 rounded-sm" style={{ backgroundColor: "hsl(var(--primary))" }} />
+            <span className="text-[8px] text-white/50">Views</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="w-2 h-2" style={{ backgroundColor: "#4a9eff" }} />
-            <span className="text-[8px] font-mono text-muted-foreground">Users</span>
+            <div className="w-2 h-2 rounded-sm" style={{ backgroundColor: "#4a9eff" }} />
+            <span className="text-[8px] text-white/50">Users</span>
           </div>
         </div>
       </div>
@@ -185,17 +185,18 @@ function HourlyChart({ data }: { data: StatusData["hourlyActivity"] }) {
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: 0,
+                backgroundColor: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: 12,
                 fontFamily: "JetBrains Mono",
                 fontSize: 11,
+                backdropFilter: "blur(12px)",
               }}
-              labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}
+              labelStyle={{ color: "rgba(255,255,255,0.5)", fontSize: 10 }}
               itemStyle={{ color: "hsl(var(--foreground))" }}
             />
-            <Bar dataKey="views" fill="hsl(var(--primary))" radius={[1, 1, 0, 0]} name="Views" />
-            <Bar dataKey="users" fill="#4a9eff" radius={[1, 1, 0, 0]} name="Users" />
+            <Bar dataKey="views" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Views" />
+            <Bar dataKey="users" fill="#4a9eff" radius={[4, 4, 0, 0]} name="Users" />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -209,18 +210,18 @@ function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]
   const xKey = tab === "daily" ? "date" : "week";
 
   return (
-    <div className="border border-border bg-card p-4">
+    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
-        {tab === "daily" ? <Calendar size={14} className="text-muted-foreground" /> : <CalendarDays size={14} className="text-muted-foreground" />}
-        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+        {tab === "daily" ? <Calendar size={14} className="text-white/40" /> : <CalendarDays size={14} className="text-white/40" />}
+        <span className="text-xs text-white/40">
           {tab === "daily" ? "Last 7 Days" : "Last 4 Weeks"}
         </span>
-        <div className="ml-auto flex items-center border border-border">
+        <div className="ml-auto flex items-center border border-white/[0.06] rounded-lg overflow-hidden">
           <button
             onClick={() => setTab("daily")}
             className={cn(
-              "px-2 py-0.5 text-[9px] font-mono uppercase",
-              tab === "daily" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              "px-2 py-0.5 text-[9px]",
+              tab === "daily" ? "bg-primary text-primary-foreground" : "text-white/50 hover:text-foreground"
             )}
             data-testid="button-daily-tab"
           >
@@ -229,8 +230,8 @@ function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]
           <button
             onClick={() => setTab("weekly")}
             className={cn(
-              "px-2 py-0.5 text-[9px] font-mono uppercase",
-              tab === "weekly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              "px-2 py-0.5 text-[9px]",
+              tab === "weekly" ? "bg-primary text-primary-foreground" : "text-white/50 hover:text-foreground"
             )}
             data-testid="button-weekly-tab"
           >
@@ -241,28 +242,29 @@ function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]
       <div className="h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 5, right: 10, left: -15, bottom: 5 }}>
-            <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
+            <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
             <XAxis
               dataKey={xKey}
-              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "hsl(var(--muted-foreground))" }}
+              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "rgba(255,255,255,0.4)" }}
               tickLine={false}
-              axisLine={{ stroke: "hsl(var(--border))" }}
+              axisLine={{ stroke: "rgba(255,255,255,0.06)" }}
             />
             <YAxis
-              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "hsl(var(--muted-foreground))" }}
+              tick={{ fontSize: 9, fontFamily: "JetBrains Mono", fill: "rgba(255,255,255,0.4)" }}
               tickLine={false}
               axisLine={false}
               allowDecimals={false}
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: 0,
+                backgroundColor: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: 12,
                 fontFamily: "JetBrains Mono",
                 fontSize: 11,
+                backdropFilter: "blur(12px)",
               }}
-              labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}
+              labelStyle={{ color: "rgba(255,255,255,0.5)", fontSize: 10 }}
             />
             <Legend
               wrapperStyle={{ fontSize: 9, fontFamily: "JetBrains Mono" }}
@@ -280,32 +282,32 @@ function DailyWeeklyChart({ daily, weekly }: { daily: StatusData["dailyHistory"]
 function SystemPanel({ data }: { data: StatusData }) {
   const memPercent = Math.round((data.memory.heapUsed / data.memory.heapTotal) * 100);
   return (
-    <div className="border border-border bg-card p-4">
+    <div className="border border-white/[0.06] bg-white/[0.04] rounded-xl p-5 backdrop-blur-md">
       <div className="flex items-center gap-2 mb-3">
-        <Cpu size={14} className="text-muted-foreground" />
-        <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">System</span>
+        <Cpu size={14} className="text-white/40" />
+        <span className="text-xs text-white/40">System</span>
       </div>
       <div className="space-y-3">
         <div>
-          <div className="flex justify-between text-[10px] font-mono text-muted-foreground mb-1">
-            <span>HEAP MEMORY</span>
-            <span>{data.memory.heapUsed}MB / {data.memory.heapTotal}MB</span>
+          <div className="flex justify-between text-[10px] text-white/50 mb-1">
+            <span>Heap Memory</span>
+            <span className="font-mono tabular-nums">{data.memory.heapUsed}MB / {data.memory.heapTotal}MB</span>
           </div>
-          <div className="h-2 bg-secondary overflow-hidden">
+          <div className="h-2 bg-white/[0.06] rounded-lg overflow-hidden">
             <div
-              className={cn("h-full transition-all", memPercent > 80 ? "bg-red-500" : "bg-primary")}
+              className={cn("h-full transition-all rounded-lg", memPercent > 80 ? "bg-red-500" : "bg-primary")}
               style={{ width: `${memPercent}%` }}
             />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+        <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
-            <span className="text-muted-foreground text-[10px]">RSS</span>
-            <p className="font-bold tabular-nums">{data.memory.rss}MB</p>
+            <span className="text-white/50 text-[10px]">RSS</span>
+            <p className="font-bold font-mono tabular-nums">{data.memory.rss}MB</p>
           </div>
           <div>
-            <span className="text-muted-foreground text-[10px]">SERVER TIME</span>
-            <p className="font-bold tabular-nums">{new Date(data.serverTime).toLocaleTimeString()}</p>
+            <span className="text-white/50 text-[10px]">Server Time</span>
+            <p className="font-bold font-mono tabular-nums">{new Date(data.serverTime).toLocaleTimeString()}</p>
           </div>
         </div>
       </div>
@@ -344,26 +346,26 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
 
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <form onSubmit={handleSubmit} className="border border-border p-6 space-y-4 w-full max-w-sm">
+      <form onSubmit={handleSubmit} className="border border-white/[0.1] rounded-xl p-6 space-y-4 w-full max-w-sm" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}>
         <div className="flex items-center gap-2 mb-2">
           <Lock size={16} className="text-primary" />
-          <h2 className="font-mono text-sm font-bold uppercase tracking-wider" data-testid="text-admin-login-title">Admin Access Required</h2>
+          <h2 className="text-sm font-bold" data-testid="text-admin-login-title">Admin Access Required</h2>
         </div>
-        <p className="text-xs font-mono text-muted-foreground">Enter the admin password to view system status.</p>
+        <p className="text-xs text-white/50">Enter the admin password to view system status.</p>
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
-          className="w-full bg-background border border-border px-3 py-2 text-sm font-mono focus:outline-none focus:border-primary"
+          className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
           autoFocus
           data-testid="input-admin-password"
         />
-        {error && <p className="text-xs font-mono text-red-500" data-testid="text-login-error">{error}</p>}
+        {error && <p className="text-xs text-red-500" data-testid="text-login-error">{error}</p>}
         <button
           type="submit"
           disabled={loading || !password}
-          className="w-full bg-primary text-primary-foreground px-3 py-2 text-xs font-mono uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50"
+          className="w-full bg-primary text-primary-foreground px-3 py-2 text-xs rounded-lg hover:bg-primary/90 disabled:opacity-50"
           data-testid="button-admin-login"
         >
           {loading ? "Verifying..." : "Authenticate"}
@@ -404,20 +406,20 @@ export default function Status() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Globe size={18} className="text-primary" />
-                <h1 className="text-lg font-mono font-bold uppercase tracking-wider" data-testid="text-page-title">
+                <h1 className="text-lg font-bold" data-testid="text-page-title">
                   System Status
                 </h1>
               </div>
               <div className="flex items-center gap-4">
                 {data && (
-                  <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                  <div className="flex items-center gap-2 text-xs text-white/50">
                     <ArrowUp size={12} className="text-green-500" />
-                    <span data-testid="text-uptime">Uptime: {data.uptime.formatted}</span>
+                    <span data-testid="text-uptime">Uptime: <span className="font-mono tabular-nums">{data.uptime.formatted}</span></span>
                   </div>
                 )}
                 <button
                   onClick={handleLogout}
-                  className="flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+                  className="flex items-center gap-1 text-xs text-white/50 hover:text-foreground transition-colors"
                   data-testid="button-admin-logout"
                 >
                   <LogOut size={12} />
@@ -428,7 +430,7 @@ export default function Status() {
 
             {isLoading || !data ? (
               <div className="flex items-center justify-center h-64">
-                <div className="text-xs font-mono text-muted-foreground animate-pulse">Loading status data...</div>
+                <div className="text-xs text-white/50 animate-pulse">Loading status data...</div>
               </div>
             ) : (
               <>

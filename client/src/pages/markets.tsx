@@ -354,7 +354,7 @@ function RaceBarChart({ markets, onSelectMarket, priceHistoryMap, animate }: {
             data-testid={`bar-race-runner-${m.id}`}
           >
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono text-white/60 w-20 sm:w-24 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
+              <span className="text-[10px] text-white/60 w-20 sm:w-24 truncate shrink-0 group-hover:text-white/90 transition-colors">{m.name}</span>
               <div className="flex-1 h-5 relative bg-white/[0.02]">
                 <div
                   className="absolute inset-y-0 left-0 transition-all duration-500 ease-out group-hover:brightness-130"
@@ -406,17 +406,17 @@ function MispricingBanner({ insight, categoryId }: {
       />
       <div className="relative flex items-center justify-between p-3 gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] sm:text-xs font-mono text-white/90 leading-snug">{insight.insight}</p>
+          <p className="text-[11px] sm:text-xs text-white/90 leading-snug">{insight.insight}</p>
           {insight.reasoning && (
-            <p className="text-[9px] font-mono text-white/35 mt-1">{insight.reasoning}</p>
+            <p className="text-[9px] text-white/35 mt-1">{insight.reasoning}</p>
           )}
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[9px] font-mono font-bold text-white/60 uppercase tracking-wider mb-0.5">{insight.team}</div>
+          <div className="text-[9px] font-bold text-white/60 mb-0.5">{insight.team}</div>
           <div className="text-lg font-bold font-mono tabular-nums" style={{ color }}>
             {insight.currentPrice}%
           </div>
-          <div className="text-[8px] font-mono text-white/30 uppercase tracking-wider">chance</div>
+          <div className="text-[8px] text-white/30">chance</div>
         </div>
       </div>
     </div>
@@ -441,12 +441,12 @@ function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarke
     <div data-testid={`section-race-${category.id}`} className="bg-background flex flex-col min-h-[320px]">
       <div className="flex items-center gap-2 min-w-0 px-3 py-2.5">
         <CatIcon className="w-3 h-3 shrink-0" style={{ color: `${leagueColor}90` }} />
-        <h3 className="text-[10px] font-bold font-mono text-white/80 uppercase tracking-wider">{category.title}</h3>
-        <span className="text-[9px] font-mono text-white/20">{markets.length}</span>
+        <h3 className="text-[10px] font-bold text-white/80">{category.title}</h3>
+        <span className="text-[9px] text-white/20">{markets.length}</span>
       </div>
 
       <div className="px-3 pb-3 flex-1 flex flex-col">
-        <p className="text-[8px] font-mono text-white/25 mb-3">{category.description}</p>
+        <p className="text-[8px] text-white/25 mb-3">{category.description}</p>
         <RaceBarChart markets={markets} onSelectMarket={onSelectMarket} priceHistoryMap={priceHistoryMap} animate />
         <div className="mt-auto">
           {mispricingInsight && <MispricingBanner insight={mispricingInsight} categoryId={category.id} />}
@@ -569,43 +569,43 @@ function MarketInfoPanel({ market }: { market: any }) {
   const noPercent = market.no_price || 50;
 
   return (
-    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 font-mono text-[10px] overflow-y-auto">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-        <span className="text-muted-foreground font-semibold font-mono uppercase tracking-wider">Market Info</span>
+    <div className="flex flex-col h-full bg-background border-b border-white/[0.06] w-full shrink-0 text-[10px] overflow-y-auto">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.06]">
+        <span className="text-white/50 font-semibold">Market Info</span>
       </div>
 
       <div className="flex px-3 py-3 gap-1 mb-1">
-         <div className="h-2 flex-1 bg-secondary rounded-none overflow-hidden border border-border">
+         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden border border-white/[0.06]">
             <div className="h-full bg-emerald-500 transition-all" style={{ width: `${yesPercent}%` }} />
          </div>
-         <div className="h-2 flex-1 bg-secondary rounded-none overflow-hidden flex justify-end border border-border">
+         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden flex justify-end border border-white/[0.06]">
             <div className="h-full bg-rose-500 transition-all" style={{ width: `${noPercent}%` }} />
          </div>
       </div>
-      <div className="flex justify-between px-3 text-[9px] text-muted-foreground font-medium mb-3 font-mono">
+      <div className="flex justify-between px-3 text-[9px] text-white/50 font-medium mb-3">
          <span className="text-emerald-500">Yes {yesPercent}%</span>
          <span className="text-rose-500">{noPercent}% No</span>
       </div>
 
       <div className="px-3 space-y-3">
-        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
-          <span className="text-muted-foreground uppercase text-[9px]">Volume</span>
-          <span className="text-foreground font-medium">{formatVolumeDisplay(market.volume || 0)}</span>
+        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+          <span className="text-white/50 text-[9px]">Volume</span>
+          <span className="text-foreground font-medium font-mono tabular-nums">{formatVolumeDisplay(market.volume || 0)}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
-          <span className="text-muted-foreground uppercase text-[9px]">24h Change</span>
-          <span className={cn("font-medium", market.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market.change_pct || "--"}</span>
+        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+          <span className="text-white/50 text-[9px]">24h Change</span>
+          <span className={cn("font-medium font-mono tabular-nums", market.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market.change_pct || "--"}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
-          <span className="text-muted-foreground uppercase text-[9px]">End Date</span>
-          <span className="text-foreground font-medium">{market.end_date || "--"}</span>
+        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+          <span className="text-white/50 text-[9px]">End Date</span>
+          <span className="text-foreground font-medium font-mono tabular-nums">{market.end_date || "--"}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
-          <span className="text-muted-foreground uppercase text-[9px]">Category</span>
-          <span className="text-foreground font-medium uppercase">{market.category || "--"}</span>
+        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+          <span className="text-white/50 text-[9px]">Category</span>
+          <span className="text-foreground font-medium">{market.category || "--"}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
-          <span className="text-muted-foreground uppercase text-[9px]">Event</span>
+        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+          <span className="text-white/50 text-[9px]">Event</span>
           <span className="text-foreground font-medium text-right max-w-[60%] truncate">{market.event_title || "--"}</span>
         </div>
 
@@ -615,7 +615,7 @@ function MarketInfoPanel({ market }: { market: any }) {
             href={`https://polymarket.com/event/${market.event_slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full text-center py-2 mt-2 border border-border text-[10px] text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors uppercase tracking-wider"
+            className="block w-full text-center py-2 mt-2 border border-white/[0.06] rounded-lg text-[10px] text-white/50 hover:text-foreground hover:bg-white/[0.06] transition-colors"
           >
             View on Polymarket
           </a>
@@ -631,19 +631,19 @@ function TradeRedirectPanel({ market }: { market?: any }) {
     : "https://polymarket.com";
   
   return (
-    <div className="flex-1 bg-background flex flex-col h-full font-mono border-l border-border shrink-0">
-      <div className="border-b border-border py-3 px-4">
-         <span className="text-xs font-semibold font-mono uppercase text-foreground">Trade</span>
+    <div className="flex-1 bg-background flex flex-col h-full border-l border-white/[0.06] shrink-0">
+      <div className="border-b border-white/[0.06] py-3 px-4">
+         <span className="text-xs font-semibold text-foreground">Trade</span>
       </div>
 
       <div className="p-4 flex flex-col h-full items-center justify-center text-center">
          <div className="space-y-4 max-w-[240px]">
-            <div className="w-10 h-10 mx-auto bg-secondary/50 flex items-center justify-center border border-border">
-               <Globe className="w-5 h-5 text-muted-foreground" />
+            <div className="w-10 h-10 mx-auto bg-white/[0.04] rounded-lg flex items-center justify-center border border-white/[0.06]">
+               <Globe className="w-5 h-5 text-white/50" />
             </div>
             <div className="space-y-2">
-               <p className="text-xs text-foreground font-medium font-mono">Trade on Polymarket</p>
-               <p className="text-[10px] text-muted-foreground font-mono leading-relaxed">
+               <p className="text-xs text-foreground font-medium">Trade on Polymarket</p>
+               <p className="text-[10px] text-white/50 leading-relaxed">
                   Place bets directly on Polymarket's platform. We provide the analysis — they handle the trading.
                </p>
             </div>
@@ -652,12 +652,12 @@ function TradeRedirectPanel({ market }: { market?: any }) {
                href={polymarketUrl}
                target="_blank"
                rel="noopener noreferrer"
-               className="flex items-center justify-center gap-2 w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm font-mono uppercase transition-colors"
+               className="flex items-center justify-center gap-2 w-full bg-foreground text-background hover:bg-foreground/90 font-bold h-10 text-sm rounded-lg transition-colors"
             >
                <Globe className="w-4 h-4" />
                Open Polymarket
             </a>
-            <p className="text-[9px] text-muted-foreground font-mono">
+            <p className="text-[9px] text-white/50">
                Opens in a new tab
             </p>
          </div>
@@ -735,10 +735,10 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
       <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
         <div className="flex items-start justify-between">
           <div>
-            <h2 className={cn("text-lg sm:text-xl font-bold font-mono leading-tight", isLocked ? "text-white/50" : "text-white")} data-testid={`text-league-name-${league.id}`}>
+            <h2 className={cn("text-lg sm:text-xl font-bold leading-tight", isLocked ? "text-white/50" : "text-white")} data-testid={`text-league-name-${league.id}`}>
               {league.name}
             </h2>
-            <p className={cn("text-[10px] font-mono mt-0.5", isLocked ? "text-white/25" : "text-white/40")}>{league.tagline}</p>
+            <p className={cn("text-[10px] mt-0.5", isLocked ? "text-white/25" : "text-white/40")}>{league.tagline}</p>
           </div>
           {isLocked && (
             <Lock className="w-4 h-4 text-white/30 shrink-0" />
@@ -758,29 +758,29 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
                   <div className="text-lg sm:text-xl font-bold font-mono tabular-nums" style={{ color: `${color}90` }}>
                     {String(unit.value).padStart(2, "0")}
                   </div>
-                  <div className="text-[8px] font-mono uppercase tracking-wider text-white/30">{unit.label}</div>
+                  <div className="text-[8px] text-white/30">{unit.label}</div>
                 </div>
               ))}
             </div>
-            <span className="text-[10px] font-mono text-white/30 uppercase tracking-wider" data-testid={`button-enter-league-${league.id}`}>
+            <span className="text-[10px] text-white/30" data-testid={`button-enter-league-${league.id}`}>
               Coming Soon
             </span>
           </div>
         ) : (
           <div className="flex items-end justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-              <span className="text-[10px] font-mono text-white/50">
-                <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span> markets
+              <span className="text-[10px] text-white/50">
+                <span className="text-sm font-bold text-white font-mono tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span> markets
               </span>
-              <span className="text-[10px] font-mono text-white/50">
-                <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span> vol
+              <span className="text-[10px] text-white/50">
+                <span className="text-sm font-bold text-white font-mono tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span> vol
               </span>
-              <span className="text-[10px] font-mono text-white/50 flex items-center gap-1">
+              <span className="text-[10px] text-white/50 flex items-center gap-1">
                 <Signal className="w-3 h-3" style={{ color }} />
-                <span className="text-sm font-bold text-white tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span>
+                <span className="text-sm font-bold text-white font-mono tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span>
               </span>
               {topMover && (
-                <span className="text-[10px] font-mono text-white/50 items-center gap-1 hidden sm:flex" data-testid={`text-league-topmover-${league.id}`}>
+                <span className="text-[10px] text-white/50 items-center gap-1 hidden sm:flex" data-testid={`text-league-topmover-${league.id}`}>
                   <Zap className="w-3 h-3 text-amber-400" />
                   <span className="text-white/70 truncate max-w-[120px]">{topMover.name}</span>
                   <span className={cn("font-bold tabular-nums", topMover.isPositive ? "text-emerald-400" : "text-rose-400")}>
@@ -791,7 +791,7 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
             </div>
 
             <span
-              className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2"
+              className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2"
               style={{ color }}
               data-testid={`button-enter-league-${league.id}`}
             >
@@ -903,20 +903,20 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
     <div className="flex flex-col h-full bg-background overflow-hidden">
       <div className="px-4 sm:px-6 pt-4 pb-2 shrink-0 flex items-center justify-between" data-testid="section-intel-hero">
         <div className="flex items-center gap-3">
-          <h1 className="text-base font-bold font-mono text-foreground" data-testid="text-markets-title">
+          <h1 className="text-base font-bold text-foreground" data-testid="text-markets-title">
             Markets
           </h1>
-          <div className="flex items-center gap-1.5 text-[9px] font-mono text-muted-foreground">
+          <div className="flex items-center gap-1.5 text-[9px] text-white/50">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>{markets.length} live</span>
           </div>
         </div>
         {myData?.user && (
-          <div className="flex items-center gap-3 text-[10px] font-mono text-muted-foreground">
-            <span data-testid="text-my-signals"><span className="text-foreground font-bold tabular-nums">{myData.user.totalSignals || 0}</span> signals</span>
+          <div className="flex items-center gap-3 text-[10px] text-white/50">
+            <span data-testid="text-my-signals"><span className="text-foreground font-bold font-mono tabular-nums">{myData.user.totalSignals || 0}</span> signals</span>
             <span className="flex items-center gap-1" data-testid="text-my-streak">
               <Flame className="w-3 h-3 text-amber-500" />
-              <span className="text-foreground font-bold tabular-nums">{myData.user.streak || 0}</span>
+              <span className="text-foreground font-bold font-mono tabular-nums">{myData.user.streak || 0}</span>
             </span>
           </div>
         )}
@@ -1160,13 +1160,13 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
         >
           <ArrowLeft className="w-4 h-4 text-white/40" />
         </button>
-        <h1 className="text-sm font-bold font-mono text-white/90 uppercase tracking-wider">
+        <h1 className="text-sm font-bold text-white/90">
           {league.name}
         </h1>
-        <span className="text-[9px] font-mono text-white/25">
+        <span className="text-[9px] text-white/25">
           {leagueMarkets.length} markets
         </span>
-        <div className="ml-auto flex items-center gap-1.5 text-[9px] font-mono text-white/25">
+        <div className="ml-auto flex items-center gap-1.5 text-[9px] text-white/25">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           Live
         </div>
@@ -1251,19 +1251,19 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                       />
                       <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
                         <div>
-                          <h2 className="text-lg sm:text-xl font-bold font-mono text-white leading-tight">Matches</h2>
-                          <p className="text-[10px] font-mono text-white/40 mt-0.5">Live fixtures & match markets</p>
+                          <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Matches</h2>
+                          <p className="text-[10px] text-white/40 mt-0.5">Live fixtures & match markets</p>
                         </div>
                         <div className="flex items-end justify-between gap-4">
                           <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                            <span className="text-[10px] font-mono text-white/50">
-                              <span className="text-sm font-bold text-white tabular-nums">{matchFixtures.length}</span> fixture{matchFixtures.length !== 1 ? "s" : ""}
+                            <span className="text-[10px] text-white/50">
+                              <span className="text-sm font-bold text-white font-mono tabular-nums">{matchFixtures.length}</span> fixture{matchFixtures.length !== 1 ? "s" : ""}
                             </span>
-                            <span className="text-[10px] font-mono text-white/50">
-                              <span className="text-sm font-bold text-white tabular-nums">{matches.length}</span> market{matches.length !== 1 ? "s" : ""}
+                            <span className="text-[10px] text-white/50">
+                              <span className="text-sm font-bold text-white font-mono tabular-nums">{matches.length}</span> market{matches.length !== 1 ? "s" : ""}
                             </span>
                             {matchFixtures.length > 0 && (
-                              <span className="text-[10px] font-mono text-white/50 items-center gap-1 hidden sm:flex">
+                              <span className="text-[10px] text-white/50 items-center gap-1 hidden sm:flex">
                                 <Swords className="w-3 h-3 text-amber-400" />
                                 <span className="text-white/70 truncate max-w-[120px]">
                                   {(() => {
@@ -1275,7 +1275,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             )}
                           </div>
                           <span
-                            className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2 text-amber-500"
+                            className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-amber-500"
                           >
                             Enter
                             <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -1288,11 +1288,11 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                       <div className="flex items-center justify-between mb-4">
                         <button
                           onClick={() => setMatchesExpanded(false)}
-                          className="flex items-center gap-2 text-[10px] font-mono text-white/40 hover:text-white/70 transition-colors"
+                          className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white/70 transition-colors"
                         >
                           <ArrowLeft className="w-3 h-3" />
                           <Swords className="w-3 h-3 text-amber-500/50" />
-                          <span className="font-bold uppercase tracking-widest">Matches</span>
+                          <span className="font-bold">Matches</span>
                           <span className="text-white/15">{matchFixtures.length}</span>
                         </button>
                       </div>
@@ -1323,7 +1323,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                               <div className="relative p-5 pb-4">
                                 <div className="flex items-center gap-2 mb-5">
                                   <div className="w-2 h-2" style={{ background: homeColor, borderRadius: "50%" }} />
-                                  <span className="text-[10px] text-white/40 uppercase tracking-widest font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
+                                  <span className="text-[10px] text-white/40 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
                                   <span className="text-[10px] text-white/25 ml-auto" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
                                 </div>
                                 <div className="flex items-center justify-center gap-3 py-3">
@@ -1387,26 +1387,26 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                         />
                         <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
                           <div>
-                            <h2 className="text-lg sm:text-xl font-bold font-mono text-white leading-tight">Punts</h2>
-                            <p className="text-[10px] font-mono text-white/40 mt-0.5">Season outcomes & specials</p>
+                            <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Punts</h2>
+                            <p className="text-[10px] text-white/40 mt-0.5">Season outcomes & specials</p>
                           </div>
                           <div className="flex items-end justify-between gap-4">
                             <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                              <span className="text-[10px] font-mono text-white/50">
-                                <span className="text-sm font-bold text-white tabular-nums">{groupedEvents.length}</span> event{groupedEvents.length !== 1 ? "s" : ""}
+                              <span className="text-[10px] text-white/50">
+                                <span className="text-sm font-bold text-white font-mono tabular-nums">{groupedEvents.length}</span> event{groupedEvents.length !== 1 ? "s" : ""}
                               </span>
-                              <span className="text-[10px] font-mono text-white/50">
-                                <span className="text-sm font-bold text-white tabular-nums">{events.length}</span> market{events.length !== 1 ? "s" : ""}
+                              <span className="text-[10px] text-white/50">
+                                <span className="text-sm font-bold text-white font-mono tabular-nums">{events.length}</span> market{events.length !== 1 ? "s" : ""}
                               </span>
                               {groupedEvents.length > 0 && (
-                                <span className="text-[10px] font-mono text-white/50 items-center gap-1 hidden sm:flex">
+                                <span className="text-[10px] text-white/50 items-center gap-1 hidden sm:flex">
                                   <Calendar className="w-3 h-3 text-purple-400" />
                                   <span className="text-white/70 truncate max-w-[140px]">{groupedEvents[0].topMarket.name}</span>
                                 </span>
                               )}
                             </div>
                             <span
-                              className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2 text-purple-500"
+                              className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-purple-500"
                             >
                               Enter
                               <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -1419,11 +1419,11 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                         <div className="flex items-center justify-between mb-4">
                           <button
                             onClick={() => setEventsExpanded(false)}
-                            className="flex items-center gap-2 text-[10px] font-mono text-white/40 hover:text-white/70 transition-colors"
+                            className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white/70 transition-colors"
                           >
                             <ArrowLeft className="w-3 h-3" />
                             <Calendar className="w-3 h-3 text-purple-500/50" />
-                            <span className="font-bold uppercase tracking-widest">Punts</span>
+                            <span className="font-bold">Punts</span>
                             <span className="text-white/15">{groupedEvents.length}</span>
                           </button>
                         </div>
@@ -1453,7 +1453,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                 <div className="relative p-5">
                                   <div className="flex items-center gap-2 mb-4">
                                     <div className="w-2 h-2" style={{ background: color, borderRadius: "50%" }} />
-                                    <span className="text-[10px] text-white/30 uppercase tracking-widest font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                    <span className="text-[10px] text-white/30 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                                       {marketCount} market{marketCount !== 1 ? "s" : ""}
                                     </span>
                                   </div>
@@ -1669,7 +1669,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const isPositive = chartMode === "YES" ? changeVal >= 0 : changeVal <= 0;
 
    return (
-      <div className="flex flex-col h-full font-mono overflow-hidden transition-colors duration-300">
+      <div className="flex flex-col h-full overflow-hidden transition-colors duration-300">
         
         {/* Top Header Bar */}
         <div className="border-b border-white/[0.06] shrink-0 px-3 sm:px-4 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between">
@@ -1684,11 +1684,11 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               )}
               <div className="min-w-0 flex-1">
                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-xs sm:text-sm text-white/90 font-mono truncate">{market?.event_title || market?.name || "Loading..."}</span>
-                    <span className="bg-white/[0.05] px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/40 border border-white/[0.06] font-mono uppercase shrink-0">{market?.category || "..."}</span>
+                    <span className="font-medium text-xs sm:text-sm text-white/90 truncate">{market?.event_title || market?.name || "Loading..."}</span>
+                    <span className="bg-white/[0.05] px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/40 border border-white/[0.06] rounded-lg shrink-0">{market?.category || "..."}</span>
                  </div>
                  {market?.event_title && market.event_title !== market.name && (
-                   <div className="text-[10px] sm:text-xs text-white/30 mt-0.5 font-mono truncate">{market.name}</div>
+                   <div className="text-[10px] sm:text-xs text-white/30 mt-0.5 truncate">{market.name}</div>
                  )}
               </div>
               <div className="flex gap-1 shrink-0 h-7">
@@ -1699,15 +1699,15 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
 
            <div className="hidden lg:flex items-center gap-8 text-[11px] text-white/30 font-mono">
               <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/25 mb-0.5 uppercase tracking-widest">End Date</span>
+                 <span className="text-[9px] font-medium text-white/25 mb-0.5">End Date</span>
                  <span className="text-white/80 font-bold tabular-nums">{market?.end_date || "--"}</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/25 mb-0.5 uppercase tracking-widest">Total Vol</span>
+                 <span className="text-[9px] font-medium text-white/25 mb-0.5">Total Vol</span>
                  <span className="text-white/80 font-bold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span>
               </div>
               <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/25 mb-0.5 uppercase tracking-widest">Change</span>
+                 <span className="text-[9px] font-medium text-white/25 mb-0.5">Change</span>
                  <span className={cn("font-bold tabular-nums", isPositive ? "text-emerald-500" : "text-rose-500")}>{market?.change_pct || "--"}</span>
               </div>
            </div>
@@ -1718,7 +1718,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                   href={`https://polymarket.com/event/${market.event_slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/[0.06] text-xs text-white/30 hover:text-white/90 hover:bg-white/[0.03] transition-colors font-mono uppercase"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/[0.06] rounded-lg text-xs text-white/30 hover:text-white/90 hover:bg-white/[0.03] transition-colors"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   Polymarket
@@ -1761,7 +1761,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                     </div>
                     <div className="w-px h-4 bg-white/[0.06] shrink-0 hidden sm:block" />
                     <div className="hidden sm:flex items-center gap-1 shrink-0">
-                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-white/[0.05] text-white/30 hover:text-white/90 text-xs font-medium transition-colors font-mono uppercase" onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
+                       <button className="flex items-center gap-1.5 px-2 py-1 hover:bg-white/[0.05] text-white/30 hover:text-white/90 text-xs font-medium transition-colors" onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
                        </button>
@@ -1775,7 +1775,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           <span className="text-3xl font-bold text-white/90 tabular-nums tracking-tight font-mono">{currentPrice}%</span>
                           <span className={cn("text-sm font-medium tabular-nums font-mono", isPositive ? "text-emerald-600" : "text-rose-600")}>{changePct}</span>
                        </div>
-                       <div className="text-xs text-white/30 mt-1 font-mono">{market?.name || chartMode} — {chartMode} Price</div>
+                       <div className="text-xs text-white/30 mt-1">{market?.name || chartMode} — {chartMode} Price</div>
                        {siblingMarkets.length > 0 && (
                          <div className="flex flex-wrap items-center gap-3 mt-2">
                            <span className="flex items-center gap-1.5 text-[9px] font-mono">
@@ -1794,7 +1794,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                     </div>
 
                     {isChartLoading ? (
-                      <div className="flex items-center justify-center h-full text-white/30 text-sm font-mono animate-pulse">Loading price history from Polymarket...</div>
+                      <div className="flex items-center justify-center h-full text-white/30 text-sm animate-pulse">Loading price history from Polymarket...</div>
                     ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                        <LineChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
@@ -1857,7 +1857,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                        </LineChart>
                     </ResponsiveContainer>
                     ) : (
-                      <div className="flex items-center justify-center h-full text-white/30 text-sm font-mono">No price history available for this market</div>
+                      <div className="flex items-center justify-center h-full text-white/30 text-sm">No price history available for this market</div>
                     )}
                  </div>
               </div>
@@ -1872,7 +1872,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
                           onClick={() => setBottomTab(tab)}
                           className={cn(
-                             "py-3 text-xs font-medium transition-colors border-b-2 font-mono uppercase tracking-wide",
+                             "py-3 text-xs font-medium transition-colors border-b-2",
                              bottomTab === tab ? "text-white/90 border-white/60" : "text-white/30 border-transparent hover:text-white/60"
                           )}
                        >
@@ -1885,12 +1885,12 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  <div className="flex-1 overflow-auto p-4">
                     {bottomTab === "Description" && (
                       <div className="space-y-4">
-                        <div className="flex items-center gap-4 text-xs text-white/30 font-mono border-b border-white/[0.06] pb-3">
+                        <div className="flex items-center gap-4 text-xs text-white/30 border-b border-white/[0.06] pb-3">
                            <span>Volume: <span className="text-white/80 font-bold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
                            <span>End: <span className="text-white/80 font-bold tabular-nums">{market?.end_date || "--"}</span></span>
                            <span>Event: <span className="text-white/80 font-bold">{market?.event_title || "--"}</span></span>
                         </div>
-                        <p className="text-xs text-white/50 leading-relaxed font-mono whitespace-pre-wrap">
+                        <p className="text-xs text-white/50 leading-relaxed whitespace-pre-wrap">
                           {market?.description || "No description available."}
                         </p>
                       </div>
@@ -1900,14 +1900,14 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                         {!analysisGenerated && !analysisLoading && (
                           <div className="flex flex-col items-center justify-center py-8 gap-4">
                             <div className="text-center space-y-2">
-                              <p className="text-xs text-white/50 font-mono">
+                              <p className="text-xs text-white/50">
                                 Generate a neutral pricing analysis using live FPL stats, league standings, and team data.
                               </p>
                             </div>
                             <button
                               data-testid="button-generate-analysis"
                               onClick={generateAnalysis}
-                              className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 text-xs font-medium font-mono uppercase tracking-wide transition-colors"
+                              className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 rounded-lg text-xs font-medium transition-colors"
                             >
                               <Zap className="w-3.5 h-3.5" />
                               Generate Analysis
@@ -1917,12 +1917,12 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                         {analysisLoading && !analysis && (
                           <div className="flex items-center gap-2 py-6 justify-center">
                             <Loader2 className="w-4 h-4 text-emerald-500 animate-spin" />
-                            <span className="text-xs text-white/30 font-mono">Analyzing market data...</span>
+                            <span className="text-xs text-white/30">Analyzing market data...</span>
                           </div>
                         )}
                         {analysis && (
                           <div ref={analysisRef} className="space-y-2">
-                            <div className="text-xs text-white/50 leading-relaxed font-mono prose prose-invert prose-xs max-w-none [&_h2]:text-[11px] [&_h2]:text-white/90 [&_h2]:uppercase [&_h2]:tracking-wider [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-[11px] [&_h3]:text-white/90 [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:text-xs [&_p]:text-white/50 [&_p]:leading-relaxed [&_p]:mb-2 [&_ul]:text-xs [&_ul]:text-white/50 [&_li]:text-xs [&_strong]:text-white/90 [&_hr]:border-white/[0.06] [&_hr]:my-3">
+                            <div className="text-xs text-white/50 leading-relaxed prose prose-invert prose-xs max-w-none [&_h2]:text-[11px] [&_h2]:text-white/90 [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-[11px] [&_h3]:text-white/90 [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:text-xs [&_p]:text-white/50 [&_p]:leading-relaxed [&_p]:mb-2 [&_ul]:text-xs [&_ul]:text-white/50 [&_li]:text-xs [&_strong]:text-white/90 [&_hr]:border-white/[0.06] [&_hr]:my-3">
                               <ReactMarkdown>{analysis}</ReactMarkdown>
                             </div>
                             {(analysisGenerated || (!analysisLoading && analysis)) && (
@@ -1931,7 +1931,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                                 <button
                                   data-testid="button-regenerate-analysis"
                                   onClick={generateAnalysis}
-                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/30 hover:text-white/90 border border-white/[0.06] hover:bg-white/[0.03] font-mono uppercase transition-colors"
+                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/30 hover:text-white/90 border border-white/[0.06] rounded-lg hover:bg-white/[0.03] transition-colors"
                                 >
                                   <Zap className="w-3 h-3" />
                                   Regenerate
@@ -1944,12 +1944,12 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                     )}
                     {bottomTab === "Resolution" && (
                       <div className="space-y-3">
-                        <p className="text-xs text-white/50 leading-relaxed font-mono">
+                        <p className="text-xs text-white/50 leading-relaxed">
                           This market resolves based on official results. Resolution details are included in the market description above.
                         </p>
                         <div className="grid grid-cols-2 gap-3 mt-4">
                           <div className="border border-white/[0.06] p-3">
-                            <div className="text-[10px] text-white/25 uppercase mb-1 tracking-widest font-mono">Outcomes</div>
+                            <div className="text-[10px] text-white/25 mb-1">Outcomes</div>
                             <div className="flex gap-2">
                               {market?.outcomes?.map((o: string, i: number) => (
                                 <span key={i} className={cn("text-xs font-medium px-2 py-1 border", i === 0 ? "border-emerald-500/30 text-emerald-500" : "border-rose-500/30 text-rose-500")}>{o}</span>
@@ -1957,14 +1957,14 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                             </div>
                           </div>
                           <div className="border border-white/[0.06] p-3">
-                            <div className="text-[10px] text-white/25 uppercase mb-1 tracking-widest font-mono">Source</div>
+                            <div className="text-[10px] text-white/25 mb-1">Source</div>
                             <span className="text-xs text-white/80 font-bold">Polymarket</span>
                           </div>
                         </div>
                       </div>
                     )}
                     {bottomTab === "Related Markets" && (
-                      <div className="text-xs text-white/50 font-mono">
+                      <div className="text-xs text-white/50">
                         <p>Other markets in: <span className="text-white/80 font-bold">{market?.event_title || "--"}</span></p>
                       </div>
                     )}
@@ -2012,8 +2012,8 @@ export default function Markets() {
       <TerminalLayout>
         <div className="flex-1 flex items-center justify-center">
           <div className="flex items-center gap-3">
-            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-            <span className="text-muted-foreground font-mono text-sm">Loading live markets...</span>
+            <Loader2 className="w-4 h-4 animate-spin text-white/50" />
+            <span className="text-white/50 text-sm">Loading live markets...</span>
           </div>
         </div>
       </TerminalLayout>

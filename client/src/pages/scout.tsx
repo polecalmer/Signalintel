@@ -110,15 +110,15 @@ function TradePanel({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
       <div
-        className="bg-background border border-border w-full max-w-md mx-4 flex flex-col"
+        className="bg-white/[0.04] border border-white/[0.06] w-full max-w-md mx-4 flex flex-col rounded-xl backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-foreground" />
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">Execute Trade</span>
+            <span className="text-xs font-bold text-foreground">Execute Trade</span>
           </div>
-          <button data-testid="button-close-trade-panel" onClick={onClose} className="p-1 hover:bg-secondary transition-colors">
+          <button data-testid="button-close-trade-panel" onClick={onClose} className="p-1 hover:bg-white/[0.06] transition-colors rounded-lg">
             <X className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
@@ -134,25 +134,25 @@ function TradePanel({
               <div className="text-sm font-bold text-foreground mb-1">Trade Confirmed</div>
               <div className="text-[10px] font-mono text-muted-foreground">ID: {result.trade?.id?.slice(0, 8) || "---"}</div>
             </div>
-            <div className="space-y-2 bg-secondary/30 border border-border p-3">
-              <div className="flex justify-between text-[11px] font-mono">
+            <div className="space-y-2 bg-white/[0.04] border border-white/[0.06] p-3 rounded-lg">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Market</span>
                 <span className="text-foreground font-medium truncate max-w-[60%] text-right">{result.market_name}</span>
               </div>
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Side</span>
                 <span className={cn("font-bold uppercase", result.side === "yes" ? "text-emerald-400" : "text-red-400")}>{result.side}</span>
               </div>
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="text-foreground font-medium">${result.amount}</span>
+                <span className="text-foreground font-medium font-mono tabular-nums">${result.amount}</span>
               </div>
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Est. Payout</span>
-                <span className="text-emerald-400 font-bold">${result.est_payout}</span>
+                <span className="text-emerald-400 font-bold font-mono tabular-nums">${result.est_payout}</span>
               </div>
               {result.edge && (
-                <div className="flex justify-between text-[11px] font-mono">
+                <div className="flex justify-between text-[11px]">
                   <span className="text-muted-foreground">Edge</span>
                   <span className="text-foreground font-medium">{result.edge}</span>
                 </div>
@@ -160,7 +160,7 @@ function TradePanel({
             </div>
             <Button
               data-testid="button-trade-done"
-              className="w-full bg-foreground text-background hover:bg-foreground/90 font-mono uppercase text-xs h-9"
+              className="w-full bg-foreground text-background hover:bg-foreground/90 text-xs h-9 rounded-lg"
               onClick={onClose}
             >
               Done
@@ -169,12 +169,12 @@ function TradePanel({
         ) : (
           <div className="p-4 space-y-4">
             <div className={cn(
-              "border p-3",
+              "border p-3 rounded-lg",
               side === "yes" ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5"
             )}>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-mono uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
-                <span className={cn("text-[10px] font-mono font-bold",
+                <span className="text-[10px] uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
+                <span className={cn("text-[10px] font-bold",
                   intent.confidence.toUpperCase() === "HIGH" ? "text-emerald-400" :
                   intent.confidence.toUpperCase() === "MEDIUM" ? "text-yellow-400" : "text-red-400"
                 )}>
@@ -183,7 +183,7 @@ function TradePanel({
               </div>
               <div className="text-xs font-medium text-foreground">{intent.market}</div>
               {intent.edge && (
-                <div className="text-[10px] font-mono text-muted-foreground mt-1">
+                <div className="text-[10px] text-muted-foreground mt-1">
                   Edge: <span className="text-foreground font-bold">{intent.edge}</span>
                 </div>
               )}
@@ -193,11 +193,11 @@ function TradePanel({
             </div>
 
             <div className="space-y-2">
-              <div className="flex justify-between text-[11px] font-mono text-muted-foreground">
-                <span className="uppercase">Position Size</span>
-                <span>Balance: <span className="text-foreground">$2,450</span></span>
+              <div className="flex justify-between text-[11px] text-muted-foreground">
+                <span>Position Size</span>
+                <span>Balance: <span className="text-foreground font-mono tabular-nums">$2,450</span></span>
               </div>
-              <div className="bg-background border border-border px-3 py-2.5 flex items-center justify-between">
+              <div className="bg-white/[0.04] border border-white/[0.06] px-3 py-2.5 flex items-center justify-between rounded-lg">
                 <span className="text-sm font-mono text-foreground">$</span>
                 <input
                   data-testid="input-trade-amount"
@@ -214,10 +214,10 @@ function TradePanel({
                     data-testid={`button-quick-amount-${amt}`}
                     onClick={() => setAmount(amt)}
                     className={cn(
-                      "py-1.5 text-[10px] font-mono border transition-colors",
+                      "py-1.5 text-[10px] font-mono tabular-nums border transition-colors rounded-lg",
                       amount === amt
                         ? "bg-foreground text-background border-foreground"
-                        : "bg-background text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
+                        : "bg-white/[0.03] text-muted-foreground border-white/[0.06] hover:bg-white/[0.06] hover:text-foreground"
                     )}
                   >
                     ${amt}
@@ -226,25 +226,25 @@ function TradePanel({
               </div>
             </div>
 
-            <div className="space-y-1.5 bg-secondary/30 border border-border p-3">
-              <div className="flex justify-between text-[11px] font-mono">
+            <div className="space-y-1.5 bg-white/[0.04] border border-white/[0.06] p-3 rounded-lg">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Side</span>
                 <span className={cn("font-bold uppercase", side === "yes" ? "text-emerald-400" : "text-red-400")}>{side}</span>
               </div>
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Est. Payout</span>
-                <span className="text-emerald-400 font-bold">${estPayout.toFixed(2)}</span>
+                <span className="text-emerald-400 font-bold font-mono tabular-nums">${estPayout.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-[11px]">
                 <span className="text-muted-foreground">Potential Profit</span>
-                <span className="text-emerald-400 font-bold">+${(estPayout - amount).toFixed(2)}</span>
+                <span className="text-emerald-400 font-bold font-mono tabular-nums">+${(estPayout - amount).toFixed(2)}</span>
               </div>
             </div>
 
             <Button
               data-testid="button-execute-trade"
               className={cn(
-                "w-full font-mono uppercase text-xs h-10 font-bold",
+                "w-full text-xs h-10 font-bold rounded-lg",
                 side === "yes"
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                   : "bg-red-600 hover:bg-red-700 text-white"
@@ -259,7 +259,7 @@ function TradePanel({
               )}
             </Button>
 
-            <p className="text-[8px] text-center text-muted-foreground font-mono">
+            <p className="text-[8px] text-center text-muted-foreground">
               Simulated trading. No real funds involved.
             </p>
           </div>
@@ -513,7 +513,7 @@ function MarketCard({
                   </button>
                 ))}
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono px-1" style={{ color: "rgba(255,255,255,0.35)" }}>
+              <div className="flex items-center justify-between text-[10px] px-1" style={{ color: "rgba(255,255,255,0.35)" }}>
                 <span>Est. payout</span>
                 <span className="text-foreground/80 font-bold">
                   ${showBetPanel === "yes"
@@ -541,7 +541,7 @@ function MarketCard({
                 {isExecuting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                 {isExecuting ? "Executing..." : `Confirm ${showBetPanel === "yes" ? "Yes" : "No"} — $${betAmount}`}
               </button>
-              <p className="text-[8px] text-center font-mono" style={{ color: "rgba(255,255,255,0.2)" }}>Simulated trading. No real funds.</p>
+              <p className="text-[8px] text-center" style={{ color: "rgba(255,255,255,0.2)" }}>Simulated trading. No real funds.</p>
             </div>
           )}
         </div>
@@ -586,9 +586,9 @@ function renderMarkdown(text: string) {
 
     if (headerMatch) {
       const level = headerMatch[1].length;
-      const cls = level === 1 ? "text-sm font-bold" : level === 2 ? "text-xs font-bold uppercase tracking-wide" : "text-xs font-semibold";
+      const cls = level === 1 ? "text-sm font-bold" : level === 2 ? "text-xs font-bold" : "text-xs font-semibold";
       elements.push(
-        <div key={i} className={cn(cls, "text-foreground mt-3 mb-1 font-mono flex items-center gap-2")}>
+        <div key={i} className={cn(cls, "text-foreground mt-3 mb-1 flex items-center gap-2")}>
           <div className="w-1 h-3 bg-foreground" />
           {headerMatch[2]}
         </div>
@@ -652,7 +652,7 @@ function FplScoutActionCards({ content }: { content: string }) {
   };
 
   return (
-    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-border/30">
+    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-white/[0.04]">
       {actions.map((action, i) => (
         <a
           key={i}
@@ -661,7 +661,7 @@ function FplScoutActionCards({ content }: { content: string }) {
           rel="noopener noreferrer"
           data-testid={`scout-fpl-action-${i}`}
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] font-mono uppercase tracking-wider transition-all cursor-pointer group",
+            "inline-flex items-center gap-1.5 px-2.5 py-1.5 border text-[9px] rounded-lg transition-all cursor-pointer group",
             action.variant === "urgent" ? "border-red-500/30 bg-red-500/5 hover:bg-red-500/15 text-red-400 hover:text-red-300" :
             action.variant === "transfer" ? "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 text-emerald-400 hover:text-emerald-300" :
             action.variant === "dgw" ? "border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/15 text-purple-400 hover:text-purple-300" :
@@ -691,19 +691,19 @@ function MessageBubble({
   return (
     <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-4", msg.role === "user" ? "flex-row-reverse" : "")}>
       <div className={cn(
-        "w-7 h-7 flex items-center justify-center shrink-0 border border-border",
-        msg.role === "assistant" ? "bg-secondary text-foreground" : "bg-foreground text-background"
+        "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.06]",
+        msg.role === "assistant" ? "bg-white/[0.04] text-foreground" : "bg-foreground text-background"
       )}>
-        {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <span className="text-[9px] font-mono font-bold">YOU</span>}
+        {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <span className="text-[9px] font-bold">YOU</span>}
       </div>
 
       <div className={cn("flex-1 max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
         {msg.role === "user" ? (
-          <div className="bg-secondary border border-border text-xs p-3 inline-block text-left text-foreground">
+          <div className="bg-white/[0.04] border border-white/[0.06] text-xs p-3 inline-block text-left text-foreground rounded-2xl backdrop-blur-sm">
             {msg.images && msg.images.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2">
                 {msg.images.map((src, i) => (
-                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-border object-contain" />
+                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-white/[0.06] rounded-lg object-contain" />
                 ))}
               </div>
             )}
@@ -936,11 +936,11 @@ export default function Scout() {
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="h-10 border-b border-border flex items-center px-4 justify-between">
+          <div className="h-10 border-b border-white/[0.06] flex items-center px-4 justify-between">
             <div className="flex items-center gap-2">
               <Radar className="w-4 h-4 text-foreground" />
               <span className="font-bold text-sm text-foreground">Intelligence</span>
-              <span className="text-[9px] font-mono text-muted-foreground border border-border px-1.5 py-0.5">CLAUDE</span>
+              <span className="text-[9px] text-muted-foreground border border-white/[0.06] px-1.5 py-0.5 rounded-lg">CLAUDE</span>
             </div>
             <div className="flex items-center gap-2">
               {localMessages.length > 0 && (
@@ -948,13 +948,13 @@ export default function Scout() {
                   data-testid="button-new-chat"
                   size="sm"
                   variant="ghost"
-                  className="h-6 px-2 text-[9px] font-mono text-muted-foreground hover:text-foreground"
+                  className="h-6 px-2 text-[9px] text-muted-foreground hover:text-foreground rounded-lg"
                   onClick={() => { setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }}
                 >
                   <Plus className="w-3 h-3 mr-1" /> NEW
                 </Button>
               )}
-              <div className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
+              <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 LIVE DATA
               </div>
@@ -1030,10 +1030,10 @@ export default function Scout() {
 
             {isStreaming && !streamingContent && (
               <div className="flex gap-3 mb-4">
-                <div className="w-7 h-7 flex items-center justify-center shrink-0 border border-border bg-secondary">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.06] bg-white/[0.04]">
                   <Bot className="w-4 h-4 text-foreground" />
                 </div>
-                <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
+                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   Analyzing data...
                 </div>
@@ -1043,23 +1043,23 @@ export default function Scout() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-3 border-t border-border">
+          <div className="p-3 border-t border-white/[0.06]">
             <div className="max-w-3xl mx-auto">
               {pendingImages.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2 p-2 border border-border bg-secondary/20">
+                <div className="flex flex-wrap gap-2 mb-2 p-2 border border-white/[0.06] bg-white/[0.03] rounded-xl">
                   {pendingImages.map((img, i) => (
                     <div key={i} className="relative group">
-                      <img src={img.preview} alt="Upload" className="h-16 w-auto border border-border object-contain" />
+                      <img src={img.preview} alt="Upload" className="h-16 w-auto border border-white/[0.06] rounded-lg object-contain" />
                       <button
                         data-testid={`button-remove-image-${i}`}
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-background border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-white/[0.04] border border-white/[0.06] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
                         onClick={() => setPendingImages(prev => prev.filter((_, j) => j !== i))}
                       >
                         <X className="w-2.5 h-2.5" />
                       </button>
                     </div>
                   ))}
-                  <span className="text-[9px] font-mono text-muted-foreground self-end pb-1">{pendingImages.length} screenshot{pendingImages.length > 1 ? "s" : ""}</span>
+                  <span className="text-[9px] text-muted-foreground self-end pb-1">{pendingImages.length} screenshot{pendingImages.length > 1 ? "s" : ""}</span>
                 </div>
               )}
               <div className="relative">
@@ -1078,8 +1078,7 @@ export default function Scout() {
                 <input
                   ref={inputRef}
                   data-testid="input-chat-message"
-                  className="w-full bg-white/[0.04] border border-white/[0.08] py-3 pl-10 pr-10 text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 font-mono"
-                  style={{ borderRadius: "0.75rem" }}
+                  className="w-full bg-white/[0.04] border border-white/[0.08] py-3 pl-10 pr-10 text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
                   placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : "Ask about players, markets, or paste/upload a screenshot..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -1098,12 +1097,11 @@ export default function Scout() {
                 <button
                   data-testid="button-send-message"
                   className={cn(
-                    "absolute right-2 top-2 p-1.5 transition-colors",
+                    "absolute right-2 top-2 p-1.5 transition-colors rounded-lg",
                     (input.trim() || pendingImages.length > 0) && !isStreaming
                       ? "bg-white text-black hover:opacity-80"
                       : "bg-white/10 text-white/20 cursor-not-allowed"
                   )}
-                  style={{ borderRadius: "0.5rem" }}
                   onClick={() => sendMessage(input)}
                   disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
                 >
@@ -1111,7 +1109,7 @@ export default function Scout() {
                 </button>
               </div>
             </div>
-            <div className="text-[9px] text-center text-muted-foreground mt-1.5 font-mono">
+            <div className="text-[9px] text-center text-muted-foreground mt-1.5">
               Powered by live FPL data + Polymarket odds. Upload screenshots or paste images to discuss transfers.
             </div>
           </div>

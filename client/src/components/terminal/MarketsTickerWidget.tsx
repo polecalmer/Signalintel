@@ -16,7 +16,7 @@ export function MarketsTickerWidget() {
     return (
       <div className="flex items-center justify-center h-32 gap-2 text-muted-foreground">
         <Loader2 className="w-3 h-3 animate-spin" />
-        <span className="text-[10px] font-mono">Loading markets...</span>
+        <span className="text-[10px]">Loading markets...</span>
       </div>
     );
   }
@@ -29,13 +29,13 @@ export function MarketsTickerWidget() {
   if (topMovers.length === 0) {
     return (
       <div className="flex items-center justify-center h-32 text-muted-foreground">
-        <span className="text-[10px] font-mono">No markets data</span>
+        <span className="text-[10px]">No markets data</span>
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-border/30">
+    <div className="divide-y divide-white/[0.04]">
       {topMovers.map((m: any) => {
         const chg = parseFloat(String(m.change_pct || "0"));
         const isUp = chg > 0;
@@ -45,12 +45,12 @@ export function MarketsTickerWidget() {
           <div
             key={m.id}
             data-testid={`market-ticker-${m.id}`}
-            className="px-3 py-2 hover:bg-secondary/10 transition-colors cursor-pointer flex items-center justify-between gap-2"
+            className="px-3 py-2 hover:bg-white/[0.04] transition-colors cursor-pointer flex items-center justify-between gap-2"
             onClick={() => navigate("/markets")}
           >
             <div className="flex-1 min-w-0">
               <div className="text-[11px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{m.name}</div>
-              <div className="text-[9px] font-mono text-muted-foreground">
+              <div className="text-[9px] text-muted-foreground">
                 Vol: {m.volume >= 1_000_000 ? `$${(m.volume / 1_000_000).toFixed(1)}M` : m.volume >= 1_000 ? `$${(m.volume / 1_000).toFixed(0)}K` : `$${m.volume}`}
               </div>
             </div>
