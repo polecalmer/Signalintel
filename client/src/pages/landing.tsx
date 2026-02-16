@@ -9,19 +9,19 @@ import {
 } from "lucide-react";
 
 const WORDS = [
-  { text: "FPL", gradient: "linear-gradient(135deg, #a855f7, #6366f1, #3b82f6)" },
-  { text: "UCL", gradient: "linear-gradient(135deg, #1e40af, #60a5fa, #93c5fd)" },
-  { text: "FIFA World Cup", gradient: "linear-gradient(135deg, #dc2626, #f59e0b, #16a34a)" },
-  { text: "Europa League", gradient: "linear-gradient(135deg, #f97316, #facc15, #fb923c)" },
-  { text: "La Liga", gradient: "linear-gradient(135deg, #ef4444, #fbbf24, #ef4444)" },
-  { text: "Serie A", gradient: "linear-gradient(135deg, #1d4ed8, #22c55e, #1d4ed8)" },
+  { text: "FPL", color: "#a78bfa" },
+  { text: "UCL", color: "#60a5fa" },
+  { text: "FIFA World Cup", color: "#f59e0b" },
+  { text: "Europa League", color: "#fb923c" },
+  { text: "La Liga", color: "#f87171" },
+  { text: "Serie A", color: "#34d399" },
 ];
 const TYPE_SPEED = 100;
 const DELETE_SPEED = 60;
 const PAUSE_AFTER_TYPE = 2000;
 const PAUSE_AFTER_DELETE = 400;
 
-function useTypewriter(words: { text: string; gradient: string }[]) {
+function useTypewriter(words: { text: string; color: string }[]) {
   const [text, setText] = useState(words[0].text);
   const [wordIndex, setWordIndex] = useState(0);
   const [phase, setPhase] = useState<"typing" | "pausing" | "deleting" | "waiting">("pausing");
@@ -59,12 +59,12 @@ function useTypewriter(words: { text: string; gradient: string }[]) {
     return () => clearTimeout(timeout);
   }, [text, wordIndex, phase, words]);
 
-  return { text, gradient: words[wordIndex].gradient };
+  return { text, color: words[wordIndex].color };
 }
 
 export default function LandingPage() {
   const { login } = usePrivy();
-  const { text: typedWord, gradient: typedGradient } = useTypewriter(WORDS);
+  const { text: typedWord, color: typedColor } = useTypewriter(WORDS);
 
   const sansFont = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   const monoFont = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
@@ -195,20 +195,18 @@ export default function LandingPage() {
               }}>
                 <span style={{ color: "white" }}>Platform for </span>
                 <span style={{
-                  background: typedGradient,
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  transition: "background 0.3s ease",
+                  color: typedColor,
+                  transition: "color 0.3s ease",
                 }}>{typedWord}</span>
                 <span style={{
                   display: "inline-block",
                   width: "3px",
                   height: "0.8em",
-                  background: "linear-gradient(135deg, #a855f7, #6366f1)",
+                  background: typedColor,
                   marginLeft: "4px",
                   verticalAlign: "baseline",
                   animation: "blink 1s step-end infinite",
-                  WebkitTextFillColor: "initial",
+                  transition: "background 0.3s ease",
                 }} />
               </span>
             </h1>
