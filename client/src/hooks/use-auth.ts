@@ -5,6 +5,7 @@ export function useAuth() {
   const { ready, authenticated, user, logout: privyLogout } = usePrivy();
 
   const logout = useCallback(() => {
+    localStorage.removeItem("bespoke-fpl-team-id");
     privyLogout();
   }, [privyLogout]);
 
