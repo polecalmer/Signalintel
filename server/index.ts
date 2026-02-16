@@ -45,7 +45,7 @@ app.use(
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
-        frameAncestors: ["'self'", "https://*.replit.dev", "https://*.replit.app", "https://*.repl.co"],
+        frameAncestors: ["'self'", "https://*.replit.dev", "https://*.replit.app", "https://*.repl.co", "https://*.spock.replit.dev"],
         scriptSrcAttr: ["'unsafe-inline'"],
         upgradeInsecureRequests: null,
       },
