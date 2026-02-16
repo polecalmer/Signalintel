@@ -41,7 +41,13 @@ Preferred communication style: Simple, everyday language.
 ### Storage Layer
 - **Pattern:** Repository/Storage pattern using `IStorage` interface and `DatabaseStorage` class for database abstraction.
 
-### Pages Structure
+### Authentication Flow
+- **Unified Landing Page:** Unauthenticated users always see a single landing page (`client/src/pages/landing.tsx`) with Privy wallet creation/sign-in CTA. No scattered login prompts on individual pages.
+- **Auth Gate:** `AuthGate` component in `App.tsx` checks Privy authentication. Unauthenticated → landing page. Authenticated → full app routes.
+- **Privy:** Wallet + email login methods. Embedded wallets auto-created for users without one on login.
+- **Post-login:** Users are prompted to link FPL Team ID on first visit to Scout. 5 free AI prompts, then premium paywall.
+
+### Pages Structure (all require authentication)
 - `/`: Terminal (Main dashboard)
 - `/markets`: Markets (Gamified "Add Intelligence" — league portal cards (EPL, UCL, World Cup) → market grid with signal voting, crowd sentiment, leaderboard)
 - `/research`: Analysis (Squad intelligence & research feed, requires Team ID login)
