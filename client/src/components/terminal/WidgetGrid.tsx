@@ -260,10 +260,10 @@ export function WidgetDropdown({
 
       {open && (
         <div
-          className="absolute top-full right-0 mt-1 z-50 w-64 bg-background/95 backdrop-blur-xl border border-white/[0.06] shadow-xl shadow-black/30 rounded-2xl overflow-hidden"
+          className="absolute top-full right-0 mt-1 z-50 w-64 bg-background/95 backdrop-blur-xl shadow-xl shadow-black/40 rounded-2xl overflow-hidden"
           data-testid="widget-dropdown"
         >
-          <div className="px-3 py-2 border-b border-white/[0.04] bg-gradient-to-r from-purple-500/10 to-blue-500/10">
+          <div className="px-3 py-2 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
             <span className="text-[10px] font-bold text-muted-foreground">
               Toggle Widgets
             </span>
@@ -293,7 +293,7 @@ export function WidgetDropdown({
             ))}
           </div>
 
-          <div className="px-3 py-2 border-t border-white/[0.04]">
+          <div className="px-3 py-2 bg-white/[0.02]">
             <button
               onClick={() => { onReset(); setOpen(false); }}
               className="flex items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
@@ -643,19 +643,19 @@ export function WidgetGrid({
               ref={(el) => { if (el) widgetRefs.current.set(w.id, el); }}
               data-testid={`widget-${w.id}`}
               className={cn(
-                "bg-white/[0.02] backdrop-blur-sm border border-white/[0.05] overflow-hidden w-full relative group/widget rounded-2xl shadow-lg shadow-black/20",
+                "bg-white/[0.02] backdrop-blur-sm overflow-hidden w-full relative group/widget rounded-2xl shadow-lg shadow-black/30",
                 colSpanClass(effectiveCols),
                 rowSpanClass(effectiveRows),
                 isBeingDragged
-                  ? "opacity-25 border-dashed border-muted-foreground/20 scale-[0.98]"
+                  ? "opacity-25 scale-[0.98]"
                   : isResizing
-                    ? "border-emerald-500/40 shadow-lg shadow-emerald-500/10"
-                    : "hover:bg-white/[0.03] hover:border-white/[0.08]",
+                    ? "shadow-lg shadow-emerald-500/10"
+                    : "hover:bg-white/[0.04]",
                 !isResizing && "transition-all duration-200"
               )}
             >
               <div
-                className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.04] bg-gradient-to-r from-white/[0.02] to-transparent shrink-0 select-none cursor-grab active:cursor-grabbing touch-none"
+                className="flex items-center justify-between px-3 py-1.5 bg-white/[0.03] shrink-0 select-none cursor-grab active:cursor-grabbing touch-none"
                 onPointerDown={(e) => handlePointerDown(e, w.id)}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -668,7 +668,7 @@ export function WidgetGrid({
                 <button
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); cycleSize(w.id); }}
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  className="flex items-center gap-1.5 text-[9px] font-mono border border-white/[0.04] bg-white/[0.04] hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
+                  className="flex items-center gap-1.5 text-[9px] font-mono bg-white/[0.06] hover:bg-emerald-500/20 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
                   title="Click to cycle size"
                   data-testid={`widget-resize-${w.id}`}
                 >
