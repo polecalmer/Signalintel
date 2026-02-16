@@ -249,7 +249,7 @@ export function WidgetDropdown({
           "flex items-center gap-1.5 h-6 px-2 text-[10px] border rounded-lg transition-colors",
           open
             ? "border-foreground/40 bg-white/[0.04] text-foreground"
-            : "border-border text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+            : "border-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
         )}
         data-testid="button-customize-widgets"
       >
@@ -281,7 +281,7 @@ export function WidgetDropdown({
                   "w-4 h-4 border rounded flex items-center justify-center shrink-0 transition-colors",
                   w.visible
                     ? "border-emerald-500 bg-emerald-500/20"
-                    : "border-border"
+                    : "border-white/[0.04]"
                 )}>
                   {w.visible && <Check className="w-3 h-3 text-emerald-400" />}
                 </div>
@@ -668,7 +668,7 @@ export function WidgetGrid({
                 <button
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); cycleSize(w.id); }}
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-white/[0.04] hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
+                  className="flex items-center gap-1.5 text-[9px] font-mono border border-white/[0.04] bg-white/[0.04] hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
                   title="Click to cycle size"
                   data-testid={`widget-resize-${w.id}`}
                 >

@@ -124,7 +124,7 @@ export function FeedbackWidget() {
                 : "Share your thoughts..."
               }
               onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); }}
-              className="flex-1 min-w-0 bg-white/[0.03] border border-border rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/15 outline-none focus:border-white/12 transition-colors"
+              className="flex-1 min-w-0 bg-white/[0.03] border border-white/[0.04] rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/15 outline-none focus:border-white/12 transition-colors"
               maxLength={2000}
               data-testid="input-feedback-message"
             />

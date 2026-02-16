@@ -29,7 +29,7 @@ const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
 function ContextRow({ data, type }: { data: any; type: "TEAM" | "RIVAL" }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0 hover:bg-white/[0.04] px-3 cursor-pointer group transition-colors">
+    <div className="flex items-center justify-between py-2 border-b border-white/[0.02] last:border-0 hover:bg-white/[0.04] px-3 cursor-pointer group transition-colors">
       <div className="flex items-center gap-2 min-w-0">
         <div
           className={cn(
@@ -45,7 +45,7 @@ function ContextRow({ data, type }: { data: any; type: "TEAM" | "RIVAL" }) {
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-foreground">{data.player}</span>
             {type === "RIVAL" && (
-              <span className="text-[9px] text-muted-foreground bg-white/[0.06] px-1.5 rounded border border-border">
+              <span className="text-[9px] text-muted-foreground bg-white/[0.06] px-1.5 rounded border border-white/[0.04]">
                 {data.rival_context || data.team}
               </span>
             )}
@@ -95,7 +95,7 @@ function FeedItem({
     <div
       data-testid={`feed-item-${item.id}`}
       className={cn(
-        "flex gap-3 p-3 border-b border-border/50 hover:bg-white/[0.04] cursor-pointer group transition-colors",
+        "flex gap-3 p-3 border-b border-white/[0.02] hover:bg-white/[0.04] cursor-pointer group transition-colors",
         isSelected && "bg-white/[0.06] border-l-2 border-l-primary"
       )}
       onClick={onClick}
@@ -142,7 +142,7 @@ function FeedItem({
             {item.tags.map((tag: string) => (
               <span
                 key={tag}
-                className="text-[8px] uppercase px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground border border-border rounded-lg"
+                className="text-[8px] uppercase px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground border border-white/[0.04] rounded-lg"
               >
                 {tag}
               </span>
@@ -169,7 +169,7 @@ function InsightPanel({ item }: { item: any }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-border">
+      <div className="p-4 border-b border-white/[0.04]">
         <div className="flex items-center gap-2 mb-1.5">
           <Badge
             variant="outline"
@@ -209,7 +209,7 @@ function InsightPanel({ item }: { item: any }) {
               <div className="text-[10px] font-bold uppercase text-muted-foreground">
                 Key Stat
               </div>
-              <div className="bg-background border border-border p-3 rounded-lg">
+              <div className="bg-background border border-white/[0.04] p-3 rounded-lg">
                 <div className="flex justify-between items-end mb-1.5">
                   <span className="text-xs text-foreground">{item.key_stat.label}</span>
                   <span
@@ -243,7 +243,7 @@ function InsightPanel({ item }: { item: any }) {
           )}
 
           {item.related_players && item.related_players.length > 0 && (
-            <div className="border-t border-border pt-4">
+            <div className="border-t border-white/[0.04] pt-4">
               <div className="text-[10px] font-bold uppercase text-muted-foreground mb-3">
                 Related Assets
               </div>
@@ -251,7 +251,7 @@ function InsightPanel({ item }: { item: any }) {
                 {item.related_players.map((rp: any, i: number) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between text-xs p-2 bg-white/[0.04] border border-border rounded-lg"
+                    className="flex items-center justify-between text-xs p-2 bg-white/[0.04] border border-white/[0.04] rounded-lg"
                   >
                     <span className="font-semibold text-foreground">{rp.name}</span>
                     <span
@@ -273,7 +273,7 @@ function InsightPanel({ item }: { item: any }) {
           )}
 
           {item.tags && item.tags.length > 0 && (
-            <div className="border-t border-border pt-4">
+            <div className="border-t border-white/[0.04] pt-4">
               <div className="text-[10px] font-bold uppercase text-muted-foreground mb-2">
                 Tags
               </div>
@@ -281,7 +281,7 @@ function InsightPanel({ item }: { item: any }) {
                 {item.tags.map((tag: string) => (
                   <span
                     key={tag}
-                    className="text-[9px] uppercase px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground border border-border rounded-lg"
+                    className="text-[9px] uppercase px-1.5 py-0.5 bg-white/[0.04] text-muted-foreground border border-white/[0.04] rounded-lg"
                   >
                     {tag}
                   </span>
@@ -292,7 +292,7 @@ function InsightPanel({ item }: { item: any }) {
         </div>
       </ScrollArea>
 
-      <div className="p-4 border-t border-border bg-background">
+      <div className="p-4 border-t border-white/[0.04] bg-background">
         <Button
           data-testid="button-run-simulation"
           className="w-full h-8 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 rounded-lg"
@@ -345,9 +345,9 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full bg-background text-foreground font-sans overflow-hidden">
-        <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-background shrink-0">
+        <div className="h-14 border-b border-white/[0.04] flex items-center justify-between px-4 bg-background shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-1.5 bg-white/[0.04] border border-border rounded-lg">
+            <div className="p-1.5 bg-white/[0.04] border border-white/[0.04] rounded-lg">
               <FileText className="w-4 h-4 text-foreground" />
             </div>
             <div>
@@ -365,7 +365,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
               <input
                 data-testid="input-research-search"
-                className="bg-white/[0.04] border border-border rounded-lg py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground"
+                className="bg-white/[0.04] border border-white/[0.04] rounded-lg py-1.5 pl-8 pr-3 text-xs w-64 focus:w-80 transition-all outline-none placeholder:text-muted-foreground"
                 placeholder="Query knowledge base..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -373,7 +373,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
             </div>
             <Button
               variant="outline"
-              className="h-8 w-8 p-0 border-border hover:bg-white/[0.04] rounded-lg"
+              className="h-8 w-8 p-0 border-white/[0.04] hover:bg-white/[0.04] rounded-lg"
             >
               <Filter className="w-3.5 h-3.5 text-muted-foreground" />
             </Button>
@@ -381,16 +381,16 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
         </div>
 
         <div className="flex flex-1 overflow-hidden">
-          <div className="w-72 border-r border-border bg-white/[0.02] flex flex-col shrink-0 hidden lg:flex">
-            <div className="flex flex-col border-b border-border">
-              <div className="p-3 bg-white/[0.03] border-b border-border flex justify-between items-center">
+          <div className="w-72 border-r border-white/[0.04] bg-white/[0.02] flex flex-col shrink-0 hidden lg:flex">
+            <div className="flex flex-col border-b border-white/[0.04]">
+              <div className="p-3 bg-white/[0.03] border-b border-white/[0.04] flex justify-between items-center">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1.5">
                   <User className="w-3 h-3" /> My Squad Impact
                 </span>
                 {alertCount > 0 && (
                   <Badge
                     variant="outline"
-                    className="text-[9px] h-4 px-1 border-border text-muted-foreground rounded-lg"
+                    className="text-[9px] h-4 px-1 border-white/[0.04] text-muted-foreground rounded-lg"
                   >
                     {alertCount} Alert{alertCount !== 1 ? "s" : ""}
                   </Badge>
@@ -416,8 +416,8 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               )}
             </div>
 
-            <div className="flex flex-col border-b border-border">
-              <div className="p-3 bg-white/[0.03] border-b border-border flex justify-between items-center">
+            <div className="flex flex-col border-b border-white/[0.04]">
+              <div className="p-3 bg-white/[0.03] border-b border-white/[0.04] flex justify-between items-center">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1.5">
                   <Users className="w-3 h-3" /> Rival Watch
                 </span>
@@ -449,7 +449,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
               <div className="space-y-2">
                 <a
                   href="/scout"
-                  className="flex items-center gap-2 bg-white/[0.04] border border-border p-2.5 hover:bg-white/[0.06] transition-colors group rounded-lg"
+                  className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.04] p-2.5 hover:bg-white/[0.06] transition-colors group rounded-lg"
                 >
                   <Activity className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
                   <div className="flex-1">
@@ -464,7 +464,7 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
                 </a>
                 <a
                   href="/simulations"
-                  className="flex items-center gap-2 bg-white/[0.04] border border-border p-2.5 hover:bg-white/[0.06] transition-colors group rounded-lg"
+                  className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.04] p-2.5 hover:bg-white/[0.06] transition-colors group rounded-lg"
                 >
                   <TrendingUp className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
                   <div className="flex-1">
@@ -481,8 +481,8 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col min-w-0 bg-background border-r border-border">
-            <div className="h-10 border-b border-border flex items-center justify-between px-3 bg-white/[0.03] shrink-0">
+          <div className="flex-1 flex flex-col min-w-0 bg-background border-r border-white/[0.04]">
+            <div className="h-10 border-b border-white/[0.04] flex items-center justify-between px-3 bg-white/[0.03] shrink-0">
               <div className="flex gap-4">
                 {["Relevance Feed", "Latest", "Saved"].map((tab) => (
                   <button
