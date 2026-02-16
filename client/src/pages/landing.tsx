@@ -215,8 +215,7 @@ export default function LandingPage() {
               margin: "0 auto 48px",
               lineHeight: 1.7,
             }}>
-              AI-powered analytics, live prediction markets, and squad intelligence. 
-              Create your wallet to start trading insights.
+              Use AI to inform your decision making, or use your intelligence to inform relevant markets.
             </p>
 
             <button
