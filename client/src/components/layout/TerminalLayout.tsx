@@ -15,8 +15,12 @@ import {
   Moon,
   Sun,
   BarChart3,
+  LogIn,
+  LogOut,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 function getSessionId() {
   let id = sessionStorage.getItem("bespoke-session-id");
@@ -50,9 +54,9 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavIte
 );
 
 const MAIN_NAV_ITEMS = [
-  { href: "/", icon: LayoutDashboard, label: "Terminal" },
+  { href: "/scout", icon: Radar, label: "Intelligence" },
   { href: "/markets", icon: TrendingUp, label: "Markets" },
-  { href: "/scout", icon: Radar, label: "Scout AI" },
+  { href: "/", icon: LayoutDashboard, label: "Terminal" },
   { href: "/vaults", icon: Trophy, label: "Mini-Leagues" },
   { href: "/portfolio", icon: Wallet, label: "Portfolio" },
 ];
@@ -69,6 +73,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, isLoading: authLoading, isAuthenticated: isLoggedIn } = useAuth();
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('bespoke-dark-mode');
@@ -159,6 +164,39 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
              </button>
              <div className="hidden sm:block h-6 w-px bg-foreground" />
+             {!authLoading && (
+               isLoggedIn && user ? (
+                 <div className="flex items-center gap-2">
+                   <div className="flex items-center gap-1.5">
+                     {user.profileImageUrl ? (
+                       <img src={user.profileImageUrl} alt="" className="w-5 h-5 rounded-full" />
+                     ) : (
+                       <User className="w-4 h-4 text-muted-foreground" />
+                     )}
+                     <span className="hidden sm:inline text-xs font-mono text-muted-foreground" data-testid="text-username">
+                       {user.firstName || user.email || "User"}
+                     </span>
+                   </div>
+                   <a
+                     href="/api/logout"
+                     className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
+                     data-testid="button-logout"
+                     title="Log out"
+                   >
+                     <LogOut className="w-4 h-4" />
+                   </a>
+                 </div>
+               ) : (
+                 <a
+                   href="/api/login"
+                   className="flex items-center gap-1.5 px-2 py-1 text-xs font-mono uppercase tracking-wider hover:bg-secondary transition-colors border border-border"
+                   data-testid="button-login"
+                 >
+                   <LogIn className="w-3.5 h-3.5" />
+                   <span className="hidden sm:inline">Login</span>
+                 </a>
+               )
+             )}
              <button className="hidden md:block" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
                <Menu className="w-5 h-5 cursor-pointer text-foreground" />
              </button>

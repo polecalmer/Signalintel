@@ -3,19 +3,21 @@ import { pgTable, text, varchar, integer, boolean, real, timestamp, serial, uniq
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
+export const legacyUsers = pgTable("legacy_users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
+export const insertLegacyUserSchema = createInsertSchema(legacyUsers).pick({
   username: true,
   password: true,
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type InsertLegacyUser = z.infer<typeof insertLegacyUserSchema>;
+export type LegacyUser = typeof legacyUsers.$inferSelect;
+
+export * from "./models/auth";
 
 export const players = pgTable("players", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -74,7 +76,7 @@ export type Market = typeof markets.$inferSelect;
 
 export const trades = pgTable("trades", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  user_id: varchar("user_id").notNull().references(() => users.id),
+  user_id: varchar("user_id").notNull(),
   market_id: varchar("market_id").notNull().references(() => markets.id),
   side: text("side").notNull(),
   type: text("type").notNull(),
@@ -90,7 +92,7 @@ export type Trade = typeof trades.$inferSelect;
 
 export const positions = pgTable("positions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  user_id: varchar("user_id").notNull().references(() => users.id),
+  user_id: varchar("user_id").notNull(),
   market_id: varchar("market_id").notNull().references(() => markets.id),
   side: text("side").notNull(),
   shares: integer("shares").notNull(),
