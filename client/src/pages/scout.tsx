@@ -24,6 +24,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import { useAuth } from "@/hooks/use-auth";
+import { usePrivy } from "@privy-io/react-auth";
 
 interface TradeIntent {
   type: string;
@@ -731,6 +732,7 @@ function MessageBubble({
 }
 
 function IntelligenceGate() {
+  const { login } = usePrivy();
   return (
     <TerminalLayout>
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
@@ -764,9 +766,9 @@ function IntelligenceGate() {
             <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
               Sign in to unlock AI-powered FPL intelligence, player analysis, transfer recommendations, and real-time match insights.
             </p>
-            <a
-              href="/auth"
-              className="inline-flex items-center gap-2 px-6 py-3 font-medium text-sm transition-all"
+            <button
+              onClick={() => login()}
+              className="inline-flex items-center gap-2 px-6 py-3 font-medium text-sm transition-all cursor-pointer"
               style={{
                 background: "linear-gradient(135deg, rgba(139,92,246,0.9), rgba(99,102,241,0.9))",
                 borderRadius: "0.75rem",
@@ -777,7 +779,7 @@ function IntelligenceGate() {
             >
               <LogIn className="w-4 h-4" />
               Sign in to Access
-            </a>
+            </button>
           </div>
         </div>
       </div>
