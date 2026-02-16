@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PortalCard } from "@/components/PortalCard";
+import portalScoutImg from "@/assets/images/portal-scout.jpg";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 
 interface TradeIntent {
@@ -907,25 +908,10 @@ export default function Scout() {
                 <PortalCard
                   title="Scout AI"
                   tagline="AI-powered match analysis & transfer recommendations"
+                  image={portalScoutImg}
                   accentColor="#818cf8"
                   icon={Bot}
                   fullScreen
-                  bgContent={
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <svg viewBox="0 0 680 440" className="w-[40%] max-w-[280px] opacity-[0.04]" fill="none" stroke="white" strokeWidth="1">
-                        <rect x="40" y="20" width="600" height="400" />
-                        <line x1="340" y1="20" x2="340" y2="420" />
-                        <circle cx="340" cy="220" r="60" />
-                        <circle cx="340" cy="220" r="2" fill="white" />
-                        <rect x="40" y="130" width="100" height="180" />
-                        <rect x="540" y="130" width="100" height="180" />
-                        <rect x="40" y="170" width="40" height="100" />
-                        <rect x="600" y="170" width="40" height="100" />
-                        <path d="M 140 195 A 25 25 0 0 1 140 245" />
-                        <path d="M 540 195 A 25 25 0 0 0 540 245" />
-                      </svg>
-                    </div>
-                  }
                 >
                   {!teamId && (
                     <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2">
