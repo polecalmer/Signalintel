@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { usePrivy } from "@privy-io/react-auth";
+import { FeedbackWidget } from "@/components/FeedbackWidget";
 
 function getSessionId() {
   let id = sessionStorage.getItem("bespoke-session-id");
@@ -256,6 +257,8 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
         <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
             {children}
+
+            <FeedbackWidget />
 
             <div className="flex h-9 border-t border-white/[0.06] bg-background/95 backdrop-blur-sm shrink-0 items-center justify-center gap-0.5 sm:gap-1 px-1 sm:px-2">
               {SECONDARY_NAV_ITEMS.map(item => {
