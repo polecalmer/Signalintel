@@ -25,6 +25,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import { useAuth } from "@/hooks/use-auth";
 import { usePrivy } from "@privy-io/react-auth";
+import { useUserProfile } from "@/hooks/use-user-profile";
+import { TeamIdModal } from "@/components/TeamIdModal";
+import { PromptPaywall } from "@/components/PromptPaywall";
 
 interface TradeIntent {
   type: string;
@@ -790,6 +793,17 @@ function IntelligenceGate() {
 export default function Scout() {
   const { toast } = useToast();
   const { isAuthenticated: isLoggedIn, isLoading: authLoading } = useAuth();
+  const {
+    profile,
+    profileLoading,
+    teamId: linkedTeamId,
+    linkTeam,
+    isLinkingTeam,
+    linkTeamError,
+    promptStatus,
+    canPrompt,
+    incrementPrompt,
+  } = useUserProfile();
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -833,6 +847,26 @@ export default function Scout() {
     const hasImages = pendingImages.length > 0;
     if ((!content.trim() && !hasImages) || isStreaming) return;
 
+    if (!canPrompt) {
+      toast({
+        title: "Prompt limit reached",
+        description: "Upgrade to Premium for unlimited Intelligence access.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await incrementPrompt();
+    } catch {
+      toast({
+        title: "Prompt limit reached",
+        description: "Upgrade to Premium for unlimited Intelligence access.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const imagePreviews = pendingImages.map(img => img.preview);
     const imagePayload = pendingImages.map(img => ({ data: img.data, mediaType: img.mediaType }));
     const newUserMsg = { role: "user" as const, content, images: imagePreviews.length > 0 ? imagePreviews : undefined };
@@ -848,13 +882,13 @@ export default function Scout() {
       .map(m => ({ role: m.role, content: m.content }));
 
     try {
-      const storedTeamId = localStorage.getItem("bespoke-fpl-team-id");
+      const teamIdToUse = linkedTeamId || localStorage.getItem("bespoke-fpl-team-id");
       const response = await fetch("/api/scout/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content,
-          teamId: storedTeamId || undefined,
+          teamId: teamIdToUse || undefined,
           images: imagePayload.length > 0 ? imagePayload : undefined,
           history: historyForServer,
         }),
@@ -909,18 +943,18 @@ export default function Scout() {
       setIsStreaming(false);
       setStreamingContent("");
     }
-  }, [isStreaming, localMessages, pendingImages]);
+  }, [isStreaming, localMessages, pendingImages, canPrompt, incrementPrompt, linkedTeamId, toast]);
 
   const handleExecuteIntent = useCallback((intent: TradeIntent) => {
     setTradeIntent(intent);
   }, []);
 
-  const teamId = localStorage.getItem("bespoke-fpl-team-id");
+  const effectiveTeamId = linkedTeamId || localStorage.getItem("bespoke-fpl-team-id");
   const [quickPrompts, setQuickPrompts] = useState<string[]>([]);
   const [promptsKey, setPromptsKey] = useState(0);
 
   useEffect(() => {
-    const url = teamId ? `/api/fpl/scout-prompts?teamId=${teamId}` : `/api/fpl/scout-prompts`;
+    const url = effectiveTeamId ? `/api/fpl/scout-prompts?teamId=${effectiveTeamId}` : `/api/fpl/scout-prompts`;
     fetch(url)
       .then(r => r.json())
       .then(data => setQuickPrompts(data.prompts || []))
@@ -930,10 +964,36 @@ export default function Scout() {
         "Compare the top premium midfielders for the next 3 GWs",
         "Build me a wildcard team for the next 5 GWs",
       ]));
-  }, [promptsKey]);
+  }, [promptsKey, effectiveTeamId]);
 
   if (!authLoading && !isLoggedIn) {
     return <IntelligenceGate />;
+  }
+
+  if (isLoggedIn && !profileLoading && profile && !linkedTeamId) {
+    return (
+      <TerminalLayout>
+        <TeamIdModal
+          onLink={async (teamId) => {
+            await linkTeam(teamId);
+          }}
+          isLinking={isLinkingTeam}
+          error={linkTeamError}
+        />
+        <div className="flex-1" />
+      </TerminalLayout>
+    );
+  }
+
+  if (isLoggedIn && promptStatus && !canPrompt) {
+    return (
+      <TerminalLayout>
+        <PromptPaywall
+          promptCount={promptStatus.promptCount}
+          limit={promptStatus.limit}
+        />
+      </TerminalLayout>
+    );
   }
 
   return (
@@ -976,7 +1036,7 @@ export default function Scout() {
                     <h1 className="font-bold text-white" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1", fontSize: "3.5rem" }}>
                       What do you want<br />to know?
                     </h1>
-                    {!teamId && (
+                    {!effectiveTeamId && (
                       <p className="text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
                         Login on Terminal for personalised analysis
                       </p>
