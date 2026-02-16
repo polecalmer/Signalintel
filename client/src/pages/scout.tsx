@@ -921,26 +921,39 @@ export default function Scout() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {quickPrompts.map((prompt, i) => {
                       const gradients = [
-                        "linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)",
-                        "linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%)",
-                        "linear-gradient(135deg, #1e1e30 0%, #2d1b4e 100%)",
-                        "linear-gradient(135deg, #1a2332 0%, #1a3a4a 100%)",
+                        "linear-gradient(145deg, #1e2040 0%, #1a2850 40%, #162545 100%)",
+                        "linear-gradient(145deg, #1a1e3e 0%, #1a3060 40%, #152848 100%)",
+                        "linear-gradient(145deg, #221e3a 0%, #2a1c50 40%, #1e1840 100%)",
+                        "linear-gradient(145deg, #1a2535 0%, #16354a 40%, #1a3040 100%)",
+                      ];
+                      const glows = [
+                        "radial-gradient(ellipse at 30% 20%, rgba(99,102,241,0.15) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 70% 30%, rgba(59,130,246,0.15) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 40% 80%, rgba(139,92,246,0.15) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 60% 20%, rgba(6,182,212,0.12) 0%, transparent 60%)",
                       ];
                       const accents = ["#6366f1", "#3b82f6", "#8b5cf6", "#06b6d4"];
                       return (
                         <button
                           key={i}
                           data-testid={`quick-prompt-${i}`}
-                          className="text-left p-5 border-0 transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30"
-                          style={{ background: gradients[i % gradients.length], borderRadius: "1.5rem" }}
+                          className="text-left p-6 transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/40 relative overflow-hidden"
+                          style={{
+                            background: gradients[i % gradients.length],
+                            borderRadius: "1.25rem",
+                            border: `1px solid ${accents[i % accents.length]}15`,
+                          }}
                           onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                         >
-                          <div className="w-8 h-8 flex items-center justify-center mb-3" style={{ background: `${accents[i % accents.length]}20`, borderRadius: "0.75rem" }}>
-                            <MessageSquare className="w-3.5 h-3.5" style={{ color: accents[i % accents.length] }} />
+                          <div className="absolute inset-0 pointer-events-none" style={{ background: glows[i % glows.length] }} />
+                          <div className="relative">
+                            <div className="w-9 h-9 flex items-center justify-center mb-4" style={{ background: `${accents[i % accents.length]}15`, borderRadius: "0.75rem" }}>
+                              <MessageSquare className="w-4 h-4" style={{ color: accents[i % accents.length] }} />
+                            </div>
+                            <p className="text-[12px] text-white/45 group-hover:text-white/80 transition-colors duration-300 leading-relaxed uppercase tracking-wide font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                              {prompt}
+                            </p>
                           </div>
-                          <p className="text-[12px] text-white/50 group-hover:text-white/80 transition-colors duration-300 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                            {prompt}
-                          </p>
                         </button>
                       );
                     })}
@@ -1007,7 +1020,8 @@ export default function Scout() {
                 <input
                   ref={inputRef}
                   data-testid="input-chat-message"
-                  className="w-full bg-background border border-border py-2.5 pl-10 pr-10 text-xs text-foreground outline-none focus:border-foreground transition-colors placeholder:text-muted-foreground/50 font-mono"
+                  className="w-full bg-white/[0.04] border border-white/[0.08] py-3 pl-10 pr-10 text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 font-mono"
+                  style={{ borderRadius: "0.75rem" }}
                   placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : "Ask about players, markets, or paste/upload a screenshot..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -1017,7 +1031,7 @@ export default function Scout() {
                 />
                 <button
                   data-testid="button-upload-image"
-                  className="absolute left-1.5 top-1.5 p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                  className="absolute left-2 top-2 p-1.5 transition-colors text-white/25 hover:text-white/60"
                   onClick={() => fileInputRef.current?.click()}
                   title="Upload FPL screenshot"
                 >
@@ -1026,11 +1040,12 @@ export default function Scout() {
                 <button
                   data-testid="button-send-message"
                   className={cn(
-                    "absolute right-1.5 top-1.5 p-1.5 transition-colors border",
+                    "absolute right-2 top-2 p-1.5 transition-colors",
                     (input.trim() || pendingImages.length > 0) && !isStreaming
-                      ? "bg-foreground text-background border-foreground hover:opacity-80"
-                      : "bg-secondary text-muted-foreground border-border cursor-not-allowed"
+                      ? "bg-white text-black hover:opacity-80"
+                      : "bg-white/10 text-white/20 cursor-not-allowed"
                   )}
+                  style={{ borderRadius: "0.5rem" }}
                   onClick={() => sendMessage(input)}
                   disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
                 >
