@@ -199,15 +199,11 @@ export default function LandingPage() {
                   transition: "color 0.3s ease",
                 }}>{typedWord}</span>
                 <span style={{
-                  display: "inline-block",
-                  width: "3px",
-                  height: "0.8em",
-                  background: typedColor,
-                  marginLeft: "4px",
-                  verticalAlign: "baseline",
+                  color: typedColor,
                   animation: "blink 1s step-end infinite",
-                  transition: "background 0.3s ease",
-                }} />
+                  transition: "color 0.3s ease",
+                  marginLeft: "2px",
+                }}>_</span>
               </span>
             </h1>
 
