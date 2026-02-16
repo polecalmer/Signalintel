@@ -761,29 +761,7 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
             </span>
           </div>
         ) : (
-          <div className="flex items-end justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-              <span className="text-[10px] text-white/50">
-                <span className="text-sm font-bold text-white font-mono tabular-nums" data-testid={`text-league-markets-${league.id}`}>{marketCount}</span> markets
-              </span>
-              <span className="text-[10px] text-white/50">
-                <span className="text-sm font-bold text-white font-mono tabular-nums" data-testid={`text-league-volume-${league.id}`}>{formatVolumeDisplay(totalVolume)}</span> vol
-              </span>
-              <span className="text-[10px] text-white/50 flex items-center gap-1">
-                <Signal className="w-3 h-3" style={{ color }} />
-                <span className="text-sm font-bold text-white font-mono tabular-nums" data-testid={`text-league-signals-${league.id}`}>{signalCount}</span>
-              </span>
-              {topMover && (
-                <span className="text-[10px] text-white/50 items-center gap-1 hidden sm:flex" data-testid={`text-league-topmover-${league.id}`}>
-                  <Zap className="w-3 h-3 text-amber-400" />
-                  <span className="text-white/70 truncate max-w-[120px]">{topMover.name}</span>
-                  <span className={cn("font-bold tabular-nums", topMover.isPositive ? "text-emerald-400" : "text-rose-400")}>
-                    {topMover.change}
-                  </span>
-                </span>
-              )}
-            </div>
-
+          <div className="flex items-end justify-end gap-4">
             <span
               className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2"
               style={{ color }}
@@ -1384,21 +1362,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Punts</h2>
                             <p className="text-[10px] text-white/40 mt-0.5">Season outcomes & specials</p>
                           </div>
-                          <div className="flex items-end justify-between gap-4">
-                            <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                              <span className="text-[10px] text-white/50">
-                                <span className="text-sm font-bold text-white font-mono tabular-nums">{groupedEvents.length}</span> event{groupedEvents.length !== 1 ? "s" : ""}
-                              </span>
-                              <span className="text-[10px] text-white/50">
-                                <span className="text-sm font-bold text-white font-mono tabular-nums">{events.length}</span> market{events.length !== 1 ? "s" : ""}
-                              </span>
-                              {groupedEvents.length > 0 && (
-                                <span className="text-[10px] text-white/50 items-center gap-1 hidden sm:flex">
-                                  <Calendar className="w-3 h-3 text-purple-400" />
-                                  <span className="text-white/70 truncate max-w-[140px]">{groupedEvents[0].topMarket.name}</span>
-                                </span>
-                              )}
-                            </div>
+                          <div className="flex items-end justify-end gap-4">
                             <span
                               className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-purple-500"
                             >
