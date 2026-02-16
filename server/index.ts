@@ -19,7 +19,19 @@ const isDev = process.env.NODE_ENV !== "production";
 
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://auth.privy.io", "https://*.privy.io", "https://*.privy.systems"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+        imgSrc: ["'self'", "data:", "blob:", "https:"],
+        connectSrc: ["'self'", "https://gamma-api.polymarket.com", "https://clob.polymarket.com", "https://fantasy.premierleague.com", "https://auth.privy.io", "https://*.privy.io", "https://*.privy.systems", "wss://*.privy.io", "wss://*.privy.systems", "https://api.anthropic.com"],
+        frameSrc: ["'self'", "https://auth.privy.io", "https://*.privy.io", "https://*.privy.systems"],
+        workerSrc: ["'self'", "blob:"],
+        frameAncestors: ["'self'", "https://*.replit.dev", "https://*.replit.app", "https://*.repl.co"],
+      },
+    },
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: "cross-origin" },
     frameguard: false,
