@@ -56,6 +56,7 @@ Preferred communication style: Simple, everyday language.
 - `/scout`: Scout (AI chat assistant)
 - `/vaults`: Vaults (Private betting pools)
 - `/portfolio`: Dashboard (Portfolio overview)
+- `/settings`: Settings (Profile management — username editing with 3-change limit, Twitter/X handle linking, wallet address display, USDC balance, account plan info)
 - `/status`: Status (Real-time site analytics & system health)
 
 ### Technical Implementations
