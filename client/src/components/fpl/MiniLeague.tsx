@@ -61,14 +61,14 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background/95 backdrop-blur-md border border-white/[0.04] shadow-lg rounded-xl max-h-60 overflow-y-auto overflow-hidden">
+        <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background/95 backdrop-blur-xl shadow-xl shadow-black/40 rounded-xl max-h-60 overflow-y-auto overflow-hidden">
           {leagues.map((league) => (
             <button
               key={league.id}
               data-testid={`button-league-option-${league.id}`}
               onClick={() => { onSelect(league.id); setOpen(false); }}
               className={cn(
-                "w-full text-left px-3 py-2 text-[11px] hover:bg-white/[0.06] transition-colors border-b border-white/[0.02] truncate",
+                "w-full text-left px-3 py-2 text-[11px] hover:bg-white/[0.06] transition-colors truncate",
                 league.id === activeLeagueId ? "bg-white/[0.04] text-foreground font-bold" : "text-muted-foreground"
               )}
             >
@@ -141,7 +141,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
-      <div className="p-3 border-b border-white/[0.04] bg-background flex justify-between items-center">
+      <div className="p-3 bg-white/[0.03] flex justify-between items-center">
         <LeagueSelector
           leagues={leagues}
           activeLeagueId={activeLeagueId}
@@ -177,7 +177,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
       {!isLoading && view === "table" && (
         <>
-          <div className="grid border-b border-white/[0.04] bg-white/[0.02] text-[9px] text-white/40" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+          <div className="grid bg-white/[0.03] text-[9px] text-white/40" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
             <div className="h-5 flex items-center justify-center">#</div>
             <div className="h-5 flex items-center px-2">Team</div>
             <div className="h-5 flex items-center justify-end px-1.5">GW</div>
@@ -190,7 +190,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
             {standings.map((team: any, i: number) => {
               const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid border-b border-white/[0.03] items-center hover:bg-white/[0.03] transition-colors cursor-pointer rounded-lg mx-1" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid items-center hover:bg-white/[0.04] transition-colors cursor-pointer rounded-lg mx-1" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
                   <div className="flex items-center justify-center py-1.5">
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
@@ -213,7 +213,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
       {!isLoading && view === "chart" && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 border-b border-white/[0.04] bg-white/[0.02] flex items-center justify-between gap-2">
+          <div className="px-3 py-2 bg-white/[0.03] flex items-center justify-between gap-2">
             <div className="flex items-center bg-white/[0.04] rounded-xl overflow-hidden shrink-0">
               <button
                 data-testid="button-chart-winprob"

@@ -41,7 +41,7 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
   return (
     <div className="flex flex-col items-center group cursor-pointer relative">
 
-      <div className="absolute -top-14 opacity-0 group-hover:opacity-100 transition-all duration-150 z-30 bg-background/95 backdrop-blur-xl border border-white/[0.06] p-2 shadow-xl shadow-black/30 rounded-xl min-w-[130px] pointer-events-none">
+      <div className="absolute -top-14 opacity-0 group-hover:opacity-100 transition-all duration-150 z-30 bg-background/95 backdrop-blur-xl p-2 shadow-xl shadow-black/40 rounded-xl min-w-[130px] pointer-events-none">
         <div className="flex justify-between items-center text-[9px] font-mono mb-0.5">
           <span className="text-muted-foreground uppercase">GW</span>
           <span className="text-foreground tabular-nums">{displayPoints}</span>
@@ -69,11 +69,11 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
         fixtureStartedButDidntPlay && "opacity-50"
       )}>
         <div className={cn(
-          "bg-background/80 backdrop-blur-md rounded-xl shadow-lg shadow-black/20",
-          player.is_captain ? "ring-1 ring-amber-500/40"
-            : player.is_vice_captain ? "ring-1 ring-sky-400/30"
-            : fixtureStartedButDidntPlay ? "ring-1 ring-red-500/20"
-            : "ring-1 ring-white/[0.06]",
+          "bg-white/[0.04] backdrop-blur-md rounded-xl shadow-md shadow-black/30",
+          player.is_captain ? "bg-amber-500/[0.06]"
+            : player.is_vice_captain ? "bg-sky-400/[0.04]"
+            : fixtureStartedButDidntPlay ? "bg-red-500/[0.04]"
+            : "",
         )}>
           {(player.is_captain || player.is_vice_captain) && (
             <div className={cn(
@@ -95,8 +95,8 @@ const PlayerBadge = ({ player }: PlayerBadgeProps) => {
           </div>
 
           <div className={cn(
-            "px-1.5 py-1 border-t flex justify-between items-center",
-            fixtureStartedButDidntPlay ? "border-red-500/10 bg-red-950/20" : "border-white/[0.04]"
+            "px-1.5 py-1 flex justify-between items-center",
+            fixtureStartedButDidntPlay ? "bg-red-950/20" : "bg-white/[0.02]"
           )}>
             {hasPlayed || fixtureStartedButDidntPlay ? (
               <>

@@ -83,7 +83,7 @@ function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubRe
   return (
     <div className="grid grid-cols-2 gap-0">
       {rows.map((row, i) => (
-        <div key={i} className="p-3 border-r border-b border-white/[0.02] last:border-r-0 flex flex-col items-center text-center">
+        <div key={i} className="p-3 last:border-r-0 flex flex-col items-center text-center">
           <span className="text-[9px] text-white/40 mb-1">{row.label}</span>
           <span className={cn(
             "font-mono text-lg font-bold tabular-nums",
@@ -92,7 +92,7 @@ function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubRe
         </div>
       ))}
       {gwTransferCost > 0 && (
-        <div className="p-3 border-r border-b border-white/[0.02] flex flex-col items-center text-center">
+        <div className="p-3 flex flex-col items-center text-center">
           <span className="text-[9px] text-white/40 mb-1">Hit</span>
           <span className="font-mono text-lg font-bold tabular-nums text-red-400">-{gwTransferCost}</span>
         </div>
@@ -187,7 +187,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
 
   return (
     <div className="space-y-0">
-      <div className="flex items-center gap-2 px-3 py-1 border-b border-white/[0.02] bg-white/[0.02] overflow-x-auto no-scrollbar" data-testid="gw-status-bar">
+      <div className="flex items-center gap-2 px-3 py-1 bg-white/[0.02] overflow-x-auto no-scrollbar" data-testid="gw-status-bar">
         <div className="flex items-center gap-1 shrink-0">
           <span className="text-[8px] text-white/40">Played</span>
           <span className="text-[11px] font-mono font-bold tabular-nums text-foreground">{gwPlayersPlayed}/{gwStarters.length}</span>
