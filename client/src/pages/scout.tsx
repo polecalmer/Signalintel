@@ -900,12 +900,10 @@ export default function Scout() {
             </div>
           </div>
 
-          <div className="relative flex-1 overflow-y-auto p-4">
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[500px] h-[500px] rounded-full" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)" }} />
-              <div className="absolute bottom-[10%] left-[20%] w-[350px] h-[350px] rounded-full" style={{ background: "radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 70%)" }} />
-              <div className="absolute top-[30%] right-[10%] w-[250px] h-[250px] rounded-full" style={{ background: "radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%)" }} />
-            </div>
+          <div
+            className="flex-1 overflow-y-auto p-4"
+            style={{ background: "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(139,92,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)" }}
+          >
             {localMessages.length === 0 && !isStreaming && (
               <div className="relative z-10 flex flex-col items-center justify-center h-full">
 
