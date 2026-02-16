@@ -249,7 +249,7 @@ export function WidgetDropdown({
           "flex items-center gap-1.5 h-6 px-2 text-[10px] border rounded-lg transition-colors",
           open
             ? "border-foreground/40 bg-white/[0.04] text-foreground"
-            : "border-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+            : "border-border text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
         )}
         data-testid="button-customize-widgets"
       >
@@ -260,7 +260,7 @@ export function WidgetDropdown({
 
       {open && (
         <div
-          className="absolute top-full right-0 mt-1 z-50 w-64 bg-background/95 backdrop-blur-md border border-white/10 shadow-xl rounded-xl overflow-hidden"
+          className="absolute top-full right-0 mt-1 z-50 w-64 bg-background/95 backdrop-blur-md border border-border shadow-xl rounded-xl overflow-hidden"
           data-testid="widget-dropdown"
         >
           <div className="px-3 py-2 border-b border-white/5 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
@@ -281,7 +281,7 @@ export function WidgetDropdown({
                   "w-4 h-4 border rounded flex items-center justify-center shrink-0 transition-colors",
                   w.visible
                     ? "border-emerald-500 bg-emerald-500/20"
-                    : "border-white/[0.06]"
+                    : "border-border"
                 )}>
                   {w.visible && <Check className="w-3 h-3 text-emerald-400" />}
                 </div>
@@ -293,7 +293,7 @@ export function WidgetDropdown({
             ))}
           </div>
 
-          <div className="px-3 py-2 border-t border-white/[0.06]">
+          <div className="px-3 py-2 border-t border-border">
             <button
               onClick={() => { onReset(); setOpen(false); }}
               className="flex items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
@@ -650,12 +650,12 @@ export function WidgetGrid({
                   ? "opacity-25 border-dashed border-muted-foreground/20 scale-[0.98]"
                   : isResizing
                     ? "border-emerald-500/60 shadow-lg shadow-emerald-500/10"
-                    : "border-white/[0.08] hover:border-white/[0.15]",
+                    : "border-border hover:border-white/[0.15]",
                 !isResizing && "transition-all duration-200"
               )}
             >
               <div
-                className="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.06] bg-gradient-to-r from-white/[0.03] to-transparent shrink-0 select-none cursor-grab active:cursor-grabbing touch-none"
+                className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-gradient-to-r from-white/[0.03] to-transparent shrink-0 select-none cursor-grab active:cursor-grabbing touch-none"
                 onPointerDown={(e) => handlePointerDown(e, w.id)}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -668,7 +668,7 @@ export function WidgetGrid({
                 <button
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); cycleSize(w.id); }}
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  className="flex items-center gap-1.5 text-[9px] font-mono border border-white/10 bg-white/[0.04] hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
+                  className="flex items-center gap-1.5 text-[9px] font-mono border border-border bg-white/[0.04] hover:bg-emerald-500/20 hover:border-emerald-500/50 text-muted-foreground hover:text-emerald-400 transition-all px-2 py-0.5 rounded-md cursor-pointer active:scale-95"
                   title="Click to cycle size"
                   data-testid={`widget-resize-${w.id}`}
                 >

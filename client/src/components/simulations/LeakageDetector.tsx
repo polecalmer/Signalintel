@@ -122,7 +122,7 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
-      <div className="h-9 border-b border-white/[0.06] flex items-center justify-between px-3 shrink-0">
+      <div className="h-9 border-b border-border flex items-center justify-between px-3 shrink-0">
         <div className="flex items-center gap-2">
           <Droplets className="w-3 h-3 text-rose-400/60" />
           <span className="text-[10px] font-bold text-muted-foreground">Value Leakage</span>
@@ -137,14 +137,14 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
             max="3"
             value={priceBuffer}
             onChange={e => setPriceBuffer(parseFloat(e.target.value) || 0)}
-            className="w-10 bg-white/[0.04] border border-white/[0.08] px-1 py-0 text-[9px] font-mono tabular-nums text-foreground text-center focus:outline-none focus:border-foreground/30 rounded-lg"
+            className="w-10 bg-white/[0.04] border border-border px-1 py-0 text-[9px] font-mono tabular-nums text-foreground text-center focus:outline-none focus:border-foreground/30 rounded-lg"
           />
           <span className="text-[8px] text-muted-foreground/30">|</span>
           <span className="text-[8px] text-muted-foreground/40"><span className="font-mono tabular-nums">{filtered.length}</span> leaks found</span>
         </div>
       </div>
 
-      <div className="flex gap-1 px-3 py-2 border-b border-white/[0.06] shrink-0">
+      <div className="flex gap-1 px-3 py-2 border-b border-border shrink-0">
         {["ALL", "FWD", "MID", "DEF", "GKP"].map(pos => (
           <button
             key={pos}
@@ -168,7 +168,7 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
             <span className="text-[8px] text-muted-foreground/30 mt-1">All players are delivering reasonable value</span>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.04]">
+          <div className="divide-y divide-border/50">
             {filtered.map(leak => {
               const p = leak.player;
               const isExpanded = expandedId === p.id;
@@ -232,7 +232,7 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
                             return (
                               <span key={i} className={cn(
                                 "px-1 py-0 border rounded-lg",
-                                isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-white/[0.06]"
+                                isEasy ? "text-emerald-400/80 border-emerald-500/20" : isHard ? "text-rose-400/80 border-rose-500/20" : "text-foreground/50 border-border"
                               )}>{label}</span>
                             );
                           })}
@@ -244,14 +244,14 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
                       </div>
 
                       {leak.replacements.length > 0 ? (
-                        <div className="border border-white/[0.06] bg-white/[0.02] rounded-xl">
-                          <div className="px-2 py-1.5 border-b border-white/[0.04] flex items-center gap-1.5">
+                        <div className="border border-border bg-white/[0.02] rounded-xl">
+                          <div className="px-2 py-1.5 border-b border-border/50 flex items-center gap-1.5">
                             <TrendingUp className="w-3 h-3 text-emerald-400/50" />
                             <span className="text-[8px] text-muted-foreground/60">Suggested Replacements</span>
                           </div>
                           <table className="w-full text-[9px]">
                             <thead>
-                              <tr className="border-b border-white/[0.04] text-white/40 text-[7px]">
+                              <tr className="border-b border-border/50 text-white/40 text-[7px]">
                                 <th className="text-left py-1 px-2 font-normal">Player</th>
                                 <th className="text-center py-1 px-1 font-normal">Price</th>
                                 <th className="text-center py-1 px-1 font-normal">3GW</th>
@@ -262,7 +262,7 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
                             </thead>
                             <tbody>
                               {leak.replacements.map(r => (
-                                <tr key={r.id} className="border-b border-white/[0.04] hover:bg-white/[0.04]" data-testid={`replacement-${p.id}-${r.id}`}>
+                                <tr key={r.id} className="border-b border-border/50 hover:bg-white/[0.04]" data-testid={`replacement-${p.id}-${r.id}`}>
                                   <td className="py-1.5 px-2">
                                     <div className="flex items-center gap-1">
                                       <span className="text-foreground font-bold truncate">{r.name}</span>
@@ -290,7 +290,7 @@ export default function LeakageDetector({ players }: { players: PlayerProjection
                           </table>
                         </div>
                       ) : (
-                        <div className="border border-white/[0.06] px-3 py-2 text-[9px] text-muted-foreground/40 text-center rounded-xl">
+                        <div className="border border-border px-3 py-2 text-[9px] text-muted-foreground/40 text-center rounded-xl">
                           No better options available at this price point
                         </div>
                       )}

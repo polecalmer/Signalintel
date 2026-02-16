@@ -130,7 +130,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
       
-      <header className="h-12 bg-background/95 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between px-4 sm:px-5 shrink-0 z-50 transition-colors duration-300">
+      <header className="h-12 bg-background/95 backdrop-blur-md border-b border-border flex items-center justify-between px-4 sm:px-5 shrink-0 z-50 transition-colors duration-300">
          <div className="flex items-center gap-2 sm:gap-4">
             <button 
               className="md:hidden p-1.5 -ml-1 hover:bg-white/[0.06] rounded-xl transition-colors"
@@ -152,8 +152,8 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              <Link
                href="/status"
                className={cn(
-                 "p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-white/10",
-                 location === "/status" && "bg-white/[0.08] border-white/10"
+                 "p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-border",
+                 location === "/status" && "bg-white/[0.08] border-border"
                )}
                data-testid="button-status"
              >
@@ -161,7 +161,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              </Link>
              <button 
                onClick={() => setIsDark(!isDark)}
-               className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-white/10 normal-case tracking-normal"
+               className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-border normal-case tracking-normal"
                data-testid="button-theme-toggle"
              >
                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -182,7 +182,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                    </div>
                    <button
                      onClick={() => logout()}
-                     className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-white/10 normal-case tracking-normal"
+                     className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors border border-transparent hover:border-border normal-case tracking-normal"
                      data-testid="button-logout"
                      title="Log out"
                    >
@@ -192,7 +192,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                ) : (
                  <button
                    onClick={() => login()}
-                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-white/[0.06] transition-colors border border-white/10 rounded-xl normal-case tracking-normal"
+                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-white/[0.06] transition-colors border border-border rounded-xl normal-case tracking-normal"
                    data-testid="button-login"
                  >
                    <LogIn className="w-3.5 h-3.5" />
@@ -213,7 +213,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
         <div className="md:hidden fixed inset-0 top-12 z-40" onClick={() => setMobileMenuOpen(false)}>
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <nav 
-            className="absolute left-0 top-0 bottom-0 w-64 bg-background/95 backdrop-blur-md border-r border-white/[0.06] flex flex-col overflow-y-auto"
+            className="absolute left-0 top-0 bottom-0 w-64 bg-background/95 backdrop-blur-md border-r border-border flex flex-col overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex-1 py-3">
@@ -234,7 +234,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1 overflow-hidden">
         <aside className={cn(
-          "hidden md:flex bg-background/80 backdrop-blur-sm border-r border-white/[0.06] flex-col transition-all duration-300",
+          "hidden md:flex bg-background/80 backdrop-blur-sm border-r border-border flex-col transition-all duration-300",
           sidebarCollapsed ? "w-14" : "w-52"
         )}>
           <div className="flex-1 py-4 space-y-0.5">
@@ -252,7 +252,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
           <button 
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="h-10 border-t border-white/[0.06] flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-white/[0.04] rounded-t-xl transition-colors normal-case tracking-normal"
+            className="h-10 border-t border-border flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-white/[0.04] rounded-t-xl transition-colors normal-case tracking-normal"
           >
             <ChevronRight className={cn("w-4 h-4 transition-transform", sidebarCollapsed ? "" : "rotate-180")} />
           </button>
@@ -263,7 +263,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
 
             <FeedbackWidget />
 
-            <div className="flex h-10 border-t border-white/[0.06] bg-background/95 backdrop-blur-sm shrink-0 items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3">
+            <div className="flex h-10 border-t border-border bg-background/95 backdrop-blur-sm shrink-0 items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3">
               {SECONDARY_NAV_ITEMS.map(item => {
                 const Icon = item.icon;
                 const isActive = location === item.href;

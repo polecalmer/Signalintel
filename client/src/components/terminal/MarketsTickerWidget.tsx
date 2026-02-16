@@ -35,7 +35,7 @@ export function MarketsTickerWidget() {
   }
 
   return (
-    <div className="divide-y divide-white/[0.04]">
+    <div className="divide-y divide-border/50">
       {topMovers.map((m: any) => {
         const chg = parseFloat(String(m.change_pct || "0"));
         const isUp = chg > 0;

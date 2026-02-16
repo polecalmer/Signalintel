@@ -230,7 +230,7 @@ function PitchPlayerCard({
       )}
     >
       <div className={cn(
-        "border border-white/[0.06] bg-background/90 backdrop-blur-sm rounded-lg",
+        "border border-border bg-background/90 backdrop-blur-sm rounded-lg",
         compact ? "px-2 py-1.5" : "px-2.5 py-2"
       )}>
         <div className="flex items-center gap-0.5 mb-0.5">
@@ -713,7 +713,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
   return (
     <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className="border-b border-white/[0.06] px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 sm:flex sm:items-center sm:justify-between shrink-0 space-y-1 sm:space-y-0">
+        <div className="border-b border-border px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 sm:flex sm:items-center sm:justify-between shrink-0 space-y-1 sm:space-y-0">
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             <Users className="w-3 h-3 text-muted-foreground/50 hidden sm:block" />
             <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground">Squad Test</span>
@@ -771,7 +771,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
             </div>
             <button
               data-testid="reset-squad"
-              className="text-[8px] px-2 py-0.5 border border-white/[0.06] text-muted-foreground/50 hover:text-foreground hover:bg-white/[0.04] flex items-center gap-1 rounded-lg"
+              className="text-[8px] px-2 py-0.5 border border-border text-muted-foreground/50 hover:text-foreground hover:bg-white/[0.04] flex items-center gap-1 rounded-lg"
               onClick={resetSquad}
             >
               <RefreshCw className="w-2.5 h-2.5" />
@@ -814,7 +814,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
             </div>
 
             {selectedPlayer !== null && (
-              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 backdrop-blur-sm px-5 py-3 flex items-center gap-4 shadow-xl border border-white/[0.06] rounded-xl" style={{ background: "rgba(10,10,15,0.9)" }}>
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 backdrop-blur-sm px-5 py-3 flex items-center gap-4 shadow-xl border border-border rounded-xl" style={{ background: "rgba(10,10,15,0.9)" }}>
                 <span className="text-[10px] text-muted-foreground/60 font-bold">
                   {selectedPlayerData?.name} selected
                 </span>
@@ -830,7 +830,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 </button>
                 <button
                   data-testid="button-deselect"
-                  className="text-[10px] px-3 py-1.5 border border-white/[0.06] text-muted-foreground/50 hover:text-foreground rounded-lg"
+                  className="text-[10px] px-3 py-1.5 border border-border text-muted-foreground/50 hover:text-foreground rounded-lg"
                   onClick={() => { setSelectedPlayer(null); setShowReplacePicker(false); }}
                 >
                   Cancel
@@ -840,7 +840,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
           </div>
         </div>
 
-        <div className={cn("border-t border-white/[0.06] bg-background shrink-0 transition-all duration-300", scoutOpen ? "max-h-64" : "max-h-9")}>
+        <div className={cn("border-t border-border bg-background shrink-0 transition-all duration-300", scoutOpen ? "max-h-64" : "max-h-9")}>
           <button
             data-testid="toggle-scout-panel"
             className="w-full h-9 flex items-center justify-between px-3 hover:bg-white/[0.04] transition-colors"
@@ -880,7 +880,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                   </div>
                 )}
               </div>
-              <div className="px-3 py-1.5 border-t border-white/[0.04] flex items-center justify-between">
+              <div className="px-3 py-1.5 border-t border-border/50 flex items-center justify-between">
                 <span className="text-[7px] text-muted-foreground/30">Powered by Scout AI · Claude</span>
                 <button
                   data-testid="button-refresh-scout"
@@ -897,8 +897,8 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
         </div>
       </div>
 
-      <div className="w-80 border-l border-white/[0.06] bg-background flex flex-col shrink-0">
-        <div className="p-3 border-b border-white/[0.06] space-y-3">
+      <div className="w-80 border-l border-border bg-background flex flex-col shrink-0">
+        <div className="p-3 border-b border-border space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[9px] text-muted-foreground/50">Projected GW</span>
             <div className="flex items-center gap-1.5">
@@ -963,7 +963,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
 
         {showReplacePicker && selectedPlayerData ? (
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-2 border-b border-white/[0.06] space-y-1.5">
+            <div className="p-2 border-b border-border space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[8px] text-muted-foreground/50">Replace {selectedPlayerData.name}</span>
                 <button
@@ -976,7 +976,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
               </div>
               <input
                 data-testid="input-replace-search"
-                className="w-full bg-white/[0.04] border border-white/[0.08] px-2 py-1 text-[10px] text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30 rounded-lg"
+                className="w-full bg-white/[0.04] border border-border px-2 py-1 text-[10px] text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:border-foreground/30 rounded-lg"
                 placeholder={`Search ${selectedPlayerData.position}s...`}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
@@ -991,7 +991,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                     key={p.id}
                     data-testid={`replace-option-${p.id}`}
                     className={cn(
-                      "w-full text-left px-2.5 py-2 border-b border-white/[0.04] flex items-center justify-between",
+                      "w-full text-left px-2.5 py-2 border-b border-border/50 flex items-center justify-between",
                       blocked ? "opacity-40 cursor-not-allowed" : "hover:bg-white/[0.04] cursor-pointer"
                     )}
                     onClick={() => !blocked && replacePlayer(selectedPlayerData.id, p)}
@@ -1016,7 +1016,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="p-2 border-b border-white/[0.06]">
+            <div className="p-2 border-b border-border">
               <span className="text-[8px] text-muted-foreground/40">Starting XI</span>
             </div>
             {starters.sort((a, b) => {
@@ -1029,7 +1029,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 key={p.id}
                 data-testid={`sidebar-player-${p.id}`}
                 className={cn(
-                  "px-2.5 py-2 border-b border-white/[0.04] flex items-center justify-between hover:bg-white/[0.04] cursor-pointer transition-colors",
+                  "px-2.5 py-2 border-b border-border/50 flex items-center justify-between hover:bg-white/[0.04] cursor-pointer transition-colors",
                   selectedPlayer === p.id && "bg-amber-500/10",
                   teamOver && "bg-rose-500/5"
                 )}
@@ -1058,7 +1058,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
               </div>
               );
             })}
-            <div className="p-2 border-b border-white/[0.06] mt-1">
+            <div className="p-2 border-b border-border mt-1">
               <span className="text-[8px] text-muted-foreground/40">Bench</span>
             </div>
             {bench.map(p => (
@@ -1066,7 +1066,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                 key={p.id}
                 data-testid={`sidebar-bench-${p.id}`}
                 className={cn(
-                  "px-2.5 py-2 border-b border-white/[0.04] flex items-center justify-between hover:bg-white/[0.04] cursor-pointer transition-colors opacity-60",
+                  "px-2.5 py-2 border-b border-border/50 flex items-center justify-between hover:bg-white/[0.04] cursor-pointer transition-colors opacity-60",
                   selectedPlayer === p.id && "bg-amber-500/10 opacity-100"
                 )}
                 onClick={() => handleSelectPlayer(p.id)}
@@ -1076,7 +1076,7 @@ export default function SquadTestMode({ players }: { players: PlayerProjection[]
                   <span className="text-[8px] text-muted-foreground/20">{p.team_short}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[8px] text-muted-foreground/30 border border-white/[0.04] px-1 py-0.5 rounded-lg">{p.position}</span>
+                  <span className="text-[8px] text-muted-foreground/30 border border-border/50 px-1 py-0.5 rounded-lg">{p.position}</span>
                   <span className="text-[10px] font-mono text-muted-foreground/50 tabular-nums">{p.projected_pts.toFixed(1)}</span>
                 </div>
               </div>

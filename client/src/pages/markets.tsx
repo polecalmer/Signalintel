@@ -569,16 +569,16 @@ function MarketInfoPanel({ market }: { market: any }) {
   const noPercent = market.no_price || 50;
 
   return (
-    <div className="flex flex-col h-full bg-background border-b border-white/[0.06] w-full shrink-0 text-[10px] overflow-y-auto">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.06]">
+    <div className="flex flex-col h-full bg-background border-b border-border w-full shrink-0 text-[10px] overflow-y-auto">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border">
         <span className="text-white/50 font-semibold">Market Info</span>
       </div>
 
       <div className="flex px-3 py-3 gap-1 mb-1">
-         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden border border-white/[0.06]">
+         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden border border-border">
             <div className="h-full bg-emerald-500 transition-all" style={{ width: `${yesPercent}%` }} />
          </div>
-         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden flex justify-end border border-white/[0.06]">
+         <div className="h-2 flex-1 bg-white/[0.06] rounded-lg overflow-hidden flex justify-end border border-border">
             <div className="h-full bg-rose-500 transition-all" style={{ width: `${noPercent}%` }} />
          </div>
       </div>
@@ -588,23 +588,23 @@ function MarketInfoPanel({ market }: { market: any }) {
       </div>
 
       <div className="px-3 space-y-3">
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
           <span className="text-white/50 text-[9px]">Volume</span>
           <span className="text-foreground font-medium font-mono tabular-nums">{formatVolumeDisplay(market.volume || 0)}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
           <span className="text-white/50 text-[9px]">24h Change</span>
           <span className={cn("font-medium font-mono tabular-nums", market.change_pct?.startsWith('+') ? "text-emerald-500" : "text-rose-500")}>{market.change_pct || "--"}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
           <span className="text-white/50 text-[9px]">End Date</span>
           <span className="text-foreground font-medium font-mono tabular-nums">{market.end_date || "--"}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
           <span className="text-white/50 text-[9px]">Category</span>
           <span className="text-foreground font-medium">{market.category || "--"}</span>
         </div>
-        <div className="flex justify-between items-center py-1.5 border-b border-white/[0.04]">
+        <div className="flex justify-between items-center py-1.5 border-b border-border/50">
           <span className="text-white/50 text-[9px]">Event</span>
           <span className="text-foreground font-medium text-right max-w-[60%] truncate">{market.event_title || "--"}</span>
         </div>
@@ -615,7 +615,7 @@ function MarketInfoPanel({ market }: { market: any }) {
             href={`https://polymarket.com/event/${market.event_slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full text-center py-2 mt-2 border border-white/[0.06] rounded-lg text-[10px] text-white/50 hover:text-foreground hover:bg-white/[0.06] transition-colors"
+            className="block w-full text-center py-2 mt-2 border border-border rounded-lg text-[10px] text-white/50 hover:text-foreground hover:bg-white/[0.06] transition-colors"
           >
             View on Polymarket
           </a>
@@ -631,14 +631,14 @@ function TradeRedirectPanel({ market }: { market?: any }) {
     : "https://polymarket.com";
   
   return (
-    <div className="flex-1 bg-background flex flex-col h-full border-l border-white/[0.06] shrink-0">
-      <div className="border-b border-white/[0.06] py-3 px-4">
+    <div className="flex-1 bg-background flex flex-col h-full border-l border-border shrink-0">
+      <div className="border-b border-border py-3 px-4">
          <span className="text-xs font-semibold text-foreground">Trade</span>
       </div>
 
       <div className="p-4 flex flex-col h-full items-center justify-center text-center">
          <div className="space-y-4 max-w-[240px]">
-            <div className="w-10 h-10 mx-auto bg-white/[0.04] rounded-lg flex items-center justify-center border border-white/[0.06]">
+            <div className="w-10 h-10 mx-auto bg-white/[0.04] rounded-lg flex items-center justify-center border border-border">
                <Globe className="w-5 h-5 text-white/50" />
             </div>
             <div className="space-y-2">
@@ -1672,20 +1672,20 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
       <div className="flex flex-col h-full overflow-hidden transition-colors duration-300">
         
         {/* Top Header Bar */}
-        <div className="border-b border-white/[0.06] shrink-0 px-3 sm:px-4 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between">
+        <div className="border-b border-border shrink-0 px-3 sm:px-4 py-2 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between">
            <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-              <button data-testid="button-back" onClick={onBack} className="p-1 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06] transition-colors shrink-0">
+              <button data-testid="button-back" onClick={onBack} className="p-1 hover:bg-white/[0.05] border border-transparent hover:border-border transition-colors shrink-0">
                  <ArrowLeft className="w-4 h-4 text-white/30" />
               </button>
               {market?.icon && (
-              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/[0.03] flex items-center justify-center border border-white/[0.06] overflow-hidden shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/[0.03] flex items-center justify-center border border-border overflow-hidden shrink-0">
                  <img src={market.icon} className="w-4 h-4 sm:w-5 sm:h-5 object-contain" alt="market icon" />
               </div>
               )}
               <div className="min-w-0 flex-1">
                  <div className="flex items-center gap-2">
                     <span className="font-medium text-xs sm:text-sm text-white/90 truncate">{market?.event_title || market?.name || "Loading..."}</span>
-                    <span className="bg-white/[0.05] px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/40 border border-white/[0.06] rounded-lg shrink-0">{market?.category || "..."}</span>
+                    <span className="bg-white/[0.05] px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/40 border border-border rounded-lg shrink-0">{market?.category || "..."}</span>
                  </div>
                  {market?.event_title && market.event_title !== market.name && (
                    <div className="text-[10px] sm:text-xs text-white/30 mt-0.5 truncate">{market.name}</div>
@@ -1718,7 +1718,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                   href={`https://polymarket.com/event/${market.event_slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/[0.06] rounded-lg text-xs text-white/30 hover:text-white/90 hover:bg-white/[0.03] transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-lg text-xs text-white/30 hover:text-white/90 hover:bg-white/[0.03] transition-colors"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   Polymarket
@@ -1733,10 +1733,10 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
            {/* Left Section (Chart + Bottom Panel) */}
            <div className="flex flex-col flex-1 min-w-0">
               {/* Chart Section */}
-              <div className="flex-[3] border-b border-white/[0.06] relative flex flex-col">
+              <div className="flex-[3] border-b border-border relative flex flex-col">
                  {/* Chart Toolbar */}
-                 <div className="h-10 border-b border-white/[0.06] flex items-center px-2 sm:px-4 gap-2 sm:gap-4 bg-white/[0.02] overflow-x-auto no-scrollbar">
-                    <div className="flex items-center p-0.5 border border-white/[0.06] shrink-0">
+                 <div className="h-10 border-b border-border flex items-center px-2 sm:px-4 gap-2 sm:gap-4 bg-white/[0.02] overflow-x-auto no-scrollbar">
+                    <div className="flex items-center p-0.5 border border-border shrink-0">
                        {["1H", "4H", "1D", "1W", "1M", "3M", "ALL"].map((tf) => (
                           <button 
                              key={tf} 
@@ -1747,7 +1747,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                        ))}
                     </div>
                     <div className="w-px h-4 bg-white/[0.06] shrink-0" />
-                    <div className="flex items-center p-0.5 border border-white/[0.06] shrink-0">
+                    <div className="flex items-center p-0.5 border border-border shrink-0">
                        <button 
                           data-testid="button-chart-yes"
                           onClick={() => setChartMode("YES")}
@@ -1865,7 +1865,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               {/* Bottom Panel - Market Details */}
               <div className="flex-[2] flex flex-col min-h-0">
                  {/* Tabs */}
-                 <div className="flex border-b border-white/[0.06] px-4 gap-6">
+                 <div className="flex border-b border-border px-4 gap-6">
                     {["Description", "Analysis", "Resolution", "Related Markets"].map((tab) => (
                        <button 
                           key={tab} 
@@ -1885,7 +1885,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  <div className="flex-1 overflow-auto p-4">
                     {bottomTab === "Description" && (
                       <div className="space-y-4">
-                        <div className="flex items-center gap-4 text-xs text-white/30 border-b border-white/[0.06] pb-3">
+                        <div className="flex items-center gap-4 text-xs text-white/30 border-b border-border pb-3">
                            <span>Volume: <span className="text-white/80 font-bold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
                            <span>End: <span className="text-white/80 font-bold tabular-nums">{market?.end_date || "--"}</span></span>
                            <span>Event: <span className="text-white/80 font-bold">{market?.event_title || "--"}</span></span>
@@ -1922,16 +1922,16 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                         )}
                         {analysis && (
                           <div ref={analysisRef} className="space-y-2">
-                            <div className="text-xs text-white/50 leading-relaxed prose prose-invert prose-xs max-w-none [&_h2]:text-[11px] [&_h2]:text-white/90 [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-[11px] [&_h3]:text-white/90 [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:text-xs [&_p]:text-white/50 [&_p]:leading-relaxed [&_p]:mb-2 [&_ul]:text-xs [&_ul]:text-white/50 [&_li]:text-xs [&_strong]:text-white/90 [&_hr]:border-white/[0.06] [&_hr]:my-3">
+                            <div className="text-xs text-white/50 leading-relaxed prose prose-invert prose-xs max-w-none [&_h2]:text-[11px] [&_h2]:text-white/90 [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-[11px] [&_h3]:text-white/90 [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:text-xs [&_p]:text-white/50 [&_p]:leading-relaxed [&_p]:mb-2 [&_ul]:text-xs [&_ul]:text-white/50 [&_li]:text-xs [&_strong]:text-white/90 [&_hr]:border-border [&_hr]:my-3">
                               <ReactMarkdown>{analysis}</ReactMarkdown>
                             </div>
                             {(analysisGenerated || (!analysisLoading && analysis)) && (
-                              <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
+                              <div className="flex items-center justify-between pt-3 border-t border-border">
                                 <span className="text-[9px] text-white/15 font-mono">{analysisGenerated ? "Based on live FPL + Polymarket data" : ""}</span>
                                 <button
                                   data-testid="button-regenerate-analysis"
                                   onClick={generateAnalysis}
-                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/30 hover:text-white/90 border border-white/[0.06] rounded-lg hover:bg-white/[0.03] transition-colors"
+                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/30 hover:text-white/90 border border-border rounded-lg hover:bg-white/[0.03] transition-colors"
                                 >
                                   <Zap className="w-3 h-3" />
                                   Regenerate
@@ -1948,7 +1948,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           This market resolves based on official results. Resolution details are included in the market description above.
                         </p>
                         <div className="grid grid-cols-2 gap-3 mt-4">
-                          <div className="border border-white/[0.06] p-3">
+                          <div className="border border-border p-3">
                             <div className="text-[10px] text-white/25 mb-1">Outcomes</div>
                             <div className="flex gap-2">
                               {market?.outcomes?.map((o: string, i: number) => (
@@ -1956,7 +1956,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                               )) || <span className="text-xs text-white/30">--</span>}
                             </div>
                           </div>
-                          <div className="border border-white/[0.06] p-3">
+                          <div className="border border-border p-3">
                             <div className="text-[10px] text-white/25 mb-1">Source</div>
                             <span className="text-xs text-white/80 font-bold">Polymarket</span>
                           </div>
@@ -1973,9 +1973,9 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
            </div>
 
            {/* Right Section (Market Info + Trade Ticket) */}
-           <div className="flex shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.06] w-full lg:w-[320px]">
+           <div className="flex shrink-0 border-t lg:border-t-0 lg:border-l border-border w-full lg:w-[320px]">
                <div className="flex flex-col w-full h-full">
-                  <div className="h-1/2 flex flex-col border-b border-white/[0.06] min-h-0">
+                  <div className="h-1/2 flex flex-col border-b border-border min-h-0">
                      <MarketInfoPanel market={market} />
                   </div>
                   <div className="h-1/2 flex flex-col min-h-0">
@@ -1986,7 +1986,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
         </div>
         
         {/* Status Bar */}
-        <div className="h-7 border-t border-white/[0.06] flex items-center justify-between px-4 text-[10px] text-white/25 select-none font-mono">
+        <div className="h-7 border-t border-border flex items-center justify-between px-4 text-[10px] text-white/25 select-none font-mono">
            <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
               <span className="font-medium text-emerald-600">Live</span>

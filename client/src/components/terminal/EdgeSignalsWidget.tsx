@@ -49,7 +49,7 @@ export function EdgeSignalsWidget() {
   }
 
   return (
-    <div className="divide-y divide-white/[0.04]">
+    <div className="divide-y divide-border/50">
       {signals.map((s) => (
         <div
           key={s.id}

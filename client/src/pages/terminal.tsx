@@ -83,7 +83,7 @@ function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubRe
   return (
     <div className="grid grid-cols-2 gap-0">
       {rows.map((row, i) => (
-        <div key={i} className="p-3 border-r border-b border-white/[0.04] last:border-r-0 flex flex-col items-center text-center">
+        <div key={i} className="p-3 border-r border-b border-border/50 last:border-r-0 flex flex-col items-center text-center">
           <span className="text-[9px] text-white/40 mb-1">{row.label}</span>
           <span className={cn(
             "font-mono text-lg font-bold tabular-nums",
@@ -92,7 +92,7 @@ function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubRe
         </div>
       ))}
       {gwTransferCost > 0 && (
-        <div className="p-3 border-r border-b border-white/[0.04] flex flex-col items-center text-center">
+        <div className="p-3 border-r border-b border-border/50 flex flex-col items-center text-center">
           <span className="text-[9px] text-white/40 mb-1">Hit</span>
           <span className="font-mono text-lg font-bold tabular-nums text-red-400">-{gwTransferCost}</span>
         </div>
@@ -131,7 +131,7 @@ function XStatsWidget() {
       </thead>
       <tbody>
         {playerStats.map((p: any, i: number) => (
-          <tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.04] transition-colors" data-testid={`xstats-row-${i}`}>
+          <tr key={i} className="border-b border-border/50 hover:bg-white/[0.04] transition-colors" data-testid={`xstats-row-${i}`}>
             <td className="p-2">
               <div className="flex flex-col">
                 <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{p.name}</span>
@@ -187,7 +187,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
 
   return (
     <div className="space-y-0">
-      <div className="flex items-center gap-2 px-3 py-1 border-b border-white/[0.04] bg-white/[0.02] overflow-x-auto no-scrollbar" data-testid="gw-status-bar">
+      <div className="flex items-center gap-2 px-3 py-1 border-b border-border/50 bg-white/[0.02] overflow-x-auto no-scrollbar" data-testid="gw-status-bar">
         <div className="flex items-center gap-1 shrink-0">
           <span className="text-[8px] text-white/40">Played</span>
           <span className="text-[11px] font-mono font-bold tabular-nums text-foreground">{gwPlayersPlayed}/{gwStarters.length}</span>
@@ -225,7 +225,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
         <Pitch picks={picks} />
       </div>
 
-      <div className="p-3 border-t border-white/[0.04]">
+      <div className="p-3 border-t border-border/50">
         <div className="text-[10px] text-white/40 mb-2 flex justify-between">
           <span>Substitutes</span>
           <div className="flex items-center gap-3">
@@ -246,7 +246,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
                 "flex-1 flex items-center gap-1.5 px-2 py-1.5 transition-all cursor-pointer group relative border rounded-lg",
                 isComingOn
                   ? "bg-background border-emerald-500/40"
-                  : "bg-background border-white/[0.06] opacity-50 hover:opacity-80"
+                  : "bg-background border-border opacity-50 hover:opacity-80"
               )}>
                 {isComingOn && (
                   <div className="absolute -top-2 left-1 text-[7px] text-emerald-400/80 uppercase bg-background px-1 rounded-lg">sub</div>
@@ -262,7 +262,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
               </div>
             );
           }) : [1,2,3,4].map(i => (
-            <div key={i} className="flex-1 flex items-center gap-1.5 bg-background border border-white/[0.06] rounded-lg px-2 py-1.5 opacity-30">
+            <div key={i} className="flex-1 flex items-center gap-1.5 bg-background border border-border rounded-lg px-2 py-1.5 opacity-30">
               <div className="text-[9px] text-white/20">---</div>
               <span className="text-[10px] text-white/20">Empty</span>
             </div>
@@ -327,7 +327,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
   return (
     <TerminalLayout>
       <div className="flex flex-col h-full overflow-hidden bg-background text-foreground transition-colors duration-300 relative">
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-white/[0.06] px-3 sm:px-4 py-2 sm:py-3 shrink-0">
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border px-3 sm:px-4 py-2 sm:py-3 shrink-0">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-foreground shrink-0" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.01em" }}>
@@ -345,7 +345,7 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
               <Button
                 variant="outline"
                 size="sm"
-                className="h-6 border-white/10 text-[9px] sm:text-[10px] rounded-lg hover:bg-white/[0.06] text-muted-foreground hover:text-foreground px-1.5 sm:px-2"
+                className="h-6 border-border text-[9px] sm:text-[10px] rounded-lg hover:bg-white/[0.06] text-muted-foreground hover:text-foreground px-1.5 sm:px-2"
                 onClick={onLogout}
               >
                 <LogOut className="w-3 h-3 sm:mr-1.5" /> <span className="hidden sm:inline">Change Team</span>
@@ -353,19 +353,19 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
             </div>
           </div>
           <div className="flex items-center gap-1.5 mt-1.5 sm:mt-2 overflow-x-auto no-scrollbar">
-            <div className="flex-1 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 border border-white/[0.06] bg-white/[0.02] rounded-lg min-w-0">
+            <div className="flex-1 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 border border-border bg-white/[0.02] rounded-lg min-w-0">
               <span className="text-[8px] sm:text-[9px] text-white/40 shrink-0">Overall</span>
               <span className="text-xs sm:text-sm font-bold text-foreground font-mono tabular-nums">{teamData?.entry?.overall_rank ? formatRankShort(teamData.entry.overall_rank) : "\u2014"}</span>
               <span className="text-[8px] sm:text-[9px] text-white/40 hidden sm:inline"><span className="font-mono tabular-nums">{teamData?.entry?.overall_points ?? "\u2014"}</span> pts</span>
               {teamData?.entry?.overall_rank && <span className="text-[7px] sm:text-[8px] text-white/30 hidden sm:inline font-mono tabular-nums">{getPercentile(teamData.entry.overall_rank)}</span>}
             </div>
-            <div className="flex-1 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 border border-white/[0.06] bg-white/[0.02] rounded-lg min-w-0">
+            <div className="flex-1 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 border border-border bg-white/[0.02] rounded-lg min-w-0">
               <span className="text-[8px] sm:text-[9px] text-white/40 shrink-0 uppercase">GW</span>
               <span className="text-xs sm:text-sm font-bold text-foreground font-mono tabular-nums">{teamData?.entry?.gw_rank ? formatRankShort(teamData.entry.gw_rank) : "\u2014"}</span>
               <span className="text-[8px] sm:text-[9px] text-white/40 hidden sm:inline"><span className="font-mono tabular-nums">{teamData?.entry?.gw_points ?? "\u2014"}</span> pts</span>
               {teamData?.entry?.gw_rank && <span className="text-[7px] sm:text-[8px] text-emerald-500/80 hidden sm:inline font-mono tabular-nums">{getPercentile(teamData.entry.gw_rank)}</span>}
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 border border-white/[0.06] bg-white/[0.02] rounded-lg shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 border border-border bg-white/[0.02] rounded-lg shrink-0">
               <span className="text-[8px] sm:text-[9px] text-white/40">Value</span>
               <span className="text-xs sm:text-sm font-bold text-foreground font-mono tabular-nums">{"\u00A3"}{teamValue.toFixed(1)}m</span>
             </div>
