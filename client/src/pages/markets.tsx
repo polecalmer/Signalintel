@@ -478,10 +478,15 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
     <div
       data-testid={`card-market-${market.id}`}
       onClick={onClick}
-      className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
-      style={{ background: `linear-gradient(135deg, ${color}18 0%, ${color}08 100%)`, borderRadius: "1rem" }}
+      className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
+      style={{
+        background: `linear-gradient(145deg, ${color}20 0%, ${color}08 50%, ${color}15 100%)`,
+        borderRadius: "1.25rem",
+        border: `1px solid ${color}10`,
+      }}
     >
-      <div className="p-5 pb-3">
+      <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ background: `radial-gradient(ellipse at 90% 10%, ${color}30 0%, transparent 50%)` }} />
+      <div className="relative p-5 pb-3">
         <div className="flex items-start justify-between gap-3 mb-1">
           <h3 className="text-[13px] font-semibold text-white/80 group-hover:text-white transition-colors leading-snug line-clamp-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid={`text-market-name-${market.id}`}>
             {market.name}
@@ -505,13 +510,13 @@ function MarketCard({ market, priceHistory, onClick, signalAgg, userSignal, onSi
         </div>
       </div>
 
-      <div className="px-3 pb-1">
-        <div className="h-[70px] rounded-xl overflow-hidden" style={{ background: `${color}08` }}>
+      <div className="relative px-3 pb-1">
+        <div className="h-[70px] overflow-hidden" style={{ background: `${color}06`, borderRadius: "0.75rem" }}>
           <MiniSparkline data={priceHistory || []} color={color} height={70} />
         </div>
       </div>
 
-      <div className="px-5 py-3 flex items-center justify-between">
+      <div className="relative px-5 py-3 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <div
             onClick={(e) => { e.stopPropagation(); onSignal(market.id, "yes_too_low"); }}
@@ -702,7 +707,7 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
         "group relative w-full overflow-hidden transition-all duration-500",
         isLocked ? "cursor-default" : "cursor-pointer"
       )}
-      style={{ aspectRatio: "3/1" }}
+      style={{ aspectRatio: "3/1", borderRadius: "1rem" }}
     >
       <img
         src={league.image}
@@ -1227,7 +1232,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                       data-testid="card-matches-portal"
                       onClick={() => setMatchesExpanded(true)}
                       className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500"
-                      style={{ aspectRatio: "3/1" }}
+                      style={{ aspectRatio: "3/1", borderRadius: "1rem" }}
                     >
                       <img
                         src={portalMatchesImg}
@@ -1306,31 +1311,34 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                             <div
                               key={fixture}
                               data-testid={`card-match-${mainMarket.id}`}
-                              className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+                              className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
                               onClick={() => onSelectMarket(mainMarket.id)}
-                              style={{ background: `linear-gradient(135deg, ${homeColor}35 0%, ${awayColor}25 100%)`, borderRadius: "1rem" }}
+                              style={{
+                                background: `linear-gradient(145deg, ${homeColor}40 0%, ${homeColor}15 40%, ${awayColor}20 70%, ${awayColor}40 100%)`,
+                                borderRadius: "1.25rem",
+                                border: `1px solid ${homeColor}15`,
+                              }}
                             >
-                              <div className="p-5 pb-4">
-                                <div className="flex items-center gap-3 mb-4">
-                                  <div className="w-2 h-2 rounded-full" style={{ background: homeColor }} />
-                                  <span className="text-[10px] text-white/30 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
-                                  <span className="text-[10px] text-white/20 ml-auto" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
+                              <div className="absolute inset-0 opacity-30 pointer-events-none" style={{ background: `radial-gradient(ellipse at 20% 20%, ${homeColor}30 0%, transparent 60%)` }} />
+                              <div className="relative p-5 pb-4">
+                                <div className="flex items-center gap-2 mb-5">
+                                  <div className="w-2 h-2" style={{ background: homeColor, borderRadius: "50%" }} />
+                                  <span className="text-[10px] text-white/40 uppercase tracking-widest font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
+                                  <span className="text-[10px] text-white/25 ml-auto" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
                                 </div>
-                                <div className="flex items-center justify-center gap-4 py-4">
-                                  <p className="text-base sm:text-lg font-bold text-white leading-tight text-right flex-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{homeTeam}</p>
-                                  <div className="w-10 h-10 rounded-full bg-black/20 flex items-center justify-center shrink-0">
-                                    <span className="text-[11px] font-bold text-white/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>VS</span>
-                                  </div>
-                                  <p className="text-base sm:text-lg font-bold text-white leading-tight text-left flex-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{awayTeam}</p>
+                                <div className="flex items-center justify-center gap-3 py-3">
+                                  <p className="text-[15px] sm:text-lg font-bold text-white/90 leading-tight text-right flex-1 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{homeTeam}</p>
+                                  <span className="text-[10px] font-bold text-white/25 px-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>vs</span>
+                                  <p className="text-[15px] sm:text-lg font-bold text-white/90 leading-tight text-left flex-1 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{awayTeam}</p>
                                 </div>
                               </div>
-                              <div className="px-5 pb-4 flex items-center justify-between">
+                              <div className="relative px-5 pb-4 flex items-center justify-between">
                                 {mainMarket.yes_price && (
-                                  <span className="text-[11px] font-bold text-white/60" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                  <span className="text-[11px] font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${homeColor}cc` }}>
                                     {mainMarket.yes_price}% YES
                                   </span>
                                 )}
-                                <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors ml-auto" />
+                                <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/50 group-hover:translate-x-0.5 transition-all ml-auto" />
                               </div>
                             </div>
                           );
@@ -1360,7 +1368,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                         data-testid="card-events-portal"
                         onClick={() => setEventsExpanded(true)}
                         className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500"
-                        style={{ aspectRatio: "3/1" }}
+                        style={{ aspectRatio: "3/1", borderRadius: "1rem" }}
                       >
                         <img
                           src={portalEventsImg}
@@ -1433,14 +1441,19 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                               <div
                                 key={title}
                                 data-testid={`card-punt-${topMarket.id}`}
-                                className="group cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40"
+                                className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
                                 onClick={() => onSelectMarket(topMarket.id)}
-                                style={{ background: puntGradients[idx % puntGradients.length], borderRadius: "1rem" }}
+                                style={{
+                                  background: puntGradients[idx % puntGradients.length],
+                                  borderRadius: "1.25rem",
+                                  border: `1px solid ${color}12`,
+                                }}
                               >
-                                <div className="p-5">
-                                  <div className="flex items-center gap-2 mb-3">
-                                    <div className="w-2 h-2 rounded-full" style={{ background: color }} />
-                                    <span className="text-[10px] text-white/25 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ background: `radial-gradient(ellipse at 80% 0%, ${color}25 0%, transparent 60%)` }} />
+                                <div className="relative p-5">
+                                  <div className="flex items-center gap-2 mb-4">
+                                    <div className="w-2 h-2" style={{ background: color, borderRadius: "50%" }} />
+                                    <span className="text-[10px] text-white/30 uppercase tracking-widest font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                                       {marketCount} market{marketCount !== 1 ? "s" : ""}
                                     </span>
                                   </div>
@@ -1448,15 +1461,15 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                     {topMarket.name}
                                   </h3>
                                   {title !== topMarket.name && (
-                                    <p className="text-[11px] text-white/30 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{title}</p>
+                                    <p className="text-[11px] text-white/25 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{title}</p>
                                   )}
-                                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/[0.06]">
+                                  <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: `1px solid ${color}10` }}>
                                     {topMarket.yes_price && (
                                       <span className="text-lg font-bold tabular-nums" style={{ color, fontFamily: "system-ui, -apple-system, sans-serif" }}>
                                         {topMarket.yes_price}%
                                       </span>
                                     )}
-                                    <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/40 transition-colors ml-auto" />
+                                    <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/40 group-hover:translate-x-0.5 transition-all ml-auto" />
                                   </div>
                                 </div>
                               </div>
