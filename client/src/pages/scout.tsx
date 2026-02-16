@@ -16,11 +16,14 @@ import {
   ExternalLink,
   ImagePlus,
   BarChart3,
+  Lock,
+  LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
+import { useAuth } from "@/hooks/use-auth";
 
 interface TradeIntent {
   type: string;
@@ -727,8 +730,77 @@ function MessageBubble({
   );
 }
 
+function IntelligenceGate() {
+  return (
+    <TerminalLayout>
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
+        <div className="max-w-lg w-full text-center" style={{
+          background: "linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.06), rgba(20,20,30,0.95))",
+          borderRadius: "1.5rem",
+          border: "1px solid rgba(139,92,246,0.15)",
+          padding: "3rem 2rem",
+          position: "relative",
+          overflow: "hidden",
+        }}>
+          <div style={{
+            position: "absolute",
+            inset: 0,
+            background: "radial-gradient(ellipse at 50% 0%, rgba(139,92,246,0.12) 0%, transparent 60%)",
+            pointerEvents: "none",
+          }} />
+          <div className="relative z-10">
+            <div className="flex justify-center mb-6">
+              <div className="w-16 h-16 flex items-center justify-center" style={{
+                background: "linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.15))",
+                borderRadius: "1rem",
+                border: "1px solid rgba(139,92,246,0.2)",
+              }}>
+                <Lock className="w-8 h-8 text-purple-400" />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              Intelligence Access
+            </h2>
+            <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
+              Sign in to unlock AI-powered FPL intelligence, player analysis, transfer recommendations, and real-time match insights.
+            </p>
+            <div className="space-y-3 mb-8 text-left max-w-sm mx-auto">
+              {[
+                "AI-powered player & transfer analysis",
+                "Real-time match predictions",
+                "Personalized squad recommendations",
+                "Mini-league opponent modelling",
+              ].map((feature, i) => (
+                <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Check className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
+            <a
+              href="/api/login"
+              className="inline-flex items-center gap-2 px-6 py-3 font-medium text-sm transition-all"
+              style={{
+                background: "linear-gradient(135deg, rgba(139,92,246,0.9), rgba(99,102,241,0.9))",
+                borderRadius: "0.75rem",
+                color: "white",
+                border: "1px solid rgba(139,92,246,0.3)",
+              }}
+              data-testid="button-login-intelligence"
+            >
+              <LogIn className="w-4 h-4" />
+              Sign in to Access
+            </a>
+          </div>
+        </div>
+      </div>
+    </TerminalLayout>
+  );
+}
+
 export default function Scout() {
   const { toast } = useToast();
+  const { isAuthenticated: isLoggedIn, isLoading: authLoading } = useAuth();
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -871,6 +943,10 @@ export default function Scout() {
       ]));
   }, [promptsKey]);
 
+  if (!authLoading && !isLoggedIn) {
+    return <IntelligenceGate />;
+  }
+
   return (
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
@@ -878,7 +954,7 @@ export default function Scout() {
           <div className="h-10 border-b border-border flex items-center px-4 justify-between">
             <div className="flex items-center gap-2">
               <Radar className="w-4 h-4 text-foreground" />
-              <span className="font-bold text-sm text-foreground">Scout AI</span>
+              <span className="font-bold text-sm text-foreground">Intelligence</span>
               <span className="text-[9px] font-mono text-muted-foreground border border-border px-1.5 py-0.5">CLAUDE</span>
             </div>
             <div className="flex items-center gap-2">

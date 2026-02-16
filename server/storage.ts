@@ -2,7 +2,7 @@ import { eq, sql, desc, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import {
-  type User, type InsertUser, users,
+  type LegacyUser, type InsertLegacyUser, legacyUsers,
   type Player, type InsertPlayer, players,
   type Fixture, type InsertFixture, fixtures,
   type Market, type InsertMarket, markets,
@@ -17,10 +17,10 @@ import {
 const BCRYPT_ROUNDS = 10;
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  verifyPassword(username: string, password: string): Promise<User | null>;
+  getLegacyUser(id: string): Promise<LegacyUser | undefined>;
+  getLegacyUserByUsername(username: string): Promise<LegacyUser | undefined>;
+  createLegacyUser(user: InsertLegacyUser): Promise<LegacyUser>;
+  verifyPassword(username: string, password: string): Promise<LegacyUser | null>;
 
   getPlayers(): Promise<Player[]>;
   getPlayer(id: string): Promise<Player | undefined>;
@@ -55,27 +55,27 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+  async getLegacyUser(id: string): Promise<LegacyUser | undefined> {
+    const [user] = await db.select().from(legacyUsers).where(eq(legacyUsers.id, id));
     return user;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+  async getLegacyUserByUsername(username: string): Promise<LegacyUser | undefined> {
+    const [user] = await db.select().from(legacyUsers).where(eq(legacyUsers.username, username));
     return user;
   }
 
-  async createUser(user: InsertUser): Promise<User> {
+  async createLegacyUser(user: InsertLegacyUser): Promise<LegacyUser> {
     const hashedPassword = await bcrypt.hash(user.password, BCRYPT_ROUNDS);
     const [created] = await db
-      .insert(users)
+      .insert(legacyUsers)
       .values({ ...user, password: hashedPassword })
       .returning();
     return created;
   }
 
-  async verifyPassword(username: string, password: string): Promise<User | null> {
-    const user = await this.getUserByUsername(username);
+  async verifyPassword(username: string, password: string): Promise<LegacyUser | null> {
+    const user = await this.getLegacyUserByUsername(username);
     if (!user) return null;
     const match = await bcrypt.compare(password, user.password);
     return match ? user : null;
