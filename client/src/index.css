@@ -119,8 +119,8 @@
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 240 6% 10%;        /* Nearly invisible borders */
-  --input: 240 6% 12%;
+  --border: 240 10% 7%;        /* Nearly invisible borders - only 3% above bg */
+  --input: 240 10% 8%;
   --ring: 0 0% 100%;
 
   --radius: 0.25rem;
@@ -131,7 +131,7 @@
   --sidebar-primary-foreground: 0 0% 0%;
   --sidebar-accent: 240 4% 16%;
   --sidebar-accent-foreground: 0 0% 95%;
-  --sidebar-border: 240 6% 10%;
+  --sidebar-border: 240 10% 7%;
   --sidebar-ring: 0 0% 100%;
 }
 
@@ -140,7 +140,7 @@
   ::after,
   ::before,
   ::backdrop {
-    border-color: var(--color-border, currentColor);
+    border-color: hsl(var(--border));
   }
 
   body {
