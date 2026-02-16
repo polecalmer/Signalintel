@@ -51,8 +51,16 @@ function AuthenticatedRouter() {
 
 function AuthGate() {
   const { ready, authenticated } = usePrivy();
+  const [timedOut, setTimedOut] = useState(false);
 
-  if (!ready) {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!ready) setTimedOut(true);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  if (!ready && !timedOut) {
     return <PageLoader />;
   }
 
