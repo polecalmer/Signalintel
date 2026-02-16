@@ -12,10 +12,11 @@ export function PortalCard({
   actionLabel = "Enter",
   children,
   fullScreen = false,
+  bgContent,
 }: {
   title: string;
   tagline: string;
-  image: string;
+  image?: string;
   accentColor: string;
   icon: React.ElementType;
   onEnter?: () => void;
@@ -23,6 +24,7 @@ export function PortalCard({
   actionLabel?: string;
   children?: React.ReactNode;
   fullScreen?: boolean;
+  bgContent?: React.ReactNode;
 }) {
   return (
     <div
@@ -34,15 +36,21 @@ export function PortalCard({
       className={`group relative w-full overflow-hidden transition-all duration-500 ${fullScreen ? "h-full" : ""} ${onEnter ? "cursor-pointer" : ""}`}
       style={fullScreen ? undefined : { aspectRatio: children ? undefined : "3/1" }}
     >
-      <img
-        src={image}
-        alt={title}
-        className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-      />
+      {image ? (
+        <img
+          src={image}
+          alt={title}
+          className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        />
+      ) : bgContent ? (
+        <div className="absolute inset-0">{bgContent}</div>
+      ) : null}
       <div
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`,
+          background: image
+            ? `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`
+            : `linear-gradient(135deg, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0) 100%)`,
         }}
       />
       <div
