@@ -59,7 +59,6 @@ export function FeedbackWidget() {
           className="flex items-center gap-3 px-4 py-3 rounded-xl"
           style={{
             background: "rgba(16,185,129,0.06)",
-            border: "1px solid rgba(16,185,129,0.12)",
           }}
         >
           <div className="w-7 h-7 flex items-center justify-center rounded-lg shrink-0" style={{
@@ -81,7 +80,6 @@ export function FeedbackWidget() {
         className="rounded-xl overflow-hidden"
         style={{
           background: "rgba(255,255,255,0.02)",
-          border: "1px solid rgba(255,255,255,0.06)",
         }}
       >
         <div className="px-4 py-3 flex flex-col sm:flex-row gap-3">
@@ -100,7 +98,6 @@ export function FeedbackWidget() {
                     isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"
                   )}
                   style={{
-                    border: isActive ? `1px solid ${cat.color}30` : "1px solid transparent",
                     color: isActive ? cat.color : "rgba(255,255,255,0.3)",
                   }}
                   data-testid={`button-feedback-cat-${cat.id}`}
@@ -124,7 +121,7 @@ export function FeedbackWidget() {
                 : "Share your thoughts..."
               }
               onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); }}
-              className="flex-1 min-w-0 bg-white/[0.03] border border-white/[0.04] rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/15 outline-none focus:border-white/12 transition-colors"
+              className="flex-1 min-w-0 bg-white/[0.04] rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/15 outline-none focus:bg-white/[0.06] transition-colors"
               maxLength={2000}
               data-testid="input-feedback-message"
             />
@@ -141,7 +138,6 @@ export function FeedbackWidget() {
                 background: category && message.trim() && !sending
                   ? "linear-gradient(135deg, rgba(139,92,246,0.7), rgba(99,102,241,0.7))"
                   : "rgba(255,255,255,0.03)",
-                border: "1px solid rgba(255,255,255,0.06)",
               }}
               data-testid="button-feedback-submit"
             >
