@@ -940,7 +940,7 @@ export default function Scout() {
             <div className="flex items-center gap-2">
               <Radar className="w-4 h-4 text-foreground" />
               <span className="font-bold text-sm text-foreground">Intelligence</span>
-              <span className="text-[9px] text-muted-foreground border border-white/[0.04] px-1.5 py-0.5 rounded-lg">CLAUDE</span>
+              <span className="text-[9px] text-muted-foreground border border-white/[0.04] px-1.5 py-0.5 rounded-lg">Powered by Claude + Polymarket</span>
             </div>
             <div className="flex items-center gap-2">
               {localMessages.length > 0 && (
@@ -1110,7 +1110,7 @@ export default function Scout() {
               </div>
             </div>
             <div className="text-[9px] text-center text-muted-foreground mt-1.5">
-              Powered by Claude + Polymarket. Upload screenshots or paste images to discuss transfers.
+              Upload screenshots or paste images to discuss transfers.
             </div>
           </div>
         </div>
