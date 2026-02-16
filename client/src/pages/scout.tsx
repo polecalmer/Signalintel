@@ -931,11 +931,11 @@ export default function Scout() {
                         <button
                           key={i}
                           data-testid={`quick-prompt-${i}`}
-                          className="text-left p-5 rounded-3xl border border-white/[0.06] hover:border-white/[0.12] transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30"
+                          className="text-left p-5 rounded-3xl border-0 transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30"
                           style={{ background: gradients[i % gradients.length] }}
                           onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                         >
-                          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ background: `${accents[i % accents.length]}15`, border: `1px solid ${accents[i % accents.length]}25` }}>
+                          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ background: `${accents[i % accents.length]}20` }}>
                             <MessageSquare className="w-3.5 h-3.5" style={{ color: accents[i % accents.length] }} />
                           </div>
                           <p className="text-[12px] text-white/50 group-hover:text-white/80 transition-colors duration-300 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
