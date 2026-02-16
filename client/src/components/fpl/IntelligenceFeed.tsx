@@ -15,8 +15,8 @@ const TYPE_COLORS: Record<string, string> = {
   "Price Rise": "bg-[#10b981]",
   "Price Drop": "bg-[#f43f5e]",
   "Hot Streak": "bg-[#f59e0b]",
-  "DGW Alert": "bg-[#3b82f6]",
-  "Market": "bg-[#3b82f6]",
+  "DGW Alert": "bg-[#2563eb]",
+  "Market": "bg-[#2563eb]",
 };
 
 function FplActionCard({ label, icon, url, variant = "default", internal, onClick }: {
@@ -332,7 +332,7 @@ function MarketCard({ item }: { item: any }) {
     >
       <div className="px-2.5 py-1.5 border-b border-white/[0.02] flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <span className="font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent bg-[#3b82f6] shrink-0">
+          <span className="font-bold uppercase px-1 py-0.5 text-[10px] leading-none text-black border border-black dark:border-transparent bg-[#2563eb] shrink-0">
             POLYMARKET
           </span>
           <span className="text-foreground/80 font-bold text-xs">[Market]</span>
