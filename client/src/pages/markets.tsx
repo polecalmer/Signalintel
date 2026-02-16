@@ -1,7 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { useLocation } from "wouter";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -29,9 +28,6 @@ import {
   Lock,
   Swords,
   Calendar,
-  Terminal,
-  Bot,
-  ClipboardList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import mispricingTitleImg from "@/assets/images/mispricing-title.png";
@@ -42,9 +38,6 @@ import mispricingUclR16Img from "@/assets/images/mispricing-ucl-r16.png";
 import mispricingUclScorerImg from "@/assets/images/mispricing-ucl-scorer.png";
 import portalMatchesImg from "@/assets/images/portal-matches.png";
 import portalEventsImg from "@/assets/images/portal-events.png";
-import portalTerminalImg from "@/assets/images/portal-terminal.png";
-import portalScoutImg from "@/assets/images/portal-scout.png";
-import portalResearchImg from "@/assets/images/portal-research.png";
 
 const MISPRICING_IMAGES: Record<string, string> = {
   "title-race": mispricingTitleImg,
@@ -809,205 +802,6 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
   );
 }
 
-const TEAM_ID_KEY = "bespoke-fpl-team-id";
-
-function FeaturePortalCard({
-  title,
-  tagline,
-  image,
-  accentColor,
-  icon: Icon,
-  onClick,
-  stats,
-  actionLabel = "Enter",
-}: {
-  title: string;
-  tagline: string;
-  image: string;
-  accentColor: string;
-  icon: React.ElementType;
-  onClick: () => void;
-  stats?: React.ReactNode;
-  actionLabel?: string;
-}) {
-  return (
-    <div
-      data-testid={`card-feature-${title.toLowerCase().replace(/\s/g, '-')}`}
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}
-      className="group relative w-full overflow-hidden transition-all duration-500 cursor-pointer"
-      style={{ aspectRatio: "3/1" }}
-    >
-      <img
-        src={image}
-        alt={title}
-        className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-      />
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`,
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
-        style={{ background: `linear-gradient(to right, ${accentColor}, ${accentColor}60, transparent)` }}
-      />
-
-      <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <Icon className="w-4 h-4" style={{ color: accentColor }} />
-            <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight text-white" data-testid={`text-feature-name-${title.toLowerCase().replace(/\s/g, '-')}`}>
-              {title}
-            </h2>
-          </div>
-          <p className="text-[10px] font-mono mt-0.5 text-white/40">{tagline}</p>
-        </div>
-
-        <div className="flex items-end justify-between gap-4">
-          {stats && <div className="flex items-center gap-3 sm:gap-4 flex-wrap">{stats}</div>}
-          <span
-            className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all group-hover:gap-2"
-            style={{ color: accentColor }}
-          >
-            {actionLabel}
-            <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ResearchPortalCard({ accentColor }: { accentColor: string }) {
-  const [, navigate] = useLocation();
-  const [teamIdInput, setTeamIdInput] = useState("");
-  const [expanded, setExpanded] = useState(false);
-  const savedTeamId = localStorage.getItem(TEAM_ID_KEY);
-
-  const handleLogin = () => {
-    const id = parseInt(teamIdInput.trim());
-    if (!isNaN(id) && id > 0) {
-      localStorage.setItem(TEAM_ID_KEY, String(id));
-      navigate("/research");
-    }
-  };
-
-  if (savedTeamId) {
-    return (
-      <FeaturePortalCard
-        title="Analysis"
-        tagline="Squad intelligence & research feed"
-        image={portalResearchImg}
-        accentColor={accentColor}
-        icon={ClipboardList}
-        onClick={() => navigate("/research")}
-        actionLabel="Enter"
-        stats={
-          <>
-            <span className="text-[10px] font-mono text-white/50">
-              Team <span className="text-sm font-bold text-white tabular-nums">{savedTeamId}</span>
-            </span>
-            <button
-              onClick={(e) => { e.stopPropagation(); localStorage.removeItem(TEAM_ID_KEY); window.location.reload(); }}
-              className="text-[9px] font-mono text-white/30 hover:text-white/60 uppercase tracking-wider transition-colors"
-            >
-              Switch
-            </button>
-          </>
-        }
-      />
-    );
-  }
-
-  return (
-    <div
-      data-testid="card-feature-analysis"
-      className="group relative w-full overflow-hidden transition-all duration-500"
-      style={{ aspectRatio: expanded ? undefined : "3/1" }}
-    >
-      <img
-        src={portalResearchImg}
-        alt="Analysis"
-        className="absolute inset-0 w-full h-full object-cover object-center"
-      />
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,0.35) 100%)`,
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-0 right-0 h-[2px]"
-        style={{ background: `linear-gradient(to right, ${accentColor}, ${accentColor}60, transparent)` }}
-      />
-
-      <div className="relative flex flex-col justify-between p-4 sm:p-5 min-h-0" style={expanded ? undefined : { height: '100%' }}>
-        <div>
-          <div className="flex items-center gap-2">
-            <ClipboardList className="w-4 h-4" style={{ color: accentColor }} />
-            <h2 className="text-lg sm:text-xl font-bold font-mono leading-tight text-white">
-              Analysis
-            </h2>
-          </div>
-          <p className="text-[10px] font-mono mt-0.5 text-white/40">Squad intelligence & research feed</p>
-        </div>
-
-        {!expanded ? (
-          <div className="flex items-end justify-between gap-4">
-            <span className="text-[10px] font-mono text-white/40">Enter your FPL Team ID to access</span>
-            <button
-              onClick={() => setExpanded(true)}
-              className="flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 transition-all hover:gap-2"
-              style={{ color: accentColor }}
-            >
-              Login
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-3">
-            <div className="text-[10px] font-mono text-white/50 uppercase tracking-wider">FPL Team ID</div>
-            <div className="flex gap-2">
-              <input
-                data-testid="input-team-id"
-                type="text"
-                value={teamIdInput}
-                onChange={(e) => setTeamIdInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleLogin(); }}
-                placeholder="e.g. 1234567"
-                className="flex-1 bg-white/[0.05] border border-white/[0.1] text-white font-mono text-xs px-3 py-2 placeholder:text-white/20 focus:outline-none focus:border-white/20"
-                autoFocus
-              />
-              <button
-                data-testid="button-login"
-                onClick={handleLogin}
-                disabled={!teamIdInput.trim()}
-                className="px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-all disabled:opacity-30"
-                style={{ background: `${accentColor}20`, color: accentColor, border: `1px solid ${accentColor}40` }}
-              >
-                Enter
-              </button>
-            </div>
-            <div className="text-[9px] font-mono text-white/25">
-              Find your Team ID at fantasy.premierleague.com → Points → URL
-            </div>
-            <button
-              onClick={() => setExpanded(false)}
-              className="text-[9px] font-mono text-white/30 hover:text-white/50 uppercase tracking-wider transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLeague: (id: string) => void }) {
   const fp = useMemo(() => getFingerprint(), []);
 
@@ -1102,33 +896,31 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
     return stats;
   }, [markets, signalAggs]);
 
-  const [, navigate] = useLocation();
-
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full bg-background overflow-hidden">
       <div className="px-4 sm:px-6 pt-4 pb-2 shrink-0 flex items-center justify-between" data-testid="section-intel-hero">
         <div className="flex items-center gap-3">
-          <h1 className="text-base font-bold font-mono text-white/90" data-testid="text-markets-title">
+          <h1 className="text-base font-bold font-mono text-foreground" data-testid="text-markets-title">
             Markets
           </h1>
-          <div className="flex items-center gap-1.5 text-[9px] font-mono text-white/30">
+          <div className="flex items-center gap-1.5 text-[9px] font-mono text-muted-foreground">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>{markets.length} live</span>
           </div>
         </div>
         {myData?.user && (
-          <div className="flex items-center gap-3 text-[10px] font-mono text-white/30">
-            <span data-testid="text-my-signals"><span className="text-white/90 font-bold tabular-nums">{myData.user.totalSignals || 0}</span> signals</span>
+          <div className="flex items-center gap-3 text-[10px] font-mono text-muted-foreground">
+            <span data-testid="text-my-signals"><span className="text-foreground font-bold tabular-nums">{myData.user.totalSignals || 0}</span> signals</span>
             <span className="flex items-center gap-1" data-testid="text-my-streak">
               <Flame className="w-3 h-3 text-amber-500" />
-              <span className="text-white/90 font-bold tabular-nums">{myData.user.streak || 0}</span>
+              <span className="text-foreground font-bold tabular-nums">{myData.user.streak || 0}</span>
             </span>
           </div>
         )}
       </div>
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className="max-w-5xl mx-auto space-y-8">
+        <div className="max-w-5xl mx-auto space-y-6">
           <div className="space-y-4">
             {LEAGUES.map((league) => {
               const stats = leagueStats[league.id] || { count: 0, volume: 0, signalCount: 0 };
@@ -1146,45 +938,6 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
             })}
           </div>
 
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 px-1">
-              <div className="h-px flex-1 bg-white/[0.06]" />
-              <span className="text-[9px] font-mono uppercase tracking-widest text-white/20">Intelligence</span>
-              <div className="h-px flex-1 bg-white/[0.06]" />
-            </div>
-
-            <FeaturePortalCard
-              title="Terminal"
-              tagline="Live FPL dashboard — rankings, projections, edge signals"
-              image={portalTerminalImg}
-              accentColor="#00d4aa"
-              icon={Terminal}
-              onClick={() => navigate("/")}
-              actionLabel="Open"
-              stats={
-                <span className="text-[10px] font-mono text-white/50">
-                  Widgets, live scores, mini-league tracker
-                </span>
-              }
-            />
-
-            <FeaturePortalCard
-              title="Scout AI"
-              tagline="AI-powered match analysis & transfer recommendations"
-              image={portalScoutImg}
-              accentColor="#818cf8"
-              icon={Bot}
-              onClick={() => navigate("/scout")}
-              actionLabel="Open"
-              stats={
-                <span className="text-[10px] font-mono text-white/50">
-                  Claude Opus 4.6 — war room commander
-                </span>
-              }
-            />
-
-            <ResearchPortalCard accentColor="#f59e0b" />
-          </div>
         </div>
       </div>
     </div>

@@ -20,6 +20,8 @@ import {
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { PortalCard } from "@/components/PortalCard";
+import portalScoutImg from "@/assets/images/portal-scout.png";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 
 interface TradeIntent {
@@ -902,30 +904,36 @@ export default function Scout() {
 
           <div className="flex-1 overflow-y-auto p-4">
             {localMessages.length === 0 && !isStreaming && (
-              <div className="flex flex-col items-center justify-center h-full max-w-lg mx-auto">
-                <div className="w-12 h-12 border border-border flex items-center justify-center mb-4 bg-secondary">
-                  <Bot className="w-6 h-6 text-foreground" />
-                </div>
-                <h2 className="text-sm font-bold text-foreground mb-1">Scout AI Terminal</h2>
-                <p className="text-[11px] text-muted-foreground text-center mb-4 font-mono leading-relaxed">
-                  FPL analysis + prediction market intelligence. Ask about players, fixtures, markets, or express trading intent to get actionable trade cards.
-                </p>
-                {!teamId && (
-                  <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2 mb-4 text-center">
-                    <p className="text-[10px] font-mono text-amber-400/90">
-                      Login on Terminal to get personalised analysis on your team and mini-leagues, and your unique FPL style
-                    </p>
-                  </div>
-                )}
+              <div className="flex flex-col h-full max-w-3xl mx-auto justify-center gap-4">
+                <PortalCard
+                  title="Scout AI"
+                  tagline="AI-powered match analysis & transfer recommendations"
+                  image={portalScoutImg}
+                  accentColor="#818cf8"
+                  icon={Bot}
+                  stats={
+                    <span className="text-[10px] font-mono text-white/50">
+                      Claude Opus 4.6 — war room commander
+                    </span>
+                  }
+                >
+                  {!teamId && (
+                    <div className="border border-amber-500/30 bg-amber-500/5 px-3 py-2 mt-2">
+                      <p className="text-[10px] font-mono text-amber-400/90">
+                        Login on Terminal to get personalised analysis on your team and mini-leagues
+                      </p>
+                    </div>
+                  )}
+                </PortalCard>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
                   {quickPrompts.map((prompt, i) => (
                     <button
                       key={i}
                       data-testid={`quick-prompt-${i}`}
-                      className="text-left p-2.5 border border-border hover:bg-secondary/50 transition-colors text-[10px] text-muted-foreground hover:text-foreground"
+                      className="text-left p-2.5 border border-white/[0.06] hover:bg-white/[0.03] transition-colors text-[10px] text-white/40 hover:text-white/70 font-mono"
                       onClick={() => sendMessage(prompt)}
                     >
-                      <MessageSquare className="w-3 h-3 mb-1 text-foreground" />
+                      <MessageSquare className="w-3 h-3 mb-1 text-white/50" />
                       {prompt}
                     </button>
                   ))}

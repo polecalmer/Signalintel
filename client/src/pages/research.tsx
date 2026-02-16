@@ -20,7 +20,9 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-import { TeamIdGate } from "@/components/fpl/TeamIdGate";
+import { PortalLoginCard } from "@/components/PortalCard";
+import portalResearchImg from "@/assets/images/portal-research.png";
+import { ClipboardList } from "lucide-react";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
@@ -551,7 +553,22 @@ export default function Analysis() {
   }, []);
 
   if (!teamId) {
-    return <TeamIdGate onLogin={(id) => setTeamId(id)} title="SIGNAL ANALYSIS" subtitle="Squad Intelligence & Research" />;
+    return (
+      <TerminalLayout>
+        <div className="flex items-center justify-center h-full p-6">
+          <div className="w-full max-w-3xl">
+            <PortalLoginCard
+              title="Analysis"
+              tagline="Squad intelligence & research feed"
+              image={portalResearchImg}
+              accentColor="#f59e0b"
+              icon={ClipboardList}
+              onLogin={(id) => setTeamId(id)}
+            />
+          </div>
+        </div>
+      </TerminalLayout>
+    );
   }
 
   return <AnalysisDashboard teamId={teamId} />;

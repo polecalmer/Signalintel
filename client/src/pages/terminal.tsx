@@ -26,7 +26,9 @@ import { cn } from "@/lib/utils";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
-import { TeamIdGate } from "@/components/fpl/TeamIdGate";
+import { PortalLoginCard } from "@/components/PortalCard";
+import portalTerminalImg from "@/assets/images/portal-terminal.png";
+import { Terminal as TerminalIcon } from "lucide-react";
 
 function formatRankShort(rank: number): string {
   if (rank >= 1000000) return (rank / 1000000).toFixed(1) + "M";
@@ -402,7 +404,22 @@ export default function Terminal() {
   };
 
   if (!teamId) {
-    return <TeamIdGate onLogin={(id) => setTeamId(id)} />;
+    return (
+      <TerminalLayout>
+        <div className="flex items-center justify-center h-full p-6">
+          <div className="w-full max-w-3xl">
+            <PortalLoginCard
+              title="Terminal"
+              tagline="Live FPL dashboard — rankings, projections, edge signals"
+              image={portalTerminalImg}
+              accentColor="#00d4aa"
+              icon={TerminalIcon}
+              onLogin={(id) => setTeamId(id)}
+            />
+          </div>
+        </div>
+      </TerminalLayout>
+    );
   }
 
   return <TerminalDashboard teamId={teamId} onLogout={handleLogout} />;
