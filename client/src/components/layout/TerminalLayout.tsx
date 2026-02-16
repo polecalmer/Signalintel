@@ -73,7 +73,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, isLoading: authLoading, isAuthenticated: isLoggedIn } = useAuth();
+  const { user, isLoading: authLoading, isAuthenticated: isLoggedIn, logout } = useAuth();
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('bespoke-dark-mode');
@@ -177,24 +177,24 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                        {user.firstName || user.email || "User"}
                      </span>
                    </div>
-                   <a
-                     href="/api/logout"
+                   <button
+                     onClick={() => logout()}
                      className="p-1.5 hover:bg-secondary transition-colors border border-transparent hover:border-border"
                      data-testid="button-logout"
                      title="Log out"
                    >
                      <LogOut className="w-4 h-4" />
-                   </a>
+                   </button>
                  </div>
                ) : (
-                 <a
-                   href="/api/login"
+                 <Link
+                   href="/auth"
                    className="flex items-center gap-1.5 px-2 py-1 text-xs font-mono uppercase tracking-wider hover:bg-secondary transition-colors border border-border"
                    data-testid="button-login"
                  >
                    <LogIn className="w-3.5 h-3.5" />
                    <span className="hidden sm:inline">Login</span>
-                 </a>
+                 </Link>
                )
              )}
              <button className="hidden md:block" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
