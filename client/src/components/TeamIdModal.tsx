@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Loader2, Shield, ArrowRight } from "lucide-react";
 
-const TEAM_ID_KEY = "fpl_team_id";
+const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
 export function TeamIdModal({
   onLink,
