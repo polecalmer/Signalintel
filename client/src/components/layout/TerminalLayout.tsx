@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { usePrivy } from "@privy-io/react-auth";
 
 function getSessionId() {
   let id = sessionStorage.getItem("bespoke-session-id");
@@ -74,6 +75,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isLoading: authLoading, isAuthenticated: isLoggedIn, logout } = useAuth();
+  const { login } = usePrivy();
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('bespoke-dark-mode');
@@ -174,7 +176,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                        <User className="w-4 h-4 text-muted-foreground" />
                      )}
                      <span className="hidden sm:inline text-xs font-mono text-muted-foreground" data-testid="text-username">
-                       {user.firstName || user.email || "User"}
+                       {user.displayName || "User"}
                      </span>
                    </div>
                    <button
@@ -187,14 +189,14 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                    </button>
                  </div>
                ) : (
-                 <Link
-                   href="/auth"
+                 <button
+                   onClick={() => login()}
                    className="flex items-center gap-1.5 px-2 py-1 text-xs font-mono uppercase tracking-wider hover:bg-secondary transition-colors border border-border"
                    data-testid="button-login"
                  >
                    <LogIn className="w-3.5 h-3.5" />
                    <span className="hidden sm:inline">Login</span>
-                 </Link>
+                 </button>
                )
              )}
              <button className="hidden md:block" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>

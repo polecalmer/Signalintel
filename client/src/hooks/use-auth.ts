@@ -1,54 +1,32 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
-interface AuthUser {
-  id: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  profileImageUrl: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
-}
-
-async function fetchUser(): Promise<AuthUser | null> {
-  const response = await fetch("/api/auth/user", {
-    credentials: "include",
-  });
-
-  if (response.status === 401) {
-    return null;
-  }
-
-  if (!response.ok) {
-    throw new Error(`${response.status}: ${response.statusText}`);
-  }
-
-  return response.json();
-}
+import { usePrivy } from "@privy-io/react-auth";
+import { useCallback } from "react";
 
 export function useAuth() {
-  const queryClient = useQueryClient();
-  const { data: user, isLoading } = useQuery<AuthUser | null>({
-    queryKey: ["/api/auth/user"],
-    queryFn: fetchUser,
-    retry: false,
-    staleTime: 1000 * 60 * 5,
-  });
+  const { ready, authenticated, user, logout: privyLogout } = usePrivy();
 
-  const logoutMutation = useMutation({
-    mutationFn: async () => {
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-    },
-    onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
-    },
-  });
+  const logout = useCallback(() => {
+    privyLogout();
+  }, [privyLogout]);
+
+  const displayName = user?.email?.address
+    || user?.wallet?.address?.slice(0, 6) + "..." + user?.wallet?.address?.slice(-4)
+    || "User";
+
+  const walletAddress = user?.wallet?.address || null;
 
   return {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
-    logout: logoutMutation.mutate,
-    isLoggingOut: logoutMutation.isPending,
+    user: authenticated && user ? {
+      id: user.id,
+      email: user.email?.address || null,
+      firstName: null,
+      lastName: null,
+      profileImageUrl: null,
+      displayName,
+      walletAddress,
+    } : null,
+    isLoading: !ready,
+    isAuthenticated: ready && authenticated,
+    logout,
+    isLoggingOut: false,
   };
 }

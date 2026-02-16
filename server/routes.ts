@@ -92,6 +92,12 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
 
+  app.get("/api/config", (_req, res) => {
+    res.json({
+      privyAppId: process.env.NEXT_PUBLIC_PRIVY_APP_ID || "",
+    });
+  });
+
   app.get("/api/players", async (_req, res) => {
     const allPlayers = await storage.getPlayers();
     res.json(allPlayers);

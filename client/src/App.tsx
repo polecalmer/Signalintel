@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useState, useEffect } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { ScoutCommandPalette } from "@/components/scout/ScoutCommandPalette";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
+import { PrivyProvider } from "@privy-io/react-auth";
 
 const Dashboard = lazy(() => import("@/pages/portfolio"));
 const Terminal = lazy(() => import("@/pages/terminal"));
@@ -48,9 +49,24 @@ function Router() {
   );
 }
 
-function App() {
+function AppWithPrivy({ appId }: { appId: string }) {
   return (
-    <ErrorBoundary>
+    <PrivyProvider
+      appId={appId}
+      config={{
+        loginMethods: ["wallet", "email"],
+        appearance: {
+          theme: "dark",
+          accentColor: "#8B5CF6",
+          logo: undefined,
+        },
+        embeddedWallets: {
+          ethereum: {
+            createOnLogin: "users-without-wallets",
+          },
+        },
+      }}
+    >
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
@@ -58,6 +74,46 @@ function App() {
           <ScoutCommandPalette />
         </TooltipProvider>
       </QueryClientProvider>
+    </PrivyProvider>
+  );
+}
+
+function App() {
+  const [privyAppId, setPrivyAppId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((res) => res.json())
+      .then((data) => {
+        setPrivyAppId(data.privyAppId || "");
+        setLoading(false);
+      })
+      .catch(() => {
+        setPrivyAppId("");
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return <PageLoader />;
+  }
+
+  if (!privyAppId) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+          <ScoutCommandPalette />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  return (
+    <ErrorBoundary>
+      <AppWithPrivy appId={privyAppId} />
     </ErrorBoundary>
   );
 }
