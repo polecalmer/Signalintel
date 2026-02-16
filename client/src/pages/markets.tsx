@@ -1416,11 +1416,9 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                                     </span>
                                   </div>
                                   <h3 className="text-[14px] font-bold text-white/85 leading-snug mb-1.5 line-clamp-2 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                    {topMarket.name}
+                                    {title !== topMarket.name ? title : topMarket.event_title || topMarket.name}
                                   </h3>
-                                  {title !== topMarket.name && (
-                                    <p className="text-[11px] text-white/25 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{title}</p>
-                                  )}
+                                  <p className="text-[11px] text-white/25 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{topMarket.name}</p>
                                   <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: `1px solid ${color}10` }}>
                                     {topMarket.yes_price && (
                                       <span className="text-lg font-bold tabular-nums" style={{ color, fontFamily: "system-ui, -apple-system, sans-serif" }}>
