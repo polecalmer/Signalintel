@@ -905,54 +905,35 @@ export default function Scout() {
             style={{ background: "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(139,92,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)" }}
           >
             {localMessages.length === 0 && !isStreaming && (
-              <div className="relative z-10 flex flex-col items-center justify-center h-full">
+              <div className="flex flex-col h-full">
+                <div className="flex-1" />
 
-                <div className="relative z-10 flex flex-col items-center text-center px-4 py-12 max-w-2xl mx-auto">
-                  <div className="relative mb-6">
-                    <div className="absolute inset-0 rounded-full bg-indigo-500/20 blur-xl scale-150" />
-                    <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-600/10 border border-indigo-400/20 flex items-center justify-center backdrop-blur-sm">
-                      <Bot className="w-7 h-7 text-indigo-300" />
-                    </div>
-                  </div>
-
-                  <h1 className="text-3xl sm:text-4xl font-bold font-mono text-white mb-3 tracking-tight">
-                    Scout AI
-                  </h1>
-                  <p className="text-sm font-mono text-white/35 mb-6 leading-relaxed max-w-md">
-                    AI-powered match analysis & transfer recommendations.
-                    <br />
-                    <span className="text-white/25">Powered by live FPL data + Polymarket odds.</span>
+                <div className="max-w-2xl mx-auto w-full px-2 pb-6">
+                  <p className="text-[13px] font-mono text-white/50 mb-5">
+                    What do you want to know?
                   </p>
 
-                  {!teamId && (
-                    <div className="bg-gradient-to-r from-amber-500/[0.06] to-transparent border border-amber-400/10 rounded-full px-5 py-2 inline-flex items-center gap-2.5 mb-8">
-                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
-                      <p className="text-[11px] font-mono text-amber-300/60">
-                        Login on Terminal for personalised analysis
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
                     {quickPrompts.map((prompt, i) => (
                       <button
                         key={i}
                         data-testid={`quick-prompt-${i}`}
-                        className="text-left p-4 rounded-2xl border border-white/[0.08] hover:border-indigo-400/25 transition-all duration-300 font-mono group"
-                        style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%)" }}
+                        className="text-left px-4 py-3.5 rounded-xl border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200 font-mono group cursor-pointer"
+                        style={{ background: "rgba(255,255,255,0.025)" }}
                         onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0 group-hover:bg-indigo-500/10 group-hover:border-indigo-400/20 transition-all duration-300">
-                            <MessageSquare className="w-3 h-3 text-white/20 group-hover:text-indigo-400 transition-colors duration-300" />
-                          </div>
-                          <span className="text-[11px] text-white/35 group-hover:text-white/60 transition-colors duration-300 leading-relaxed pt-0.5">
-                            {prompt}
-                          </span>
-                        </div>
+                        <span className="text-[11px] text-white/30 group-hover:text-white/60 transition-colors duration-200 leading-relaxed">
+                          {prompt}
+                        </span>
                       </button>
                     ))}
                   </div>
+
+                  {!teamId && (
+                    <p className="text-[10px] font-mono text-white/20 text-center">
+                      <span className="text-amber-400/40">*</span> Login on Terminal for personalised team analysis
+                    </p>
+                  )}
                 </div>
               </div>
             )}
