@@ -23,6 +23,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { PortalLoginCard } from "@/components/PortalCard";
 import portalResearchImg from "@/assets/images/portal-research.png";
 import { ClipboardList } from "lucide-react";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 const TEAM_ID_KEY = "bespoke-fpl-team-id";
 
@@ -542,15 +543,31 @@ function AnalysisDashboard({ teamId }: { teamId: number }) {
 }
 
 export default function Analysis() {
+  const { teamId: linkedTeamId, profileLoading } = useUserProfile();
   const [teamId, setTeamId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (linkedTeamId) {
+      setTeamId(linkedTeamId);
+      localStorage.setItem(TEAM_ID_KEY, String(linkedTeamId));
+      return;
+    }
     const stored = localStorage.getItem(TEAM_ID_KEY);
     if (stored) {
       const id = parseInt(stored);
       if (!isNaN(id) && id > 0) setTeamId(id);
     }
-  }, []);
+  }, [linkedTeamId]);
+
+  if (profileLoading) {
+    return (
+      <TerminalLayout>
+        <div className="flex items-center justify-center h-full">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      </TerminalLayout>
+    );
+  }
 
   if (!teamId) {
     return (
@@ -561,7 +578,10 @@ export default function Analysis() {
           image={portalResearchImg}
           accentColor="#f59e0b"
           icon={ClipboardList}
-          onLogin={(id) => setTeamId(id)}
+          onLogin={(id) => {
+            setTeamId(id);
+            localStorage.setItem(TEAM_ID_KEY, String(id));
+          }}
           fullScreen
         />
       </TerminalLayout>
