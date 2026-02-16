@@ -904,8 +904,8 @@ export default function Scout() {
           <div className="flex-1 overflow-y-auto p-4">
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col h-full relative overflow-hidden">
-                <div className="absolute inset-0 flex items-center justify-center opacity-[0.04]">
-                  <svg viewBox="0 0 680 440" className="w-full max-w-2xl" fill="none" stroke="white" strokeWidth="1.5">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.03] pointer-events-none" style={{ width: "50%", maxWidth: "320px" }}>
+                  <svg viewBox="0 0 680 440" className="w-full" fill="none" stroke="white" strokeWidth="1">
                     <rect x="40" y="20" width="600" height="400" />
                     <line x1="340" y1="20" x2="340" y2="420" />
                     <circle cx="340" cy="220" r="60" />
