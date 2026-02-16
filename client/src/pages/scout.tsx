@@ -764,19 +764,6 @@ function IntelligenceGate() {
             <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
               Sign in to unlock AI-powered FPL intelligence, player analysis, transfer recommendations, and real-time match insights.
             </p>
-            <div className="space-y-3 mb-8 text-left max-w-sm mx-auto">
-              {[
-                "AI-powered player & transfer analysis",
-                "Real-time match predictions",
-                "Personalized squad recommendations",
-                "Mini-league opponent modelling",
-              ].map((feature, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                  <span>{feature}</span>
-                </div>
-              ))}
-            </div>
             <a
               href="/auth"
               className="inline-flex items-center gap-2 px-6 py-3 font-medium text-sm transition-all"
