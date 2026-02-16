@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { 
   TrendingUp, 
@@ -7,8 +8,56 @@ import {
   Wallet,
 } from "lucide-react";
 
+const WORDS = ["FPL", "UCL", "FIFA World Cup", "Europa League", "La Liga", "Serie A"];
+const TYPE_SPEED = 100;
+const DELETE_SPEED = 60;
+const PAUSE_AFTER_TYPE = 2000;
+const PAUSE_AFTER_DELETE = 400;
+
+function useTypewriter(words: string[]) {
+  const [text, setText] = useState(words[0]);
+  const [wordIndex, setWordIndex] = useState(0);
+  const [phase, setPhase] = useState<"typing" | "pausing" | "deleting" | "waiting">("pausing");
+
+  useEffect(() => {
+    const currentWord = words[wordIndex];
+    let timeout: ReturnType<typeof setTimeout>;
+
+    switch (phase) {
+      case "pausing":
+        timeout = setTimeout(() => setPhase("deleting"), PAUSE_AFTER_TYPE);
+        break;
+      case "deleting":
+        if (text.length > 0) {
+          timeout = setTimeout(() => setText(text.slice(0, -1)), DELETE_SPEED);
+        } else {
+          timeout = setTimeout(() => {
+            setWordIndex((prev) => (prev + 1) % words.length);
+            setPhase("typing");
+          }, PAUSE_AFTER_DELETE);
+        }
+        break;
+      case "typing":
+        if (text.length < currentWord.length) {
+          timeout = setTimeout(() => setText(currentWord.slice(0, text.length + 1)), TYPE_SPEED);
+        } else {
+          setPhase("pausing");
+        }
+        break;
+      case "waiting":
+        timeout = setTimeout(() => setPhase("typing"), PAUSE_AFTER_DELETE);
+        break;
+    }
+
+    return () => clearTimeout(timeout);
+  }, [text, wordIndex, phase, words]);
+
+  return text;
+}
+
 export default function LandingPage() {
   const { login } = usePrivy();
+  const typedWord = useTypewriter(WORDS);
 
   const sansFont = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   const monoFont = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
@@ -139,7 +188,19 @@ export default function LandingPage() {
                 background: "linear-gradient(135deg, #a855f7, #6366f1, #3b82f6)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
-              }}>Platform for FPL</span>
+              }}>
+                Platform for {typedWord}
+                <span style={{
+                  display: "inline-block",
+                  width: "3px",
+                  height: "0.8em",
+                  background: "linear-gradient(135deg, #a855f7, #6366f1)",
+                  marginLeft: "4px",
+                  verticalAlign: "baseline",
+                  animation: "blink 1s step-end infinite",
+                  WebkitTextFillColor: "initial",
+                }} />
+              </span>
             </h1>
 
             <p style={{
