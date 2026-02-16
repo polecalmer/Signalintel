@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 const WORDS = [
-  { text: "FPL", color: "#a78bfa" },
+  { text: "FPL", color: "#60a5fa" },
   { text: "UCL", color: "#60a5fa" },
   { text: "FIFA World Cup", color: "#f59e0b" },
   { text: "Europa League", color: "#fb923c" },
@@ -79,7 +79,7 @@ export default function LandingPage() {
       <div style={{
         position: "fixed",
         inset: 0,
-        background: "radial-gradient(ellipse at 30% 20%, rgba(139,92,246,0.06) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(59,130,246,0.04) 0%, transparent 50%)",
+        background: "radial-gradient(ellipse at 30% 20%, rgba(59,130,246,0.06) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(59,130,246,0.04) 0%, transparent 50%)",
         pointerEvents: "none",
       }} />
 
@@ -230,10 +230,10 @@ export default function LandingPage() {
                 fontFamily: sansFont,
                 letterSpacing: "0.05em",
                 textTransform: "uppercase" as const,
-                background: "linear-gradient(135deg, rgba(139,92,246,0.9), rgba(99,102,241,0.9))",
+                background: "linear-gradient(135deg, rgba(59,130,246,0.9), rgba(99,102,241,0.9))",
                 borderRadius: "16px",
                 color: "white",
-                border: "1px solid rgba(139,92,246,0.3)",
+                border: "1px solid rgba(59,130,246,0.3)",
                 cursor: "pointer",
               }}
               data-testid="button-create-wallet"

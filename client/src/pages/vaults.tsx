@@ -21,7 +21,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 import { useUserProfile } from "@/hooks/use-user-profile";
 
 const LINE_COLORS = [
-  "#00d4aa", "#4a9eff", "#ff9f43", "#a78bfa", "#ff6b6b",
+  "#00d4aa", "#4a9eff", "#ff9f43", "#60a5fa", "#ff6b6b",
   "#48dbfb", "#f368e0", "#7bed9f", "#ff7f50", "#778beb",
   "#55efc4", "#fd79a8", "#c56cf0",
 ];
@@ -709,9 +709,9 @@ export default function Vaults() {
             <div className="h-9 border-b border-white/[0.04] flex items-center justify-between px-3 bg-background shrink-0">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 flex items-center justify-center" style={{
-                  background: "linear-gradient(135deg, rgba(139,92,246,0.15), rgba(59,130,246,0.1))",
+                  background: "linear-gradient(135deg, rgba(59,130,246,0.15), rgba(59,130,246,0.1))",
                   borderRadius: "0.5rem",
-                  border: "1px solid rgba(139,92,246,0.15)",
+                  border: "1px solid rgba(59,130,246,0.15)",
                 }}>
                   <Trophy className="w-3.5 h-3.5 text-purple-400" />
                 </div>

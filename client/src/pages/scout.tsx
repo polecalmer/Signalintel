@@ -963,7 +963,7 @@ export default function Scout() {
 
           <div
             className="flex-1 overflow-y-auto p-4"
-            style={{ background: "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(139,92,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)" }}
+            style={{ background: "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(59,130,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)" }}
           >
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full px-4">
@@ -990,10 +990,10 @@ export default function Scout() {
                       const glows = [
                         "radial-gradient(ellipse at 30% 20%, rgba(99,102,241,0.15) 0%, transparent 60%)",
                         "radial-gradient(ellipse at 70% 30%, rgba(59,130,246,0.15) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 40% 80%, rgba(139,92,246,0.15) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 40% 80%, rgba(59,130,246,0.15) 0%, transparent 60%)",
                         "radial-gradient(ellipse at 60% 20%, rgba(6,182,212,0.12) 0%, transparent 60%)",
                       ];
-                      const accents = ["#6366f1", "#3b82f6", "#8b5cf6", "#06b6d4"];
+                      const accents = ["#6366f1", "#3b82f6", "#2563eb", "#06b6d4"];
                       return (
                         <button
                           key={i}
