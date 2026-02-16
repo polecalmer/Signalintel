@@ -1,19 +1,53 @@
 import { usePrivy } from "@privy-io/react-auth";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function useAuth() {
   const { ready, authenticated, user, logout: privyLogout } = usePrivy();
+  const queryClient = useQueryClient();
+  const [dbUsername, setDbUsername] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authenticated || !user?.id) {
+      setDbUsername(null);
+      return;
+    }
+
+    fetch(`/api/user/settings/${encodeURIComponent(user.id)}`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data?.username) setDbUsername(data.username);
+      })
+      .catch(() => {});
+  }, [authenticated, user?.id]);
+
+  useEffect(() => {
+    const handler = () => {
+      if (user?.id) {
+        fetch(`/api/user/settings/${encodeURIComponent(user.id)}`)
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            if (data?.username) setDbUsername(data.username);
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("username-updated", handler);
+    return () => window.removeEventListener("username-updated", handler);
+  }, [user?.id]);
 
   const logout = useCallback(() => {
     localStorage.removeItem("bespoke-fpl-team-id");
+    setDbUsername(null);
     privyLogout();
   }, [privyLogout]);
 
-  const displayName = user?.email?.address
-    || user?.wallet?.address?.slice(0, 6) + "..." + user?.wallet?.address?.slice(-4)
-    || "User";
-
   const walletAddress = user?.wallet?.address || null;
+
+  const displayName = dbUsername
+    || user?.email?.address
+    || (walletAddress ? walletAddress.slice(0, 6) + "..." + walletAddress.slice(-4) : null)
+    || "User";
 
   return {
     user: authenticated && user ? {
