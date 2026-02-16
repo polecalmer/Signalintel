@@ -45,10 +45,10 @@
   --color-pl-green: hsl(158 82% 40%);
   --color-poly-blue: hsl(215 90% 50%); 
 
-  --font-sans: 'JetBrains Mono', monospace;
-  --font-serif: 'JetBrains Mono', monospace;
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-display: 'JetBrains Mono', monospace;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 :root {
@@ -137,46 +137,36 @@
 
 @layer base {
   body {
-    @apply bg-background text-foreground font-mono antialiased;
-    letter-spacing: -0.02em; 
+    @apply bg-background text-foreground font-sans antialiased;
+    letter-spacing: -0.01em; 
   }
 
-  /* Typography overrides for the aesthetic */
-  h1, h2, h3, h4, h5, h6, .font-serif {
-    @apply font-serif tracking-tight font-medium;
+  /* Typography overrides */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-sans tracking-tight font-semibold;
   }
 
-  /* Sharp Borders Utility */
-  .sharp-border {
-    @apply border border-black;
-  }
-
-  /* Tables - Wireframe Style */
+  /* Tables */
   table {
-    @apply w-full caption-bottom text-sm border-collapse font-mono;
+    @apply w-full caption-bottom text-sm border-collapse;
   }
   thead {
-    @apply [&_tr]:border-b border-black;
+    @apply [&_tr]:border-b border-border;
   }
   tbody {
     @apply [&_tr:last-child]:border-0;
   }
   tr {
-    @apply border-b border-black transition-colors hover:bg-secondary/50 data-[state=selected]:bg-muted;
+    @apply border-b border-border transition-colors hover:bg-secondary/50 data-[state=selected]:bg-muted;
   }
   th {
-    @apply h-9 px-3 text-left align-middle font-mono font-medium text-foreground border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-xs uppercase tracking-wider;
+    @apply h-9 px-3 text-left align-middle font-medium text-foreground border-r border-border last:border-r-0 [&:has([role=checkbox])]:pr-0 text-xs;
   }
   td {
-    @apply p-3 align-middle border-r border-black last:border-r-0 [&:has([role=checkbox])]:pr-0 text-sm font-mono;
+    @apply p-3 align-middle border-r border-border last:border-r-0 [&:has([role=checkbox])]:pr-0 text-sm;
   }
 
-  /* Button Overrides */
-  button {
-    @apply rounded-none font-mono uppercase tracking-wide;
-  }
-  
-  /* Utility for "The Numbers" */
+  /* Utility for data numbers */
   .data-value {
     @apply font-mono tracking-tight tabular-nums;
   }

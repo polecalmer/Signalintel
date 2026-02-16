@@ -86,7 +86,7 @@ export function FeedbackWidget() {
       >
         <div className="px-4 py-3 flex flex-col sm:flex-row gap-3">
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10px] text-white/25 mr-1 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <span className="text-[10px] text-white/25 mr-1 tracking-tight">
               Feedback
             </span>
             {CATEGORIES.map((cat) => {
@@ -96,7 +96,7 @@ export function FeedbackWidget() {
                   key={cat.id}
                   onClick={() => setCategory(isActive ? null : cat.id)}
                   className={cn(
-                    "flex items-center gap-1 px-2 py-1 transition-all rounded-md text-[10px] font-mono",
+                    "flex items-center gap-1 px-2 py-1 transition-all rounded-lg text-[10px]",
                     isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"
                   )}
                   style={{
@@ -124,7 +124,7 @@ export function FeedbackWidget() {
                 : "Share your thoughts..."
               }
               onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); }}
-              className="flex-1 min-w-0 bg-white/[0.03] border border-white/[0.06] rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/15 outline-none focus:border-white/12 transition-colors font-mono"
+              className="flex-1 min-w-0 bg-white/[0.03] border border-white/[0.06] rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/15 outline-none focus:border-white/12 transition-colors"
               maxLength={2000}
               data-testid="input-feedback-message"
             />
@@ -142,7 +142,6 @@ export function FeedbackWidget() {
                   ? "linear-gradient(135deg, rgba(139,92,246,0.7), rgba(99,102,241,0.7))"
                   : "rgba(255,255,255,0.03)",
                 border: "1px solid rgba(255,255,255,0.06)",
-                fontFamily: "system-ui, -apple-system, sans-serif",
               }}
               data-testid="button-feedback-submit"
             >
