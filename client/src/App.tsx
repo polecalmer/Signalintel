@@ -4,11 +4,10 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
-import { PrivyProvider } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
 
 const Dashboard = lazy(() => import("@/pages/portfolio"));
 const Terminal = lazy(() => import("@/pages/terminal"));
@@ -19,7 +18,7 @@ const Analysis = lazy(() => import("@/pages/research"));
 const Simulations = lazy(() => import("@/pages/simulations"));
 const History = lazy(() => import("@/pages/history"));
 const Status = lazy(() => import("@/pages/status"));
-const AuthPage = lazy(() => import("@/pages/auth"));
+const LandingPage = lazy(() => import("@/pages/landing"));
 
 function PageLoader() {
   return (
@@ -29,7 +28,7 @@ function PageLoader() {
   );
 }
 
-function Router() {
+function AuthenticatedRouter() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Switch>
@@ -42,11 +41,28 @@ function Router() {
         <Route path="/vaults" component={Vaults} /> 
         <Route path="/portfolio" component={Dashboard} />
         <Route path="/status" component={Status} />
-        <Route path="/auth" component={AuthPage} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
   );
+}
+
+function AuthGate() {
+  const { ready, authenticated } = usePrivy();
+
+  if (!ready) {
+    return <PageLoader />;
+  }
+
+  if (!authenticated) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <LandingPage />
+      </Suspense>
+    );
+  }
+
+  return <AuthenticatedRouter />;
 }
 
 function AppWithPrivy({ appId }: { appId: string }) {
@@ -70,7 +86,7 @@ function AppWithPrivy({ appId }: { appId: string }) {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <AuthGate />
         </TooltipProvider>
       </QueryClientProvider>
     </PrivyProvider>
@@ -103,7 +119,21 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <Suspense fallback={<PageLoader />}>
+            <div className="min-h-screen bg-background flex items-center justify-center p-4" style={{
+              background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)",
+            }}>
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-2 mb-4">
+                  <div className="w-6 h-6 border border-white/80 rounded-md flex items-center justify-center">
+                    <div className="w-4 h-4 bg-white/80 transform rotate-45 rounded-sm" />
+                  </div>
+                  <span className="font-medium text-lg text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
+                </div>
+                <p className="text-sm text-white/40 font-mono">Authentication service unavailable. Please try again later.</p>
+              </div>
+            </div>
+          </Suspense>
         </TooltipProvider>
       </QueryClientProvider>
     );
