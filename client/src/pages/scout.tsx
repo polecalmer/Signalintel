@@ -907,12 +907,12 @@ export default function Scout() {
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full px-4">
                 <div className="max-w-3xl w-full">
-                  <div className="text-center mb-12">
-                    <h1 className="text-5xl sm:text-6xl font-bold text-white" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1" }}>
+                  <div className="text-center" style={{ marginBottom: "3.5rem" }}>
+                    <h1 className="font-bold text-white" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1", fontSize: "3.5rem" }}>
                       What do you want<br />to know?
                     </h1>
                     {!teamId && (
-                      <p className="text-sm text-white/30 mt-6" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      <p className="text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
                         Login on Terminal for personalised analysis
                       </p>
                     )}
