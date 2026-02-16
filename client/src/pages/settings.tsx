@@ -106,6 +106,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/user/settings"] });
       setEditingUsername(false);
       toast({ title: "Username updated" });
+      window.dispatchEvent(new Event("username-updated"));
     },
     onError: (err: Error) => {
       toast({
