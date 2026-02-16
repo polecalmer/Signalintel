@@ -222,7 +222,7 @@ function MiniSparkline({ data, color, height = 48 }: { data: Array<{ t: number; 
   if (!data || data.length < 2) {
     return (
       <div className="w-full flex items-center justify-center" style={{ height }}>
-        <div className="w-full h-[1px] bg-border/30" />
+        <div className="w-full h-[1px] bg-white/[0.04]" />
       </div>
     );
   }
