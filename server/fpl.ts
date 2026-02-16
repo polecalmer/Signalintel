@@ -1565,6 +1565,42 @@ function formatNumber(n: number): string {
   return n.toString();
 }
 
+export async function fetchPLStandings(): Promise<{ standings: Array<{ pos: number; name: string; short: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; gd: number; pts: number }>; gameweek: number }> {
+  const bootstrap = await getBootstrapData();
+  const teamMap: Record<number, string> = {};
+  const teamFullMap: Record<number, string> = {};
+  for (const t of bootstrap.teams) {
+    teamMap[t.id] = t.short_name;
+    teamFullMap[t.id] = t.name;
+  }
+  const gwId = bootstrap.events?.find((e: any) => e.is_current)?.id || 1;
+
+  const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
+  if (!fixturesRes.ok) throw new Error("Could not fetch fixtures");
+  const allFixtures = await fixturesRes.json();
+  const finished = allFixtures.filter((f: any) => f.finished && f.team_h_score !== null);
+
+  const table: Record<number, { played: number; won: number; drawn: number; lost: number; gf: number; ga: number; pts: number }> = {};
+  for (const t of bootstrap.teams) table[t.id] = { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, pts: 0 };
+
+  for (const f of finished) {
+    const h = f.team_h, a = f.team_a, hg = f.team_h_score, ag = f.team_a_score;
+    if (!table[h] || !table[a]) continue;
+    table[h].played++; table[a].played++;
+    table[h].gf += hg; table[h].ga += ag; table[a].gf += ag; table[a].ga += hg;
+    if (hg > ag) { table[h].won++; table[h].pts += 3; table[a].lost++; }
+    else if (hg < ag) { table[a].won++; table[a].pts += 3; table[h].lost++; }
+    else { table[h].drawn++; table[a].drawn++; table[h].pts++; table[a].pts++; }
+  }
+
+  const standings = Object.entries(table)
+    .map(([id, s]) => ({ name: teamFullMap[Number(id)] || "?", short: teamMap[Number(id)] || "?", ...s, gd: s.gf - s.ga }))
+    .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf)
+    .map((t, i) => ({ pos: i + 1, ...t }));
+
+  return { standings, gameweek: gwId };
+}
+
 export async function generateScoutPrompts(teamId?: number): Promise<string[]> {
   const { players, currentGW } = await fetchFPLPlayers();
   const activePlayers = players.filter(p => p.minutes > 0);
