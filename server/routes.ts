@@ -654,6 +654,27 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
+  const feedbackSchema = z.object({
+    category: z.enum(["bug", "feature", "general", "design"]),
+    message: z.string().min(1).max(2000),
+    page: z.string().max(200).optional(),
+    rating: z.number().int().min(1).max(5).optional(),
+    userId: z.string().max(200).optional(),
+    email: z.string().max(200).optional(),
+  });
+
+  app.post("/api/feedback", async (req, res) => {
+    try {
+      const parsed = feedbackSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid feedback data" });
+      const entry = await storage.createFeedback(parsed.data);
+      res.json({ success: true, id: entry.id });
+    } catch (error: any) {
+      console.error("[feedback] Error saving feedback:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
   const mispricingCache = new Map<string, { data: any; ts: number }>();
   const MISPRICING_TTL = 10 * 60 * 1000;
 

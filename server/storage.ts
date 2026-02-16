@@ -12,6 +12,7 @@ import {
   type EdgeSignal, type InsertEdgeSignal, edgeSignals,
   signalVotes, signalUsers,
   type SignalVote, type SignalUser,
+  type Feedback, type InsertFeedback, feedback,
 } from "@shared/schema";
 
 const BCRYPT_ROUNDS = 10;
@@ -52,6 +53,8 @@ export interface IStorage {
   getSignalAggs(marketIds: string[]): Promise<Record<string, { yes_too_low: number; yes_too_high: number; total: number }>>;
   getSignalUser(fingerprint: string): Promise<SignalUser | undefined>;
   getLeaderboard(limit?: number): Promise<SignalUser[]>;
+
+  createFeedback(entry: InsertFeedback): Promise<Feedback>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -250,6 +253,11 @@ export class DatabaseStorage implements IStorage {
 
   async getLeaderboard(limit = 10): Promise<SignalUser[]> {
     return db.select().from(signalUsers).orderBy(desc(signalUsers.totalSignals)).limit(limit);
+  }
+
+  async createFeedback(entry: InsertFeedback): Promise<Feedback> {
+    const [created] = await db.insert(feedback).values(entry).returning();
+    return created;
   }
 }
 

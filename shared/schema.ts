@@ -224,6 +224,21 @@ export const insertSignalVoteSchema = createInsertSchema(signalVotes).omit({ id:
 export type InsertSignalVote = z.infer<typeof insertSignalVoteSchema>;
 export type SignalVote = typeof signalVotes.$inferSelect;
 
+export const feedback = pgTable("feedback", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id"),
+  email: text("email"),
+  category: text("category").notNull(),
+  message: text("message").notNull(),
+  page: text("page"),
+  rating: integer("rating"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertFeedbackSchema = createInsertSchema(feedback).omit({ id: true, createdAt: true });
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type Feedback = typeof feedback.$inferSelect;
+
 export const signalUsers = pgTable("signal_users", {
   id: serial("id").primaryKey(),
   fingerprint: text("fingerprint").notNull().unique(),
