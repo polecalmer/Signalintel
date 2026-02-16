@@ -1,107 +1,136 @@
 import type { Express } from "express";
 import { authStorage } from "./storage";
-import { isAuthenticated } from "./replitAuth";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 
-const BCRYPT_ROUNDS = 10;
+const FREE_PROMPT_LIMIT = 5;
 
-const registerSchema = z.object({
-  email: z.string().email().max(255),
-  password: z.string().min(8).max(128),
-  firstName: z.string().max(100).optional(),
-  lastName: z.string().max(100).optional(),
+const profileSchema = z.object({
+  privyId: z.string().min(1).max(255),
+  email: z.string().email().max(255).optional().nullable(),
+  walletAddress: z.string().max(255).optional().nullable(),
 });
 
-const loginSchema = z.object({
-  email: z.string().email().max(255),
-  password: z.string().min(1).max(128),
+const linkTeamSchema = z.object({
+  privyId: z.string().min(1).max(255),
+  teamId: z.number().int().positive(),
+});
+
+const promptCheckSchema = z.object({
+  privyId: z.string().min(1).max(255),
 });
 
 export function registerAuthRoutes(app: Express): void {
-  app.post("/api/auth/register", async (req: any, res) => {
+  app.post("/api/user/profile", async (req, res) => {
     try {
-      const parsed = registerSchema.safeParse(req.body);
+      const parsed = profileSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid input" });
       }
 
-      const { email, password, firstName, lastName } = parsed.data;
+      const { privyId, email, walletAddress } = parsed.data;
+      const user = await authStorage.upsertUserByPrivyId(privyId, { email, walletAddress });
 
-      const existing = await authStorage.getUserByEmail(email);
-      if (existing) {
-        return res.status(409).json({ message: "An account with this email already exists" });
-      }
-
-      const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
-      const user = await authStorage.createUser({
-        email,
-        password: hashedPassword,
-        firstName: firstName || null,
-        lastName: lastName || null,
+      res.json({
+        id: user.id,
+        privyId: user.privyId,
+        email: user.email,
+        walletAddress: user.walletAddress,
+        teamId: user.teamId,
+        promptCount: user.promptCount,
+        isPremium: user.isPremium,
+        firstName: user.firstName,
+        createdAt: user.createdAt,
       });
-
-      req.session.userId = user.id;
-
-      const { password: _, ...safeUser } = user;
-      res.status(201).json(safeUser);
     } catch (error) {
-      console.error("Registration error:", error);
+      console.error("Profile error:", error);
       res.status(500).json({ message: "Internal Server Error" });
     }
   });
 
-  app.post("/api/auth/login", async (req: any, res) => {
+  app.post("/api/user/link-team", async (req, res) => {
     try {
-      const parsed = loginSchema.safeParse(req.body);
+      const parsed = linkTeamSchema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid email or password" });
+        return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid input" });
       }
 
-      const { email, password } = parsed.data;
+      const { privyId, teamId } = parsed.data;
 
-      const user = await authStorage.getUserByEmail(email);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid email or password" });
+      const existing = await authStorage.getUserByPrivyId(privyId);
+      if (!existing) {
+        return res.status(404).json({ message: "User not found. Please sign in first." });
       }
 
-      const match = await bcrypt.compare(password, user.password);
-      if (!match) {
-        return res.status(401).json({ message: "Invalid email or password" });
-      }
-
-      req.session.userId = user.id;
-
-      const { password: _, ...safeUser } = user;
-      res.json(safeUser);
+      const user = await authStorage.linkTeam(privyId, teamId);
+      res.json({
+        teamId: user?.teamId,
+        message: "Team linked successfully",
+      });
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Link team error:", error);
       res.status(500).json({ message: "Internal Server Error" });
     }
   });
 
-  app.post("/api/auth/logout", (req: any, res) => {
-    req.session.destroy((err: any) => {
-      if (err) {
-        console.error("Logout error:", err);
-        return res.status(500).json({ message: "Internal Server Error" });
-      }
-      res.clearCookie("connect.sid");
-      res.json({ message: "Logged out" });
-    });
-  });
-
-  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
+  app.post("/api/user/prompt-check", async (req, res) => {
     try {
-      const userId = req.session.userId;
-      const user = await authStorage.getUser(userId);
-      if (!user) {
+      const parsed = promptCheckSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid input" });
+      }
+
+      const status = await authStorage.getPromptStatus(parsed.data.privyId);
+      if (!status) {
         return res.status(404).json({ message: "User not found" });
       }
-      const { password: _, ...safeUser } = user;
-      res.json(safeUser);
+
+      const canPrompt = status.isPremium || status.promptCount < FREE_PROMPT_LIMIT;
+      const remaining = status.isPremium ? -1 : Math.max(0, FREE_PROMPT_LIMIT - status.promptCount);
+
+      res.json({
+        canPrompt,
+        promptCount: status.promptCount,
+        remaining,
+        isPremium: status.isPremium,
+        limit: FREE_PROMPT_LIMIT,
+      });
     } catch (error) {
-      console.error("Error fetching user:", error);
+      console.error("Prompt check error:", error);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
+
+  app.post("/api/user/prompt-increment", async (req, res) => {
+    try {
+      const parsed = promptCheckSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid input" });
+      }
+
+      const status = await authStorage.getPromptStatus(parsed.data.privyId);
+      if (!status) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      if (!status.isPremium && status.promptCount >= FREE_PROMPT_LIMIT) {
+        return res.status(403).json({
+          message: "Free prompt limit reached. Upgrade to premium for unlimited access.",
+          promptCount: status.promptCount,
+          limit: FREE_PROMPT_LIMIT,
+        });
+      }
+
+      const updated = await authStorage.incrementPromptCount(parsed.data.privyId);
+      const remaining = updated?.isPremium ? -1 : Math.max(0, FREE_PROMPT_LIMIT - (updated?.promptCount || 0));
+
+      res.json({
+        promptCount: updated?.promptCount,
+        remaining,
+        isPremium: updated?.isPremium,
+        limit: FREE_PROMPT_LIMIT,
+      });
+    } catch (error) {
+      console.error("Prompt increment error:", error);
       res.status(500).json({ message: "Internal Server Error" });
     }
   });

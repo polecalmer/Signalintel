@@ -14,7 +14,7 @@ import { trackVisitor, heartbeat, getStatus } from "./status";
 import { insertTradeSchema } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
 import { executeScoutTool } from "./scout-tools";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;

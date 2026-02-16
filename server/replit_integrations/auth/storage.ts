@@ -1,11 +1,14 @@
 import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "../../db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 export interface IAuthStorage {
   getUser(id: string): Promise<User | undefined>;
-  getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(userData: UpsertUser): Promise<User>;
+  getUserByPrivyId(privyId: string): Promise<User | undefined>;
+  upsertUserByPrivyId(privyId: string, data: { email?: string | null; walletAddress?: string | null }): Promise<User>;
+  linkTeam(privyId: string, teamId: number): Promise<User | undefined>;
+  incrementPromptCount(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined>;
+  getPromptStatus(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined>;
 }
 
 class AuthStorage implements IAuthStorage {
@@ -14,16 +17,63 @@ class AuthStorage implements IAuthStorage {
     return user;
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase()));
+  async getUserByPrivyId(privyId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.privyId, privyId));
     return user;
   }
 
-  async createUser(userData: UpsertUser): Promise<User> {
+  async upsertUserByPrivyId(privyId: string, data: { email?: string | null; walletAddress?: string | null }): Promise<User> {
+    const existing = await this.getUserByPrivyId(privyId);
+    if (existing) {
+      const [updated] = await db
+        .update(users)
+        .set({
+          email: data.email || existing.email,
+          walletAddress: data.walletAddress || existing.walletAddress,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.privyId, privyId))
+        .returning();
+      return updated;
+    }
+
     const [user] = await db
       .insert(users)
-      .values({ ...userData, email: userData.email.toLowerCase() })
+      .values({
+        privyId,
+        email: data.email || null,
+        walletAddress: data.walletAddress || null,
+      })
       .returning();
+    return user;
+  }
+
+  async linkTeam(privyId: string, teamId: number): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({ teamId, updatedAt: new Date() })
+      .where(eq(users.privyId, privyId))
+      .returning();
+    return user;
+  }
+
+  async incrementPromptCount(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({
+        promptCount: sql`${users.promptCount} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.privyId, privyId))
+      .returning({ promptCount: users.promptCount, isPremium: users.isPremium });
+    return user;
+  }
+
+  async getPromptStatus(privyId: string): Promise<{ promptCount: number; isPremium: boolean } | undefined> {
+    const [user] = await db
+      .select({ promptCount: users.promptCount, isPremium: users.isPremium })
+      .from(users)
+      .where(eq(users.privyId, privyId));
     return user;
   }
 }
