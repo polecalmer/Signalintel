@@ -10,9 +10,9 @@ export function PromptPaywall({
   return (
     <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
       <div className="max-w-lg w-full text-center" style={{
-        background: "linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.06), rgba(20,20,30,0.95))",
+        background: "linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.06), rgba(20,20,30,0.95))",
         borderRadius: "1.5rem",
-        border: "1px solid rgba(139,92,246,0.15)",
+        border: "1px solid rgba(59,130,246,0.15)",
         padding: "3rem 2rem",
         position: "relative",
         overflow: "hidden",
@@ -20,7 +20,7 @@ export function PromptPaywall({
         <div style={{
           position: "absolute",
           inset: 0,
-          background: "radial-gradient(ellipse at 50% 0%, rgba(139,92,246,0.12) 0%, transparent 60%)",
+          background: "radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.12) 0%, transparent 60%)",
           pointerEvents: "none",
         }} />
         <div className="relative z-10">

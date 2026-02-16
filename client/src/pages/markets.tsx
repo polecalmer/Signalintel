@@ -379,7 +379,7 @@ function MispricingBanner({ insight, categoryId }: {
   insight: { team: string; currentPrice: number; direction: string; insight: string; reasoning: string };
   categoryId: string;
 }) {
-  const color = getClubColor(insight.team) || "#c084fc";
+  const color = getClubColor(insight.team) || "#93c5fd";
   const bgImage = MISPRICING_IMAGES[categoryId];
 
   return (

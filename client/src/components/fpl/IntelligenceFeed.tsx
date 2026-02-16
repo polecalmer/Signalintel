@@ -15,7 +15,7 @@ const TYPE_COLORS: Record<string, string> = {
   "Price Rise": "bg-[#10b981]",
   "Price Drop": "bg-[#f43f5e]",
   "Hot Streak": "bg-[#f59e0b]",
-  "DGW Alert": "bg-[#8b5cf6]",
+  "DGW Alert": "bg-[#3b82f6]",
   "Market": "bg-[#3b82f6]",
 };
 

@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const LINE_COLORS = [
-  "#00d4aa", "#4a9eff", "#ff9f43", "#a78bfa", "#ff6b6b",
+  "#00d4aa", "#4a9eff", "#ff9f43", "#60a5fa", "#ff6b6b",
   "#48dbfb", "#f368e0", "#7bed9f", "#ff7f50", "#778beb",
   "#55efc4", "#fd79a8", "#c56cf0",
 ];

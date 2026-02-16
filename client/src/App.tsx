@@ -75,7 +75,7 @@ function AppWithPrivy({ appId }: { appId: string }) {
         loginMethods: ["wallet", "email"],
         appearance: {
           theme: "dark",
-          accentColor: "#8B5CF6",
+          accentColor: "#3B82F6",
           logo: undefined,
         },
         embeddedWallets: {

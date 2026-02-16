@@ -45,9 +45,9 @@ export function TeamIdModal({
       }}>
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 flex items-center justify-center" style={{
-            background: "linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.15))",
+            background: "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.15))",
             borderRadius: "0.75rem",
-            border: "1px solid rgba(139,92,246,0.2)",
+            border: "1px solid rgba(59,130,246,0.2)",
           }}>
             <Shield className="w-5 h-5 text-purple-400" />
           </div>
@@ -64,8 +64,8 @@ export function TeamIdModal({
         </p>
 
         <div className="mb-4 p-3" style={{
-          background: "rgba(139,92,246,0.06)",
-          border: "1px solid rgba(139,92,246,0.12)",
+          background: "rgba(59,130,246,0.06)",
+          border: "1px solid rgba(59,130,246,0.12)",
           borderRadius: "0.625rem",
         }}>
           <p className="text-xs text-white/40 leading-relaxed">
@@ -110,10 +110,10 @@ export function TeamIdModal({
             disabled={isLinking}
             className="w-full py-2.5 text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer"
             style={{
-              background: "linear-gradient(135deg, rgba(139,92,246,0.85), rgba(99,102,241,0.85))",
+              background: "linear-gradient(135deg, rgba(59,130,246,0.85), rgba(99,102,241,0.85))",
               borderRadius: "0.625rem",
               color: "white",
-              border: "1px solid rgba(139,92,246,0.3)",
+              border: "1px solid rgba(59,130,246,0.3)",
               opacity: isLinking ? 0.7 : 1,
             }}
             data-testid="button-link-team"

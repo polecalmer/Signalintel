@@ -7,7 +7,7 @@ import { useLocation } from "wouter";
 const CATEGORIES = [
   { id: "bug" as const, label: "Bug", icon: Bug, color: "#ef4444" },
   { id: "feature" as const, label: "Feature", icon: Lightbulb, color: "#f59e0b" },
-  { id: "design" as const, label: "Design", icon: Palette, color: "#8b5cf6" },
+  { id: "design" as const, label: "Design", icon: Palette, color: "#3b82f6" },
   { id: "general" as const, label: "General", icon: MessageCircle, color: "#3b82f6" },
 ];
 
@@ -133,7 +133,7 @@ export function FeedbackWidget() {
                 )}
                 style={{
                   background: category && message.trim() && !sending
-                    ? "linear-gradient(135deg, rgba(139,92,246,0.7), rgba(99,102,241,0.7))"
+                    ? "linear-gradient(135deg, rgba(59,130,246,0.7), rgba(99,102,241,0.7))"
                     : "rgba(255,255,255,0.03)",
                 }}
                 data-testid="button-feedback-submit"

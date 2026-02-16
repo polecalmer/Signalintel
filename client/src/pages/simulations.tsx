@@ -95,17 +95,17 @@ function SimulationsLoginGate() {
           padding: "2.5rem 2rem",
         }}>
           <div className="w-14 h-14 flex items-center justify-center mx-auto mb-5" style={{
-            background: "linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.15))",
+            background: "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.15))",
             borderRadius: "1rem",
-            border: "1px solid rgba(139,92,246,0.2)",
+            border: "1px solid rgba(59,130,246,0.2)",
           }}>
             <Calculator className="w-7 h-7 text-purple-400" />
           </div>
           <h1 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Transfers & Squad</h1>
           <p className="text-xs text-white/40 mb-6">Login required to access transfer planning and squad tools</p>
           <div className="p-5 mb-6" style={{
-            background: "rgba(139,92,246,0.06)",
-            border: "1px solid rgba(139,92,246,0.12)",
+            background: "rgba(59,130,246,0.06)",
+            border: "1px solid rgba(59,130,246,0.12)",
             borderRadius: "0.75rem",
           }}>
             <p className="text-[11px] text-white/50 leading-relaxed mb-4">
@@ -116,9 +116,9 @@ function SimulationsLoginGate() {
               onClick={() => navigate("/")}
               className="w-full py-2.5 text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer rounded-lg"
               style={{
-                background: "linear-gradient(135deg, rgba(139,92,246,0.85), rgba(99,102,241,0.85))",
+                background: "linear-gradient(135deg, rgba(59,130,246,0.85), rgba(99,102,241,0.85))",
                 color: "white",
-                border: "1px solid rgba(139,92,246,0.3)",
+                border: "1px solid rgba(59,130,246,0.3)",
               }}
             >
               Go to Terminal to Login
