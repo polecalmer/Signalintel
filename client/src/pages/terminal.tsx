@@ -21,6 +21,7 @@ import {
   Activity,
   BarChart3,
   Newspaper,
+  Table2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PortalLoginCard } from "@/components/PortalCard";
@@ -53,7 +54,8 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: "projections", title: "Top Projections", icon: <Calculator className="w-3 h-3" />, visible: true, order: 4, size: "md" },
   { id: "xstats", title: "xStats Leaderboard", icon: <BarChart3 className="w-3 h-3" />, visible: true, order: 5, size: "sm" },
   { id: "markets-ticker", title: "Markets Ticker", icon: <TrendingUp className="w-3 h-3" />, visible: true, order: 6, size: "sm" },
-  { id: "intel-feed", title: "Intelligence Feed", icon: <Newspaper className="w-3 h-3" />, visible: false, order: 7, size: "lg" },
+  { id: "pl-table", title: "PL Table", icon: <Table2 className="w-3 h-3" />, visible: true, order: 7, size: "sm" },
+  { id: "intel-feed", title: "Intelligence Feed", icon: <Newspaper className="w-3 h-3" />, visible: false, order: 8, size: "lg" },
 ];
 
 function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubResults: Set<number> }) {
@@ -144,6 +146,61 @@ function XStatsWidget() {
             <td className="p-2 text-[11px] font-mono text-right text-muted-foreground tabular-nums">{p.own}</td>
           </tr>
         ))}
+      </tbody>
+    </table>
+  );
+}
+
+function PLStandingsWidget() {
+  const { data } = useQuery<any>({ queryKey: ["/api/fpl/standings"], staleTime: 5 * 60 * 1000 });
+  const standings = data?.standings || [];
+
+  const zones = {
+    ucl: 4,
+    uel: 5,
+    uecl: 6,
+    relegation: 17,
+  };
+
+  return (
+    <table className="w-full text-left border-collapse">
+      <thead className="bg-white/[0.03] backdrop-blur-md sticky top-0 z-10">
+        <tr>
+          <th className="p-1.5 pl-2 text-[9px] text-white/40 font-normal w-6">#</th>
+          <th className="p-1.5 text-[9px] text-white/40 font-normal">Team</th>
+          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">P</th>
+          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">W</th>
+          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">D</th>
+          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">L</th>
+          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">GD</th>
+          <th className="p-1.5 pr-2 text-[9px] text-white/40 font-normal text-right">Pts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {standings.map((t: any) => {
+          let zoneColor = "";
+          if (t.pos <= zones.ucl) zoneColor = "bg-blue-500/20";
+          else if (t.pos === zones.uel) zoneColor = "bg-orange-500/15";
+          else if (t.pos === zones.uecl) zoneColor = "bg-emerald-500/15";
+          else if (t.pos > zones.relegation) zoneColor = "bg-red-500/15";
+
+          return (
+            <tr key={t.short} className={cn("hover:bg-white/[0.04] transition-colors", zoneColor)} data-testid={`pl-table-row-${t.pos}`}>
+              <td className="p-1.5 pl-2 text-[10px] font-mono tabular-nums text-white/50">{t.pos}</td>
+              <td className="p-1.5">
+                <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{t.short}</span>
+              </td>
+              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.played}</td>
+              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.won}</td>
+              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.drawn}</td>
+              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.lost}</td>
+              <td className={cn("p-1.5 text-[10px] font-mono text-right tabular-nums", t.gd > 0 ? "text-emerald-400" : t.gd < 0 ? "text-red-400" : "text-white/50")}>
+                {t.gd > 0 ? `+${t.gd}` : t.gd}
+              </td>
+              <td className="p-1.5 pr-2 text-[11px] font-mono text-right font-bold tabular-nums">{t.pts}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
@@ -317,6 +374,8 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
         return <XStatsWidget />;
       case "markets-ticker":
         return <MarketsTickerWidget />;
+      case "pl-table":
+        return <PLStandingsWidget />;
       case "intel-feed":
         return <IntelligenceFeed />;
       default:

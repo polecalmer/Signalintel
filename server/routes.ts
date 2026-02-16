@@ -4,7 +4,7 @@ import { createHmac, randomBytes } from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
-import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact } from "./fpl";
+import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings } from "./fpl";
 import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
 import {
@@ -329,6 +329,16 @@ OUTPUT FORMAT (strict — no deviations):
         return res.status(404).json({ message: "FPL team not found. Please check your Team ID." });
       }
       res.status(500).json({ message: "Failed to fetch FPL team data" });
+    }
+  });
+
+  app.get("/api/fpl/standings", async (_req, res) => {
+    try {
+      const data = await fetchPLStandings();
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching standings:", error.message);
+      res.status(500).json({ message: "Failed to fetch PL standings" });
     }
   });
 
