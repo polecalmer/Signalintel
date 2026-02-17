@@ -355,48 +355,6 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.post("/api/polymarket/sign", async (req, res) => {
-    try {
-      const { method, path, body: requestBody } = req.body;
-      if (!method || !path) {
-        return res.status(400).json({ error: "Missing required parameters: method, path" });
-      }
-      if (!validateBuilderEnv()) {
-        return res.status(500).json({ error: "Builder credentials not configured" });
-      }
-
-      const { buildHmacSignature } = await import("@polymarket/builder-signing-sdk");
-      const key = process.env.POLYMARKET_BUILDER_API_KEY!;
-      let secret = process.env.POLYMARKET_BUILDER_SECRET!;
-      let passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
-      if (secret && passphrase && !secret.endsWith("=") && passphrase.endsWith("=")) {
-        [secret, passphrase] = [passphrase, secret];
-      }
-
-      const sigTimestamp = Date.now().toString();
-      const signature = buildHmacSignature(
-        secret,
-        parseInt(sigTimestamp),
-        method,
-        path,
-        requestBody,
-      );
-
-      const headers = {
-        POLY_BUILDER_SIGNATURE: signature,
-        POLY_BUILDER_TIMESTAMP: sigTimestamp,
-        POLY_BUILDER_API_KEY: key,
-        POLY_BUILDER_PASSPHRASE: passphrase,
-      };
-
-      console.log(`[polymarket-sign] ${method} ${path} (body: ${requestBody ? String(requestBody).length : 0} bytes, ts: ${sigTimestamp})`);
-      res.json(headers);
-    } catch (error: any) {
-      console.error("[polymarket-sign] Error:", error.message);
-      res.status(500).json({ error: "Failed to sign request" });
-    }
-  });
-
   app.get("/api/polymarket/account-status", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.session as any).userId as string;
@@ -466,7 +424,6 @@ OUTPUT FORMAT (strict — no deviations):
       enabled: validateBuilderEnv(),
       rpcUrl: process.env.POLYGON_RPC_URL || null,
       chainId: 137,
-      signingUrl: "/api/polymarket/sign",
     });
   });
 
