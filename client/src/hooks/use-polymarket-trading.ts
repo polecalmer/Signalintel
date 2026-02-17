@@ -68,28 +68,17 @@ export function usePolymarketTrading() {
     return ethersProvider.getSigner();
   }, [wallet]);
 
-  const getBuilderConfig = useCallback(async () => {
-    const { BuilderConfig } = await import("@polymarket/builder-signing-sdk");
-    return new BuilderConfig({
-      remoteBuilderConfig: {
-        url: `${window.location.origin}/api/polymarket/sign`,
-      },
-    });
-  }, []);
-
   const deploySafe = useCallback(async () => {
     if (!eoaAddress) throw new Error("No wallet");
     setLoading(true);
     setError(null);
     try {
       const signer = await getEthersSigner();
-      const builderConfig = await getBuilderConfig();
       const { RelayClient } = await import("@polymarket/builder-relayer-client");
       const relayClient = new RelayClient(
         `${window.location.origin}/api/polymarket/relay`,
         137,
         signer,
-        builderConfig,
       );
 
       const response = await relayClient.deploy();
@@ -113,7 +102,7 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [eoaAddress, getEthersSigner, getBuilderConfig, refetchStatus]);
+  }, [eoaAddress, getEthersSigner, refetchStatus]);
 
   const deriveCredentials = useCallback(async () => {
     if (!accountStatus?.safeAddress) {
@@ -124,7 +113,6 @@ export function usePolymarketTrading() {
     setError(null);
     try {
       const signer = await getEthersSigner();
-      const builderConfig = await getBuilderConfig();
       const { ClobClient } = await import("@polymarket/clob-client");
 
       const tempClient = new ClobClient(
@@ -134,9 +122,6 @@ export function usePolymarketTrading() {
         undefined,
         2,
         accountStatus.safeAddress,
-        undefined,
-        false,
-        builderConfig,
       );
 
       const creds = await tempClient.createOrDeriveApiKey();
@@ -159,14 +144,13 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [accountStatus, getEthersSigner, getBuilderConfig, refetchStatus]);
+  }, [accountStatus, getEthersSigner, refetchStatus]);
 
   const setApprovals = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const signer = await getEthersSigner();
-      const builderConfig = await getBuilderConfig();
       const { RelayClient } = await import("@polymarket/builder-relayer-client");
       const { encodeFunctionData, maxUint256 } = await import("viem");
 
@@ -174,7 +158,6 @@ export function usePolymarketTrading() {
         `${window.location.origin}/api/polymarket/relay`,
         137,
         signer,
-        builderConfig,
       );
 
       const USDC = "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174";
@@ -230,7 +213,7 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [getEthersSigner, getBuilderConfig, refetchStatus]);
+  }, [getEthersSigner, refetchStatus]);
 
   const placeOrder = useCallback(async (params: {
     tokenId: string;
@@ -248,7 +231,6 @@ export function usePolymarketTrading() {
       if (!credsData.hasCredentials) throw new Error("No trading credentials");
 
       const signer = await getEthersSigner();
-      const builderConfig = await getBuilderConfig();
       const { ClobClient, Side, OrderType } = await import("@polymarket/clob-client");
 
       const clobClient = new ClobClient(
@@ -258,9 +240,6 @@ export function usePolymarketTrading() {
         { key: credsData.key, secret: credsData.secret, passphrase: credsData.passphrase },
         2,
         accountStatus.safeAddress,
-        undefined,
-        false,
-        builderConfig,
       );
 
       const side = params.side === "BUY" ? Side.BUY : Side.SELL;
@@ -279,7 +258,7 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [getEthersSigner, getBuilderConfig, accountStatus]);
+  }, [getEthersSigner, accountStatus]);
 
   return {
     setupStep,
