@@ -664,9 +664,9 @@ function TradePanel({ market }: { market?: any }) {
     : "https://polymarket.com";
 
   const SETUP_STEPS = [
-    { key: "deploy", label: "Deploy Wallet", desc: "Create trading wallet" },
-    { key: "credentials", label: "API Access", desc: "Generate credentials" },
-    { key: "approve", label: "Approvals", desc: "Authorize tokens" },
+    { key: "deploy", label: "Create Trading Account", desc: "Set up Polymarket Safe" },
+    { key: "credentials", label: "API Access", desc: "Generate trading keys" },
+    { key: "approve", label: "Token Approvals", desc: "Authorize USDC spending" },
   ];
 
   const stepIndex = setupStep === "deploy" ? 0 : setupStep === "credentials" ? 1 : setupStep === "approve" ? 2 : 3;

@@ -445,6 +445,64 @@ OUTPUT FORMAT (strict — no deviations):
     });
   });
 
+  const POLY_HEADERS = [
+    "x-poly-address", "poly-address", "poly-signature", "poly-timestamp",
+    "poly-nonce", "poly-api-key", "poly-passphrase", "poly-secret",
+    "authorization", "accept", "user-agent",
+  ];
+
+  function buildProxyHeaders(req: any): Record<string, string> {
+    const headers: Record<string, string> = {};
+    const ct = req.headers["content-type"];
+    if (ct) headers["content-type"] = ct;
+    else if (req.method !== "GET" && req.method !== "HEAD") headers["content-type"] = "application/json";
+    for (const key of POLY_HEADERS) {
+      if (req.headers[key]) headers[key] = req.headers[key] as string;
+    }
+    return headers;
+  }
+
+  async function proxyUpstream(targetUrl: string, req: any, res: any) {
+    const fetchOpts: RequestInit = {
+      method: req.method,
+      headers: buildProxyHeaders(req),
+    };
+    if (req.method !== "GET" && req.method !== "HEAD" && req.body && Object.keys(req.body).length > 0) {
+      fetchOpts.body = JSON.stringify(req.body);
+    }
+    const upstream = await fetch(targetUrl, fetchOpts);
+    const contentType = upstream.headers.get("content-type") || "";
+    res.status(upstream.status);
+    if (contentType) res.set("content-type", contentType);
+    if (contentType.includes("json")) {
+      const data = await upstream.json();
+      res.json(data);
+    } else {
+      const text = await upstream.text();
+      res.send(text);
+    }
+  }
+
+  app.use("/api/polymarket/relay", async (req: any, res, next) => {
+    try {
+      const targetUrl = `https://relayer-v2.polymarket.com${req.url}`;
+      await proxyUpstream(targetUrl, req, res);
+    } catch (error: any) {
+      console.error("[polymarket-relay-proxy] Error:", error.message);
+      res.status(502).json({ error: "Relay proxy error", detail: error.message });
+    }
+  });
+
+  app.use("/api/polymarket/clob", async (req: any, res, next) => {
+    try {
+      const targetUrl = `https://clob.polymarket.com${req.url}`;
+      await proxyUpstream(targetUrl, req, res);
+    } catch (error: any) {
+      console.error("[polymarket-clob-proxy] Error:", error.message);
+      res.status(502).json({ error: "CLOB proxy error", detail: error.message });
+    }
+  });
+
   app.get("/api/fpl/players", async (_req, res) => {
     try {
       const data = await fetchFPLPlayers();

@@ -86,7 +86,7 @@ export function usePolymarketTrading() {
       const builderConfig = await getBuilderConfig();
       const { RelayClient } = await import("@polymarket/builder-relayer-client");
       const relayClient = new RelayClient(
-        "https://relayer-v2.polymarket.com/",
+        `${window.location.origin}/api/polymarket/relay`,
         137,
         signer,
         builderConfig,
@@ -128,7 +128,7 @@ export function usePolymarketTrading() {
       const { ClobClient } = await import("@polymarket/clob-client");
 
       const tempClient = new ClobClient(
-        "https://clob.polymarket.com",
+        `${window.location.origin}/api/polymarket/clob`,
         137,
         signer,
         undefined,
@@ -171,7 +171,7 @@ export function usePolymarketTrading() {
       const { encodeFunctionData, maxUint256 } = await import("viem");
 
       const relayClient = new RelayClient(
-        "https://relayer-v2.polymarket.com/",
+        `${window.location.origin}/api/polymarket/relay`,
         137,
         signer,
         builderConfig,
@@ -252,7 +252,7 @@ export function usePolymarketTrading() {
       const { ClobClient, Side, OrderType } = await import("@polymarket/clob-client");
 
       const clobClient = new ClobClient(
-        "https://clob.polymarket.com",
+        `${window.location.origin}/api/polymarket/clob`,
         137,
         signer,
         { key: credsData.key, secret: credsData.secret, passphrase: credsData.passphrase },
