@@ -21,11 +21,11 @@ export function signBuilderRequest(method: string, path: string, body?: string) 
     throw new Error("Builder credentials not configured");
   }
 
-  const sigTimestamp = Math.floor(Date.now() / 1000);
+  const sigTimestamp = Date.now().toString();
 
   const signature = buildHmacSignature(
     BUILDER_CREDENTIALS.secret,
-    sigTimestamp,
+    parseInt(sigTimestamp),
     method,
     path,
     body,
@@ -33,7 +33,7 @@ export function signBuilderRequest(method: string, path: string, body?: string) 
 
   return {
     POLY_BUILDER_SIGNATURE: signature,
-    POLY_BUILDER_TIMESTAMP: `${sigTimestamp}`,
+    POLY_BUILDER_TIMESTAMP: sigTimestamp,
     POLY_BUILDER_API_KEY: BUILDER_CREDENTIALS.key,
     POLY_BUILDER_PASSPHRASE: BUILDER_CREDENTIALS.passphrase,
   };

@@ -117,6 +117,26 @@ app.use("/api/markets/:id/analysis", aiLimiter);
 app.use("/api/admin/login", loginLimiter);
 app.use("/api/signals", signalLimiter);
 
+app.use("/api/polymarket/relay", (req, _res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const ct = req.headers["content-type"] || "";
+    if (!ct.includes("application/json")) {
+      req.headers["content-type"] = "application/json";
+    }
+  }
+  next();
+});
+
+app.use("/api/polymarket/clob", (req, _res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const ct = req.headers["content-type"] || "";
+    if (!ct.includes("application/json")) {
+      req.headers["content-type"] = "application/json";
+    }
+  }
+  next();
+});
+
 app.use(
   express.json({
     limit: "5mb",
