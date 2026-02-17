@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { usePolymarketTrading } from "@/hooks/use-polymarket-trading";
 import mispricingTitleImg from "@/assets/images/mispricing-title.png";
 import mispricingTop4Img from "@/assets/images/mispricing-top4.png";
 import mispricingRelegationImg from "@/assets/images/mispricing-relegation.png";
@@ -620,43 +621,252 @@ function MarketInfoPanel({ market }: { market: any }) {
   );
 }
 
-function TradeRedirectPanel({ market }: { market?: any }) {
-  const polymarketUrl = market?.event_slug 
-    ? `https://polymarket.com/event/${market.event_slug}` 
-    : "https://polymarket.com";
-  
-  return (
-    <div className="flex-1 bg-white/[0.01] flex flex-col h-full shrink-0">
-      <div className="py-3 px-4">
-         <span className="text-xs font-semibold text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade</span>
-      </div>
+function TradePanel({ market }: { market?: any }) {
+  const { setupStep, loading, error, isReady, isEnabled, eoaAddress, safeAddress, deploySafe, deriveCredentials, setApprovals, placeOrder, clearError } = usePolymarketTrading();
+  const [side, setSide] = useState<"YES" | "NO">("YES");
+  const [amount, setAmount] = useState("");
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const { toast } = useToast();
 
-      <div className="p-4 flex flex-col h-full items-center justify-center text-center">
-         <div className="space-y-4 max-w-[240px]">
+  const yesPrice = market?.yes_price ? market.yes_price / 100 : 0.5;
+  const noPrice = market?.no_price ? market.no_price / 100 : 0.5;
+  const currentPrice = side === "YES" ? yesPrice : noPrice;
+  const shares = amount ? parseFloat(amount) / currentPrice : 0;
+  const potentialReturn = shares ? (shares - parseFloat(amount || "0")).toFixed(2) : "0.00";
+
+  const yesTokenId = market?.clobTokenIds?.[0];
+  const noTokenId = market?.clobTokenIds?.[1];
+  const tokenId = side === "YES" ? yesTokenId : noTokenId;
+
+  const handleTrade = async () => {
+    if (!tokenId || !amount || parseFloat(amount) <= 0 || currentPrice <= 0) return;
+    const usdcAmount = parseFloat(amount);
+    const shareSize = usdcAmount / currentPrice;
+    if (shareSize < 0.01) return;
+    try {
+      await placeOrder({
+        tokenId,
+        side: "BUY",
+        price: currentPrice,
+        size: parseFloat(shareSize.toFixed(2)),
+      });
+      setOrderPlaced(true);
+      toast({ title: "Order placed", description: `${side} order for $${amount} submitted` });
+      setTimeout(() => setOrderPlaced(false), 3000);
+      setAmount("");
+    } catch {
+      toast({ title: "Order failed", description: error || "Something went wrong", variant: "destructive" });
+    }
+  };
+
+  const polymarketUrl = market?.event_slug
+    ? `https://polymarket.com/event/${market.event_slug}`
+    : "https://polymarket.com";
+
+  const SETUP_STEPS = [
+    { key: "deploy", label: "Deploy Wallet", desc: "Create trading wallet" },
+    { key: "credentials", label: "API Access", desc: "Generate credentials" },
+    { key: "approve", label: "Approvals", desc: "Authorize tokens" },
+  ];
+
+  const stepIndex = setupStep === "deploy" ? 0 : setupStep === "credentials" ? 1 : setupStep === "approve" ? 2 : 3;
+
+  if (!isEnabled || setupStep === "connect") {
+    return (
+      <div className="flex-1 bg-white/[0.01] flex flex-col h-full shrink-0">
+        <div className="py-3 px-4">
+          <span className="text-xs font-semibold text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade</span>
+        </div>
+        <div className="p-4 flex flex-col h-full items-center justify-center text-center">
+          <div className="space-y-4 max-w-[240px]">
             <div className="w-10 h-10 mx-auto bg-white/[0.04] rounded-xl flex items-center justify-center">
-               <Globe className="w-5 h-5 text-white/30" />
+              <Globe className="w-5 h-5 text-white/30" />
             </div>
             <div className="space-y-2">
-               <p className="text-xs text-white/80 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade on Polymarket</p>
-               <p className="text-[10px] text-white/30 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                  Place bets directly on Polymarket's platform. We provide the analysis — they handle the trading.
-               </p>
+              <p className="text-xs text-white/80 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade on Polymarket</p>
+              <p className="text-[10px] text-white/30 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                {!isEnabled ? "In-app trading is being set up. Trade directly on Polymarket for now." : "Connect your wallet to enable in-app trading."}
+              </p>
             </div>
             <a
-               data-testid="link-trade-polymarket"
-               href={polymarketUrl}
-               target="_blank"
-               rel="noopener noreferrer"
-               className="flex items-center justify-center gap-2 w-full bg-white/90 text-black hover:bg-white font-bold h-10 text-sm rounded-xl transition-colors"
-               style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+              data-testid="link-trade-polymarket"
+              href={polymarketUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full bg-white/90 text-black hover:bg-white font-bold h-10 text-sm rounded-xl transition-colors"
+              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
             >
-               <Globe className="w-4 h-4" />
-               Open Polymarket
+              <Globe className="w-4 h-4" />
+              Open Polymarket
             </a>
-            <p className="text-[9px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-               Opens in a new tab
-            </p>
-         </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isReady) {
+    return (
+      <div className="flex-1 bg-white/[0.01] flex flex-col h-full shrink-0">
+        <div className="py-3 px-4">
+          <span className="text-xs font-semibold text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Setup Trading</span>
+        </div>
+        <div className="p-3 flex flex-col gap-2 flex-1">
+          {SETUP_STEPS.map((step, i) => {
+            const isActive = i === stepIndex;
+            const isDone = i < stepIndex;
+            return (
+              <div key={step.key} className={cn("flex items-center gap-3 p-2.5 rounded-lg transition-all", isActive ? "bg-blue-500/10" : isDone ? "bg-white/[0.02]" : "bg-white/[0.01] opacity-40")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                <div className={cn("w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0", isDone ? "bg-emerald-500/20 text-emerald-400" : isActive ? "bg-blue-500/20 text-blue-400" : "bg-white/5 text-white/30")}>
+                  {isDone ? "✓" : i + 1}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className={cn("text-[11px] font-medium", isDone ? "text-emerald-400/70" : isActive ? "text-white/90" : "text-white/30")}>{step.label}</p>
+                  <p className="text-[9px] text-white/25">{step.desc}</p>
+                </div>
+                {isActive && (
+                  <button
+                    data-testid={`button-setup-${step.key}`}
+                    disabled={loading}
+                    onClick={() => {
+                      clearError();
+                      if (step.key === "deploy") deploySafe();
+                      else if (step.key === "credentials") deriveCredentials();
+                      else if (step.key === "approve") setApprovals();
+                    }}
+                    className="h-7 px-3 text-[10px] font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                  >
+                    {loading && <Loader2 className="w-3 h-3 animate-spin" />}
+                    {loading ? "..." : "Start"}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {error && (
+            <div className="mt-1 p-2 bg-red-500/10 rounded-lg">
+              <p className="text-[10px] text-red-400" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{error}</p>
+            </div>
+          )}
+          <div className="mt-auto pt-2">
+            <a href={polymarketUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 text-[10px] text-white/30 hover:text-white/50 transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <ExternalLink className="w-3 h-3" />
+              Or trade on Polymarket
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 bg-white/[0.01] flex flex-col h-full shrink-0">
+      <div className="py-3 px-4 flex items-center justify-between">
+        <span className="text-xs font-semibold text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade</span>
+        <div className="flex items-center gap-1">
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+          <span className="text-[9px] text-emerald-400/60" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Ready</span>
+        </div>
+      </div>
+
+      <div className="px-3 pb-3 flex flex-col gap-2.5 flex-1">
+        <div className="flex gap-1 p-0.5 bg-white/[0.03] rounded-lg">
+          <button
+            data-testid="button-trade-yes"
+            onClick={() => setSide("YES")}
+            className={cn("flex-1 h-8 rounded-md text-xs font-bold transition-all", side === "YES" ? "bg-emerald-500/20 text-emerald-400" : "text-white/30 hover:text-white/50")}
+            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+          >
+            YES {market?.yes_price ? `${market.yes_price}¢` : ""}
+          </button>
+          <button
+            data-testid="button-trade-no"
+            onClick={() => setSide("NO")}
+            className={cn("flex-1 h-8 rounded-md text-xs font-bold transition-all", side === "NO" ? "bg-red-500/20 text-red-400" : "text-white/30 hover:text-white/50")}
+            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+          >
+            NO {market?.no_price ? `${market.no_price}¢` : ""}
+          </button>
+        </div>
+
+        <div>
+          <label className="text-[10px] text-white/30 mb-1 block" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Amount (USDC)</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25 text-xs">$</span>
+            <input
+              data-testid="input-trade-amount"
+              type="number"
+              min="0"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0.00"
+              className="w-full h-9 pl-7 pr-3 bg-white/[0.03] rounded-lg text-sm text-white/90 placeholder:text-white/15 outline-none focus:ring-1 focus:ring-blue-500/30 transition-all"
+              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+            />
+          </div>
+          <div className="flex gap-1.5 mt-1.5">
+            {["5", "10", "25", "50"].map((v) => (
+              <button
+                key={v}
+                data-testid={`button-amount-${v}`}
+                onClick={() => setAmount(v)}
+                className="flex-1 h-6 text-[10px] bg-white/[0.03] hover:bg-white/[0.06] text-white/40 rounded transition-colors"
+                style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+              >
+                ${v}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white/[0.02] rounded-lg p-2.5 space-y-1.5">
+          <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <span className="text-white/30">Price</span>
+            <span className="text-white/60">{(currentPrice * 100).toFixed(1)}¢</span>
+          </div>
+          <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <span className="text-white/30">Shares</span>
+            <span className="text-white/60">{shares.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <span className="text-white/30">Potential return</span>
+            <span className={cn("font-medium", parseFloat(potentialReturn) > 0 ? "text-emerald-400" : "text-white/60")}>
+              +${potentialReturn}
+            </span>
+          </div>
+        </div>
+
+        <button
+          data-testid="button-place-order"
+          onClick={handleTrade}
+          disabled={loading || !tokenId || !amount || parseFloat(amount) <= 0}
+          className={cn(
+            "w-full h-10 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 mt-auto",
+            orderPlaced
+              ? "bg-emerald-500/20 text-emerald-400"
+              : side === "YES"
+                ? "bg-emerald-500 hover:bg-emerald-400 text-black disabled:opacity-30 disabled:hover:bg-emerald-500"
+                : "bg-red-500 hover:bg-red-400 text-white disabled:opacity-30 disabled:hover:bg-red-500"
+          )}
+          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+        >
+          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+          {orderPlaced ? "Order Placed ✓" : loading ? "Placing..." : `Buy ${side}`}
+        </button>
+
+        {error && (
+          <p className="text-[9px] text-red-400/70 text-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{error}</p>
+        )}
+
+        {!tokenId && market && (
+          <div className="text-center">
+            <a href={polymarketUrl} target="_blank" rel="noopener noreferrer" className="text-[9px] text-white/25 hover:text-white/40 flex items-center justify-center gap-1 transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <ExternalLink className="w-2.5 h-2.5" />
+              Trade on Polymarket
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -2169,7 +2379,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                      <MarketInfoPanel market={market} />
                   </div>
                   <div className="h-1/2 flex flex-col min-h-0">
-                     <TradeRedirectPanel market={market} />
+                     <TradePanel market={market} />
                   </div>
                </div>
            </div>

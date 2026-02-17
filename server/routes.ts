@@ -4,6 +4,15 @@ import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
+import {
+  signBuilderRequest,
+  validateBuilderEnv,
+  getAccountStatus,
+  saveSafeAddress,
+  saveApiCredentials,
+  markApprovalsComplete,
+  getStoredCredentials,
+} from "./polymarket-trading";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings } from "./fpl";
 import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
@@ -344,6 +353,96 @@ OUTPUT FORMAT (strict — no deviations):
       console.error("[positions] Error fetching positions:", error.message);
       res.status(500).json({ message: "Internal Server Error" });
     }
+  });
+
+  app.post("/api/polymarket/sign", async (req, res) => {
+    try {
+      const { method, path, body } = req.body;
+      if (!method || !path) {
+        return res.status(400).json({ error: "Missing required parameters: method, path" });
+      }
+      if (!validateBuilderEnv()) {
+        return res.status(500).json({ error: "Builder credentials not configured" });
+      }
+      const headers = signBuilderRequest(method, path, body);
+      res.json(headers);
+    } catch (error: any) {
+      console.error("[polymarket-sign] Error:", error.message);
+      res.status(500).json({ error: "Failed to sign request" });
+    }
+  });
+
+  app.get("/api/polymarket/account-status", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      const status = await getAccountStatus(userId);
+      res.json(status);
+    } catch (error: any) {
+      console.error("[polymarket-status] Error:", error.message);
+      res.status(500).json({ error: "Failed to get account status" });
+    }
+  });
+
+  app.post("/api/polymarket/save-safe", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      const { eoaAddress, safeAddress } = req.body;
+      if (!eoaAddress || !safeAddress) {
+        return res.status(400).json({ error: "Missing eoaAddress or safeAddress" });
+      }
+      await saveSafeAddress(userId, eoaAddress, safeAddress);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("[polymarket-save-safe] Error:", error.message);
+      res.status(500).json({ error: "Failed to save safe address" });
+    }
+  });
+
+  app.post("/api/polymarket/save-credentials", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      const { apiKey, apiSecret, apiPassphrase } = req.body;
+      if (!apiKey || !apiSecret || !apiPassphrase) {
+        return res.status(400).json({ error: "Missing API credentials" });
+      }
+      await saveApiCredentials(userId, apiKey, apiSecret, apiPassphrase);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("[polymarket-save-creds] Error:", error.message);
+      res.status(500).json({ error: "Failed to save credentials" });
+    }
+  });
+
+  app.get("/api/polymarket/credentials", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      const creds = await getStoredCredentials(userId);
+      if (!creds) return res.json({ hasCredentials: false });
+      res.json({ hasCredentials: true, ...creds });
+    } catch (error: any) {
+      console.error("[polymarket-get-creds] Error:", error.message);
+      res.status(500).json({ error: "Failed to get credentials" });
+    }
+  });
+
+  app.post("/api/polymarket/mark-approvals", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      await markApprovalsComplete(userId);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("[polymarket-approvals] Error:", error.message);
+      res.status(500).json({ error: "Failed to mark approvals" });
+    }
+  });
+
+  app.get("/api/polymarket/config", (_req, res) => {
+    res.json({
+      enabled: validateBuilderEnv(),
+      rpcUrl: process.env.POLYGON_RPC_URL || null,
+      chainId: 137,
+      signingUrl: "/api/polymarket/sign",
+    });
   });
 
   app.get("/api/fpl/players", async (_req, res) => {

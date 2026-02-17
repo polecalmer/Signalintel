@@ -13,6 +13,7 @@ import {
   signalVotes, signalUsers,
   type SignalVote, type SignalUser,
   type Feedback, type InsertFeedback, feedback,
+  type PolymarketAccount, type InsertPolymarketAccount, polymarketAccounts,
 } from "@shared/schema";
 
 const BCRYPT_ROUNDS = 10;
@@ -55,6 +56,10 @@ export interface IStorage {
   getLeaderboard(limit?: number): Promise<SignalUser[]>;
 
   createFeedback(entry: InsertFeedback): Promise<Feedback>;
+
+  getPolymarketAccount(userId: string): Promise<PolymarketAccount | undefined>;
+  upsertPolymarketAccount(data: InsertPolymarketAccount): Promise<PolymarketAccount>;
+  updatePolymarketAccount(userId: string, updates: Partial<PolymarketAccount>): Promise<PolymarketAccount | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -258,6 +263,32 @@ export class DatabaseStorage implements IStorage {
   async createFeedback(entry: InsertFeedback): Promise<Feedback> {
     const [created] = await db.insert(feedback).values(entry).returning();
     return created;
+  }
+
+  async getPolymarketAccount(userId: string): Promise<PolymarketAccount | undefined> {
+    const [account] = await db.select().from(polymarketAccounts).where(eq(polymarketAccounts.userId, userId));
+    return account;
+  }
+
+  async upsertPolymarketAccount(data: InsertPolymarketAccount): Promise<PolymarketAccount> {
+    const [account] = await db
+      .insert(polymarketAccounts)
+      .values(data)
+      .onConflictDoUpdate({
+        target: polymarketAccounts.userId,
+        set: { ...data, updatedAt: new Date() },
+      })
+      .returning();
+    return account;
+  }
+
+  async updatePolymarketAccount(userId: string, updates: Partial<PolymarketAccount>): Promise<PolymarketAccount | undefined> {
+    const [updated] = await db
+      .update(polymarketAccounts)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(polymarketAccounts.userId, userId))
+      .returning();
+    return updated;
   }
 }
 

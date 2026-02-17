@@ -249,6 +249,23 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({ id: true
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type Feedback = typeof feedback.$inferSelect;
 
+export const polymarketAccounts = pgTable("polymarket_accounts", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  eoaAddress: text("eoa_address").notNull(),
+  safeAddress: text("safe_address"),
+  apiKey: text("api_key"),
+  apiSecret: text("api_secret"),
+  apiPassphrase: text("api_passphrase"),
+  approvalsComplete: boolean("approvals_complete").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertPolymarketAccountSchema = createInsertSchema(polymarketAccounts).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertPolymarketAccount = z.infer<typeof insertPolymarketAccountSchema>;
+export type PolymarketAccount = typeof polymarketAccounts.$inferSelect;
+
 export const signalUsers = pgTable("signal_users", {
   id: serial("id").primaryKey(),
   fingerprint: text("fingerprint").notNull().unique(),
