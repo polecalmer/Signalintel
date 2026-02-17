@@ -445,19 +445,32 @@ OUTPUT FORMAT (strict — no deviations):
     });
   });
 
-  const POLY_HEADERS = [
-    "x-poly-address", "poly-address", "poly-signature", "poly-timestamp",
-    "poly-nonce", "poly-api-key", "poly-passphrase", "poly-secret",
-    "authorization", "accept", "user-agent",
-  ];
+  const BUILDER_HEADER_MAP: Record<string, string> = {
+    "poly_builder_signature": "POLY_BUILDER_SIGNATURE",
+    "poly_builder_timestamp": "POLY_BUILDER_TIMESTAMP",
+    "poly_builder_api_key": "POLY_BUILDER_API_KEY",
+    "poly_builder_passphrase": "POLY_BUILDER_PASSPHRASE",
+  };
 
   function buildProxyHeaders(req: any): Record<string, string> {
     const headers: Record<string, string> = {};
     const ct = req.headers["content-type"];
     if (ct) headers["content-type"] = ct;
     else if (req.method !== "GET" && req.method !== "HEAD") headers["content-type"] = "application/json";
-    for (const key of POLY_HEADERS) {
-      if (req.headers[key]) headers[key] = req.headers[key] as string;
+    for (const [key, val] of Object.entries(req.headers)) {
+      if (typeof val !== "string") continue;
+      const k = key.toLowerCase();
+      if (BUILDER_HEADER_MAP[k]) {
+        headers[BUILDER_HEADER_MAP[k]] = val;
+      } else if (
+        k.startsWith("poly") ||
+        k === "x-poly-address" ||
+        k === "authorization" ||
+        k === "accept" ||
+        k === "user-agent"
+      ) {
+        headers[k] = val;
+      }
     }
     return headers;
   }
@@ -472,6 +485,14 @@ OUTPUT FORMAT (strict — no deviations):
     }
     const upstream = await fetch(targetUrl, fetchOpts);
     const contentType = upstream.headers.get("content-type") || "";
+    if (!upstream.ok) {
+      const errorBody = await upstream.text();
+      console.error(`[proxy] Upstream ${upstream.status} from ${targetUrl}:`, errorBody);
+      res.status(upstream.status);
+      if (contentType) res.set("content-type", contentType);
+      res.send(errorBody);
+      return;
+    }
     res.status(upstream.status);
     if (contentType) res.set("content-type", contentType);
     if (contentType.includes("json")) {
@@ -486,6 +507,8 @@ OUTPUT FORMAT (strict — no deviations):
   app.use("/api/polymarket/relay", async (req: any, res, next) => {
     try {
       const targetUrl = `https://relayer-v2.polymarket.com${req.url}`;
+      console.log(`[polymarket-relay-proxy] ${req.method} ${targetUrl}`);
+      console.log(`[polymarket-relay-proxy] Forwarding headers:`, Object.keys(buildProxyHeaders(req)));
       await proxyUpstream(targetUrl, req, res);
     } catch (error: any) {
       console.error("[polymarket-relay-proxy] Error:", error.message);
@@ -496,6 +519,8 @@ OUTPUT FORMAT (strict — no deviations):
   app.use("/api/polymarket/clob", async (req: any, res, next) => {
     try {
       const targetUrl = `https://clob.polymarket.com${req.url}`;
+      console.log(`[polymarket-clob-proxy] ${req.method} ${targetUrl}`);
+      console.log(`[polymarket-clob-proxy] Forwarding headers:`, Object.keys(buildProxyHeaders(req)));
       await proxyUpstream(targetUrl, req, res);
     } catch (error: any) {
       console.error("[polymarket-clob-proxy] Error:", error.message);
