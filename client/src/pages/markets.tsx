@@ -630,6 +630,7 @@ function TradePanel({ market }: { market?: any }) {
   const [side, setSide] = useState<"YES" | "NO">("YES");
   const [amount, setAmount] = useState("");
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
   const yesPrice = market?.yes_price ? market.yes_price / 100 : 0.5;
@@ -763,7 +764,6 @@ function TradePanel({ market }: { market?: any }) {
     );
   }
 
-  const [copied, setCopied] = useState(false);
   const copyAddress = () => {
     if (safeAddress) {
       navigator.clipboard.writeText(safeAddress);
