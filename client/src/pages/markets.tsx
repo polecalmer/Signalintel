@@ -1664,7 +1664,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const { user } = useAuth();
    const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
-   const [bottomTab, setBottomTab] = useState("Analysis");
+   const [bottomTab, setBottomTab] = useState("Positions");
    const [analysis, setAnalysis] = useState("");
    const [analysisLoading, setAnalysisLoading] = useState(false);
    const [analysisGenerated, setAnalysisGenerated] = useState(false);
@@ -2061,7 +2061,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               {bottomTab !== "Description" && (
               <div className="flex-[2] flex flex-col min-h-0">
                  <div className="flex px-5 gap-6">
-                    {["Analysis", "Resolution", "Positions"].map((tab) => (
+                    {["Positions", "Analysis", "Resolution"].map((tab) => (
                        <button 
                           key={tab} 
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
