@@ -57,7 +57,7 @@ export function FeedbackWidget() {
   }, [category, message, location, user, reset]);
 
   return (
-    <div className="fixed bottom-4 left-4 z-50">
+    <div className="relative">
       {open && (
         <div
           className="absolute bottom-12 left-0 w-72 rounded-2xl overflow-hidden shadow-xl shadow-black/30 backdrop-blur-xl"

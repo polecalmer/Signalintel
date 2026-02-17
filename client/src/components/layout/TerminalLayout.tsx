@@ -133,17 +133,6 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
          </div>
 
          <div className="flex items-center gap-2 sm:gap-3">
-             <Link
-               href="/status"
-               className={cn(
-                 "p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors",
-                 location === "/status" && "bg-white/[0.08]"
-               )}
-               data-testid="button-status"
-             >
-               <BarChart3 className="w-4 h-4" />
-             </Link>
-              <div className="hidden sm:block h-6 w-px bg-white/10" />
              {!authLoading && (
                isLoggedIn && user ? (
                  <div className="flex items-center gap-2">
@@ -242,7 +231,21 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
             {children}
 
-            <FeedbackWidget />
+            <div className="fixed bottom-4 left-4 z-50 flex items-center gap-1">
+              <Link
+                href="/status"
+                className={cn(
+                  "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
+                  location === "/status"
+                    ? "bg-white/[0.08] text-white/50"
+                    : "bg-transparent hover:bg-white/[0.04] text-white/20 hover:text-white/35"
+                )}
+                data-testid="button-status"
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+              </Link>
+              <FeedbackWidget />
+            </div>
 
             <div className="flex h-10 bg-white/[0.02] backdrop-blur-xl shrink-0 items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3">
               {SECONDARY_NAV_ITEMS.map(item => {
