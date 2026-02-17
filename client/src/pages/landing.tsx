@@ -269,19 +269,6 @@ export default function LandingPage() {
                   background: `radial-gradient(ellipse at 80% 20%, ${feature.accent}20 0%, transparent 60%)`,
                 }} />
                 <div style={{ position: "relative", zIndex: 1 }}>
-                  <div style={{
-                    width: "40px",
-                    height: "40px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: "8px",
-                    marginBottom: "16px",
-                    background: `${feature.accent}15`,
-                    border: `1px solid ${feature.accent}20`,
-                  }}>
-                    <feature.icon size={20} style={{ color: feature.accent }} />
-                  </div>
                   <h3 style={{
                     fontFamily: sansFont,
                     fontSize: "14px",
