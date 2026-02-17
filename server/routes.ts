@@ -433,6 +433,61 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
+  app.get("/api/polymarket/balance", async (req, res) => {
+    try {
+      const privyId = req.query.privyId as string;
+      const userId = await resolveUserId(privyId);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+      const status = await getAccountStatus(userId);
+
+      const USDC_BRIDGED = "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174";
+      const USDC_NATIVE = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+      const SELECTOR = "0x70a08231";
+      const rpcUrl = process.env.POLYGON_RPC_URL || "https://polygon-bor-rpc.publicnode.com";
+      const httpRpc = rpcUrl.startsWith("wss") ? rpcUrl.replace("wss://", "https://") : rpcUrl;
+
+      const queryBalance = async (address: string, token: string): Promise<bigint> => {
+        try {
+          const padded = address.slice(2).toLowerCase().padStart(64, "0");
+          const r = await fetch(httpRpc, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", method: "eth_call", params: [{ to: token, data: SELECTOR + padded }, "latest"], id: 1 }),
+          });
+          const d = await r.json();
+          return BigInt(d.result || "0x0");
+        } catch { return BigInt(0); }
+      };
+
+      const addresses = [status.safeAddress, status.eoaAddress].filter(Boolean) as string[];
+      if (addresses.length === 0) return res.json({ usdc: "0", usdcFormatted: "0.00", safeAddress: null, eoaAddress: null });
+
+      const results = await Promise.all(
+        addresses.flatMap(addr => [queryBalance(addr, USDC_BRIDGED), queryBalance(addr, USDC_NATIVE)])
+      );
+
+      const safeBalBridged = status.safeAddress ? results[0] : BigInt(0);
+      const safeBalNative = status.safeAddress ? results[1] : BigInt(0);
+      const eoaIdx = status.safeAddress ? 2 : 0;
+      const eoaBalBridged = status.eoaAddress ? results[eoaIdx] || BigInt(0) : BigInt(0);
+      const eoaBalNative = status.eoaAddress ? results[eoaIdx + 1] || BigInt(0) : BigInt(0);
+
+      const safeTotal = safeBalBridged + safeBalNative;
+      const eoaTotal = eoaBalBridged + eoaBalNative;
+      const total = safeTotal + eoaTotal;
+
+      res.json({
+        usdc: total.toString(),
+        usdcFormatted: (Number(total) / 1e6).toFixed(2),
+        safe: { address: status.safeAddress, usdc: (Number(safeTotal) / 1e6).toFixed(2) },
+        eoa: { address: status.eoaAddress, usdc: (Number(eoaTotal) / 1e6).toFixed(2) },
+      });
+    } catch (error: any) {
+      console.error("[polymarket-balance] Error:", error.message);
+      res.status(500).json({ error: "Failed to fetch balance" });
+    }
+  });
+
   app.get("/api/polymarket/config", (_req, res) => {
     res.json({
       enabled: validateBuilderEnv(),
