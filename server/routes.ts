@@ -223,11 +223,11 @@ export async function registerRoutes(
       const yesPercent = market.yes_price;
       const noPercent = market.no_price;
 
-      const marketPrompt = `Evaluate whether this prediction market is accurately priced. You MUST call tools first, then ONLY cite data that appears in tool results.
+      const marketPrompt = `You are analyzing a prediction market as a trading desk analyst. You MUST call tools first, then ONLY cite data that appears in tool results. Produce a DEEP, structured market analysis — not a surface-level summary.
 
 REQUIRED DATA GATHERING (call ALL relevant tools):
-1. get_standings_results — league table position, form, points, goal difference
-2. get_fixture_difficulty — upcoming fixture schedule and difficulty ratings
+1. get_standings_results — league table position, form, points, goal difference, win/draw/loss records
+2. get_fixture_difficulty — upcoming fixture schedule and difficulty ratings for remaining games
 3. get_prediction_markets — cross-reference with other related markets
 4. get_player_stats — key players' form, fitness, and availability (search for 2-3 star players on the relevant team)
 5. get_injury_news — check for injuries/suspensions affecting the team
@@ -251,13 +251,38 @@ ANTI-HALLUCINATION RULES (CRITICAL — violations will be flagged):
 - DO NOT use phrases like "historically tend to", "traditionally strong", "known for being" — these are narrative fabrication.
 - Every number you cite must have a source in your tool data. If you cannot trace a stat back to a tool result, delete it.
 
-OUTPUT FORMAT (strict — no deviations):
-- Start IMMEDIATELY with **VERDICT:** — no preamble, no "let me gather data", no thinking out loud, no "here's my analysis". Your very first words must be the verdict.
-- **VERDICT** (one line: FAIRLY PRICED / YES OVERPRICED / YES UNDERPRICED / NO OVERPRICED / NO UNDERPRICED)
-- **KEY STATS** (bullet points — ONLY stats from tool results)
-- **ANALYSIS** (2-3 short paragraphs cross-referencing tool data)
-- **FAIR VALUE ESTIMATE** (probability range with reasoning)
-- Max 400 words. Bloomberg terminal tone. Do NOT output anything before the verdict.`;
+OUTPUT FORMAT (strict — follow this exact structure):
+
+## CURRENT STATE
+- Standings, points, form, goal difference from tool data
+- Games remaining, key head-to-head fixtures, schedule difficulty
+- Any relevant injuries or suspensions from tools
+
+## IS ${yesPercent}% MISPRICED?
+- Break-even probability: what does ${yesPercent}% implied probability require?
+- List specific conditions that must be met for YES to hit
+- Cross-reference with tool data (form, fixtures, standings) to assess likelihood
+- Verdict: MISPRICED / FAIR / GENEROUS — with specific reasoning from data
+
+## PRICE MOVEMENT SCENARIOS
+### Price moves UP if:
+- Specific triggers with gameweek/date references and target price levels (e.g. "City beat Newcastle in GW27 -> price moves to 35-40c")
+
+### Price moves DOWN if:
+- Specific triggers with gameweek/date references and expected price drops
+
+## TRADE STRATEGY
+IF YOU BUY YES at ${yesPercent}c:
+- Sell targets with specific conditions
+- Hard stops — when to cut losses with price levels
+- Key catalyst dates
+
+## VERDICT
+- One-line: value bet, momentum/swing trade, or avoid
+- Expected value assessment
+- Where the edge is (timing exit, not entry price / mispricing / momentum)
+
+Use specific numbers, gameweek references, and price targets throughout. This is trading analysis, not commentary. Bloomberg terminal tone — authoritative, measured, data-driven. Also call the trade_signal tool with your structured recommendation.`;
 
       let ended = false;
       const safeEnd = () => {
