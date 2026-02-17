@@ -367,8 +367,11 @@ OUTPUT FORMAT (strict — no deviations):
 
       const { buildHmacSignature } = await import("@polymarket/builder-signing-sdk");
       const key = process.env.POLYMARKET_BUILDER_API_KEY!;
-      const secret = process.env.POLYMARKET_BUILDER_SECRET!;
-      const passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
+      let secret = process.env.POLYMARKET_BUILDER_SECRET!;
+      let passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
+      if (secret && passphrase && !secret.endsWith("=") && passphrase.endsWith("=")) {
+        [secret, passphrase] = [passphrase, secret];
+      }
 
       const sigTimestamp = Date.now().toString();
       const signature = buildHmacSignature(
@@ -474,8 +477,11 @@ OUTPUT FORMAT (strict — no deviations):
       }
       const { buildHmacSignature } = await import("@polymarket/builder-signing-sdk");
       const key = process.env.POLYMARKET_BUILDER_API_KEY!;
-      const secret = process.env.POLYMARKET_BUILDER_SECRET!;
-      const passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
+      let secret = process.env.POLYMARKET_BUILDER_SECRET!;
+      let passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
+      if (secret && passphrase && !secret.endsWith("=") && passphrase.endsWith("=")) {
+        [secret, passphrase] = [passphrase, secret];
+      }
 
       const signRequest = (method: string, rpath: string, body?: string) => {
         const ts = Date.now().toString();
