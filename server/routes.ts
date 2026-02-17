@@ -499,7 +499,7 @@ OUTPUT FORMAT (strict — no deviations):
       Object.assign(headers, builderHeaders);
     }
 
-    console.log(`[${label}] ${method} ${targetUrl}`);
+    console.log(`[${label}] ${method} ${targetUrl}${bodyStr ? ` (body: ${bodyStr.length} bytes)` : " (no body)"}`);
 
     const fetchOpts: RequestInit = { method, headers };
     if (bodyStr) fetchOpts.body = bodyStr;
