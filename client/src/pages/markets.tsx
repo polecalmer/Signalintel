@@ -2132,7 +2132,15 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const [analysis, setAnalysis] = useState("");
    const [analysisLoading, setAnalysisLoading] = useState(false);
    const [analysisGenerated, setAnalysisGenerated] = useState(false);
+   const [analysisModalOpen, setAnalysisModalOpen] = useState(false);
    const analysisRef = useRef<HTMLDivElement>(null);
+
+   useEffect(() => {
+     if (!analysisModalOpen) return;
+     const handleEscape = (e: KeyboardEvent) => { if (e.key === "Escape") setAnalysisModalOpen(false); };
+     document.addEventListener("keydown", handleEscape);
+     return () => document.removeEventListener("keydown", handleEscape);
+   }, [analysisModalOpen]);
 
    const { data: userPositions = [] } = useQuery({
      queryKey: ["/api/positions"],
@@ -2146,6 +2154,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
 
    const generateAnalysis = useCallback(async () => {
      if (!marketId || analysisLoading) return;
+     setAnalysisModalOpen(true);
      setAnalysis("");
      setAnalysisLoading(true);
      setAnalysisGenerated(false);
@@ -2505,7 +2514,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                       <span className="font-medium">Market Description</span>
                     </div>
                     <button 
-                      onClick={() => setBottomTab("Analysis")} 
+                      onClick={() => setBottomTab("Positions")} 
                       className="text-[10px] text-white/20 hover:text-white/50 transition-colors"
                       style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                     >Close</button>
@@ -2529,7 +2538,12 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                        <button 
                           key={tab} 
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
-                          onClick={() => setBottomTab(tab)}
+                          onClick={() => {
+                            setBottomTab(tab);
+                            if (tab === "Analysis" && (analysisGenerated || analysis)) {
+                              setAnalysisModalOpen(true);
+                            }
+                          }}
                           className={cn(
                              "py-3 text-xs font-medium transition-colors border-b-2",
                              bottomTab === tab ? "text-white/80 border-white/40" : "text-white/20 border-transparent hover:text-white/50"
@@ -2543,52 +2557,42 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  
                  <div className="flex-1 overflow-auto p-5">
                     {bottomTab === "Analysis" && (
-                      <div className="space-y-3">
-                        {!analysisGenerated && !analysisLoading && (
-                          <div className="flex flex-col items-center justify-center py-8 gap-4">
-                            <div className="text-center space-y-2">
-                              <p className="text-xs text-white/35" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                Generate a neutral pricing analysis using live FPL stats, league standings, and team data.
-                              </p>
-                            </div>
-                            <button
-                              data-testid="button-generate-analysis"
-                              onClick={generateAnalysis}
-                              className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-xl text-xs font-medium transition-colors"
-                              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-                            >
+                      <div className="flex flex-col items-center justify-center py-8 gap-4">
+                        <div className="text-center space-y-2">
+                          <p className="text-xs text-white/35" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                            {analysisGenerated ? "Analysis ready — click below to view." : "Deep market analysis with pricing assessment, scenarios, and trade strategy."}
+                          </p>
+                        </div>
+                        <button
+                          data-testid="button-generate-analysis"
+                          onClick={() => {
+                            if (analysisGenerated || analysis) {
+                              setAnalysisModalOpen(true);
+                            } else {
+                              generateAnalysis();
+                            }
+                          }}
+                          disabled={analysisLoading}
+                          className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
+                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                        >
+                          {analysisLoading ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              Analyzing...
+                            </>
+                          ) : analysisGenerated ? (
+                            <>
                               <Zap className="w-3.5 h-3.5" />
-                              Generate Analysis
-                            </button>
-                          </div>
-                        )}
-                        {analysisLoading && !analysis && (
-                          <div className="flex items-center gap-2 py-6 justify-center">
-                            <Loader2 className="w-4 h-4 text-emerald-500 animate-spin" />
-                            <span className="text-xs text-white/30">Analyzing market data...</span>
-                          </div>
-                        )}
-                        {analysis && (
-                          <div ref={analysisRef} className="space-y-2">
-                            <div className="text-xs text-white/50 leading-relaxed prose prose-invert prose-xs max-w-none [&_h2]:text-[11px] [&_h2]:text-white/90 [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-[11px] [&_h3]:text-white/90 [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_p]:text-xs [&_p]:text-white/50 [&_p]:leading-relaxed [&_p]:mb-2 [&_ul]:text-xs [&_ul]:text-white/50 [&_li]:text-xs [&_strong]:text-white/90 [&_hr]:border-white/[0.04] [&_hr]:my-3">
-                              <ReactMarkdown>{analysis}</ReactMarkdown>
-                            </div>
-                            {(analysisGenerated || (!analysisLoading && analysis)) && (
-                              <div className="flex items-center justify-between pt-3 border-t border-white/[0.04]">
-                                <span className="text-[9px] text-white/15 font-mono">{analysisGenerated ? "Based on live FPL + Polymarket data" : ""}</span>
-                                <button
-                                  data-testid="button-regenerate-analysis"
-                                  onClick={generateAnalysis}
-                                  className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-white/25 hover:text-white/70 bg-white/[0.03] rounded-lg hover:bg-white/[0.06] transition-colors"
-                                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-                                >
-                                  <Zap className="w-3 h-3" />
-                                  Regenerate
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
+                              View Analysis
+                            </>
+                          ) : (
+                            <>
+                              <Zap className="w-3.5 h-3.5" />
+                              Scout Agent Analysis
+                            </>
+                          )}
+                        </button>
                       </div>
                     )}
                     {bottomTab === "Resolution" && (
@@ -2651,6 +2655,84 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               <span className="text-white/10">v2.4.0</span>
            </div>
         </div>
+
+        {analysisModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8" data-testid="modal-scout-analysis">
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setAnalysisModalOpen(false)} />
+            <div className="relative w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border border-white/[0.08] bg-[#0a0f1a]/95 backdrop-blur-xl shadow-2xl shadow-black/50">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06]">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/10">
+                    <Zap className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Scout Agent Analysis</h2>
+                    <p className="text-[10px] text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.name || "Market Analysis"}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {analysisGenerated && (
+                    <button
+                      data-testid="button-regenerate-analysis"
+                      onClick={generateAnalysis}
+                      disabled={analysisLoading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] text-white/40 hover:text-white/70 bg-white/[0.04] rounded-lg hover:bg-white/[0.08] transition-colors disabled:opacity-50"
+                      style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                    >
+                      <Zap className="w-3 h-3" />
+                      Regenerate
+                    </button>
+                  )}
+                  <button
+                    data-testid="button-close-analysis"
+                    onClick={() => setAnalysisModalOpen(false)}
+                    className="flex items-center justify-center w-8 h-8 rounded-lg text-white/30 hover:text-white/70 hover:bg-white/[0.06] transition-colors"
+                  >
+                    <span className="text-lg leading-none">&times;</span>
+                  </button>
+                </div>
+              </div>
+
+              <div ref={analysisRef} className="flex-1 overflow-auto px-6 py-5">
+                {analysisLoading && !analysis && (
+                  <div className="flex flex-col items-center justify-center py-16 gap-4">
+                    <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
+                    <div className="text-center space-y-1">
+                      <p className="text-xs text-white/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Analyzing market data...</p>
+                      <p className="text-[10px] text-white/20" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Fetching standings, fixtures, player stats, and projections</p>
+                    </div>
+                  </div>
+                )}
+                {analysis && (
+                  <div className="prose prose-invert prose-sm max-w-none
+                    [&_h2]:text-sm [&_h2]:text-white/90 [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-white/[0.06]
+                    [&_h3]:text-[13px] [&_h3]:text-emerald-400/80 [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2
+                    [&_h4]:text-xs [&_h4]:text-white/70 [&_h4]:font-semibold [&_h4]:mt-3 [&_h4]:mb-1
+                    [&_p]:text-[13px] [&_p]:text-white/55 [&_p]:leading-relaxed [&_p]:mb-3
+                    [&_ul]:text-[13px] [&_ul]:text-white/55 [&_ul]:leading-relaxed [&_ul]:mb-3 [&_ul]:space-y-1
+                    [&_ol]:text-[13px] [&_ol]:text-white/55 [&_ol]:leading-relaxed [&_ol]:mb-3 [&_ol]:space-y-1
+                    [&_li]:text-[13px] [&_li]:text-white/55 [&_li]:leading-relaxed
+                    [&_strong]:text-white/90 [&_strong]:font-semibold
+                    [&_hr]:border-white/[0.06] [&_hr]:my-4
+                    [&_code]:text-emerald-400/70 [&_code]:text-xs [&_code]:bg-white/[0.04] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded
+                  " style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <ReactMarkdown>{analysis.replace(/---INTENT---[\s\S]*?---END_INTENT---/g, "").trim()}</ReactMarkdown>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between px-6 py-3 border-t border-white/[0.06]">
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/60"></div>
+                  <span className="text-[10px] text-white/20 font-mono">
+                    {analysisLoading ? "Streaming..." : analysisGenerated ? "Based on live FPL + Polymarket data" : ""}
+                  </span>
+                </div>
+                <span className="text-[10px] text-white/10 font-mono">Scout v2.4</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
    );
 }
