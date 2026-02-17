@@ -1958,7 +1958,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                       <div className="flex items-center justify-center h-full text-white/25 text-sm animate-pulse" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading price history...</div>
                     ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                       <AreaChart data={chartData} margin={{ top: 60, right: 10, left: 0, bottom: 0 }}>
+                       <AreaChart data={chartData} margin={{ top: 60, right: 10, left: 5, bottom: 0 }}>
                           <defs>
                             <linearGradient id={chartGradientId} x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={mainLineColor} stopOpacity={0.15} />
@@ -1969,7 +1969,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           <CartesianGrid stroke="rgba(255,255,255,0.02)" vertical={false} horizontal={true} strokeDasharray="" />
                           <XAxis 
                              dataKey="label" 
-                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.15)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
+                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.45)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
                              axisLine={false} 
                              tickLine={false}
                              interval={Math.floor(chartData.length / 6)}
@@ -1977,8 +1977,8 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           />
                           <YAxis 
                              domain={['auto', 'auto']} 
-                             orientation="right" 
-                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.15)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
+                             orientation="left" 
+                             tick={{fontSize: 9, fill: 'rgba(255,255,255,0.45)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
                              axisLine={false} 
                              tickLine={false}
                              width={40}
