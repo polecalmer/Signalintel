@@ -1929,21 +1929,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           >{tf}</button>
                        ))}
                     </div>
-                    <div className="flex items-center gap-0.5 bg-white/[0.03] rounded-lg p-0.5 shrink-0">
-                       <button 
-                          data-testid="button-chart-yes"
-                          onClick={() => setChartMode("YES")}
-                          className={cn("px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-all rounded-md", chartMode === "YES" ? "bg-emerald-500/15 text-emerald-400" : "text-white/25 hover:text-white/70")}
-                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-                       >YES</button>
-                       <button 
-                          data-testid="button-chart-no"
-                          onClick={() => setChartMode("NO")}
-                          className={cn("px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-all rounded-md", chartMode === "NO" ? "bg-rose-500/15 text-rose-400" : "text-white/25 hover:text-white/70")}
-                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-                       >NO</button>
-                    </div>
-                    <div className="hidden sm:flex items-center gap-1 shrink-0">
+                     <div className="hidden sm:flex items-center gap-1 shrink-0">
                        <button className="flex items-center gap-1.5 px-2.5 py-1 hover:bg-white/[0.04] rounded-lg text-white/20 hover:text-white/60 text-[11px] font-medium transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} onClick={() => { toast({ title: "Chart Indicators", description: "Technical indicators such as SMA, VWAP, and Bollinger Bands are not yet available." }); }}>
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
@@ -1963,7 +1949,6 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  <div className="flex-1 relative px-3 sm:px-5 pb-2">
                     <div className="absolute top-3 left-5 sm:left-7 z-10">
                        <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-black text-white/90 tabular-nums tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{currentPrice}%</span>
                           <span className={cn("text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded-md", isPositive ? "text-emerald-400 bg-emerald-500/10" : "text-rose-400 bg-rose-500/10")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{changePct}</span>
                        </div>
                        {siblingMarkets.length > 0 && (
@@ -1990,8 +1975,11 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                        <div className="text-lg sm:text-xl font-black uppercase tracking-wide leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${clubColor}cc` }}>
                          {market?.name || "..."}
                        </div>
+                       <div className="text-2xl sm:text-3xl font-black tabular-nums mt-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${clubColor}` }}>
+                         {currentPrice}%
+                       </div>
                        {market?.category && (
-                         <div className="text-[9px] font-medium text-white/15 uppercase tracking-wider mt-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                         <div className="text-[9px] font-medium text-white/15 uppercase tracking-wider mt-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                            {market.category}
                          </div>
                        )}
