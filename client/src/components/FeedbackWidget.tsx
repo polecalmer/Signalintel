@@ -149,15 +149,15 @@ export function FeedbackWidget() {
       <button
         onClick={() => setOpen(!open)}
         className={cn(
-          "w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-lg shadow-black/20",
+          "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
           open
-            ? "bg-white/[0.1] text-white/60"
-            : "bg-white/[0.04] hover:bg-white/[0.08] text-white/30 hover:text-white/50"
+            ? "bg-white/[0.08] text-white/50"
+            : "bg-transparent hover:bg-white/[0.04] text-white/20 hover:text-white/35"
         )}
         data-testid="button-feedback-toggle"
         title="Send feedback"
       >
-        <MessageCircle className="w-4 h-4" />
+        <MessageCircle className="w-3.5 h-3.5" />
       </button>
     </div>
   );
