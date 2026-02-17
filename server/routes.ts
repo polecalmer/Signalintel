@@ -473,7 +473,7 @@ OUTPUT FORMAT (strict — no deviations):
     return undefined;
   }
 
-  async function proxyTransparent(
+  async function proxyWithBuilderSigning(
     upstreamBase: string,
     req: any,
     res: any,
@@ -483,9 +483,7 @@ OUTPUT FORMAT (strict — no deviations):
     const targetUrl = `${upstreamBase}${upstreamPath}`;
     const method = req.method;
 
-    const headers: Record<string, string> = {
-      ...collectClientHeaders(req),
-    };
+    const headers: Record<string, string> = {};
     const ct = req.headers["content-type"];
     if (ct) headers["content-type"] = ct;
     else if (method !== "GET" && method !== "HEAD") headers["content-type"] = "application/json";
@@ -493,6 +491,13 @@ OUTPUT FORMAT (strict — no deviations):
     let bodyStr: string | undefined;
     if (method !== "GET" && method !== "HEAD") {
       bodyStr = getRawBody(req);
+    }
+
+    if (validateBuilderEnv()) {
+      const pathOnly = upstreamPath.split("?")[0];
+      const builderHeaders = createBuilderHeaders(method, pathOnly, bodyStr);
+      Object.assign(headers, builderHeaders);
+      console.log(`[${label}] Signed ${method} ${pathOnly} (body: ${bodyStr ? bodyStr.length : 0} bytes, rawBody: ${req.rawBody ? "yes" : "no"}, ts: ${builderHeaders.POLY_BUILDER_TIMESTAMP})`);
     }
 
     console.log(`[${label}] ${method} ${targetUrl}${bodyStr ? ` (body: ${bodyStr.length} bytes)` : " (no body)"}`);
@@ -525,7 +530,7 @@ OUTPUT FORMAT (strict — no deviations):
   }
 
   app.use("/api/polymarket/relay", async (req: any, res, next) => {
-    await proxyTransparent(
+    await proxyWithBuilderSigning(
       "https://relayer-v2.polymarket.com",
       req, res,
       "polymarket-relay-proxy",
@@ -533,7 +538,7 @@ OUTPUT FORMAT (strict — no deviations):
   });
 
   app.use("/api/polymarket/clob", async (req: any, res, next) => {
-    await proxyTransparent(
+    await proxyWithBuilderSigning(
       "https://clob.polymarket.com",
       req, res,
       "polymarket-clob-proxy",
