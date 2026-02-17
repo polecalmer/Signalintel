@@ -784,50 +784,16 @@ function TradePanel({ market }: { market?: any }) {
 
       <div className="px-3 pb-3 flex flex-col gap-2.5 flex-1">
         {safeAddress && (
-          <div className="bg-blue-500/[0.08] border border-blue-500/20 rounded-lg p-3 space-y-2.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-            <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-full bg-blue-500/20 flex items-center justify-center shrink-0">
-                <Wallet className="w-3 h-3 text-blue-400" />
-              </div>
-              <span className="text-[11px] font-semibold text-blue-300">Fund Your Trading Wallet</span>
-            </div>
-            <p className="text-[10px] text-white/50 leading-relaxed">
-              Send <span className="text-white/80 font-medium">USDC</span> on the <span className="text-purple-400 font-medium">Polygon</span> network to your Safe wallet to start trading:
-            </p>
-            <div className="flex items-center gap-1.5">
-              <div className="flex-1 bg-black/30 rounded-md px-2.5 py-1.5 font-mono text-[10px] text-white/70 truncate select-all" data-testid="text-safe-address">
-                {safeAddress}
-              </div>
-              <button
-                data-testid="button-copy-address"
-                onClick={copyAddress}
-                className="h-7 px-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-md text-[10px] text-white/60 hover:text-white/90 transition-colors shrink-0 flex items-center gap-1"
-              >
-                {copied ? (
-                  <><Check className="w-3 h-3 text-emerald-400" /> Copied</>
-                ) : (
-                  <><Copy className="w-3 h-3" /> Copy</>
-                )}
-              </button>
-            </div>
-            <div className="space-y-1 pt-0.5">
-              <div className="flex items-start gap-1.5">
-                <span className="text-[9px] text-blue-400/60 shrink-0 mt-0.5">1.</span>
-                <span className="text-[9px] text-white/40">Buy USDC on an exchange (Coinbase, Binance, etc.)</span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <span className="text-[9px] text-blue-400/60 shrink-0 mt-0.5">2.</span>
-                <span className="text-[9px] text-white/40">Withdraw USDC to the address above using <span className="text-purple-400">Polygon</span> network</span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <span className="text-[9px] text-blue-400/60 shrink-0 mt-0.5">3.</span>
-                <span className="text-[9px] text-white/40">Once USDC arrives, you can place trades here</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 pt-0.5">
-              <AlertTriangle className="w-3 h-3 text-amber-400/60 shrink-0" />
-              <span className="text-[9px] text-amber-400/50">Only send USDC on Polygon. Other tokens or networks will be lost.</span>
-            </div>
+          <div className="flex items-center gap-1.5 bg-white/[0.02] rounded-md px-2 py-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+            <Wallet className="w-3 h-3 text-white/20 shrink-0" />
+            <span className="font-mono text-[9px] text-white/40 truncate flex-1 select-all" data-testid="text-safe-address">{safeAddress}</span>
+            <button
+              data-testid="button-copy-address"
+              onClick={copyAddress}
+              className="text-[9px] text-white/30 hover:text-white/70 transition-colors shrink-0 flex items-center gap-0.5"
+            >
+              {copied ? <><Check className="w-2.5 h-2.5 text-emerald-400" /><span className="text-emerald-400">Copied</span></> : <><Copy className="w-2.5 h-2.5" />Copy</>}
+            </button>
           </div>
         )}
 
