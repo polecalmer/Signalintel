@@ -206,10 +206,10 @@ export default function LandingPage() {
                 fontFamily: sansFont,
                 letterSpacing: "0.05em",
                 textTransform: "uppercase" as const,
-                background: "linear-gradient(135deg, rgba(29,78,216,0.9), rgba(37,99,235,0.9))",
-                borderRadius: "16px",
+                background: "linear-gradient(135deg, #1e3a8a, #1d4ed8)",
+                borderRadius: "8px",
                 color: "white",
-                border: "1px solid rgba(29,78,216,0.3)",
+                border: "none",
                 cursor: "pointer",
               }}
               data-testid="button-create-wallet"
