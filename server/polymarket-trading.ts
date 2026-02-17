@@ -1,4 +1,4 @@
-import { buildHmacSignature, type BuilderApiKeyCreds } from "@polymarket/builder-signing-sdk";
+import { BuilderSigner, type BuilderApiKeyCreds } from "@polymarket/builder-signing-sdk";
 import { storage } from "./storage";
 
 const BUILDER_CREDENTIALS: BuilderApiKeyCreds = {
@@ -6,6 +6,15 @@ const BUILDER_CREDENTIALS: BuilderApiKeyCreds = {
   secret: process.env.POLYMARKET_BUILDER_SECRET || "",
   passphrase: process.env.POLYMARKET_BUILDER_PASSPHRASE || "",
 };
+
+let builderSigner: BuilderSigner | null = null;
+
+function getBuilderSigner(): BuilderSigner {
+  if (!builderSigner) {
+    builderSigner = new BuilderSigner(BUILDER_CREDENTIALS);
+  }
+  return builderSigner;
+}
 
 export function validateBuilderEnv(): boolean {
   return !!(
@@ -16,27 +25,20 @@ export function validateBuilderEnv(): boolean {
   );
 }
 
-export function signBuilderRequest(method: string, path: string, body?: string) {
+export function createBuilderHeaders(method: string, path: string, body?: any, timestamp?: number) {
   if (!BUILDER_CREDENTIALS.key || !BUILDER_CREDENTIALS.secret || !BUILDER_CREDENTIALS.passphrase) {
     throw new Error("Builder credentials not configured");
   }
 
-  const sigTimestamp = Date.now().toString();
+  const signer = getBuilderSigner();
 
-  const signature = buildHmacSignature(
-    BUILDER_CREDENTIALS.secret,
-    parseInt(sigTimestamp),
-    method,
-    path,
-    body,
-  );
+  let bodyStr: string | undefined;
+  if (body !== undefined && body !== null) {
+    bodyStr = typeof body === "string" ? body : JSON.stringify(body);
+  }
 
-  return {
-    POLY_BUILDER_SIGNATURE: signature,
-    POLY_BUILDER_TIMESTAMP: sigTimestamp,
-    POLY_BUILDER_API_KEY: BUILDER_CREDENTIALS.key,
-    POLY_BUILDER_PASSPHRASE: BUILDER_CREDENTIALS.passphrase,
-  };
+  const headers = signer.createBuilderHeaderPayload(method, path, bodyStr, timestamp);
+  return headers;
 }
 
 export async function getAccountStatus(userId: string) {
