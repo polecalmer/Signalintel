@@ -730,9 +730,9 @@ function TradePanel({ market }: { market?: any }) {
                     disabled={loading}
                     onClick={() => {
                       clearError();
-                      if (step.key === "deploy") deploySafe();
-                      else if (step.key === "credentials") deriveCredentials();
-                      else if (step.key === "approve") setApprovals();
+                      if (step.key === "deploy") deploySafe().catch(() => {});
+                      else if (step.key === "credentials") deriveCredentials().catch(() => {});
+                      else if (step.key === "approve") setApprovals().catch(() => {});
                     }}
                     className="h-7 px-3 text-[10px] font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-1.5 shrink-0"
                   >
