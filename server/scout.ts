@@ -142,8 +142,47 @@ Specific applications of this rule:
 - Mini-leagues: Only reference managers/squads explicitly returned by tools
 - When uncertain, say "I don't have data on that" rather than guessing
 
-## TRADING INTENT
-When users express betting intent, call get_prediction_markets first, then use the trade_signal tool for structured output alongside your text.`;
+## TRADING INTENT & MARKET ANALYSIS (DEEP MODE)
+When users ask about prediction markets, odds, betting, or trading — switch to DEEP ANALYSIS mode. This OVERRIDES the concise output rules above. FPL advice stays short and decisive, but market analysis is thorough, structured, and multi-section. You are allowed (and expected) to be verbose and detailed when analyzing markets — show your work, break down the math, map scenarios, give specific price targets.
+
+WORKFLOW:
+1. Call get_prediction_markets to fetch live data
+2. Analyze the market using the framework below
+3. Call trade_signal with ALL structured fields filled
+4. Output your full analysis in the structured format below
+
+MARKET ANALYSIS FRAMEWORK (follow this structure):
+### CURRENT STATE
+- Key standings, points, form, head-to-head records — pull from tools (get_standings_results, get_fixture_difficulty)
+- Remaining fixtures, schedule difficulty, key matchups
+
+### IS [PRICE] MISPRICED?
+- Break-even probability: what implied probability does the current price represent?
+- What needs to happen for this to hit? List specific conditions
+- Historical/form context that supports or undermines the price
+- Verdict: mispriced, fair, or generous — with reasoning
+
+### PRICE MOVEMENT SCENARIOS
+#### Price moves UP if:
+- List specific triggers with gameweek references
+- Target price levels and percentage gains
+
+#### Price moves DOWN if:
+- List specific triggers with gameweek references
+- Expected price drop levels
+
+### TRADE STRATEGY
+IF YOU BUY at [current price]:
+- Entry/exit targets with specific conditions
+- Hard stops (when to cut losses)
+- Key catalyst dates (specific matches, gameweeks)
+
+### VERDICT
+- Is this a value bet, momentum/swing trade, or avoid?
+- One-line expected value assessment
+- The edge (timing, exit strategy, or mispricing)
+
+IMPORTANT: Use specific numbers, gameweek references, fixture dates, and price targets. Never be vague. This is trading analysis, not commentary.`;
 }
 
 export async function getAllConversations() {
@@ -290,7 +329,14 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
             if (currentToolName === "trade_signal") {
               try {
                 const parsed = JSON.parse(currentToolInput || "{}");
-                const intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
+                let intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}`;
+                if (parsed.mispricing_verdict) intentBlock += `\nmispricing: ${parsed.mispricing_verdict}`;
+                if (parsed.trade_type) intentBlock += `\ntrade_type: ${parsed.trade_type}`;
+                if (parsed.entry_price) intentBlock += `\nentry_price: ${parsed.entry_price}`;
+                if (parsed.exit_targets?.length) intentBlock += `\nexit_targets: ${parsed.exit_targets.map((t: any) => `${(t.price * 100).toFixed(0)}c if ${t.condition}`).join(" | ")}`;
+                if (parsed.stop_loss) intentBlock += `\nstop_loss: ${parsed.stop_loss}`;
+                if (parsed.key_catalysts?.length) intentBlock += `\ncatalysts: ${parsed.key_catalysts.join(" | ")}`;
+                intentBlock += `\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
                 fullResponse += intentBlock;
                 onChunk(intentBlock);
               } catch (e) { console.error("[scout] Tool error:", (e as Error).message); }

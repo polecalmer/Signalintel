@@ -269,20 +269,34 @@ export const scoutToolDefinitions = [
   },
   {
     name: "trade_signal" as const,
-    description: "Output a structured trade recommendation when the user asks about prediction markets or expresses trading/betting intent. Include the market_id from the [ID:xxx] prefix in the market data.",
+    description: "Output a structured trade recommendation when the user asks about prediction markets or expresses trading/betting intent. Fill ALL fields for deep analysis. Include the market_id from the [ID:xxx] prefix in the market data.",
     input_schema: {
       type: "object" as const,
       properties: {
-        type: { type: "string" as const, enum: ["BUY_YES", "BUY_NO", "SELL", "HEDGE", "COMPARE"], description: "Type of trade signal" },
+        type: { type: "string" as const, enum: ["BUY_YES", "BUY_NO", "SELL", "HEDGE", "COMPARE", "AVOID"], description: "Type of trade signal" },
         market: { type: "string" as const, description: "Exact market name" },
         market_id: { type: "string" as const, description: "The market ID from context" },
         yes_price: { type: "number" as const, description: "Current YES price as decimal" },
         no_price: { type: "number" as const, description: "Current NO price as decimal" },
         confidence: { type: "string" as const, enum: ["LOW", "MEDIUM", "HIGH"], description: "Confidence level" },
-        edge: { type: "string" as const, description: "Estimated edge percentage" },
-        reasoning: { type: "string" as const, description: "One-line reasoning" },
+        edge: { type: "string" as const, description: "Estimated edge as percentage or description" },
+        mispricing_verdict: { type: "string" as const, enum: ["MISPRICED", "FAIR", "GENEROUS"], description: "Whether the current price is mispriced, fair, or generous relative to true probability" },
+        trade_type: { type: "string" as const, enum: ["VALUE_BET", "MOMENTUM_SWING", "HEDGE", "AVOID"], description: "Classification of the trade opportunity" },
+        entry_price: { type: "number" as const, description: "Recommended entry price as decimal" },
+        exit_targets: {
+          type: "array" as const,
+          items: { type: "object" as const, properties: { price: { type: "number" as const }, condition: { type: "string" as const } }, required: ["price", "condition"] },
+          description: "Exit price targets with conditions (e.g. sell at 0.38 if X happens)"
+        },
+        stop_loss: { type: "string" as const, description: "Hard stop / cut condition with price level" },
+        key_catalysts: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Specific events/dates that will move the price (e.g. 'GW34 Arsenal vs City')"
+        },
+        reasoning: { type: "string" as const, description: "Full verdict summary — expected value assessment, what the edge is, and final recommendation" },
       },
-      required: ["type", "market", "market_id", "confidence", "edge", "reasoning"],
+      required: ["type", "market", "market_id", "confidence", "edge", "mispricing_verdict", "trade_type", "entry_price", "exit_targets", "stop_loss", "key_catalysts", "reasoning"],
     },
   },
 ];
