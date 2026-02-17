@@ -28,6 +28,7 @@ import {
   Lock,
   Swords,
   Calendar,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import mispricingTitleImg from "@/assets/images/mispricing-title.png";
@@ -1446,7 +1447,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const { toast } = useToast();
    const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
-   const [bottomTab, setBottomTab] = useState("Description");
+   const [bottomTab, setBottomTab] = useState("Analysis");
    const [analysis, setAnalysis] = useState("");
    const [analysisLoading, setAnalysisLoading] = useState(false);
    const [analysisGenerated, setAnalysisGenerated] = useState(false);
@@ -1717,6 +1718,15 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           <Activity className="w-3.5 h-3.5" />
                           <span>Indicators</span>
                        </button>
+                       <button 
+                          data-testid="button-chart-description"
+                          className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors", bottomTab === "Description" ? "bg-white/[0.06] text-white/70" : "hover:bg-white/[0.04] text-white/20 hover:text-white/60")}
+                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                          onClick={() => setBottomTab(bottomTab === "Description" ? "Analysis" : "Description")}
+                       >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Description</span>
+                       </button>
                     </div>
                  </div>
 
@@ -1823,9 +1833,35 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  </div>
               </div>
 
+              {bottomTab === "Description" && (
+                <div className="flex-[2] flex flex-col min-h-0">
+                  <div className="flex items-center justify-between px-5 py-2">
+                    <div className="flex items-center gap-2 text-xs text-white/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      <FileText className="w-3.5 h-3.5" />
+                      <span className="font-medium">Market Description</span>
+                    </div>
+                    <button 
+                      onClick={() => setBottomTab("Analysis")} 
+                      className="text-[10px] text-white/20 hover:text-white/50 transition-colors"
+                      style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                    >Close</button>
+                  </div>
+                  <div className="flex-1 overflow-auto px-5 pb-3">
+                    <div className="flex items-center gap-4 text-xs text-white/25 pb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      <span>Volume: <span className="text-white/70 font-semibold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
+                      <span>End: <span className="text-white/70 font-semibold tabular-nums">{market?.end_date || "--"}</span></span>
+                      <span>Event: <span className="text-white/70 font-semibold">{market?.event_title || "--"}</span></span>
+                    </div>
+                    <p className="text-xs text-white/40 leading-relaxed whitespace-pre-wrap" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      {market?.description || "No description available."}
+                    </p>
+                  </div>
+                </div>
+              )}
+              {bottomTab !== "Description" && (
               <div className="flex-[2] flex flex-col min-h-0">
                  <div className="flex px-5 gap-6">
-                    {["Description", "Analysis", "Resolution", "Related Markets"].map((tab) => (
+                    {["Analysis", "Resolution"].map((tab) => (
                        <button 
                           key={tab} 
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
@@ -1842,18 +1878,6 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  </div>
                  
                  <div className="flex-1 overflow-auto p-5">
-                    {bottomTab === "Description" && (
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-4 text-xs text-white/25 pb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                           <span>Volume: <span className="text-white/70 font-semibold tabular-nums">{market ? formatVolumeDisplay(market.volume) : "--"}</span></span>
-                           <span>End: <span className="text-white/70 font-semibold tabular-nums">{market?.end_date || "--"}</span></span>
-                           <span>Event: <span className="text-white/70 font-semibold">{market?.event_title || "--"}</span></span>
-                        </div>
-                        <p className="text-xs text-white/40 leading-relaxed whitespace-pre-wrap" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                          {market?.description || "No description available."}
-                        </p>
-                      </div>
-                    )}
                     {bottomTab === "Analysis" && (
                       <div className="space-y-3">
                         {!analysisGenerated && !analysisLoading && (
@@ -1904,18 +1928,25 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                       </div>
                     )}
                     {bottomTab === "Resolution" && (
-                      <div className="space-y-3">
-                        <p className="text-xs text-white/40 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                          This market resolves based on official results. Resolution details are included in the market description above.
-                        </p>
-                        <div className="grid grid-cols-2 gap-3 mt-4">
+                      <div className="space-y-4">
+                        <div className="bg-white/[0.03] rounded-lg p-4">
+                          <div className="text-[10px] text-white/20 mb-2 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Resolution Criteria</div>
+                          <p className="text-xs text-white/50 leading-relaxed whitespace-pre-wrap" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                            {market?.description || "Resolution details not available."}
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-3">
                           <div className="bg-white/[0.03] rounded-lg p-3">
                             <div className="text-[10px] text-white/20 mb-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Outcomes</div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-1.5">
                               {market?.outcomes?.map((o: string, i: number) => (
                                 <span key={i} className={cn("text-xs font-medium px-2 py-1 rounded-md", i === 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{o}</span>
                               )) || <span className="text-xs text-white/30">--</span>}
                             </div>
+                          </div>
+                          <div className="bg-white/[0.03] rounded-lg p-3">
+                            <div className="text-[10px] text-white/20 mb-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>End Date</div>
+                            <span className="text-xs text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.end_date || "--"}</span>
                           </div>
                           <div className="bg-white/[0.03] rounded-lg p-3">
                             <div className="text-[10px] text-white/20 mb-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Source</div>
@@ -1924,13 +1955,9 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                         </div>
                       </div>
                     )}
-                    {bottomTab === "Related Markets" && (
-                      <div className="text-xs text-white/50">
-                        <p>Other markets in: <span className="text-white/80 font-bold">{market?.event_title || "--"}</span></p>
-                      </div>
-                    )}
                  </div>
               </div>
+              )}
            </div>
 
            <div className="flex shrink-0 w-full lg:w-[300px] bg-white/[0.015]">
