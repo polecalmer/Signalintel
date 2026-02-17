@@ -421,7 +421,7 @@ export async function fetchPriceHistory(
       "1d": 120,
       "1w": 200,
       "1m": 300,
-      "all": 500,
+      "all": 2000,
     };
     const fidelity = fidelityMap[clobInterval] || 120;
     const url = `https://clob.polymarket.com/prices-history?market=${tokenId}&interval=${clobInterval}&fidelity=${fidelity}`;
