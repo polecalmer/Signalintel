@@ -355,9 +355,17 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.get("/api/polymarket/account-status", isAuthenticated, async (req, res) => {
+  async function resolveUserId(privyId: string | undefined): Promise<string | null> {
+    if (!privyId) return null;
+    const user = await authStorage.getUserByPrivyId(privyId);
+    return user?.id || null;
+  }
+
+  app.get("/api/polymarket/account-status", async (req, res) => {
     try {
-      const userId = (req.session as any).userId as string;
+      const privyId = req.query.privyId as string;
+      const userId = await resolveUserId(privyId);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
       const status = await getAccountStatus(userId);
       res.json(status);
     } catch (error: any) {
@@ -366,10 +374,11 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.post("/api/polymarket/save-safe", isAuthenticated, async (req, res) => {
+  app.post("/api/polymarket/save-safe", async (req, res) => {
     try {
-      const userId = (req.session as any).userId as string;
-      const { eoaAddress, safeAddress } = req.body;
+      const { privyId, eoaAddress, safeAddress } = req.body;
+      const userId = await resolveUserId(privyId);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
       if (!eoaAddress || !safeAddress) {
         return res.status(400).json({ error: "Missing eoaAddress or safeAddress" });
       }
@@ -381,10 +390,11 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.post("/api/polymarket/save-credentials", isAuthenticated, async (req, res) => {
+  app.post("/api/polymarket/save-credentials", async (req, res) => {
     try {
-      const userId = (req.session as any).userId as string;
-      const { apiKey, apiSecret, apiPassphrase } = req.body;
+      const { privyId, apiKey, apiSecret, apiPassphrase } = req.body;
+      const userId = await resolveUserId(privyId);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
       if (!apiKey || !apiSecret || !apiPassphrase) {
         return res.status(400).json({ error: "Missing API credentials" });
       }
@@ -396,9 +406,11 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.get("/api/polymarket/credentials", isAuthenticated, async (req, res) => {
+  app.get("/api/polymarket/credentials", async (req, res) => {
     try {
-      const userId = (req.session as any).userId as string;
+      const privyId = req.query.privyId as string;
+      const userId = await resolveUserId(privyId);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
       const creds = await getStoredCredentials(userId);
       if (!creds) return res.json({ hasCredentials: false });
       res.json({ hasCredentials: true, ...creds });
@@ -408,9 +420,11 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.post("/api/polymarket/mark-approvals", isAuthenticated, async (req, res) => {
+  app.post("/api/polymarket/mark-approvals", async (req, res) => {
     try {
-      const userId = (req.session as any).userId as string;
+      const { privyId } = req.body;
+      const userId = await resolveUserId(privyId);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
       await markApprovalsComplete(userId);
       res.json({ success: true });
     } catch (error: any) {

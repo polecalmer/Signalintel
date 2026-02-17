@@ -25,6 +25,7 @@ export function usePolymarketTrading() {
 
   const wallet = wallets.find((w) => w.address === user?.wallet?.address);
   const eoaAddress = authenticated && wallet ? wallet.address : undefined;
+  const privyId = user?.id;
 
   const { data: config } = useQuery({
     queryKey: ["/api/polymarket/config"],
@@ -35,13 +36,14 @@ export function usePolymarketTrading() {
   });
 
   const { data: accountStatus, refetch: refetchStatus } = useQuery({
-    queryKey: ["/api/polymarket/account-status"],
+    queryKey: ["/api/polymarket/account-status", privyId],
     queryFn: async () => {
-      const res = await fetch("/api/polymarket/account-status");
+      if (!privyId) return null;
+      const res = await fetch(`/api/polymarket/account-status?privyId=${encodeURIComponent(privyId)}`);
       if (!res.ok) return null;
       return res.json();
     },
-    enabled: authenticated,
+    enabled: authenticated && !!privyId,
   });
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export function usePolymarketTrading() {
       await fetch("/api/polymarket/save-safe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eoaAddress, safeAddress: result.proxyAddress }),
+        body: JSON.stringify({ privyId, eoaAddress, safeAddress: result.proxyAddress }),
       });
 
       await refetchStatus();
@@ -135,6 +137,7 @@ export function usePolymarketTrading() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          privyId,
           apiKey: creds.key,
           apiSecret: creds.secret,
           apiPassphrase: creds.passphrase,
@@ -209,7 +212,11 @@ export function usePolymarketTrading() {
       const response = await relayClient.execute(txns, "Token approvals");
       await response.wait();
 
-      await fetch("/api/polymarket/mark-approvals", { method: "POST" });
+      await fetch("/api/polymarket/mark-approvals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ privyId }),
+      });
 
       await refetchStatus();
       setSetupStep("ready");
@@ -231,7 +238,7 @@ export function usePolymarketTrading() {
     try {
       if (!accountStatus?.safeAddress) throw new Error("Trading wallet not set up");
 
-      const credsRes = await fetch("/api/polymarket/credentials");
+      const credsRes = await fetch(`/api/polymarket/credentials?privyId=${encodeURIComponent(privyId!)}`);
       const credsData = await credsRes.json();
       if (!credsData.hasCredentials) throw new Error("No trading credentials");
 
