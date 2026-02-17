@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { usePrivy, useWallets } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -9,6 +9,33 @@ export interface TradingSession {
 }
 
 export type SetupStep = "connect" | "deploy" | "credentials" | "approve" | "ready";
+
+export interface OpenOrder {
+  id: string;
+  market: string;
+  asset_id: string;
+  side: string;
+  price: string;
+  original_size: string;
+  size_matched: string;
+  status: string;
+  created_at: number;
+  outcome?: string;
+  title?: string;
+}
+
+export interface TradeRecord {
+  id: string;
+  market: string;
+  asset_id: string;
+  side: string;
+  price: string;
+  size: string;
+  status: string;
+  match_time: number;
+  outcome?: string;
+  title?: string;
+}
 
 const RELAYER_URL = "/api/polymarket/relay";
 const CLOB_API_URL = "/api/polymarket/clob";
@@ -73,6 +100,25 @@ export function usePolymarketTrading() {
     const ethersProvider = new providers.Web3Provider(provider as any);
     return ethersProvider.getSigner();
   }, [wallet]);
+
+  const getClobClient = useCallback(async () => {
+    if (!accountStatus?.safeAddress) throw new Error("Trading wallet not set up");
+    const credsRes = await fetch(`/api/polymarket/credentials?privyId=${encodeURIComponent(privyId!)}`);
+    const credsData = await credsRes.json();
+    if (!credsData.hasCredentials) throw new Error("No trading credentials");
+
+    const signer = await getEthersSigner();
+    const { ClobClient } = await import("@polymarket/clob-client");
+
+    return new ClobClient(
+      CLOB_API_URL,
+      POLYGON_CHAIN_ID,
+      signer,
+      { key: credsData.key, secret: credsData.secret, passphrase: credsData.passphrase },
+      2,
+      accountStatus.safeAddress,
+    );
+  }, [accountStatus, getEthersSigner, privyId]);
 
   const deploySafe = useCallback(async () => {
     if (!eoaAddress) throw new Error("No wallet");
@@ -232,27 +278,13 @@ export function usePolymarketTrading() {
     side: "BUY" | "SELL";
     price: number;
     size: number;
+    orderType?: "GTC" | "FOK" | "GTD";
   }) => {
     setLoading(true);
     setError(null);
     try {
-      if (!accountStatus?.safeAddress) throw new Error("Trading wallet not set up");
-
-      const credsRes = await fetch(`/api/polymarket/credentials?privyId=${encodeURIComponent(privyId!)}`);
-      const credsData = await credsRes.json();
-      if (!credsData.hasCredentials) throw new Error("No trading credentials");
-
-      const signer = await getEthersSigner();
-      const { ClobClient, Side, OrderType } = await import("@polymarket/clob-client");
-
-      const clobClient = new ClobClient(
-        CLOB_API_URL,
-        POLYGON_CHAIN_ID,
-        signer,
-        { key: credsData.key, secret: credsData.secret, passphrase: credsData.passphrase },
-        2,
-        accountStatus.safeAddress,
-      );
+      const clobClient = await getClobClient();
+      const { Side, OrderType } = await import("@polymarket/clob-client");
 
       const side = params.side === "BUY" ? Side.BUY : Side.SELL;
 
@@ -263,14 +295,66 @@ export function usePolymarketTrading() {
         side,
       });
 
-      const result = await clobClient.postOrder(signedOrder, OrderType.GTC);
+      const orderType = params.orderType === "FOK" ? OrderType.FOK : OrderType.GTC;
+      const result = await clobClient.postOrder(signedOrder, orderType);
+      queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
       return result;
     } catch (err: any) {
       setError(err.message || "Failed to place order");
     } finally {
       setLoading(false);
     }
-  }, [getEthersSigner, accountStatus]);
+  }, [getClobClient, queryClient]);
+
+  const fetchOpenOrders = useCallback(async (): Promise<any[]> => {
+    try {
+      const clobClient = await getClobClient();
+      const orders = await clobClient.getOpenOrders();
+      return Array.isArray(orders) ? orders : [];
+    } catch (err: any) {
+      console.error("[orders] Failed to fetch open orders:", err.message);
+      return [];
+    }
+  }, [getClobClient]);
+
+  const fetchTrades = useCallback(async (): Promise<any[]> => {
+    try {
+      const clobClient = await getClobClient();
+      const trades = await clobClient.getTrades();
+      return Array.isArray(trades) ? trades : [];
+    } catch (err: any) {
+      console.error("[orders] Failed to fetch trades:", err.message);
+      return [];
+    }
+  }, [getClobClient]);
+
+  const cancelOrder = useCallback(async (orderId: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const clobClient = await getClobClient();
+      await clobClient.cancelOrder({ orderID: orderId });
+      queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
+    } catch (err: any) {
+      setError(err.message || "Failed to cancel order");
+    } finally {
+      setLoading(false);
+    }
+  }, [getClobClient, queryClient]);
+
+  const cancelAllOrders = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const clobClient = await getClobClient();
+      await clobClient.cancelAll();
+      queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
+    } catch (err: any) {
+      setError(err.message || "Failed to cancel orders");
+    } finally {
+      setLoading(false);
+    }
+  }, [getClobClient, queryClient]);
 
   return {
     setupStep,
@@ -284,6 +368,10 @@ export function usePolymarketTrading() {
     deriveCredentials,
     setApprovals,
     placeOrder,
+    fetchOpenOrders,
+    fetchTrades,
+    cancelOrder,
+    cancelAllOrders,
     clearError: () => setError(null),
   };
 }

@@ -626,11 +626,16 @@ function MarketInfoPanel({ market }: { market: any }) {
 }
 
 function TradePanel({ market }: { market?: any }) {
-  const { setupStep, loading, error, isReady, isEnabled, eoaAddress, safeAddress, deploySafe, deriveCredentials, setApprovals, placeOrder, clearError } = usePolymarketTrading();
+  const { setupStep, loading, error, isReady, isEnabled, eoaAddress, safeAddress, deploySafe, deriveCredentials, setApprovals, placeOrder, fetchOpenOrders, fetchTrades, cancelOrder, cancelAllOrders, clearError } = usePolymarketTrading();
   const [side, setSide] = useState<"YES" | "NO">("YES");
   const [amount, setAmount] = useState("");
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [orderType, setOrderType] = useState<"GTC" | "FOK">("GTC");
+  const [activeTab, setActiveTab] = useState<"trade" | "orders" | "history">("trade");
+  const [openOrders, setOpenOrders] = useState<any[]>([]);
+  const [trades, setTrades] = useState<any[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const { toast } = useToast();
 
   const yesPrice = market?.yes_price ? market.yes_price / 100 : 0.5;
@@ -643,6 +648,24 @@ function TradePanel({ market }: { market?: any }) {
   const noTokenId = market?.clobTokenIds?.[1];
   const tokenId = side === "YES" ? yesTokenId : noTokenId;
 
+  const loadOrders = useCallback(async () => {
+    if (!isReady) return;
+    setOrdersLoading(true);
+    try {
+      const [o, t] = await Promise.all([fetchOpenOrders(), fetchTrades()]);
+      setOpenOrders(o);
+      setTrades(t);
+    } catch {} finally {
+      setOrdersLoading(false);
+    }
+  }, [isReady, fetchOpenOrders, fetchTrades]);
+
+  useEffect(() => {
+    if ((activeTab === "orders" || activeTab === "history") && isReady) {
+      loadOrders();
+    }
+  }, [activeTab, isReady]);
+
   const handleTrade = async () => {
     if (!tokenId || !amount || parseFloat(amount) <= 0 || currentPrice <= 0) return;
     const usdcAmount = parseFloat(amount);
@@ -654,13 +677,24 @@ function TradePanel({ market }: { market?: any }) {
         side: "BUY",
         price: currentPrice,
         size: parseFloat(shareSize.toFixed(2)),
+        orderType,
       });
       setOrderPlaced(true);
-      toast({ title: "Order placed", description: `${side} order for $${amount} submitted` });
+      toast({ title: "Order placed", description: `${side} ${orderType} order for $${amount} submitted` });
       setTimeout(() => setOrderPlaced(false), 3000);
       setAmount("");
     } catch {
       toast({ title: "Order failed", description: error || "Something went wrong", variant: "destructive" });
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string) => {
+    try {
+      await cancelOrder(orderId);
+      toast({ title: "Order cancelled" });
+      loadOrders();
+    } catch {
+      toast({ title: "Cancel failed", variant: "destructive" });
     }
   };
 
@@ -774,127 +808,305 @@ function TradePanel({ market }: { market?: any }) {
 
   return (
     <div className="flex-1 bg-white/[0.01] flex flex-col h-full shrink-0">
-      <div className="py-3 px-4 flex items-center justify-between">
-        <span className="text-xs font-semibold text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade</span>
+      <div className="py-2 px-3 flex items-center justify-between border-b border-white/[0.04]">
+        <div className="flex gap-0.5 p-0.5 bg-white/[0.02] rounded-md">
+          {(["trade", "orders", "history"] as const).map((tab) => (
+            <button
+              key={tab}
+              data-testid={`button-tab-${tab}`}
+              onClick={() => setActiveTab(tab)}
+              className={cn("px-2.5 py-1 text-[10px] font-medium rounded transition-all capitalize", activeTab === tab ? "bg-white/[0.08] text-white/80" : "text-white/30 hover:text-white/50")}
+              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-1">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
           <span className="text-[9px] text-emerald-400/60" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Ready</span>
         </div>
       </div>
 
-      <div className="px-3 pb-3 flex flex-col gap-2.5 flex-1">
-        {safeAddress && (
-          <div className="flex items-center gap-1.5 bg-white/[0.02] rounded-md px-2 py-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-            <Wallet className="w-3 h-3 text-white/20 shrink-0" />
-            <span className="font-mono text-[9px] text-white/40 truncate flex-1 select-all" data-testid="text-safe-address">{safeAddress}</span>
+      {activeTab === "trade" && (
+        <div className="px-3 pb-3 pt-2 flex flex-col gap-2.5 flex-1 overflow-y-auto">
+          {safeAddress && (
+            <div className="flex items-center gap-1.5 bg-white/[0.02] rounded-md px-2 py-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <Wallet className="w-3 h-3 text-white/20 shrink-0" />
+              <span className="font-mono text-[9px] text-white/40 truncate flex-1 select-all" data-testid="text-safe-address">{safeAddress}</span>
+              <button
+                data-testid="button-copy-address"
+                onClick={copyAddress}
+                className="text-[9px] text-white/30 hover:text-white/70 transition-colors shrink-0 flex items-center gap-0.5"
+              >
+                {copied ? <><Check className="w-2.5 h-2.5 text-emerald-400" /><span className="text-emerald-400">Copied</span></> : <><Copy className="w-2.5 h-2.5" />Copy</>}
+              </button>
+            </div>
+          )}
+
+          <div className="flex gap-1 p-0.5 bg-white/[0.03] rounded-lg">
             <button
-              data-testid="button-copy-address"
-              onClick={copyAddress}
-              className="text-[9px] text-white/30 hover:text-white/70 transition-colors shrink-0 flex items-center gap-0.5"
+              data-testid="button-trade-yes"
+              onClick={() => setSide("YES")}
+              className={cn("flex-1 h-8 rounded-md text-xs font-bold transition-all", side === "YES" ? "bg-emerald-500/20 text-emerald-400" : "text-white/30 hover:text-white/50")}
+              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
             >
-              {copied ? <><Check className="w-2.5 h-2.5 text-emerald-400" /><span className="text-emerald-400">Copied</span></> : <><Copy className="w-2.5 h-2.5" />Copy</>}
+              YES {market?.yes_price ? `${market.yes_price}¢` : ""}
+            </button>
+            <button
+              data-testid="button-trade-no"
+              onClick={() => setSide("NO")}
+              className={cn("flex-1 h-8 rounded-md text-xs font-bold transition-all", side === "NO" ? "bg-red-500/20 text-red-400" : "text-white/30 hover:text-white/50")}
+              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+            >
+              NO {market?.no_price ? `${market.no_price}¢` : ""}
             </button>
           </div>
-        )}
 
-        <div className="flex gap-1 p-0.5 bg-white/[0.03] rounded-lg">
-          <button
-            data-testid="button-trade-yes"
-            onClick={() => setSide("YES")}
-            className={cn("flex-1 h-8 rounded-md text-xs font-bold transition-all", side === "YES" ? "bg-emerald-500/20 text-emerald-400" : "text-white/30 hover:text-white/50")}
-            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-          >
-            YES {market?.yes_price ? `${market.yes_price}¢` : ""}
-          </button>
-          <button
-            data-testid="button-trade-no"
-            onClick={() => setSide("NO")}
-            className={cn("flex-1 h-8 rounded-md text-xs font-bold transition-all", side === "NO" ? "bg-red-500/20 text-red-400" : "text-white/30 hover:text-white/50")}
-            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-          >
-            NO {market?.no_price ? `${market.no_price}¢` : ""}
-          </button>
-        </div>
-
-        <div>
-          <label className="text-[10px] text-white/30 mb-1 block" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Amount (USDC)</label>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25 text-xs">$</span>
-            <input
-              data-testid="input-trade-amount"
-              type="number"
-              min="0"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-              className="w-full h-9 pl-7 pr-3 bg-white/[0.03] rounded-lg text-sm text-white/90 placeholder:text-white/15 outline-none focus:ring-1 focus:ring-blue-500/30 transition-all"
-              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-            />
-          </div>
-          <div className="flex gap-1.5 mt-1.5">
-            {["5", "10", "25", "50"].map((v) => (
+          <div className="flex gap-1 items-center">
+            <label className="text-[10px] text-white/30 shrink-0" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Order type</label>
+            <div className="flex gap-0.5 p-0.5 bg-white/[0.03] rounded-md flex-1">
               <button
-                key={v}
-                data-testid={`button-amount-${v}`}
-                onClick={() => setAmount(v)}
-                className="flex-1 h-6 text-[10px] bg-white/[0.03] hover:bg-white/[0.06] text-white/40 rounded transition-colors"
+                data-testid="button-order-limit"
+                onClick={() => setOrderType("GTC")}
+                className={cn("flex-1 h-6 text-[10px] font-medium rounded transition-all", orderType === "GTC" ? "bg-white/[0.08] text-white/80" : "text-white/30 hover:text-white/50")}
                 style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
               >
-                ${v}
+                Limit
               </button>
-            ))}
+              <button
+                data-testid="button-order-market"
+                onClick={() => setOrderType("FOK")}
+                className={cn("flex-1 h-6 text-[10px] font-medium rounded transition-all", orderType === "FOK" ? "bg-white/[0.08] text-white/80" : "text-white/30 hover:text-white/50")}
+                style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+              >
+                Market
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="bg-white/[0.02] rounded-lg p-2.5 space-y-1.5">
-          <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-            <span className="text-white/30">Price</span>
-            <span className="text-white/60">{(currentPrice * 100).toFixed(1)}¢</span>
+          <div>
+            <label className="text-[10px] text-white/30 mb-1 block" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Amount (USDC)</label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25 text-xs">$</span>
+              <input
+                data-testid="input-trade-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
+                className="w-full h-9 pl-7 pr-3 bg-white/[0.03] rounded-lg text-sm text-white/90 placeholder:text-white/15 outline-none focus:ring-1 focus:ring-blue-500/30 transition-all"
+                style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+              />
+            </div>
+            <div className="flex gap-1.5 mt-1.5">
+              {["5", "10", "25", "50"].map((v) => (
+                <button
+                  key={v}
+                  data-testid={`button-amount-${v}`}
+                  onClick={() => setAmount(v)}
+                  className="flex-1 h-6 text-[10px] bg-white/[0.03] hover:bg-white/[0.06] text-white/40 rounded transition-colors"
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                >
+                  ${v}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-            <span className="text-white/30">Shares</span>
-            <span className="text-white/60">{shares.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-            <span className="text-white/30">Potential return</span>
-            <span className={cn("font-medium", parseFloat(potentialReturn) > 0 ? "text-emerald-400" : "text-white/60")}>
-              +${potentialReturn}
-            </span>
-          </div>
-        </div>
 
-        <button
-          data-testid="button-place-order"
-          onClick={handleTrade}
-          disabled={loading || !tokenId || !amount || parseFloat(amount) <= 0}
-          className={cn(
-            "w-full h-10 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 mt-auto",
-            orderPlaced
-              ? "bg-emerald-500/20 text-emerald-400"
-              : side === "YES"
-                ? "bg-emerald-500 hover:bg-emerald-400 text-black disabled:opacity-30 disabled:hover:bg-emerald-500"
-                : "bg-red-500 hover:bg-red-400 text-white disabled:opacity-30 disabled:hover:bg-red-500"
+          <div className="bg-white/[0.02] rounded-lg p-2.5 space-y-1.5">
+            <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <span className="text-white/30">Type</span>
+              <span className="text-white/60">{orderType === "GTC" ? "Limit (GTC)" : "Market (FOK)"}</span>
+            </div>
+            <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <span className="text-white/30">Price</span>
+              <span className="text-white/60">{(currentPrice * 100).toFixed(1)}¢</span>
+            </div>
+            <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <span className="text-white/30">Shares</span>
+              <span className="text-white/60">{shares.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-[10px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+              <span className="text-white/30">Potential return</span>
+              <span className={cn("font-medium", parseFloat(potentialReturn) > 0 ? "text-emerald-400" : "text-white/60")}>
+                +${potentialReturn}
+              </span>
+            </div>
+          </div>
+
+          <button
+            data-testid="button-place-order"
+            onClick={handleTrade}
+            disabled={loading || !tokenId || !amount || parseFloat(amount) <= 0}
+            className={cn(
+              "w-full h-10 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 mt-auto",
+              orderPlaced
+                ? "bg-emerald-500/20 text-emerald-400"
+                : side === "YES"
+                  ? "bg-emerald-500 hover:bg-emerald-400 text-black disabled:opacity-30 disabled:hover:bg-emerald-500"
+                  : "bg-red-500 hover:bg-red-400 text-white disabled:opacity-30 disabled:hover:bg-red-500"
+            )}
+            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+          >
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            {orderPlaced ? "Order Placed ✓" : loading ? "Placing..." : `Buy ${side}`}
+          </button>
+
+          {error && (
+            <p className="text-[9px] text-red-400/70 text-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{error}</p>
           )}
-          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-        >
-          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          {orderPlaced ? "Order Placed ✓" : loading ? "Placing..." : `Buy ${side}`}
-        </button>
 
-        {error && (
-          <p className="text-[9px] text-red-400/70 text-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{error}</p>
-        )}
+          {!tokenId && market && (
+            <div className="text-center">
+              <a href={polymarketUrl} target="_blank" rel="noopener noreferrer" className="text-[9px] text-white/25 hover:text-white/40 flex items-center justify-center gap-1 transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                <ExternalLink className="w-2.5 h-2.5" />
+                Trade on Polymarket
+              </a>
+            </div>
+          )}
+        </div>
+      )}
 
-        {!tokenId && market && (
-          <div className="text-center">
-            <a href={polymarketUrl} target="_blank" rel="noopener noreferrer" className="text-[9px] text-white/25 hover:text-white/40 flex items-center justify-center gap-1 transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-              <ExternalLink className="w-2.5 h-2.5" />
-              Trade on Polymarket
-            </a>
+      {activeTab === "orders" && (
+        <div className="px-3 pb-3 pt-2 flex flex-col gap-2 flex-1 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-white/40 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Open Orders</span>
+            <div className="flex gap-1.5">
+              {openOrders.length > 0 && (
+                <button
+                  data-testid="button-cancel-all"
+                  onClick={async () => {
+                    await cancelAllOrders();
+                    toast({ title: "All orders cancelled" });
+                    loadOrders();
+                  }}
+                  disabled={loading}
+                  className="text-[9px] text-red-400/60 hover:text-red-400 transition-colors"
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                >
+                  Cancel All
+                </button>
+              )}
+              <button
+                data-testid="button-refresh-orders"
+                onClick={loadOrders}
+                disabled={ordersLoading}
+                className="text-[9px] text-white/30 hover:text-white/60 transition-colors"
+                style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+              >
+                {ordersLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Refresh"}
+              </button>
+            </div>
           </div>
-        )}
-      </div>
+
+          {ordersLoading && openOrders.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center">
+              <Loader2 className="w-5 h-5 animate-spin text-white/20" />
+            </div>
+          ) : openOrders.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-[10px] text-white/20" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No open orders</p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {openOrders.map((order: any, i: number) => (
+                <div key={order.id || i} className="bg-white/[0.02] rounded-lg p-2.5 space-y-1" data-testid={`order-open-${i}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={cn("text-[10px] font-bold", order.side === "BUY" ? "text-emerald-400" : "text-red-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      {order.side || "BUY"}
+                    </span>
+                    <button
+                      data-testid={`button-cancel-order-${i}`}
+                      onClick={() => handleCancelOrder(order.id)}
+                      disabled={loading}
+                      className="text-[9px] text-red-400/50 hover:text-red-400 transition-colors px-1.5 py-0.5 bg-red-500/5 hover:bg-red-500/10 rounded"
+                      style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="flex justify-between text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <span className="text-white/30">Price</span>
+                    <span className="text-white/60">{parseFloat(order.price || 0).toFixed(2)}¢</span>
+                  </div>
+                  <div className="flex justify-between text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <span className="text-white/30">Size</span>
+                    <span className="text-white/60">{order.original_size || order.size || "--"}</span>
+                  </div>
+                  <div className="flex justify-between text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <span className="text-white/30">Filled</span>
+                    <span className="text-white/60">{order.size_matched || "0"}</span>
+                  </div>
+                  {order.asset_id && (
+                    <p className="text-[8px] text-white/15 truncate font-mono" title={order.asset_id}>
+                      {order.asset_id.slice(0, 16)}...
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "history" && (
+        <div className="px-3 pb-3 pt-2 flex flex-col gap-2 flex-1 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-white/40 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Trade History</span>
+            <button
+              data-testid="button-refresh-history"
+              onClick={loadOrders}
+              disabled={ordersLoading}
+              className="text-[9px] text-white/30 hover:text-white/60 transition-colors"
+              style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+            >
+              {ordersLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Refresh"}
+            </button>
+          </div>
+
+          {ordersLoading && trades.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center">
+              <Loader2 className="w-5 h-5 animate-spin text-white/20" />
+            </div>
+          ) : trades.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-[10px] text-white/20" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No trade history</p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {trades.slice(0, 50).map((trade: any, i: number) => (
+                <div key={trade.id || i} className="bg-white/[0.02] rounded-lg p-2.5 space-y-1" data-testid={`trade-history-${i}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={cn("text-[10px] font-bold", trade.side === "BUY" ? "text-emerald-400" : "text-red-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      {trade.side || "BUY"}
+                    </span>
+                    <span className="text-[9px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      {trade.match_time ? new Date(trade.match_time * 1000).toLocaleDateString() : trade.timestamp ? new Date(trade.timestamp).toLocaleDateString() : "--"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <span className="text-white/30">Price</span>
+                    <span className="text-white/60">{parseFloat(trade.price || 0).toFixed(2)}¢</span>
+                  </div>
+                  <div className="flex justify-between text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <span className="text-white/30">Size</span>
+                    <span className="text-white/60">{trade.size || "--"}</span>
+                  </div>
+                  <div className="flex justify-between text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                    <span className="text-white/30">Status</span>
+                    <span className={cn("text-[9px] font-medium", trade.status === "MATCHED" || trade.status === "FILLED" ? "text-emerald-400/70" : "text-white/40")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      {trade.status || "MATCHED"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
