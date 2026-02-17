@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { createHmac, randomBytes } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
@@ -14,7 +14,7 @@ import { trackVisitor, heartbeat, getStatus } from "./status";
 import { insertTradeSchema } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
 import { executeScoutTool } from "./scout-tools";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
@@ -53,21 +53,28 @@ function sanitizeString(input: unknown, maxLen = 500): string {
 const ADMIN_TOKEN_EXPIRY = 24 * 60 * 60 * 1000; // 24 hours
 
 function generateAdminToken(): string {
-  const secret = process.env.ADMIN_PASSWORD || "";
+  const secret = process.env.ADMIN_PASSWORD;
+  if (!secret || secret.length < 8) throw new Error("ADMIN_PASSWORD not configured or too short");
   const payload = JSON.stringify({ exp: Date.now() + ADMIN_TOKEN_EXPIRY, nonce: randomBytes(8).toString("hex") });
   const sig = createHmac("sha256", secret).update(payload).digest("hex");
   return Buffer.from(payload).toString("base64") + "." + sig;
 }
 
 function verifyAdminToken(token: string): boolean {
-  const secret = process.env.ADMIN_PASSWORD || "";
-  if (!secret || !token) return false;
+  const secret = process.env.ADMIN_PASSWORD;
+  if (!secret || secret.length < 8 || !token) return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
   try {
     const payload = Buffer.from(parts[0], "base64").toString();
     const expectedSig = createHmac("sha256", secret).update(payload).digest("hex");
-    if (expectedSig !== parts[1]) return false;
+    const actualSig = parts[1];
+    if (expectedSig.length !== actualSig.length) return false;
+    const isValid = timingSafeEqual(
+      Buffer.from(expectedSig, "hex"),
+      Buffer.from(actualSig, "hex")
+    );
+    if (!isValid) return false;
     const data = JSON.parse(payload);
     if (Date.now() > data.exp) return false;
     return true;
@@ -99,36 +106,56 @@ export async function registerRoutes(
   });
 
   app.get("/api/players", async (_req, res) => {
-    const allPlayers = await storage.getPlayers();
-    res.json(allPlayers);
+    try {
+      const allPlayers = await storage.getPlayers();
+      res.json(allPlayers);
+    } catch (error: any) {
+      console.error("[players] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.get("/api/players/:id", async (req, res) => {
-    const player = await storage.getPlayer(req.params.id);
-    if (!player) return res.status(404).json({ message: "Player not found" });
-    res.json(player);
+    try {
+      const player = await storage.getPlayer(req.params.id);
+      if (!player) return res.status(404).json({ message: "Player not found" });
+      res.json(player);
+    } catch (error: any) {
+      console.error("[players] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.get("/api/fixtures", async (req, res) => {
-    const gw = req.query.gameweek ? parseInt(req.query.gameweek as string) : undefined;
-    const allFixtures = await storage.getFixtures(gw);
-    res.json(allFixtures);
+    try {
+      const gw = req.query.gameweek ? parseInt(req.query.gameweek as string) : undefined;
+      const allFixtures = await storage.getFixtures(gw);
+      res.json(allFixtures);
+    } catch (error: any) {
+      console.error("[fixtures] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.get("/api/markets", async (req, res) => {
-    const category = req.query.category as string | undefined;
-    const markets = await fetchPolymarketSports();
+    try {
+      const category = req.query.category as string | undefined;
+      const markets = await fetchPolymarketSports();
 
-    if (markets.length === 0) {
-      console.warn("[markets] Polymarket returned empty");
-      return res.json([]);
+      if (markets.length === 0) {
+        console.warn("[markets] Polymarket returned empty");
+        return res.json([]);
+      }
+
+      const filtered = category
+        ? markets.filter(m => m.category === category)
+        : markets;
+
+      res.json(filtered);
+    } catch (error: any) {
+      console.error("[markets] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
     }
-
-    const filtered = category
-      ? markets.filter(m => m.category === category)
-      : markets;
-
-    res.json(filtered);
   });
 
   app.get("/api/markets/:id", async (req, res) => {
@@ -143,8 +170,13 @@ export async function registerRoutes(
   });
 
   app.get("/api/markets/:id/orders", async (req, res) => {
-    const allOrders = await storage.getOrders(req.params.id);
-    res.json(allOrders);
+    try {
+      const allOrders = await storage.getOrders(req.params.id);
+      res.json(allOrders);
+    } catch (error: any) {
+      console.error("[orders] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.get("/api/markets/:id/price-history", async (req, res) => {
@@ -269,15 +301,21 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.get("/api/trades", async (req, res) => {
-    const userId = req.query.userId as string | undefined;
-    const allTrades = await storage.getTrades(userId);
-    res.json(allTrades);
+  app.get("/api/trades", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      const allTrades = await storage.getTrades(userId);
+      res.json(allTrades);
+    } catch (error: any) {
+      console.error("[trades] Error fetching trades:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
-  app.post("/api/trades", async (req, res) => {
+  app.post("/api/trades", isAuthenticated, async (req, res) => {
     try {
-      const parsed = insertTradeSchema.parse(req.body);
+      const sessionUserId = (req.session as any).userId as string;
+      const parsed = insertTradeSchema.parse({ ...req.body, user_id: sessionUserId });
       const trade = await storage.createTrade(parsed);
       res.status(201).json(trade);
     } catch (error: any) {
@@ -288,11 +326,15 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
-  app.get("/api/positions", async (req, res) => {
-    const userId = req.query.userId as string;
-    if (!userId) return res.status(400).json({ message: "userId is required" });
-    const allPositions = await storage.getPositions(userId);
-    res.json(allPositions);
+  app.get("/api/positions", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId as string;
+      const allPositions = await storage.getPositions(userId);
+      res.json(allPositions);
+    } catch (error: any) {
+      console.error("[positions] Error fetching positions:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.get("/api/fpl/players", async (_req, res) => {
@@ -576,35 +618,57 @@ OUTPUT FORMAT (strict — no deviations):
   });
 
   app.post("/api/status/track", async (req, res) => {
-    const sessionId = sanitizeString(req.body.sessionId, 100) || "unknown";
-    const page = sanitizeString(req.body.page, 200) || "/";
-    const ua = req.headers["user-agent"] || "";
-    const ip = req.ip || "unknown";
-    await trackVisitor(sessionId, page, ua, ip);
-    res.json({ ok: true });
+    try {
+      const sessionId = sanitizeString(req.body.sessionId, 100) || "unknown";
+      const page = sanitizeString(req.body.page, 200) || "/";
+      const ua = req.headers["user-agent"] || "";
+      const ip = req.ip || "unknown";
+      await trackVisitor(sessionId, page, ua, ip);
+      res.json({ ok: true });
+    } catch (error: any) {
+      console.error("[status] Error tracking:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.post("/api/status/heartbeat", (req, res) => {
-    const sessionId = sanitizeString(req.body.sessionId, 100) || "unknown";
-    heartbeat(sessionId);
-    res.json({ ok: true });
+    try {
+      const sessionId = sanitizeString(req.body.sessionId, 100) || "unknown";
+      heartbeat(sessionId);
+      res.json({ ok: true });
+    } catch (error: any) {
+      console.error("[status] Error heartbeat:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   app.post("/api/admin/login", (req, res) => {
-    const { password } = req.body;
-    const adminPassword = process.env.ADMIN_PASSWORD;
-    if (!adminPassword) return res.status(500).json({ message: "Admin password not configured" });
-    if (typeof password !== "string" || password.length > 200) {
-      return res.status(400).json({ message: "Invalid password format" });
+    try {
+      const { password } = req.body;
+      const adminPassword = process.env.ADMIN_PASSWORD;
+      if (!adminPassword || adminPassword.length < 8) return res.status(500).json({ message: "Admin password not configured" });
+      if (typeof password !== "string" || password.length > 200 || password.length < 1) {
+        return res.status(400).json({ message: "Invalid password format" });
+      }
+      const pwBuf = Buffer.from(password);
+      const adminBuf = Buffer.from(adminPassword);
+      if (pwBuf.length === adminBuf.length && timingSafeEqual(pwBuf, adminBuf)) {
+        return res.json({ ok: true, token: generateAdminToken() });
+      }
+      return res.status(401).json({ message: "Invalid password" });
+    } catch (error: any) {
+      console.error("[admin] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
     }
-    if (password === adminPassword) {
-      return res.json({ ok: true, token: generateAdminToken() });
-    }
-    return res.status(401).json({ message: "Invalid password" });
   });
 
   app.get("/api/status", requireAdmin, async (_req, res) => {
-    res.json(await getStatus());
+    try {
+      res.json(await getStatus());
+    } catch (error: any) {
+      console.error("[status] Error:", error.message);
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
 
   const signalSchema = z.object({
@@ -685,6 +749,7 @@ OUTPUT FORMAT (strict — no deviations):
     }
   });
 
+  const MAX_CACHE_ENTRIES = 100;
   const mispricingCache = new Map<string, { data: any; ts: number }>();
   const MISPRICING_TTL = 10 * 60 * 1000;
 
@@ -877,6 +942,10 @@ OUTPUT FORMAT (strict — no deviations):
       }
 
       const result = { insights };
+      if (mispricingCache.size >= MAX_CACHE_ENTRIES) {
+        const oldest = mispricingCache.keys().next().value;
+        if (oldest) mispricingCache.delete(oldest);
+      }
       mispricingCache.set(cacheKey, { data: result, ts: Date.now() });
 
       res.json(result);

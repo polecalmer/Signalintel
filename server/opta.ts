@@ -58,6 +58,10 @@ function getCached(key: string): any | null {
 }
 
 function setCache(key: string, data: any): void {
+  if (optaCache.size >= 100) {
+    const oldest = optaCache.keys().next().value;
+    if (oldest !== undefined) optaCache.delete(oldest);
+  }
   optaCache.set(key, { data, timestamp: Date.now() });
 }
 
