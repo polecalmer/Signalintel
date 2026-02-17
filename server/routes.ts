@@ -5,7 +5,7 @@ import { z } from "zod";
 import { storage } from "./storage";
 import { fetchPolymarketSports, fetchPolymarketMarketById, fetchPriceHistory } from "./polymarket";
 import {
-  signBuilderRequest,
+  createBuilderHeaders,
   validateBuilderEnv,
   getAccountStatus,
   saveSafeAddress,
@@ -357,14 +357,16 @@ OUTPUT FORMAT (strict — no deviations):
 
   app.post("/api/polymarket/sign", async (req, res) => {
     try {
-      const { method, path, body } = req.body;
+      const { method, path, body, timestamp } = req.body;
       if (!method || !path) {
         return res.status(400).json({ error: "Missing required parameters: method, path" });
       }
       if (!validateBuilderEnv()) {
         return res.status(500).json({ error: "Builder credentials not configured" });
       }
-      const headers = signBuilderRequest(method, path, body);
+      const ts = timestamp !== undefined && timestamp !== null ? Number(timestamp) : undefined;
+      const headers = createBuilderHeaders(method, path, body, ts);
+      console.log(`[polymarket-sign] ${method} ${path} (body: ${body ? JSON.stringify(body).length : 0} bytes, ts: ${headers.POLY_BUILDER_TIMESTAMP})`);
       res.json(headers);
     } catch (error: any) {
       console.error("[polymarket-sign] Error:", error.message);
@@ -471,7 +473,7 @@ OUTPUT FORMAT (strict — no deviations):
     return undefined;
   }
 
-  async function proxyWithServerSigning(
+  async function proxyTransparent(
     upstreamBase: string,
     req: any,
     res: any,
@@ -491,12 +493,6 @@ OUTPUT FORMAT (strict — no deviations):
     let bodyStr: string | undefined;
     if (method !== "GET" && method !== "HEAD") {
       bodyStr = getRawBody(req);
-    }
-
-    if (validateBuilderEnv()) {
-      const pathOnly = upstreamPath.split("?")[0];
-      const builderHeaders = signBuilderRequest(method, pathOnly, bodyStr);
-      Object.assign(headers, builderHeaders);
     }
 
     console.log(`[${label}] ${method} ${targetUrl}${bodyStr ? ` (body: ${bodyStr.length} bytes)` : " (no body)"}`);
@@ -529,7 +525,7 @@ OUTPUT FORMAT (strict — no deviations):
   }
 
   app.use("/api/polymarket/relay", async (req: any, res, next) => {
-    await proxyWithServerSigning(
+    await proxyTransparent(
       "https://relayer-v2.polymarket.com",
       req, res,
       "polymarket-relay-proxy",
@@ -537,7 +533,7 @@ OUTPUT FORMAT (strict — no deviations):
   });
 
   app.use("/api/polymarket/clob", async (req: any, res, next) => {
-    await proxyWithServerSigning(
+    await proxyTransparent(
       "https://clob.polymarket.com",
       req, res,
       "polymarket-clob-proxy",
