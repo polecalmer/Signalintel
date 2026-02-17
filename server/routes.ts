@@ -445,24 +445,12 @@ OUTPUT FORMAT (strict — no deviations):
     });
   });
 
-  const BUILDER_HEADER_MAP: Record<string, string> = {
-    "poly_builder_signature": "POLY_BUILDER_SIGNATURE",
-    "poly_builder_timestamp": "POLY_BUILDER_TIMESTAMP",
-    "poly_builder_api_key": "POLY_BUILDER_API_KEY",
-    "poly_builder_passphrase": "POLY_BUILDER_PASSPHRASE",
-  };
-
-  function buildProxyHeaders(req: any): Record<string, string> {
+  function collectClientHeaders(req: any): Record<string, string> {
     const headers: Record<string, string> = {};
-    const ct = req.headers["content-type"];
-    if (ct) headers["content-type"] = ct;
-    else if (req.method !== "GET" && req.method !== "HEAD") headers["content-type"] = "application/json";
     for (const [key, val] of Object.entries(req.headers)) {
       if (typeof val !== "string") continue;
       const k = key.toLowerCase();
-      if (BUILDER_HEADER_MAP[k]) {
-        headers[BUILDER_HEADER_MAP[k]] = val;
-      } else if (
+      if (
         k.startsWith("poly") ||
         k === "x-poly-address" ||
         k === "authorization" ||
@@ -475,61 +463,85 @@ OUTPUT FORMAT (strict — no deviations):
     return headers;
   }
 
-  async function proxyUpstream(targetUrl: string, req: any, res: any) {
-    const fetchOpts: RequestInit = {
-      method: req.method,
-      headers: buildProxyHeaders(req),
-    };
-    if (req.method !== "GET" && req.method !== "HEAD") {
-      if (req.rawBody) {
-        fetchOpts.body = req.rawBody;
-      } else if (req.body && Object.keys(req.body).length > 0) {
-        fetchOpts.body = JSON.stringify(req.body);
-      }
+  function getRawBody(req: any): string | undefined {
+    if (req.rawBody) return req.rawBody.toString("utf-8");
+    if (req.body && typeof req.body === "object" && Object.keys(req.body).length > 0) {
+      return JSON.stringify(req.body);
     }
-    const upstream = await fetch(targetUrl, fetchOpts);
-    const contentType = upstream.headers.get("content-type") || "";
-    if (!upstream.ok) {
-      const errorBody = await upstream.text();
-      console.error(`[proxy] Upstream ${upstream.status} from ${targetUrl}:`, errorBody);
+    return undefined;
+  }
+
+  async function proxyWithServerSigning(
+    upstreamBase: string,
+    req: any,
+    res: any,
+    label: string,
+  ) {
+    const upstreamPath = req.url;
+    const targetUrl = `${upstreamBase}${upstreamPath}`;
+    const method = req.method;
+
+    const headers: Record<string, string> = {
+      ...collectClientHeaders(req),
+    };
+    const ct = req.headers["content-type"];
+    if (ct) headers["content-type"] = ct;
+    else if (method !== "GET" && method !== "HEAD") headers["content-type"] = "application/json";
+
+    let bodyStr: string | undefined;
+    if (method !== "GET" && method !== "HEAD") {
+      bodyStr = getRawBody(req);
+    }
+
+    if (validateBuilderEnv()) {
+      const pathOnly = upstreamPath.split("?")[0];
+      const builderHeaders = signBuilderRequest(method, pathOnly, bodyStr);
+      Object.assign(headers, builderHeaders);
+    }
+
+    console.log(`[${label}] ${method} ${targetUrl}`);
+
+    const fetchOpts: RequestInit = { method, headers };
+    if (bodyStr) fetchOpts.body = bodyStr;
+
+    try {
+      const upstream = await fetch(targetUrl, fetchOpts);
+      const contentType = upstream.headers.get("content-type") || "";
+      if (!upstream.ok) {
+        const errorBody = await upstream.text();
+        console.error(`[${label}] Upstream ${upstream.status}:`, errorBody);
+        res.status(upstream.status);
+        if (contentType) res.set("content-type", contentType);
+        res.send(errorBody);
+        return;
+      }
       res.status(upstream.status);
       if (contentType) res.set("content-type", contentType);
-      res.send(errorBody);
-      return;
-    }
-    res.status(upstream.status);
-    if (contentType) res.set("content-type", contentType);
-    if (contentType.includes("json")) {
-      const data = await upstream.json();
-      res.json(data);
-    } else {
-      const text = await upstream.text();
-      res.send(text);
+      if (contentType.includes("json")) {
+        res.json(await upstream.json());
+      } else {
+        res.send(await upstream.text());
+      }
+    } catch (error: any) {
+      console.error(`[${label}] Error:`, error.message);
+      res.status(502).json({ error: `${label} proxy error`, detail: error.message });
     }
   }
 
   app.use("/api/polymarket/relay", async (req: any, res, next) => {
-    try {
-      const targetUrl = `https://relayer-v2.polymarket.com${req.url}`;
-      console.log(`[polymarket-relay-proxy] ${req.method} ${targetUrl}`);
-      console.log(`[polymarket-relay-proxy] Forwarding headers:`, Object.keys(buildProxyHeaders(req)));
-      await proxyUpstream(targetUrl, req, res);
-    } catch (error: any) {
-      console.error("[polymarket-relay-proxy] Error:", error.message);
-      res.status(502).json({ error: "Relay proxy error", detail: error.message });
-    }
+    await proxyWithServerSigning(
+      "https://relayer-v2.polymarket.com",
+      req, res,
+      "polymarket-relay-proxy",
+    );
   });
 
   app.use("/api/polymarket/clob", async (req: any, res, next) => {
-    try {
-      const targetUrl = `https://clob.polymarket.com${req.url}`;
-      console.log(`[polymarket-clob-proxy] ${req.method} ${targetUrl}`);
-      console.log(`[polymarket-clob-proxy] Forwarding headers:`, Object.keys(buildProxyHeaders(req)));
-      await proxyUpstream(targetUrl, req, res);
-    } catch (error: any) {
-      console.error("[polymarket-clob-proxy] Error:", error.message);
-      res.status(502).json({ error: "CLOB proxy error", detail: error.message });
-    }
+    await proxyWithServerSigning(
+      "https://clob.polymarket.com",
+      req, res,
+      "polymarket-clob-proxy",
+    );
   });
 
   app.get("/api/fpl/players", async (_req, res) => {
