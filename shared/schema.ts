@@ -84,7 +84,10 @@ export const trades = pgTable("trades", {
   amount: integer("amount").notNull(),
   total: real("total").notNull(),
   created_at: timestamp("created_at").notNull().defaultNow(),
-});
+}, (table) => [
+  index("trades_user_id_idx").on(table.user_id),
+  index("trades_market_id_idx").on(table.market_id),
+]);
 
 export const insertTradeSchema = createInsertSchema(trades).omit({ id: true });
 export type InsertTrade = z.infer<typeof insertTradeSchema>;
@@ -98,7 +101,10 @@ export const positions = pgTable("positions", {
   shares: integer("shares").notNull(),
   avg_price: real("avg_price").notNull(),
   current_value: real("current_value").notNull(),
-});
+}, (table) => [
+  index("positions_user_id_idx").on(table.user_id),
+  index("positions_market_id_idx").on(table.market_id),
+]);
 
 export const insertPositionSchema = createInsertSchema(positions).omit({ id: true });
 export type InsertPosition = z.infer<typeof insertPositionSchema>;
@@ -111,7 +117,9 @@ export const orders = pgTable("orders", {
   price: real("price").notNull(),
   shares: integer("shares").notNull(),
   total: real("total").notNull(),
-});
+}, (table) => [
+  index("orders_market_id_idx").on(table.market_id),
+]);
 
 export const insertOrderSchema = createInsertSchema(orders).omit({ id: true });
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
@@ -142,7 +150,9 @@ export const messages = pgTable("messages", {
   role: text("role").notNull(),
   content: text("content").notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
-});
+}, (table) => [
+  index("messages_conversation_id_idx").on(table.conversationId),
+]);
 
 export const insertConversationSchema = createInsertSchema(conversations).omit({ id: true, createdAt: true });
 export type InsertConversation = z.infer<typeof insertConversationSchema>;

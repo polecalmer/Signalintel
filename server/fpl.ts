@@ -575,6 +575,10 @@ export async function fetchFPLLeague(leagueId: number): Promise<LeagueData> {
     squad_heatmap: squadHeatmap,
   };
 
+  if (leagueCache.size >= 50) {
+    const oldest = leagueCache.keys().next().value;
+    if (oldest !== undefined) leagueCache.delete(oldest);
+  }
   leagueCache.set(leagueId, { data: result, timestamp: Date.now() });
   return result;
 }
@@ -1545,6 +1549,10 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
     } : null,
   };
 
+  if (teamCache.size >= 200) {
+    const oldest = teamCache.keys().next().value;
+    if (oldest !== undefined) teamCache.delete(oldest);
+  }
   teamCache.set(cacheKey, { data: result, timestamp: Date.now() });
   return result;
 }

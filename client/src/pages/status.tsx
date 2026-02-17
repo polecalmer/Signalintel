@@ -1,5 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
+
+let adminTokenRef: string | null = null;
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import {
   Users,
@@ -332,7 +334,7 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
       });
       const json = await res.json();
       if (res.ok) {
-        sessionStorage.setItem("admin_token", json.token);
+        adminTokenRef = json.token;
         onAuth();
       } else {
         setError("Invalid password");
@@ -376,13 +378,13 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
 }
 
 export default function Status() {
-  const [authed, setAuthed] = useState(() => !!sessionStorage.getItem("admin_token"));
+  const [authed, setAuthed] = useState(() => !!adminTokenRef);
 
   const { data, isLoading } = useQuery<StatusData>({
     queryKey: ["/api/status"],
     queryFn: async () => {
       const res = await fetch("/api/status", {
-        headers: { "x-admin-token": sessionStorage.getItem("admin_token") || "" },
+        headers: { "x-admin-token": adminTokenRef || "" },
       });
       if (!res.ok) throw new Error("Failed to fetch status");
       return res.json();
@@ -392,7 +394,7 @@ export default function Status() {
   });
 
   const handleLogout = useCallback(() => {
-    sessionStorage.removeItem("admin_token");
+    adminTokenRef = null;
     setAuthed(false);
   }, []);
 

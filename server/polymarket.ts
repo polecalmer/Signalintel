@@ -431,6 +431,10 @@ export async function fetchPriceHistory(
     const json = await response.json() as { history: PriceHistoryPoint[] };
     const history = json.history || [];
 
+    if (priceHistoryCache.size >= 200) {
+      const oldest = priceHistoryCache.keys().next().value;
+      if (oldest !== undefined) priceHistoryCache.delete(oldest);
+    }
     priceHistoryCache.set(cacheKey, { data: history, timestamp: Date.now() });
 
     return filterByTimeframe(history, interval);
