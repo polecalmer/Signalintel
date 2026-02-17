@@ -110,14 +110,16 @@ export function usePolymarketTrading() {
       return result.proxyAddress;
     } catch (err: any) {
       setError(err.message || "Failed to deploy Safe");
-      throw err;
     } finally {
       setLoading(false);
     }
   }, [eoaAddress, getEthersSigner, getBuilderConfig, refetchStatus]);
 
   const deriveCredentials = useCallback(async () => {
-    if (!accountStatus?.safeAddress) throw new Error("Safe not deployed");
+    if (!accountStatus?.safeAddress) {
+      setError("Safe not deployed yet");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -154,7 +156,6 @@ export function usePolymarketTrading() {
       return creds;
     } catch (err: any) {
       setError(err.message || "Failed to derive credentials");
-      throw err;
     } finally {
       setLoading(false);
     }
@@ -226,7 +227,6 @@ export function usePolymarketTrading() {
       setSetupStep("ready");
     } catch (err: any) {
       setError(err.message || "Failed to set approvals");
-      throw err;
     } finally {
       setLoading(false);
     }
@@ -276,7 +276,6 @@ export function usePolymarketTrading() {
       return result;
     } catch (err: any) {
       setError(err.message || "Failed to place order");
-      throw err;
     } finally {
       setLoading(false);
     }
