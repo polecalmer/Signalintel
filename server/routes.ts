@@ -480,8 +480,12 @@ OUTPUT FORMAT (strict — no deviations):
       method: req.method,
       headers: buildProxyHeaders(req),
     };
-    if (req.method !== "GET" && req.method !== "HEAD" && req.body && Object.keys(req.body).length > 0) {
-      fetchOpts.body = JSON.stringify(req.body);
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      if (req.rawBody) {
+        fetchOpts.body = req.rawBody;
+      } else if (req.body && Object.keys(req.body).length > 0) {
+        fetchOpts.body = JSON.stringify(req.body);
+      }
     }
     const upstream = await fetch(targetUrl, fetchOpts);
     const contentType = upstream.headers.get("content-type") || "";
