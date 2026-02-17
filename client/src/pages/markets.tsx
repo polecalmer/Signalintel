@@ -31,6 +31,7 @@ import {
   FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 import mispricingTitleImg from "@/assets/images/mispricing-title.png";
 import mispricingTop4Img from "@/assets/images/mispricing-top4.png";
 import mispricingRelegationImg from "@/assets/images/mispricing-relegation.png";
@@ -1445,6 +1446,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 
 function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () => void; marketId: string | null; allMarkets?: any[] }) {
    const { toast } = useToast();
+   const { user } = useAuth();
    const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
    const [bottomTab, setBottomTab] = useState("Analysis");
@@ -1452,6 +1454,16 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const [analysisLoading, setAnalysisLoading] = useState(false);
    const [analysisGenerated, setAnalysisGenerated] = useState(false);
    const analysisRef = useRef<HTMLDivElement>(null);
+
+   const { data: userPositions = [] } = useQuery({
+     queryKey: ["/api/positions"],
+     queryFn: async () => {
+       const res = await fetch("/api/positions");
+       if (!res.ok) return [];
+       return res.json();
+     },
+     enabled: !!user,
+   });
 
    const generateAnalysis = useCallback(async () => {
      if (!marketId || analysisLoading) return;
@@ -1861,7 +1873,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               {bottomTab !== "Description" && (
               <div className="flex-[2] flex flex-col min-h-0">
                  <div className="flex px-5 gap-6">
-                    {["Analysis", "Resolution"].map((tab) => (
+                    {["Analysis", "Resolution", "Positions"].map((tab) => (
                        <button 
                           key={tab} 
                           data-testid={`button-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
@@ -1953,6 +1965,139 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                             <span className="text-xs text-white/70 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Polymarket</span>
                           </div>
                         </div>
+                      </div>
+                    )}
+                    {bottomTab === "Positions" && (
+                      <div className="space-y-4" data-testid="positions-tab-content">
+                        {!user ? (
+                          <div className="flex flex-col items-center justify-center py-8 gap-3">
+                            <Lock className="w-5 h-5 text-white/15" />
+                            <p className="text-xs text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                              Connect your wallet to view positions.
+                            </p>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="bg-white/[0.03] rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-3">
+                                <div className="text-[10px] text-white/20 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Wallet</div>
+                                <span className="text-[10px] text-emerald-400/60 font-medium px-1.5 py-0.5 bg-emerald-500/10 rounded" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Connected</span>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                  <Shield className="w-3.5 h-3.5 text-blue-400" />
+                                </div>
+                                <div>
+                                  <div className="text-xs text-white/70 font-medium font-mono" data-testid="text-position-wallet">
+                                    {user.walletAddress ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}` : "Embedded Wallet"}
+                                  </div>
+                                  <div className="text-[10px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Privy Embedded Wallet</div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="bg-white/[0.03] rounded-lg p-4">
+                              <div className="text-[10px] text-white/20 mb-3 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                Positions in This Market
+                              </div>
+                              {(() => {
+                                const marketPositions = userPositions.filter((p: any) => p.market_id === marketId);
+                                if (marketPositions.length === 0) {
+                                  return (
+                                    <div className="flex flex-col items-center py-4 gap-2">
+                                      <div className="text-xs text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No positions in this market</div>
+                                      <p className="text-[10px] text-white/15 text-center max-w-[240px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                        Trade on Polymarket to acquire Yes/No shares, then track them here.
+                                      </p>
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <div className="space-y-2">
+                                    {marketPositions.map((pos: any) => {
+                                      const pnl = pos.current_value - (pos.shares * pos.avg_price);
+                                      const pnlPct = pos.shares * pos.avg_price > 0 ? (pnl / (pos.shares * pos.avg_price)) * 100 : 0;
+                                      return (
+                                        <div key={pos.id} className="flex items-center justify-between p-3 bg-white/[0.02] rounded-lg" data-testid={`position-row-${pos.id}`}>
+                                          <div className="flex items-center gap-3">
+                                            <span className={cn("text-xs font-bold px-2 py-1 rounded", pos.side === "YES" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                              {pos.side}
+                                            </span>
+                                            <div>
+                                              <div className="text-xs text-white/60 tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                                {pos.shares} shares @ ${pos.avg_price.toFixed(2)}
+                                              </div>
+                                              <div className="text-[10px] text-white/20 tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                                Cost: ${(pos.shares * pos.avg_price).toFixed(2)}
+                                              </div>
+                                            </div>
+                                          </div>
+                                          <div className="text-right">
+                                            <div className="text-xs text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                              ${pos.current_value.toFixed(2)}
+                                            </div>
+                                            <div className={cn("text-[10px] font-medium tabular-nums", pnl >= 0 ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                              {pnl >= 0 ? "+" : ""}{pnl.toFixed(2)} ({pnlPct >= 0 ? "+" : ""}{pnlPct.toFixed(1)}%)
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                );
+                              })()}
+                            </div>
+
+                            <div className="bg-white/[0.03] rounded-lg p-4">
+                              <div className="text-[10px] text-white/20 mb-3 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                All Market Positions
+                              </div>
+                              {userPositions.length === 0 ? (
+                                <div className="text-xs text-white/25 text-center py-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                  No open positions across any markets
+                                </div>
+                              ) : (
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between text-[10px] text-white/20 pb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                    <span>Market</span>
+                                    <div className="flex gap-6">
+                                      <span className="w-10 text-right">Side</span>
+                                      <span className="w-14 text-right">Shares</span>
+                                      <span className="w-16 text-right">Value</span>
+                                    </div>
+                                  </div>
+                                  {userPositions.map((pos: any) => {
+                                    const matchedMarket = allMarkets.find((m: any) => m.id === pos.market_id || m.condition_id === pos.market_id);
+                                    return (
+                                      <div key={pos.id} className="flex items-center justify-between py-2 border-t border-white/[0.03]" data-testid={`all-position-row-${pos.id}`}>
+                                        <div className="text-xs text-white/50 truncate max-w-[180px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                          {matchedMarket?.question || matchedMarket?.title || pos.market_id.slice(0, 12) + "..."}
+                                        </div>
+                                        <div className="flex items-center gap-6">
+                                          <span className={cn("text-[10px] font-bold w-10 text-right", pos.side === "YES" ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                            {pos.side}
+                                          </span>
+                                          <span className="text-xs text-white/50 w-14 text-right tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                            {pos.shares}
+                                          </span>
+                                          <span className="text-xs text-white/70 font-semibold w-16 text-right tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                            ${pos.current_value.toFixed(2)}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+                                    <span className="text-[10px] text-white/30 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Total Value</span>
+                                    <span className="text-xs text-white/80 font-bold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                      ${userPositions.reduce((sum: number, p: any) => sum + (p.current_value || 0), 0).toFixed(2)}
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </>
+                        )}
                       </div>
                     )}
                  </div>
