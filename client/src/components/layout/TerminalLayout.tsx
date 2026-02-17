@@ -112,7 +112,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   }, [mobileMenuOpen]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300">
+    <div className="min-h-screen text-foreground selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300" style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)" }}>
       
       <header className="h-12 bg-white/[0.02] backdrop-blur-xl flex items-center justify-between px-4 sm:px-5 shrink-0 z-50 transition-colors duration-300">
          <div className="flex items-center gap-2 sm:gap-4">
