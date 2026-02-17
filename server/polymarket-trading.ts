@@ -59,6 +59,7 @@ export async function getAccountStatus(userId: string) {
       credentialsSet: false,
       approvalsComplete: false,
       safeAddress: null,
+      eoaAddress: null,
     };
   }
 
@@ -74,6 +75,7 @@ export async function getAccountStatus(userId: string) {
     credentialsSet: !!account.apiKey,
     approvalsComplete: account.approvalsComplete,
     safeAddress: account.safeAddress,
+    eoaAddress: account.eoaAddress || null,
   };
 }
 

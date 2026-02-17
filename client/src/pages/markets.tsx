@@ -1684,6 +1684,21 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
 function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user: any; userPositions: any[]; allMarkets: any[]; marketId: string | null }) {
   const [posSubTab, setPosSubTab] = useState<"balances" | "positions" | "trade-history">("balances");
   const sf = { fontFamily: "system-ui, -apple-system, sans-serif" } as const;
+  const privyId = user?.id;
+
+  const { data: balanceData } = useQuery<{ usdc: string; usdcFormatted: string }>({
+    queryKey: ["/api/polymarket/balance", privyId],
+    queryFn: async () => {
+      if (!privyId) return { usdc: "0", usdcFormatted: "0.00" };
+      const res = await fetch(`/api/polymarket/balance?privyId=${encodeURIComponent(privyId)}`);
+      if (!res.ok) return { usdc: "0", usdcFormatted: "0.00" };
+      return res.json();
+    },
+    enabled: !!privyId,
+    refetchInterval: 30000,
+  });
+
+  const usdcBalance = balanceData?.usdcFormatted || "0.00";
 
   if (!user) {
     return (
@@ -1744,19 +1759,19 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
                   <span className="text-xs text-white/70 font-medium">USDC (Spot)</span>
                 </td>
                 <td className="py-2.5 px-3 text-right">
-                  <span className="text-xs text-white/60 tabular-nums">0.00 USDC</span>
+                  <span className="text-xs text-white/60 tabular-nums">{usdcBalance} USDC</span>
                 </td>
                 <td className="py-2.5 px-3 text-right">
-                  <span className="text-xs text-white/60 tabular-nums">0.00 USDC</span>
+                  <span className="text-xs text-white/60 tabular-nums">{usdcBalance} USDC</span>
                 </td>
                 <td className="py-2.5 px-3 text-right">
-                  <span className="text-xs text-white/70 font-medium tabular-nums">$0.00</span>
+                  <span className="text-xs text-white/70 font-medium tabular-nums">${usdcBalance}</span>
                 </td>
                 <td className="py-2.5 px-3 text-right">
                   <span className="text-xs text-white/30">—</span>
                 </td>
                 <td className="py-2.5 pl-3 pr-1 text-right">
-                  <span className="text-xs text-white/30">—</span>
+                  <span className="text-[10px] text-white/20 font-mono">Polygon</span>
                 </td>
               </tr>
               {userPositions.map((pos: any) => {
