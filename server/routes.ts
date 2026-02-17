@@ -357,16 +357,36 @@ OUTPUT FORMAT (strict — no deviations):
 
   app.post("/api/polymarket/sign", async (req, res) => {
     try {
-      const { method, path, body, timestamp } = req.body;
+      const { method, path, body: requestBody } = req.body;
       if (!method || !path) {
         return res.status(400).json({ error: "Missing required parameters: method, path" });
       }
       if (!validateBuilderEnv()) {
         return res.status(500).json({ error: "Builder credentials not configured" });
       }
-      const ts = timestamp !== undefined && timestamp !== null ? Number(timestamp) : undefined;
-      const headers = createBuilderHeaders(method, path, body, ts);
-      console.log(`[polymarket-sign] ${method} ${path} (body: ${body ? JSON.stringify(body).length : 0} bytes, ts: ${headers.POLY_BUILDER_TIMESTAMP})`);
+
+      const { buildHmacSignature } = await import("@polymarket/builder-signing-sdk");
+      const key = process.env.POLYMARKET_BUILDER_API_KEY!;
+      const secret = process.env.POLYMARKET_BUILDER_SECRET!;
+      const passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
+
+      const sigTimestamp = Date.now().toString();
+      const signature = buildHmacSignature(
+        secret,
+        parseInt(sigTimestamp),
+        method,
+        path,
+        requestBody,
+      );
+
+      const headers = {
+        POLY_BUILDER_SIGNATURE: signature,
+        POLY_BUILDER_TIMESTAMP: sigTimestamp,
+        POLY_BUILDER_API_KEY: key,
+        POLY_BUILDER_PASSPHRASE: passphrase,
+      };
+
+      console.log(`[polymarket-sign] ${method} ${path} (body: ${requestBody ? String(requestBody).length : 0} bytes, ts: ${sigTimestamp})`);
       res.json(headers);
     } catch (error: any) {
       console.error("[polymarket-sign] Error:", error.message);
@@ -445,6 +465,101 @@ OUTPUT FORMAT (strict — no deviations):
       chainId: 137,
       signingUrl: "/api/polymarket/sign",
     });
+  });
+
+  app.get("/api/polymarket/test-credentials", async (_req, res) => {
+    try {
+      if (!validateBuilderEnv()) {
+        return res.json({ ok: false, error: "Builder credentials not configured" });
+      }
+      const { buildHmacSignature } = await import("@polymarket/builder-signing-sdk");
+      const key = process.env.POLYMARKET_BUILDER_API_KEY!;
+      const secret = process.env.POLYMARKET_BUILDER_SECRET!;
+      const passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE!;
+
+      const signRequest = (method: string, rpath: string, body?: string) => {
+        const ts = Date.now().toString();
+        const sig = buildHmacSignature(secret, parseInt(ts), method, rpath, body);
+        return {
+          POLY_BUILDER_SIGNATURE: sig,
+          POLY_BUILDER_TIMESTAMP: ts,
+          POLY_BUILDER_API_KEY: key,
+          POLY_BUILDER_PASSPHRASE: passphrase,
+        };
+      };
+
+      const headers = signRequest("GET", "/time");
+      console.log("[polymarket-test] Testing credentials against CLOB /time...");
+      console.log("[polymarket-test] Headers:", JSON.stringify(headers));
+
+      const clobResp = await fetch("https://clob.polymarket.com/time", {
+        method: "GET",
+        headers: {
+          ...headers,
+          "content-type": "application/json",
+        },
+      });
+      const clobBody = await clobResp.text();
+      console.log(`[polymarket-test] CLOB /time: ${clobResp.status} ${clobBody}`);
+
+      const relayHeaders = signRequest("GET", "/health");
+      const relayResp = await fetch("https://relayer-v2.polymarket.com/health", {
+        method: "GET",
+        headers: {
+          ...relayHeaders,
+          "content-type": "application/json",
+        },
+      });
+      const relayBody = await relayResp.text();
+      console.log(`[polymarket-test] Relay /health: ${relayResp.status} ${relayBody}`);
+
+      const testSubmitBody = JSON.stringify({ from: "0x0000000000000000000000000000000000000000" });
+      const submitHeaders = signRequest("POST", "/submit", testSubmitBody);
+      const submitResp = await fetch("https://relayer-v2.polymarket.com/submit", {
+        method: "POST",
+        headers: {
+          ...submitHeaders,
+          "content-type": "application/json",
+        },
+        body: testSubmitBody,
+      });
+      const submitBody = await submitResp.text();
+      console.log(`[polymarket-test] Relay /submit (dummy): ${submitResp.status} ${submitBody}`);
+
+      const clobOrderHeaders = signRequest("GET", "/auth/api-key");
+      const clobOrderResp = await fetch("https://clob.polymarket.com/auth/api-key", {
+        method: "GET",
+        headers: {
+          ...clobOrderHeaders,
+          "content-type": "application/json",
+        },
+      });
+      const clobOrderBody = await clobOrderResp.text();
+      console.log(`[polymarket-test] CLOB /auth/api-key: ${clobOrderResp.status} ${clobOrderBody}`);
+
+      const nonceHeaders = signRequest("GET", "/nonce");
+      const nonceResp = await fetch("https://relayer-v2.polymarket.com/nonce?address=0x0000000000000000000000000000000000000000&type=SAFE", {
+        method: "GET",
+        headers: {
+          ...nonceHeaders,
+          "content-type": "application/json",
+        },
+      });
+      const nonceBody = await nonceResp.text();
+      console.log(`[polymarket-test] Relay /nonce: ${nonceResp.status} ${nonceBody}`);
+
+      res.json({
+        clob: { status: clobResp.status, body: clobBody },
+        relayHealth: { status: relayResp.status, body: relayBody },
+        relaySubmit: { status: submitResp.status, body: submitBody },
+        clobAuthApiKey: { status: clobOrderResp.status, body: clobOrderBody },
+        relayNonce: { status: nonceResp.status, body: nonceBody },
+        keyPrefix: process.env.POLYMARKET_BUILDER_API_KEY?.substring(0, 8) + "...",
+      });
+    } catch (error: any) {
+      console.error("[polymarket-test] Error:", error.message);
+      res.status(500).json({ error: error.message });
+    }
   });
 
   function collectClientHeaders(req: any): Record<string, string> {
