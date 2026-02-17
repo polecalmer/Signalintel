@@ -15,6 +15,7 @@ import { insertTradeSchema } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
 import { executeScoutTool } from "./scout-tools";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { authStorage } from "./replit_integrations/auth/storage";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
@@ -192,6 +193,14 @@ export async function registerRoutes(
 
   app.post("/api/markets/:id/analysis", async (req, res) => {
     try {
+      const { privyId } = req.body || {};
+      if (privyId && typeof privyId === "string") {
+        const status = await authStorage.getPromptStatus(privyId);
+        if (status && !status.isPremium && status.promptCount >= 5) {
+          return res.status(403).json({ message: "Free prompt limit reached" });
+        }
+      }
+
       const market = await fetchPolymarketMarketById(req.params.id);
       if (!market) return res.status(404).json({ message: "Market not found" });
 
@@ -560,7 +569,15 @@ OUTPUT FORMAT (strict — no deviations):
 
   app.post("/api/scout/chat", async (req, res) => {
     try {
-      const { content, teamId, images, history } = req.body;
+      const { content, teamId, images, history, privyId } = req.body;
+
+      if (privyId && typeof privyId === "string") {
+        const status = await authStorage.getPromptStatus(privyId);
+        if (status && !status.isPremium && status.promptCount >= 5) {
+          return res.status(403).json({ message: "Free prompt limit reached" });
+        }
+      }
+
       const hasImages = Array.isArray(images) && images.length > 0;
 
       const safeContent = sanitizeString(content, MAX_CONTENT_LENGTH);

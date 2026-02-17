@@ -831,6 +831,7 @@ export default function Scout() {
           teamId: teamIdToUse || undefined,
           images: imagePayload.length > 0 ? imagePayload : undefined,
           history: historyForServer,
+          privyId: profile?.privyId || undefined,
         }),
       });
 
