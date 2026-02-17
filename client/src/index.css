@@ -52,66 +52,23 @@
 }
 
 :root {
-  /* Wireframe Light Mode (Screenshot Aesthetic) */
-  --background: 0 0% 100%;       /* White */
-  --foreground: 0 0% 0%;         /* Black */
+  --background: 240 10% 4%;
+  --foreground: 0 0% 95%;
 
-  --card: 136 30% 96%;           /* Very pale mint for cards/sections */
-  --card-foreground: 0 0% 0%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 0%;
-
-  --primary: 0 0% 0%;            /* Black Primary */
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 136 20% 90%;      /* Slightly darker mint for accents */
-  --secondary-foreground: 0 0% 0%;
-
-  --muted: 0 0% 95%;             /* Very light grey */
-  --muted-foreground: 0 0% 40%;  /* Dark grey text */
-
-  --accent: 0 0% 90%;
-  --accent-foreground: 0 0% 0%;
-
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
-
-  --border: 0 0% 0%;             /* Black Borders (Sharp) */
-  --input: 0 0% 0%;
-  --ring: 0 0% 0%;
-
-  --radius: 0.625rem;
-
-  --sidebar: 0 0% 100%;          /* White sidebar */
-  --sidebar-foreground: 0 0% 0%;
-  --sidebar-primary: 0 0% 0%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 136 20% 90%;
-  --sidebar-accent-foreground: 0 0% 0%;
-  --sidebar-border: 0 0% 0%;
-  --sidebar-ring: 0 0% 0%;
-}
-
-.dark {
-  /* Professional Financial Dark Mode */
-  --background: 240 10% 4%;    /* #09090b - Zinc 950 base */
-  --foreground: 0 0% 95%;      
-
-  --card: 240 10% 6%;          /* Slightly lighter than bg */
+  --card: 240 10% 6%;
   --card-foreground: 0 0% 95%;
 
   --popover: 240 10% 6%;
   --popover-foreground: 0 0% 95%;
 
-  --primary: 0 0% 100%;      /* White Accents (User Request) */
+  --primary: 0 0% 100%;
   --primary-foreground: 0 0% 0%;
 
-  --secondary: 240 4% 16%;     /* Zinc 800 */
+  --secondary: 240 4% 16%;
   --secondary-foreground: 0 0% 90%;
 
   --muted: 240 4% 16%;
-  --muted-foreground: 240 5% 65%; /* #a1a1aa */
+  --muted-foreground: 240 5% 65%;
 
   --accent: 0 0% 100%;
   --accent-foreground: 0 0% 0%;
@@ -119,7 +76,7 @@
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 240 10% 5%;        /* Same as background — invisible */
+  --border: 240 10% 5%;
   --input: 240 5% 7%;
   --ring: 0 0% 100%;
 

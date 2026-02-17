@@ -25,14 +25,7 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
-    <script>
-      (function() {
-        var stored = localStorage.getItem('bespoke-dark-mode');
-        if (stored !== 'false') {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
+    <script>document.documentElement.classList.add('dark');</script>
     <div id="root"></div>
     <script>
       window.addEventListener('error', function(e) {

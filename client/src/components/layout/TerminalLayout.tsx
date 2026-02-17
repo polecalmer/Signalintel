@@ -12,8 +12,6 @@ import {
   FileText,
   Calculator,
   Database,
-  Moon,
-  Sun,
   BarChart3,
   LogIn,
   LogOut,
@@ -77,23 +75,9 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isLoading: authLoading, isAuthenticated: isLoggedIn, logout } = useAuth();
   const { login } = usePrivy();
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('bespoke-dark-mode');
-      if (stored !== null) return stored === 'true';
-      return document.documentElement.classList.contains('dark');
-    }
-    return false;
-  });
-
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    localStorage.setItem('bespoke-dark-mode', String(isDark));
-  }, [isDark]);
+    document.documentElement.classList.add('dark');
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -159,14 +143,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
              >
                <BarChart3 className="w-4 h-4" />
              </Link>
-             <button 
-               onClick={() => setIsDark(!isDark)}
-               className="p-1.5 hover:bg-white/[0.06] rounded-xl transition-colors normal-case tracking-normal"
-               data-testid="button-theme-toggle"
-             >
-               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-             </button>
-             <div className="hidden sm:block h-6 w-px bg-white/10" />
+              <div className="hidden sm:block h-6 w-px bg-white/10" />
              {!authLoading && (
                isLoggedIn && user ? (
                  <div className="flex items-center gap-2">
