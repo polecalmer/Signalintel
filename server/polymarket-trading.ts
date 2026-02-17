@@ -1,11 +1,20 @@
 import { BuilderSigner, type BuilderApiKeyCreds } from "@polymarket/builder-signing-sdk";
 import { storage } from "./storage";
 
-const BUILDER_CREDENTIALS: BuilderApiKeyCreds = {
-  key: process.env.POLYMARKET_BUILDER_API_KEY || "",
-  secret: process.env.POLYMARKET_BUILDER_SECRET || "",
-  passphrase: process.env.POLYMARKET_BUILDER_PASSPHRASE || "",
-};
+function resolveBuilderCreds(): BuilderApiKeyCreds {
+  let secret = process.env.POLYMARKET_BUILDER_SECRET || "";
+  let passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE || "";
+  if (secret && passphrase && !secret.endsWith("=") && passphrase.endsWith("=")) {
+    [secret, passphrase] = [passphrase, secret];
+  }
+  return {
+    key: process.env.POLYMARKET_BUILDER_API_KEY || "",
+    secret,
+    passphrase,
+  };
+}
+
+const BUILDER_CREDENTIALS: BuilderApiKeyCreds = resolveBuilderCreds();
 
 let builderSigner: BuilderSigner | null = null;
 
