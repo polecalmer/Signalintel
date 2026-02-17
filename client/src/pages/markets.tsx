@@ -1840,7 +1840,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
      });
    }, [rawPriceHistory, chartMode, timeframe, siblingMarkets, siblingPriceHistories]);
 
-   const siblingColors = ["#ff6b6b", "#fbbf24", "#818cf8", "#34d399", "#f472b6"];
+   const siblingColors = siblingMarkets.map((sib: any) => getClubColor(sib.name));
 
    const yesPrice = market?.yes_price || 0;
    const noPrice = market?.no_price || 0;
@@ -1849,48 +1849,51 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const changeVal = parseFloat(changePct.replace('%', '')) || 0;
    const isPositive = chartMode === "YES" ? changeVal >= 0 : changeVal <= 0;
 
-   const mainLineColor = chartMode === "YES" ? "#10b981" : "#f43f5e";
+   const clubColor = market ? getClubColor(market.name) : "#10b981";
+   const mainLineColor = chartMode === "YES" ? clubColor : "#f43f5e";
    const chartGradientId = "market-chart-gradient";
 
    return (
       <div className="flex flex-col h-full overflow-hidden transition-colors duration-300">
         
-        <div className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-0 sm:h-12 sm:flex sm:items-center sm:justify-between bg-white/[0.01]">
+        <div className="shrink-0 px-3 sm:px-5 py-2 sm:py-0 sm:h-14 sm:flex sm:items-center sm:justify-between bg-white/[0.01]">
            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button data-testid="button-back" onClick={onBack} className="p-1.5 hover:bg-white/[0.04] rounded-lg transition-colors shrink-0">
                  <ArrowLeft className="w-4 h-4 text-white/25" />
               </button>
               {market?.icon && (
-              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/[0.03] flex items-center justify-center rounded-lg overflow-hidden shrink-0">
-                 <img src={market.icon} className="w-4 h-4 sm:w-5 sm:h-5 object-contain" alt="market icon" />
+              <div className="w-8 h-8 sm:w-9 sm:h-9 bg-white/[0.03] flex items-center justify-center rounded-xl overflow-hidden shrink-0">
+                 <img src={market.icon} className="w-5 h-5 sm:w-6 sm:h-6 object-contain" alt="market icon" />
               </div>
               )}
               <div className="min-w-0 flex-1">
                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-xs sm:text-sm text-white/90 truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.event_title || market?.name || "Loading..."}</span>
-                    <span className="bg-white/[0.04] px-1.5 py-0.5 text-[9px] sm:text-[10px] text-white/30 rounded-md shrink-0">{market?.category || "..."}</span>
+                    <span className="font-semibold text-sm sm:text-base text-white/90 truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.event_title || market?.name || "Loading..."}</span>
                  </div>
-                 {market?.event_title && market.event_title !== market.name && (
-                   <div className="text-[10px] sm:text-xs text-white/25 mt-0.5 truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market.name}</div>
-                 )}
               </div>
-              <div className="flex gap-1.5 shrink-0">
-                 <span className="bg-emerald-500/8 text-emerald-500 px-2.5 py-1 text-[10px] sm:text-xs font-semibold rounded-lg flex items-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="text-yes-price">YES {market ? `${market.yes_price}%` : "--"}</span>
-                 <span className="bg-rose-500/8 text-rose-400 px-2.5 py-1 text-[10px] sm:text-xs font-medium rounded-lg flex items-center" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="text-no-price">NO {market ? `${market.no_price}%` : "--"}</span>
+              <div className="flex gap-2 shrink-0">
+                 <div className="flex flex-col items-center px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20" data-testid="text-yes-price">
+                    <span className="text-[9px] font-bold text-emerald-500/60 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Yes</span>
+                    <span className="text-lg sm:text-xl font-black text-emerald-400 tabular-nums leading-none" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market ? `${market.yes_price}¢` : "--"}</span>
+                 </div>
+                 <div className="flex flex-col items-center px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20" data-testid="text-no-price">
+                    <span className="text-[9px] font-bold text-rose-400/60 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No</span>
+                    <span className="text-lg sm:text-xl font-black text-rose-400 tabular-nums leading-none" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market ? `${market.no_price}¢` : "--"}</span>
+                 </div>
               </div>
            </div>
 
-           <div className="hidden lg:flex items-center gap-8 text-[11px] text-white/30">
-              <div className="flex flex-col">
+           <div className="hidden lg:flex items-center gap-6 text-[11px] text-white/30">
+              <div className="flex flex-col items-center">
+                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Volume</span>
+                 <span className="text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market ? formatVolumeDisplay(market.volume) : "--"}</span>
+              </div>
+              <div className="flex flex-col items-center">
                  <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>End Date</span>
                  <span className="text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.end_date || "--"}</span>
               </div>
-              <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Total Vol</span>
-                 <span className="text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market ? formatVolumeDisplay(market.volume) : "--"}</span>
-              </div>
-              <div className="flex flex-col">
-                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Change</span>
+              <div className="flex flex-col items-center">
+                 <span className="text-[9px] font-medium text-white/20 mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>24h</span>
                  <span className={cn("font-semibold tabular-nums", isPositive ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.change_pct || "--"}</span>
               </div>
            </div>
@@ -1958,12 +1961,11 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                  </div>
 
                  <div className="flex-1 relative px-3 sm:px-5 pb-2">
-                    <div className="absolute top-4 left-5 sm:left-7 z-10">
-                       <div className="flex items-baseline gap-3">
-                          <span className="text-3xl font-bold text-white/90 tabular-nums tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{currentPrice}%</span>
-                          <span className={cn("text-sm font-medium tabular-nums", isPositive ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{changePct}</span>
+                    <div className="absolute top-3 left-5 sm:left-7 z-10">
+                       <div className="flex items-baseline gap-2">
+                          <span className="text-2xl font-black text-white/90 tabular-nums tracking-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{currentPrice}%</span>
+                          <span className={cn("text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded-md", isPositive ? "text-emerald-400 bg-emerald-500/10" : "text-rose-400 bg-rose-500/10")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{changePct}</span>
                        </div>
-                       <div className="text-[11px] text-white/25 mt-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{market?.name || chartMode} — {chartMode} Price</div>
                        {siblingMarkets.length > 0 && (
                          <div className="flex flex-wrap items-center gap-3 mt-2">
                            <span className="flex items-center gap-1.5 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -1972,11 +1974,25 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                            </span>
                            {siblingMarkets.map((sib: any, idx: number) => (
                              <span key={sib.id} className="flex items-center gap-1.5 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                               <span className="w-3 h-[2px] rounded-full shrink-0" style={{ background: siblingColors[idx % siblingColors.length] }} />
+                               <span className="w-3 h-[2px] rounded-full shrink-0" style={{ background: getClubColor(sib.name) }} />
                                <span className="text-white/50 truncate max-w-[100px]">{sib.name}</span>
                                <span className="text-white/25 tabular-nums">{sib.yes_price}%</span>
                              </span>
                            ))}
+                         </div>
+                       )}
+                    </div>
+
+                    <div className="absolute top-3 right-12 sm:right-16 z-10 text-right">
+                       <div className="text-[10px] font-bold uppercase tracking-widest mb-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${clubColor}90` }}>
+                         {chartMode === "YES" ? "To Win" : "To Lose"}
+                       </div>
+                       <div className="text-lg sm:text-xl font-black uppercase tracking-wide leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${clubColor}cc` }}>
+                         {market?.name || "..."}
+                       </div>
+                       {market?.category && (
+                         <div className="text-[9px] font-medium text-white/15 uppercase tracking-wider mt-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                           {market.category}
                          </div>
                        )}
                     </div>
@@ -2045,7 +2061,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                               dataKey={`sib_${sib.id}`}
                               stroke={siblingColors[idx % siblingColors.length]}
                               strokeWidth={1.2}
-                              strokeDasharray={idx === 0 ? undefined : "4 2"}
+                              strokeDasharray={undefined}
                               dot={false}
                               activeDot={{ r: 2, strokeWidth: 0, fill: siblingColors[idx % siblingColors.length] }}
                               name={sib.name}
