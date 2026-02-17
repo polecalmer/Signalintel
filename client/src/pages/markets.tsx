@@ -1444,6 +1444,221 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
   );
 }
 
+function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user: any; userPositions: any[]; allMarkets: any[]; marketId: string | null }) {
+  const [posSubTab, setPosSubTab] = useState<"balances" | "positions" | "trade-history">("balances");
+  const sf = { fontFamily: "system-ui, -apple-system, sans-serif" } as const;
+
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center py-10 gap-3" data-testid="positions-tab-content">
+        <Lock className="w-5 h-5 text-white/15" />
+        <p className="text-xs text-white/30" style={sf}>Connect your wallet to view positions.</p>
+      </div>
+    );
+  }
+
+  const walletAddr = user.walletAddress ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}` : "Embedded";
+  const marketPositions = userPositions.filter((p: any) => p.market_id === marketId);
+  const totalValue = userPositions.reduce((s: number, p: any) => s + (p.current_value || 0), 0);
+
+  const subTabs = [
+    { id: "balances" as const, label: `Balances (${userPositions.length > 0 ? userPositions.length + 1 : 1})` },
+    { id: "positions" as const, label: `Positions (${userPositions.length})` },
+    { id: "trade-history" as const, label: "Trade History" },
+  ];
+
+  return (
+    <div className="flex flex-col h-full -mt-2" data-testid="positions-tab-content">
+      <div className="flex items-center gap-1 pb-2 border-b border-white/[0.06]">
+        {subTabs.map((t) => (
+          <button
+            key={t.id}
+            data-testid={`button-pos-subtab-${t.id}`}
+            onClick={() => setPosSubTab(t.id)}
+            className={cn(
+              "px-3 py-1.5 text-[11px] font-medium rounded transition-colors",
+              posSubTab === t.id ? "text-white/80 bg-white/[0.06]" : "text-white/25 hover:text-white/50"
+            )}
+            style={sf}
+          >
+            {t.label}
+          </button>
+        ))}
+        <div className="flex-1" />
+        <span className="text-[10px] text-white/20 font-mono mr-1">{walletAddr}</span>
+      </div>
+
+      {posSubTab === "balances" && (
+        <div className="flex-1 overflow-auto">
+          <table className="w-full text-left" style={sf}>
+            <thead>
+              <tr className="border-b border-white/[0.06]">
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-1 pr-3">Coin</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Total Balance</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Available Balance</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">USDC Value</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">PNL (ROE %)</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-3 pr-1 text-right">Contract</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors" data-testid="balance-row-usdc">
+                <td className="py-2.5 pl-1 pr-3">
+                  <span className="text-xs text-white/70 font-medium">USDC (Spot)</span>
+                </td>
+                <td className="py-2.5 px-3 text-right">
+                  <span className="text-xs text-white/60 tabular-nums">0.00 USDC</span>
+                </td>
+                <td className="py-2.5 px-3 text-right">
+                  <span className="text-xs text-white/60 tabular-nums">0.00 USDC</span>
+                </td>
+                <td className="py-2.5 px-3 text-right">
+                  <span className="text-xs text-white/70 font-medium tabular-nums">$0.00</span>
+                </td>
+                <td className="py-2.5 px-3 text-right">
+                  <span className="text-xs text-white/30">—</span>
+                </td>
+                <td className="py-2.5 pl-3 pr-1 text-right">
+                  <span className="text-xs text-white/30">—</span>
+                </td>
+              </tr>
+              {userPositions.map((pos: any) => {
+                const matchedMarket = allMarkets.find((m: any) => m.id === pos.market_id || m.condition_id === pos.market_id);
+                const cost = pos.shares * pos.avg_price;
+                const pnl = pos.current_value - cost;
+                const roe = cost > 0 ? (pnl / cost) * 100 : 0;
+                const label = pos.side === "YES" ? "Yes" : "No";
+                const marketName = matchedMarket?.question?.slice(0, 20) || matchedMarket?.title?.slice(0, 20) || pos.market_id.slice(0, 8);
+                return (
+                  <tr key={pos.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors" data-testid={`balance-row-${pos.id}`}>
+                    <td className="py-2.5 pl-1 pr-3">
+                      <span className={cn("text-xs font-medium", pos.side === "YES" ? "text-emerald-400" : "text-rose-400")}>
+                        {label}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className="text-xs text-white/60 tabular-nums">{pos.shares.toLocaleString()} {label}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className="text-xs text-white/60 tabular-nums">{pos.shares.toLocaleString()} {label}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className="text-xs text-white/70 font-medium tabular-nums">${pos.current_value.toFixed(2)}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className={cn("text-xs tabular-nums font-medium", pnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                        {pnl >= 0 ? "" : "-"}${Math.abs(pnl).toFixed(2)} ({roe >= 0 ? "+" : ""}{roe.toFixed(1)}%)
+                      </span>
+                    </td>
+                    <td className="py-2.5 pl-3 pr-1 text-right">
+                      <span className="text-[10px] text-blue-400/60 font-mono">{marketName}...</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {userPositions.length === 0 && (
+            <div className="text-center py-6">
+              <p className="text-xs text-white/20" style={sf}>No token balances. Trade on Polymarket to acquire shares.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {posSubTab === "positions" && (
+        <div className="flex-1 overflow-auto">
+          <table className="w-full text-left" style={sf}>
+            <thead>
+              <tr className="border-b border-white/[0.06]">
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-1 pr-3">Market</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Side</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Size</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Entry Price</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Mark Price</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">PNL (ROE %)</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-3 pr-1 text-right">Liq. Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(marketId ? marketPositions : userPositions).map((pos: any) => {
+                const matchedMarket = allMarkets.find((m: any) => m.id === pos.market_id || m.condition_id === pos.market_id);
+                const cost = pos.shares * pos.avg_price;
+                const pnl = pos.current_value - cost;
+                const roe = cost > 0 ? (pnl / cost) * 100 : 0;
+                const markPrice = pos.shares > 0 ? pos.current_value / pos.shares : 0;
+                const marketTitle = matchedMarket?.question || matchedMarket?.title || pos.market_id.slice(0, 16) + "...";
+                return (
+                  <tr key={pos.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors" data-testid={`position-row-${pos.id}`}>
+                    <td className="py-2.5 pl-1 pr-3 max-w-[200px]">
+                      <span className="text-xs text-white/60 truncate block">{marketTitle}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className={cn("text-xs font-bold", pos.side === "YES" ? "text-emerald-400" : "text-rose-400")}>
+                        {pos.side}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className="text-xs text-white/60 tabular-nums">{pos.shares}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className="text-xs text-white/60 tabular-nums">${pos.avg_price.toFixed(4)}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className="text-xs text-white/70 font-medium tabular-nums">${markPrice.toFixed(4)}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <span className={cn("text-xs tabular-nums font-medium", pnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                        {pnl >= 0 ? "+" : "-"}${Math.abs(pnl).toFixed(2)} ({roe >= 0 ? "+" : ""}{roe.toFixed(1)}%)
+                      </span>
+                    </td>
+                    <td className="py-2.5 pl-3 pr-1 text-right">
+                      <span className="text-xs text-white/30">$0.00</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {(marketId ? marketPositions : userPositions).length === 0 && (
+            <div className="text-center py-6">
+              <p className="text-xs text-white/20" style={sf}>{marketId ? "No positions in this market" : "No open positions"}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {posSubTab === "trade-history" && (
+        <div className="flex-1 overflow-auto">
+          <table className="w-full text-left" style={sf}>
+            <thead>
+              <tr className="border-b border-white/[0.06]">
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-1 pr-3">Time</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3">Market</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Side</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Price</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Qty</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-3 pr-1 text-right">Fee</th>
+              </tr>
+            </thead>
+            <tbody />
+          </table>
+          <div className="text-center py-6">
+            <p className="text-xs text-white/20" style={sf}>No trade history available</p>
+          </div>
+        </div>
+      )}
+
+      {userPositions.length > 0 && (
+        <div className="flex items-center justify-between px-1 py-2 border-t border-white/[0.06]">
+          <span className="text-[10px] text-white/25" style={sf}>Total Account Value</span>
+          <span className="text-xs text-white/70 font-bold tabular-nums" style={sf}>${totalValue.toFixed(2)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () => void; marketId: string | null; allMarkets?: any[] }) {
    const { toast } = useToast();
    const { user } = useAuth();
@@ -1968,137 +2183,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                       </div>
                     )}
                     {bottomTab === "Positions" && (
-                      <div className="space-y-4" data-testid="positions-tab-content">
-                        {!user ? (
-                          <div className="flex flex-col items-center justify-center py-8 gap-3">
-                            <Lock className="w-5 h-5 text-white/15" />
-                            <p className="text-xs text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                              Connect your wallet to view positions.
-                            </p>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="bg-white/[0.03] rounded-lg p-4">
-                              <div className="flex items-center justify-between mb-3">
-                                <div className="text-[10px] text-white/20 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Wallet</div>
-                                <span className="text-[10px] text-emerald-400/60 font-medium px-1.5 py-0.5 bg-emerald-500/10 rounded" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Connected</span>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                                  <Shield className="w-3.5 h-3.5 text-blue-400" />
-                                </div>
-                                <div>
-                                  <div className="text-xs text-white/70 font-medium font-mono" data-testid="text-position-wallet">
-                                    {user.walletAddress ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}` : "Embedded Wallet"}
-                                  </div>
-                                  <div className="text-[10px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Privy Embedded Wallet</div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="bg-white/[0.03] rounded-lg p-4">
-                              <div className="text-[10px] text-white/20 mb-3 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                Positions in This Market
-                              </div>
-                              {(() => {
-                                const marketPositions = userPositions.filter((p: any) => p.market_id === marketId);
-                                if (marketPositions.length === 0) {
-                                  return (
-                                    <div className="flex flex-col items-center py-4 gap-2">
-                                      <div className="text-xs text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No positions in this market</div>
-                                      <p className="text-[10px] text-white/15 text-center max-w-[240px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                        Trade on Polymarket to acquire Yes/No shares, then track them here.
-                                      </p>
-                                    </div>
-                                  );
-                                }
-                                return (
-                                  <div className="space-y-2">
-                                    {marketPositions.map((pos: any) => {
-                                      const pnl = pos.current_value - (pos.shares * pos.avg_price);
-                                      const pnlPct = pos.shares * pos.avg_price > 0 ? (pnl / (pos.shares * pos.avg_price)) * 100 : 0;
-                                      return (
-                                        <div key={pos.id} className="flex items-center justify-between p-3 bg-white/[0.02] rounded-lg" data-testid={`position-row-${pos.id}`}>
-                                          <div className="flex items-center gap-3">
-                                            <span className={cn("text-xs font-bold px-2 py-1 rounded", pos.side === "YES" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                              {pos.side}
-                                            </span>
-                                            <div>
-                                              <div className="text-xs text-white/60 tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                                {pos.shares} shares @ ${pos.avg_price.toFixed(2)}
-                                              </div>
-                                              <div className="text-[10px] text-white/20 tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                                Cost: ${(pos.shares * pos.avg_price).toFixed(2)}
-                                              </div>
-                                            </div>
-                                          </div>
-                                          <div className="text-right">
-                                            <div className="text-xs text-white/70 font-semibold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                              ${pos.current_value.toFixed(2)}
-                                            </div>
-                                            <div className={cn("text-[10px] font-medium tabular-nums", pnl >= 0 ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                              {pnl >= 0 ? "+" : ""}{pnl.toFixed(2)} ({pnlPct >= 0 ? "+" : ""}{pnlPct.toFixed(1)}%)
-                                            </div>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                );
-                              })()}
-                            </div>
-
-                            <div className="bg-white/[0.03] rounded-lg p-4">
-                              <div className="text-[10px] text-white/20 mb-3 uppercase tracking-wider font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                All Market Positions
-                              </div>
-                              {userPositions.length === 0 ? (
-                                <div className="text-xs text-white/25 text-center py-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                  No open positions across any markets
-                                </div>
-                              ) : (
-                                <div className="space-y-2">
-                                  <div className="flex items-center justify-between text-[10px] text-white/20 pb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                    <span>Market</span>
-                                    <div className="flex gap-6">
-                                      <span className="w-10 text-right">Side</span>
-                                      <span className="w-14 text-right">Shares</span>
-                                      <span className="w-16 text-right">Value</span>
-                                    </div>
-                                  </div>
-                                  {userPositions.map((pos: any) => {
-                                    const matchedMarket = allMarkets.find((m: any) => m.id === pos.market_id || m.condition_id === pos.market_id);
-                                    return (
-                                      <div key={pos.id} className="flex items-center justify-between py-2 border-t border-white/[0.03]" data-testid={`all-position-row-${pos.id}`}>
-                                        <div className="text-xs text-white/50 truncate max-w-[180px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                          {matchedMarket?.question || matchedMarket?.title || pos.market_id.slice(0, 12) + "..."}
-                                        </div>
-                                        <div className="flex items-center gap-6">
-                                          <span className={cn("text-[10px] font-bold w-10 text-right", pos.side === "YES" ? "text-emerald-400" : "text-rose-400")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                            {pos.side}
-                                          </span>
-                                          <span className="text-xs text-white/50 w-14 text-right tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                            {pos.shares}
-                                          </span>
-                                          <span className="text-xs text-white/70 font-semibold w-16 text-right tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                            ${pos.current_value.toFixed(2)}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
-                                    <span className="text-[10px] text-white/30 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Total Value</span>
-                                    <span className="text-xs text-white/80 font-bold tabular-nums" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                      ${userPositions.reduce((sum: number, p: any) => sum + (p.current_value || 0), 0).toFixed(2)}
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
+                      <PositionsDexPanel user={user} userPositions={userPositions} allMarkets={allMarkets} marketId={marketId} />
                     )}
                  </div>
               </div>
