@@ -56,7 +56,8 @@ Preferred communication style: Simple, everyday language.
     -   Unified tool-use architecture (`streamScoutResponse` function) using Anthropic tool calls (e.g., `get_player_stats`, `get_fixture_difficulty`, `compare_players`, `analyze_price_form_correlation`).
     -   **Model:** Claude Opus 4.6.
     -   **Opponent modelling:** Tools for `predict_rival_transfers`, `get_chip_tracker`, `get_effective_ownership`.
-    -   **Moneyball Mode:** Dual-mode (Scout/Quant) persona focused on quantitative prediction market trading with tools like `compute_expected_value`, `kelly_criterion`, `scan_pl_correlations`, `project_league_table`, `get_orderbook_depth`.
+    -   **Moneyball Mode:** Quant persona focused on quantitative prediction market trading with tools like `compute_expected_value`, `kelly_criterion`, `scan_pl_correlations`, `project_league_table`, `get_orderbook_depth`.
+    -   **Coach Mode:** "The Gaffer" — managerial persona that reads momentum shifts, form trajectories, tactical matchups, squad dynamics, rotation risk, and the intangibles that stats alone miss. Uses same tools but interprets through a coaching lens. Emerald/green color scheme.
     -   **Hallucination firewall:** Post-validation layer to prevent unverified information.
     -   **Market Microstructure:** Includes volume and live orderbook depth analysis for `analyze_price_form_correlation` and `scan_pl_correlations`.
 -   **Markets:** Analysis-only mode; users are redirected to Polymarket for trading.
