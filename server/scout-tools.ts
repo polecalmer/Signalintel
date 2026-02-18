@@ -1,4 +1,4 @@
-import { fetchPolymarketSports, fetchPriceHistory } from "./polymarket";
+import { fetchPolymarketSports, fetchPriceHistory, fetchOrderbook } from "./polymarket";
 import { fetchSimulations } from "./simulations";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 import { fetchTeamSeasonPoints } from "./fpl";
@@ -375,6 +375,17 @@ export const scoutToolDefinitions = [
         min_volume: { type: "number" as const, description: "Minimum market volume to consider (default 0)" }
       },
       required: []
+    }
+  },
+  {
+    name: "get_orderbook_depth" as const,
+    description: "Fetch live orderbook depth and liquidity data for a specific Polymarket market. Returns bid/ask spread, depth in USD on each side, top-of-book levels, depth within 5% of best price, and number of price levels. Essential for sizing positions, assessing slippage risk, and identifying stale/illiquid markets. Use when analyzing market microstructure or before recommending trade sizing.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        market_id: { type: "string" as const, description: "The Polymarket market ID to fetch orderbook for" }
+      },
+      required: ["market_id"]
     }
   },
   {
@@ -1204,7 +1215,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           "Tottenham", "Newcastle", "Brighton", "Bournemouth", "Fulham", "Crystal Palace",
           "Brentford", "West Ham", "Wolves", "Nottm Forest", "Everton", "Leicester", "Ipswich", "Southampton"];
 
-        const results: Array<{ team: string; price: number; cumPts: number; corr: number; recentCorr: number; divergence: number; formTrend: string; marketId: string }> = [];
+        const results: Array<{ team: string; price: number; cumPts: number; corr: number; recentCorr: number; divergence: number; formTrend: string; marketId: string; volume: number }> = [];
 
         for (const market of eplMarkets) {
           const name = market.name || "";
@@ -1263,6 +1274,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
               divergence,
               formTrend,
               marketId: String(market.id),
+              volume: market.volume || 0,
             });
           } catch { continue; }
         }
@@ -1272,27 +1284,142 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         const sections: string[] = [];
         sections.push(`=== PL MARKET CORRELATION SCAN ===`);
         sections.push(`Teams scanned: ${results.length} | Ranked by price-form divergence\n`);
-        sections.push(`Team           | Price  | Pts | Corr(r) | Recent(r) | Diverge | Form  | Signal`);
-        sections.push(`${"—".repeat(85)}`);
+        sections.push(`Team           | Price  | Pts | Corr(r) | Recent(r) | Diverge | Form  | Volume      | Signal`);
+        sections.push(`${"—".repeat(105)}`);
 
         for (const r of results) {
           const signal = r.divergence > 1.0 ? "OVERPRICED" : r.divergence < -1.0 ? "UNDERPRICED" : r.divergence > 0.5 ? "RICH" : r.divergence < -0.5 ? "CHEAP" : "FAIR";
           const teamPad = r.team.padEnd(14);
-          sections.push(`${teamPad} | ${r.price.toFixed(1).padStart(5)}% | ${String(r.cumPts).padStart(3)} | ${r.corr.toFixed(3).padStart(7)} | ${r.recentCorr.toFixed(3).padStart(9)} | ${(r.divergence >= 0 ? "+" : "") + r.divergence.toFixed(2).padStart(6)} | ${r.formTrend.padEnd(5)} | ${signal}`);
+          const volStr = `$${r.volume >= 1000000 ? (r.volume / 1000000).toFixed(1) + "M" : r.volume >= 1000 ? (r.volume / 1000).toFixed(0) + "K" : r.volume.toFixed(0)}`;
+          sections.push(`${teamPad} | ${r.price.toFixed(1).padStart(5)}% | ${String(r.cumPts).padStart(3)} | ${r.corr.toFixed(3).padStart(7)} | ${r.recentCorr.toFixed(3).padStart(9)} | ${(r.divergence >= 0 ? "+" : "") + r.divergence.toFixed(2).padStart(6)} | ${r.formTrend.padEnd(5)} | ${volStr.padEnd(11)} | ${signal}`);
         }
 
         const overpriced = results.filter(r => r.divergence > 0.8);
         const underpriced = results.filter(r => r.divergence < -0.8);
+        const topOpportunities = [...underpriced, ...overpriced].slice(0, 5);
 
-        if (overpriced.length > 0 || underpriced.length > 0) {
+        let orderbookSummaries: string[] = [];
+        if (topOpportunities.length > 0) {
+          const bookFetches = await Promise.allSettled(
+            topOpportunities.map(r => fetchOrderbook(r.marketId))
+          );
+
+          for (let i = 0; i < topOpportunities.length; i++) {
+            const r = topOpportunities[i];
+            const bookResult = bookFetches[i];
+            const book = bookResult.status === "fulfilled" ? bookResult.value : null;
+            const direction = r.divergence < 0 ? "BUY" : "SELL/FADE";
+            let line = `${direction} SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ ${r.divergence < 0 ? "below" : "above"} form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`;
+            if (book) {
+              const depth5 = book.bidDepth5pct + book.askDepth5pct;
+              const spreadBps = (book.spread * 100).toFixed(1);
+              let liqTag: string;
+              if (depth5 > 5000 && book.levels > 20) liqTag = "HIGH-LIQ";
+              else if (depth5 > 1000 && book.levels > 10) liqTag = "MED-LIQ";
+              else if (depth5 > 200) liqTag = "LOW-LIQ";
+              else liqTag = "ILLIQUID";
+              line += ` | Spread: ${spreadBps}¢, Depth(5%): $${depth5.toFixed(0)}, Levels: ${book.levels} [${liqTag}]`;
+              if (liqTag === "ILLIQUID" || liqTag === "LOW-LIQ") {
+                line += ` ⚠ THIN BOOK — size with caution`;
+              }
+            }
+            orderbookSummaries.push(line);
+          }
+        }
+
+        if (orderbookSummaries.length > 0) {
+          sections.push(`\n— OPPORTUNITIES (with orderbook depth) —`);
+          sections.push(...orderbookSummaries);
+        } else if (overpriced.length > 0 || underpriced.length > 0) {
           sections.push(`\n— OPPORTUNITIES —`);
-          for (const r of underpriced) sections.push(`BUY SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ below form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%`);
-          for (const r of overpriced) sections.push(`SELL/FADE SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ above form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%`);
+          for (const r of underpriced) sections.push(`BUY SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ below form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`);
+          for (const r of overpriced) sections.push(`SELL/FADE SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ above form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`);
+        }
+
+        const lowVolMarkets = results.filter(r => r.volume < 10000);
+        if (lowVolMarkets.length > 0) {
+          sections.push(`\n— LOW VOLUME WARNING —`);
+          sections.push(`${lowVolMarkets.length} market(s) with <$10K total volume: ${lowVolMarkets.map(r => r.team).join(", ")}`);
+          sections.push(`Low-volume markets may show divergence signals due to stale pricing rather than genuine mispricing.`);
         }
 
         return sections.join("\n") || "No PL markets found for correlation scan.";
       } catch (e: any) {
         return `Correlation scan failed: ${e.message}`;
+      }
+    }
+
+    case "get_orderbook_depth": {
+      try {
+        const marketId = input.market_id;
+        if (!marketId) return "market_id is required.";
+
+        const [book, market] = await Promise.all([
+          fetchOrderbook(marketId),
+          (async () => {
+            const markets = await fetchPolymarketSports();
+            return markets.find((m: any) => String(m.id) === String(marketId));
+          })(),
+        ]);
+
+        if (!book) return `No orderbook data available for market ${marketId}. The market may not have a CLOB token ID.`;
+
+        const sections: string[] = [];
+        sections.push(`=== ORDERBOOK DEPTH: ${market?.name || marketId} ===`);
+        if (market) {
+          sections.push(`Volume (total): $${(market.volume || 0).toLocaleString()}`);
+        }
+
+        sections.push(`\n— SPREAD & MIDPOINT —`);
+        sections.push(`Best Bid: ${(book.topBid * 100).toFixed(1)}¢ | Best Ask: ${(book.topAsk * 100).toFixed(1)}¢`);
+        sections.push(`Spread: ${(book.spread * 100).toFixed(2)}¢ (${((book.spread / book.midpoint) * 100).toFixed(1)}% of mid)`);
+        sections.push(`Midpoint: ${(book.midpoint * 100).toFixed(1)}¢`);
+
+        sections.push(`\n— DEPTH SUMMARY —`);
+        sections.push(`Total book depth: $${book.totalDepthUsd.toFixed(0)}`);
+        sections.push(`Bid side: $${book.bidDepthUsd.toFixed(0)} (${book.bids.length} levels)`);
+        sections.push(`Ask side: $${book.askDepthUsd.toFixed(0)} (${book.asks.length} levels)`);
+        sections.push(`Depth within 5% of best: Bid $${book.bidDepth5pct.toFixed(0)} | Ask $${book.askDepth5pct.toFixed(0)}`);
+
+        const imbalance = book.totalDepthUsd > 0 ? ((book.bidDepthUsd - book.askDepthUsd) / book.totalDepthUsd * 100) : 0;
+        sections.push(`\n— IMBALANCE —`);
+        sections.push(`Bid/Ask depth ratio: ${(book.bidDepthUsd / Math.max(book.askDepthUsd, 1)).toFixed(2)}`);
+        sections.push(`Imbalance: ${imbalance > 0 ? "+" : ""}${imbalance.toFixed(1)}% (${imbalance > 20 ? "BID-HEAVY — buying pressure" : imbalance < -20 ? "ASK-HEAVY — selling pressure" : "BALANCED"})`);
+
+        const topBids = book.bids.slice(0, 5);
+        const topAsks = book.asks.slice(0, 5);
+        sections.push(`\n— TOP OF BOOK (5 levels) —`);
+        sections.push(`BIDS:                    ASKS:`);
+        for (let i = 0; i < 5; i++) {
+          const bid = topBids[i];
+          const ask = topAsks[i];
+          const bidStr = bid ? `${(bid.price * 100).toFixed(1)}¢ × ${bid.size.toFixed(0)} ($${(bid.price * bid.size).toFixed(0)})` : "—";
+          const askStr = ask ? `${(ask.price * 100).toFixed(1)}¢ × ${ask.size.toFixed(0)} ($${(ask.price * ask.size).toFixed(0)})` : "—";
+          sections.push(`${bidStr.padEnd(24)} ${askStr}`);
+        }
+
+        sections.push(`\n— LIQUIDITY ASSESSMENT —`);
+        const totalLevels = book.levels;
+        const depth5pctTotal = book.bidDepth5pct + book.askDepth5pct;
+        let liquidityGrade: string;
+        if (depth5pctTotal > 5000 && totalLevels > 20 && book.spread < 0.02) {
+          liquidityGrade = "HIGH — safe for large orders, minimal slippage expected";
+        } else if (depth5pctTotal > 1000 && totalLevels > 10 && book.spread < 0.05) {
+          liquidityGrade = "MODERATE — fine for small/medium positions, watch slippage on >$500";
+        } else if (depth5pctTotal > 200 && totalLevels > 4) {
+          liquidityGrade = "LOW — thin book, significant slippage risk, use limit orders only";
+        } else {
+          liquidityGrade = "VERY LOW — stale/abandoned market, avoid market orders entirely";
+        }
+        sections.push(`Liquidity grade: ${liquidityGrade}`);
+        sections.push(`Price levels: ${totalLevels}`);
+        if (book.spread > 0.03) {
+          sections.push(`WARNING: Wide spread (${(book.spread * 100).toFixed(1)}¢) — market-maker activity low, entry/exit costs high`);
+        }
+
+        return sections.join("\n");
+      } catch (e: any) {
+        return `Orderbook fetch failed: ${e.message}`;
       }
     }
 
@@ -1616,6 +1743,40 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         if (divergences.length > 0) {
           sections.push(`\n— KEY DIVERGENCES (|z-gap| > 1.2σ) —`);
           sections.push(divergences.slice(0, 8).join("\n"));
+        }
+
+        try {
+          const [book, mktData] = await Promise.all([
+            fetchOrderbook(marketId),
+            (async () => {
+              const mkts = await fetchPolymarketSports();
+              return mkts.find((m: any) => String(m.id) === String(marketId));
+            })(),
+          ]);
+
+          sections.push(`\n— VOLUME & LIQUIDITY —`);
+          if (mktData) {
+            sections.push(`Total market volume: $${(mktData.volume || 0).toLocaleString()}`);
+          }
+          if (book) {
+            sections.push(`Spread: ${(book.spread * 100).toFixed(2)}¢ (${((book.spread / Math.max(book.midpoint, 0.01)) * 100).toFixed(1)}% of mid)`);
+            sections.push(`Book depth: $${book.totalDepthUsd.toFixed(0)} total (Bid: $${book.bidDepthUsd.toFixed(0)}, Ask: $${book.askDepthUsd.toFixed(0)})`);
+            sections.push(`Depth within 5%: Bid $${book.bidDepth5pct.toFixed(0)} | Ask $${book.askDepth5pct.toFixed(0)}`);
+            sections.push(`Price levels: ${book.levels} (Bid: ${book.bids.length}, Ask: ${book.asks.length})`);
+            const imbalance = book.totalDepthUsd > 0 ? ((book.bidDepthUsd - book.askDepthUsd) / book.totalDepthUsd * 100) : 0;
+            sections.push(`Depth imbalance: ${imbalance > 0 ? "+" : ""}${imbalance.toFixed(1)}% ${imbalance > 20 ? "(bid-heavy)" : imbalance < -20 ? "(ask-heavy)" : "(balanced)"}`);
+            const depth5 = book.bidDepth5pct + book.askDepth5pct;
+            if (depth5 < 200 || book.levels < 5) {
+              sections.push(`⚠ ILLIQUID MARKET — price stickiness may reflect absent market-makers, not genuine conviction. Size accordingly.`);
+            } else if (depth5 < 1000 || book.spread > 0.03) {
+              sections.push(`⚠ THIN BOOK — expect slippage on orders >$200. Use limit orders.`);
+            }
+          } else {
+            sections.push(`Orderbook data unavailable for this market.`);
+          }
+        } catch {
+          sections.push(`\n— VOLUME & LIQUIDITY —`);
+          sections.push(`Could not fetch orderbook data.`);
         }
 
         sections.push(`\n— GW-BY-GW DATA —`);

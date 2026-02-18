@@ -471,3 +471,98 @@ export function invalidateCache(): void {
   cachedMarkets = null;
   cacheTimestamp = 0;
 }
+
+export interface OrderbookLevel {
+  price: number;
+  size: number;
+}
+
+export interface OrderbookData {
+  bids: OrderbookLevel[];
+  asks: OrderbookLevel[];
+  spread: number;
+  midpoint: number;
+  bidDepthUsd: number;
+  askDepthUsd: number;
+  totalDepthUsd: number;
+  bidDepth5pct: number;
+  askDepth5pct: number;
+  topBid: number;
+  topAsk: number;
+  levels: number;
+}
+
+const orderbookCache = new Map<string, { data: OrderbookData; timestamp: number }>();
+const ORDERBOOK_CACHE_TTL = 30 * 1000;
+
+export async function fetchOrderbook(marketId: string): Promise<OrderbookData | null> {
+  const market = await fetchPolymarketMarketById(marketId);
+  if (!market?.clobTokenIds?.length) return null;
+
+  const tokenId = market.clobTokenIds[0];
+
+  const cached = orderbookCache.get(tokenId);
+  if (cached && Date.now() - cached.timestamp < ORDERBOOK_CACHE_TTL) {
+    return cached.data;
+  }
+
+  try {
+    const response = await fetch(`https://clob.polymarket.com/book?token_id=${tokenId}`);
+    if (!response.ok) return null;
+
+    const json = await response.json() as {
+      bids: Array<{ price: string; size: string }>;
+      asks: Array<{ price: string; size: string }>;
+    };
+
+    const bids = (json.bids || []).map(b => ({ price: parseFloat(b.price), size: parseFloat(b.size) }));
+    const asks = (json.asks || []).map(a => ({ price: parseFloat(a.price), size: parseFloat(a.size) }));
+
+    const topBid = bids.length > 0 ? bids[0].price : 0;
+    const topAsk = asks.length > 0 ? asks[0].price : 1;
+    const spread = topAsk - topBid;
+    const midpoint = (topBid + topAsk) / 2;
+
+    let bidDepthUsd = 0;
+    for (const b of bids) bidDepthUsd += b.price * b.size;
+    let askDepthUsd = 0;
+    for (const a of asks) askDepthUsd += a.price * a.size;
+
+    let bidDepth5pct = 0;
+    const bidThreshold = topBid * 0.95;
+    for (const b of bids) {
+      if (b.price >= bidThreshold) bidDepth5pct += b.price * b.size;
+    }
+    let askDepth5pct = 0;
+    const askThreshold = topAsk * 1.05;
+    for (const a of asks) {
+      if (a.price <= askThreshold) askDepth5pct += a.price * a.size;
+    }
+
+    const data: OrderbookData = {
+      bids,
+      asks,
+      spread,
+      midpoint,
+      bidDepthUsd,
+      askDepthUsd,
+      totalDepthUsd: bidDepthUsd + askDepthUsd,
+      bidDepth5pct,
+      askDepth5pct,
+      topBid,
+      topAsk,
+      levels: bids.length + asks.length,
+    };
+
+    if (orderbookCache.size >= 100) {
+      const oldest = orderbookCache.keys().next().value;
+      if (oldest !== undefined) orderbookCache.delete(oldest);
+    }
+    orderbookCache.set(tokenId, { data, timestamp: Date.now() });
+
+    return data;
+  } catch (error) {
+    console.error("[polymarket] Failed to fetch orderbook:", error);
+    return null;
+  }
+}
