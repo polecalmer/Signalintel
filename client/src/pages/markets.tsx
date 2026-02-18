@@ -637,6 +637,7 @@ function MarketSummaryStrip({ market }: { market: any }) {
 
 function TradePanel({ market }: { market?: any }) {
   const { setupStep, loading, error, isReady, isEnabled, eoaAddress, safeAddress, deploySafe, deriveCredentials, setApprovals, placeOrder, fetchOpenOrders, fetchTrades, cancelOrder, cancelAllOrders, clearError } = usePolymarketTrading();
+  const { user } = useAuth();
   const [side, setSide] = useState<"YES" | "NO">("YES");
   const [amount, setAmount] = useState("");
   const [orderPlaced, setOrderPlaced] = useState(false);
@@ -647,7 +648,24 @@ function TradePanel({ market }: { market?: any }) {
   const [trades, setTrades] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const sf = { fontFamily: "system-ui, -apple-system, sans-serif" } as const;
+  const privyId = user?.id;
+
+  const { data: balanceData } = useQuery<{ usdc: string; usdcFormatted: string }>({
+    queryKey: ["/api/polymarket/balance", privyId],
+    queryFn: async () => {
+      if (!privyId) return { usdc: "0", usdcFormatted: "0.00" };
+      const res = await fetch(`/api/polymarket/balance?privyId=${encodeURIComponent(privyId)}`);
+      if (!res.ok) return { usdc: "0", usdcFormatted: "0.00" };
+      return res.json();
+    },
+    enabled: !!privyId && isReady,
+    refetchInterval: 30000,
+  });
+
+  const usdcBalance = parseFloat(balanceData?.usdcFormatted || "0");
+  const usdcBalanceStr = balanceData?.usdcFormatted || "0.00";
 
   const yesPrice = market?.yes_price ? market.yes_price / 100 : 0.5;
   const noPrice = market?.no_price ? market.no_price / 100 : 0.5;
@@ -678,9 +696,15 @@ function TradePanel({ market }: { market?: any }) {
     }
   }, [activeTab, isReady]);
 
+  const insufficientFunds = amount ? parseFloat(amount) > usdcBalance : false;
+
   const handleTrade = async () => {
     if (!tokenId || !amount || parseFloat(amount) <= 0 || currentPrice <= 0) return;
     const usdcAmount = parseFloat(amount);
+    if (usdcAmount > usdcBalance) {
+      toast({ title: "Insufficient balance", description: `You have $${usdcBalanceStr} USDC available`, variant: "destructive" });
+      return;
+    }
     const shareSize = usdcAmount / currentPrice;
     if (shareSize < 0.01) return;
     try {
@@ -695,8 +719,9 @@ function TradePanel({ market }: { market?: any }) {
       toast({ title: "Order placed", description: `${side} ${orderType} order for $${amount} submitted` });
       setTimeout(() => setOrderPlaced(false), 3000);
       setAmount("");
-    } catch {
-      toast({ title: "Order failed", description: error || "Something went wrong", variant: "destructive" });
+      queryClient.invalidateQueries({ queryKey: ["/api/polymarket/balance"] });
+    } catch (err: any) {
+      toast({ title: "Order failed", description: err?.message || "Something went wrong", variant: "destructive" });
     }
   };
 
@@ -843,16 +868,22 @@ function TradePanel({ market }: { market?: any }) {
       {activeTab === "trade" && (
         <div className="flex-1 flex flex-col overflow-y-auto">
           {safeAddress && (
-            <div className="flex items-center gap-2 bg-white/[0.02] px-4 py-2 border-b border-white/[0.03]" style={sf}>
-              <Wallet className="w-3.5 h-3.5 text-white/20 shrink-0" />
-              <span className="font-mono text-[10px] text-white/35 truncate flex-1 select-all" data-testid="text-safe-address">{safeAddress}</span>
-              <button
-                data-testid="button-copy-address"
-                onClick={copyAddress}
-                className="text-[10px] text-white/30 hover:text-white/70 transition-colors shrink-0 flex items-center gap-1"
-              >
-                {copied ? <><Check className="w-3 h-3 text-emerald-400" /><span className="text-emerald-400">Copied</span></> : <><Copy className="w-3 h-3" />Copy</>}
-              </button>
+            <div className="bg-white/[0.02] px-4 py-2 border-b border-white/[0.03] space-y-1.5" style={sf}>
+              <div className="flex items-center gap-2">
+                <Wallet className="w-3.5 h-3.5 text-white/20 shrink-0" />
+                <span className="font-mono text-[10px] text-white/35 truncate flex-1 select-all" data-testid="text-safe-address">{safeAddress}</span>
+                <button
+                  data-testid="button-copy-address"
+                  onClick={copyAddress}
+                  className="text-[10px] text-white/30 hover:text-white/70 transition-colors shrink-0 flex items-center gap-1"
+                >
+                  {copied ? <><Check className="w-3 h-3 text-emerald-400" /><span className="text-emerald-400">Copied</span></> : <><Copy className="w-3 h-3" />Copy</>}
+                </button>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-white/30">Available Balance</span>
+                <span className="text-[11px] text-white/70 font-semibold tabular-nums" data-testid="text-usdc-balance">${usdcBalanceStr} USDC</span>
+              </div>
             </div>
           )}
 
@@ -973,19 +1004,21 @@ function TradePanel({ market }: { market?: any }) {
             <button
               data-testid="button-place-order"
               onClick={handleTrade}
-              disabled={loading || !tokenId || !amount || parseFloat(amount) <= 0}
+              disabled={loading || !tokenId || !amount || parseFloat(amount) <= 0 || insufficientFunds}
               className={cn(
                 "w-full h-12 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2",
                 orderPlaced
                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                  : side === "YES"
-                    ? "bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/20 disabled:opacity-30 disabled:shadow-none disabled:hover:bg-emerald-500"
-                    : "bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/20 disabled:opacity-30 disabled:shadow-none disabled:hover:bg-rose-500"
+                  : insufficientFunds
+                    ? "bg-red-500/20 text-red-400 border border-red-500/20 cursor-not-allowed"
+                    : side === "YES"
+                      ? "bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/20 disabled:opacity-30 disabled:shadow-none disabled:hover:bg-emerald-500"
+                      : "bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/20 disabled:opacity-30 disabled:shadow-none disabled:hover:bg-rose-500"
               )}
               style={sf}
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {orderPlaced ? "Order Placed ✓" : loading ? "Placing..." : `Buy ${side}`}
+              {orderPlaced ? "Order Placed ✓" : loading ? "Placing..." : insufficientFunds ? "Insufficient Balance" : `Buy ${side}`}
             </button>
 
             {error && (

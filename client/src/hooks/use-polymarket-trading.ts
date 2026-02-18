@@ -300,7 +300,9 @@ export function usePolymarketTrading() {
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
       return result;
     } catch (err: any) {
-      setError(err.message || "Failed to place order");
+      const msg = err.message || "Failed to place order";
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setLoading(false);
     }
@@ -336,7 +338,9 @@ export function usePolymarketTrading() {
       await clobClient.cancelOrder({ orderID: orderId });
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
     } catch (err: any) {
-      setError(err.message || "Failed to cancel order");
+      const msg = err.message || "Failed to cancel order";
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setLoading(false);
     }
@@ -350,7 +354,9 @@ export function usePolymarketTrading() {
       await clobClient.cancelAll();
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
     } catch (err: any) {
-      setError(err.message || "Failed to cancel orders");
+      const msg = err.message || "Failed to cancel orders";
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setLoading(false);
     }
