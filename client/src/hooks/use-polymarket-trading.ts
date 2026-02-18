@@ -179,6 +179,10 @@ export function usePolymarketTrading() {
 
       const creds = await tempClient.createOrDeriveApiKey();
 
+      if (!creds?.key || !creds?.secret || !creds?.passphrase) {
+        throw new Error("Failed to derive API credentials from Polymarket. Please try again.");
+      }
+
       await fetch("/api/polymarket/save-credentials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
