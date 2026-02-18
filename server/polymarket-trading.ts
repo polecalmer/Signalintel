@@ -1,20 +1,15 @@
-import { BuilderSigner, type BuilderApiKeyCreds } from "@polymarket/builder-signing-sdk";
+import { BuilderConfig, BuilderSigner, type BuilderApiKeyCreds } from "@polymarket/builder-signing-sdk";
+import { VoidSigner } from "@ethersproject/abstract-signer";
 import { storage } from "./storage";
 
-function resolveBuilderCreds(): BuilderApiKeyCreds {
-  let secret = process.env.POLYMARKET_BUILDER_SECRET || "";
-  let passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE || "";
-  if (secret && passphrase && !secret.endsWith("=") && passphrase.endsWith("=")) {
-    [secret, passphrase] = [passphrase, secret];
-  }
-  return {
-    key: process.env.POLYMARKET_BUILDER_API_KEY || "",
-    secret,
-    passphrase,
-  };
+function loadBuilderCreds(): BuilderApiKeyCreds {
+  const key = process.env.POLYMARKET_BUILDER_API_KEY || "";
+  const secret = process.env.POLYMARKET_BUILDER_SECRET || "";
+  const passphrase = process.env.POLYMARKET_BUILDER_PASSPHRASE || "";
+  return { key, secret, passphrase };
 }
 
-const BUILDER_CREDENTIALS: BuilderApiKeyCreds = resolveBuilderCreds();
+const BUILDER_CREDENTIALS: BuilderApiKeyCreds = loadBuilderCreds();
 
 let builderSigner: BuilderSigner | null = null;
 
@@ -34,7 +29,7 @@ export function validateBuilderEnv(): boolean {
   );
 }
 
-export function createBuilderHeaders(method: string, path: string, body?: any, timestamp?: number) {
+export function createBuilderHeaders(method: string, path: string, body?: string | object, timestamp?: number) {
   if (!BUILDER_CREDENTIALS.key || !BUILDER_CREDENTIALS.secret || !BUILDER_CREDENTIALS.passphrase) {
     throw new Error("Builder credentials not configured");
   }
@@ -152,15 +147,15 @@ async function getServerClobClient(userId: string) {
   const { ClobClient } = await import("@polymarket/clob-client");
 
   const builderConfig = validateBuilderEnv()
-    ? { key: BUILDER_CREDENTIALS.key, secret: BUILDER_CREDENTIALS.secret, passphrase: BUILDER_CREDENTIALS.passphrase }
+    ? new BuilderConfig({ localBuilderCreds: BUILDER_CREDENTIALS })
     : undefined;
 
-  const addressSigner = { getAddress: async () => account.eoaAddress } as any;
+  const signer = new VoidSigner(account.eoaAddress);
 
   return new ClobClient(
     CLOB_HOST,
     POLYGON_CHAIN_ID,
-    addressSigner,
+    signer,
     creds,
     2,
     account.safeAddress || undefined,
