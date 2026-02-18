@@ -89,6 +89,8 @@ export function usePolymarketTrading() {
       setSetupStep("approve");
     } else if (accountStatus.status === "needs_credentials") {
       setSetupStep("credentials");
+    } else if (accountStatus.safeDeployed) {
+      setSetupStep("credentials");
     } else {
       setSetupStep("deploy");
     }
@@ -127,7 +129,8 @@ export function usePolymarketTrading() {
     setError(null);
     try {
       const signer = await getEthersSigner();
-      const { RelayClient } = await import("@polymarket/builder-relayer-client");
+      const relayMod = await import("@polymarket/builder-relayer-client");
+      const { RelayClient } = relayMod;
 
       const relayClient = new RelayClient(
         RELAYER_URL,
@@ -135,23 +138,56 @@ export function usePolymarketTrading() {
         signer,
       );
 
-      const response = await relayClient.deploy();
-      const result = await response.wait();
+      let safeAddr: string | undefined;
 
-      if (!result?.proxyAddress) {
-        throw new Error("Safe deployment failed");
+      try {
+        const deriveMod = await import("@polymarket/builder-relayer-client/dist/builder/derive");
+        const configMod = await import("@polymarket/builder-relayer-client/dist/config");
+        const contractConfig = configMod.getContractConfig(POLYGON_CHAIN_ID);
+        const derivedSafe = deriveMod.deriveSafe(eoaAddress, contractConfig.SafeContracts.SafeFactory);
+        const isDeployed = await relayClient.getDeployed(derivedSafe);
+        if (isDeployed) {
+          safeAddr = derivedSafe;
+        }
+      } catch {}
+
+      if (!safeAddr) {
+        const response = await relayClient.deploy();
+        const result = await response.wait();
+        if (!result?.proxyAddress) {
+          throw new Error("Safe deployment failed");
+        }
+        safeAddr = result.proxyAddress;
       }
 
       await authedFetch("/api/polymarket/save-safe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eoaAddress, safeAddress: result.proxyAddress }),
+        body: JSON.stringify({ eoaAddress, safeAddress: safeAddr }),
       });
 
       await refetchStatus();
       setSetupStep("credentials");
-      return result.proxyAddress;
+      return safeAddr;
     } catch (err: any) {
+      const msg = (err.message || "").toLowerCase();
+      if (msg.includes("already deployed") || msg.includes("already exists")) {
+        try {
+          const relayMod = await import("@polymarket/builder-relayer-client");
+          const deriveMod = await import("@polymarket/builder-relayer-client/dist/builder/derive");
+          const configMod = await import("@polymarket/builder-relayer-client/dist/config");
+          const contractConfig = configMod.getContractConfig(POLYGON_CHAIN_ID);
+          const derivedSafe = deriveMod.deriveSafe(eoaAddress, contractConfig.SafeContracts.SafeFactory);
+          await authedFetch("/api/polymarket/save-safe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ eoaAddress, safeAddress: derivedSafe }),
+          });
+          await refetchStatus();
+          setSetupStep("credentials");
+          return derivedSafe;
+        } catch {}
+      }
       setError(err.message || "Failed to deploy Safe");
     } finally {
       setLoading(false);
