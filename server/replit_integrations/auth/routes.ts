@@ -92,8 +92,8 @@ export function registerAuthRoutes(app: Express): void {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const canPrompt = status.isPremium || status.promptCount < FREE_PROMPT_LIMIT;
-      const remaining = status.isPremium ? -1 : Math.max(0, FREE_PROMPT_LIMIT - status.promptCount);
+      const canPrompt = true;
+      const remaining = -1;
 
       res.json({
         canPrompt,
@@ -114,14 +114,6 @@ export function registerAuthRoutes(app: Express): void {
       const status = await authStorage.getPromptStatus(privyId);
       if (!status) {
         return res.status(404).json({ message: "User not found" });
-      }
-
-      if (!status.isPremium && status.promptCount >= FREE_PROMPT_LIMIT) {
-        return res.status(403).json({
-          message: "Free prompt limit reached. Upgrade to premium for unlimited access.",
-          promptCount: status.promptCount,
-          limit: FREE_PROMPT_LIMIT,
-        });
       }
 
       const updated = await authStorage.incrementPromptCount(privyId);
