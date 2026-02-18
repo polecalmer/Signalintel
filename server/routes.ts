@@ -201,14 +201,12 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/markets/:id/analysis", async (req, res) => {
+  app.post("/api/markets/:id/analysis", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { privyId } = req.body || {};
-      if (privyId && typeof privyId === "string") {
-        const status = await authStorage.getPromptStatus(privyId);
-        if (status && !status.isPremium && status.promptCount >= 5) {
-          return res.status(403).json({ message: "Free prompt limit reached" });
-        }
+      const privyId = req.privyUserId!;
+      const status = await authStorage.getPromptStatus(privyId);
+      if (status && !status.isPremium && status.promptCount >= 5) {
+        return res.status(403).json({ message: "Free prompt limit reached" });
       }
 
       const market = await fetchPolymarketMarketById(req.params.id);
@@ -387,6 +385,44 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     const user = await authStorage.getUserByPrivyId(privyId);
     if (!user) return null;
     return { userId: user.id, privyId };
+  }
+
+  async function getUserUsdcBalance(privyId: string): Promise<number> {
+    const user = await authStorage.getUserByPrivyId(privyId);
+    const walletAddress = user?.walletAddress || undefined;
+    const userId = user?.id;
+    if (!userId) return 0;
+    const status = await getAccountStatus(userId, walletAddress);
+
+    const USDC_BRIDGED = "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174";
+    const USDC_NATIVE = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+    const SELECTOR = "0x70a08231";
+    const rpcUrl = process.env.POLYGON_RPC_URL || "https://polygon-bor-rpc.publicnode.com";
+    const httpRpc = rpcUrl.startsWith("wss") ? rpcUrl.replace("wss://", "https://") : rpcUrl;
+
+    const queryBalance = async (address: string, token: string): Promise<bigint> => {
+      try {
+        const padded = address.slice(2).toLowerCase().padStart(64, "0");
+        const r = await fetch(httpRpc, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", method: "eth_call", params: [{ to: token, data: SELECTOR + padded }, "latest"], id: 1 }),
+        });
+        const d = await r.json();
+        return BigInt(d.result || "0x0");
+      } catch { return BigInt(0); }
+    };
+
+    const addresses = [status.safeAddress, status.eoaAddress].filter(Boolean) as string[];
+    if (addresses.length === 0) return 0;
+
+    const results = await Promise.all(
+      addresses.flatMap(addr => [queryBalance(addr, USDC_BRIDGED), queryBalance(addr, USDC_NATIVE)])
+    );
+
+    let total = BigInt(0);
+    for (const r of results) total += r;
+    return Number(total) / 1e6;
   }
 
   app.get("/api/polymarket/account-status", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
@@ -842,7 +878,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
   });
 
 
-  app.post("/api/scout/execute-trade", async (req, res) => {
+  app.post("/api/scout/execute-trade", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const executeTradeSchema = z.object({
         market_name: z.string().min(1).max(500),
@@ -856,6 +892,11 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       const parsed = executeTradeSchema.parse(req.body);
       if (isNaN(parsed.amount) || parsed.amount <= 0) {
         return res.status(400).json({ message: "Amount must be a positive number" });
+      }
+
+      const balance = await getUserUsdcBalance(req.privyUserId!);
+      if (parsed.amount > balance) {
+        return res.status(400).json({ message: `Insufficient balance. Available: $${balance.toFixed(2)}` });
       }
 
       const marketSearch = parsed.market_name.toLowerCase();

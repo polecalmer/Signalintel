@@ -2275,7 +2275,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
        const controller = new AbortController();
        const timeout = setTimeout(() => controller.abort(), 120000);
 
-       const res = await fetch(`/api/markets/${marketId}/analysis`, { 
+       const res = await authedFetch(`/api/markets/${marketId}/analysis`, { 
          method: "POST",
          signal: controller.signal,
        });
