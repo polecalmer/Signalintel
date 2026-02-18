@@ -334,6 +334,65 @@ export const scoutToolDefinitions = [
       required: ["team_name", "market_id"]
     }
   },
+  {
+    name: "compute_expected_value" as const,
+    description: "Calculate expected value (EV) for a prediction market position. Takes the current market price (implied probability), your estimated true probability, and stake size. Returns EV per unit, ROI%, edge magnitude, confidence-adjusted EV, and risk assessment. Use this whenever evaluating whether a market position has positive expected value.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        market_name: { type: "string" as const, description: "Name of the market being evaluated" },
+        market_id: { type: "string" as const, description: "Market ID from [ID:xxx]" },
+        implied_probability: { type: "number" as const, description: "Current market YES price as decimal (e.g. 0.28 for 28c)" },
+        true_probability: { type: "number" as const, description: "Your estimated true probability as decimal (e.g. 0.35)" },
+        stake: { type: "number" as const, description: "Proposed stake in USDC" },
+        confidence: { type: "number" as const, description: "Confidence in your probability estimate (0-1, e.g. 0.7 for 70% confident)" },
+        side: { type: "string" as const, enum: ["YES", "NO"], description: "Which side to bet on" }
+      },
+      required: ["market_name", "implied_probability", "true_probability", "stake", "side"]
+    }
+  },
+  {
+    name: "kelly_criterion" as const,
+    description: "Calculate optimal position sizing using the Kelly Criterion. Returns full Kelly fraction, recommended fractional Kelly (quarter and half), max recommended stake as % of bankroll, and risk-of-ruin analysis. Use this to determine how much to allocate to a position given your edge estimate.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        true_probability: { type: "number" as const, description: "Your estimated true probability (0-1)" },
+        market_price: { type: "number" as const, description: "Current market price / implied probability (0-1)" },
+        bankroll: { type: "number" as const, description: "Total bankroll in USDC" },
+        side: { type: "string" as const, enum: ["YES", "NO"], description: "Betting YES or NO" },
+        existing_exposure: { type: "number" as const, description: "Current exposure to correlated positions in USDC (default 0)" }
+      },
+      required: ["true_probability", "market_price", "bankroll", "side"]
+    }
+  },
+  {
+    name: "scan_pl_correlations" as const,
+    description: "Scan all Premier League teams in the EPL Winner market for statistical edges. Fetches season points and price data for every PL team with an active market position, computes correlation metrics, and ranks teams by divergence score (where price deviates most from form). Returns a ranked table of opportunities. Use when users want a broad market scan or ask 'where are the edges?'",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        min_volume: { type: "number" as const, description: "Minimum market volume to consider (default 0)" }
+      },
+      required: []
+    }
+  },
+  {
+    name: "project_league_table" as const,
+    description: "Run a Monte Carlo simulation of the remaining Premier League season to project final standings probabilities. Uses current standings, remaining fixtures, and form-weighted Poisson model to simulate thousands of possible outcomes. Returns probability distributions for title, top 4, relegation, and each team's expected final points range. Use for season-long market pricing validation.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        simulations: { type: "number" as const, description: "Number of Monte Carlo simulations to run (default 1000, max 5000)" },
+        focus_teams: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Optional: specific teams to provide detailed projections for"
+        }
+      },
+      required: []
+    }
+  },
 ];
 
 export function findPlayers(bootstrap: any, names: string[]): any[] {
@@ -1042,6 +1101,364 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         results.push(`"${league.name}" Effective Ownership (${totalManagers} managers):\n${lines.join("\n")}`);
       }
       return results.join("\n\n") || "Could not calculate EO.";
+    }
+
+    case "compute_expected_value": {
+      const { market_name, implied_probability, true_probability, stake, confidence = 0.7, side } = input;
+      const isBuyYes = side === "YES";
+      const p = true_probability;
+      const marketP = isBuyYes ? implied_probability : 1 - implied_probability;
+      const payout = stake / marketP;
+      const profit = payout - stake;
+      const ev = p * profit - (1 - p) * stake;
+      const roi = (ev / stake) * 100;
+      const edge = p - marketP;
+      const confAdjP = 0.5 + (p - 0.5) * confidence;
+      const confAdjEv = confAdjP * profit - (1 - confAdjP) * stake;
+      const variance = p * (profit ** 2) + (1 - p) * (stake ** 2) - ev ** 2;
+      const stdDev = Math.sqrt(Math.max(variance, 0));
+      const sharpe = stdDev > 0 ? ev / stdDev : 0;
+      const breakeven = marketP;
+
+      const sections: string[] = [];
+      sections.push(`=== EXPECTED VALUE ANALYSIS: ${market_name || "Market"} ===`);
+      sections.push(`Side: ${side} | Market Price: ${(marketP * 100).toFixed(1)}c | True Prob: ${(p * 100).toFixed(1)}%`);
+      sections.push(`\n— EDGE —`);
+      sections.push(`Raw Edge: ${(edge * 100).toFixed(2)}pp (${edge > 0 ? "POSITIVE" : "NEGATIVE"})`);
+      sections.push(`Break-even Probability: ${(breakeven * 100).toFixed(1)}%`);
+      sections.push(`\n— EXPECTED VALUE —`);
+      sections.push(`EV per $${stake} stake: $${ev.toFixed(2)} (${ev > 0 ? "+" : ""}${roi.toFixed(1)}% ROI)`);
+      sections.push(`Potential Profit: $${profit.toFixed(2)} | Potential Loss: $${stake.toFixed(2)}`);
+      sections.push(`Payout if win: $${payout.toFixed(2)} (${(1 / marketP).toFixed(2)}x)`);
+      sections.push(`\n— CONFIDENCE-ADJUSTED —`);
+      sections.push(`Confidence: ${(confidence * 100).toFixed(0)}%`);
+      sections.push(`Adjusted True Prob: ${(confAdjP * 100).toFixed(1)}%`);
+      sections.push(`Adjusted EV: $${confAdjEv.toFixed(2)} (${confAdjEv > 0 ? "+" : ""}${((confAdjEv / stake) * 100).toFixed(1)}% ROI)`);
+      sections.push(`\n— RISK METRICS —`);
+      sections.push(`Standard Deviation: $${stdDev.toFixed(2)}`);
+      sections.push(`Sharpe-like Ratio: ${sharpe.toFixed(3)}`);
+      sections.push(`\n— VERDICT —`);
+      if (confAdjEv > 0 && edge > 0.03) sections.push(`POSITIVE EV — Edge is statistically meaningful (${(edge * 100).toFixed(1)}pp). Proceed with Kelly sizing.`);
+      else if (confAdjEv > 0) sections.push(`MARGINAL EV — Small positive edge (${(edge * 100).toFixed(1)}pp). Consider if transaction costs and slippage erode the edge.`);
+      else sections.push(`NEGATIVE EV — Do not take this position. Edge is insufficient after confidence adjustment.`);
+
+      return sections.join("\n");
+    }
+
+    case "kelly_criterion": {
+      const { true_probability, market_price, bankroll, side, existing_exposure = 0 } = input;
+      const isBuyYes = side === "YES";
+      const p = true_probability;
+      const q = 1 - p;
+      const impliedP = isBuyYes ? market_price : 1 - market_price;
+      const b = (1 / impliedP) - 1;
+      const fullKelly = (b * p - q) / b;
+      const halfKelly = fullKelly / 2;
+      const quarterKelly = fullKelly / 4;
+      const adjustedBankroll = Math.max(bankroll - existing_exposure, 0);
+      const fullKellyStake = Math.max(fullKelly * adjustedBankroll, 0);
+      const halfKellyStake = Math.max(halfKelly * adjustedBankroll, 0);
+      const quarterKellyStake = Math.max(quarterKelly * adjustedBankroll, 0);
+      const edge = p - impliedP;
+      const riskOfRuin5 = Math.pow(q / p, 5);
+      const maxDrawdown = fullKelly > 0 ? -Math.log(0.5) / Math.log(1 / (1 - fullKelly)) : Infinity;
+
+      const sections: string[] = [];
+      sections.push(`=== KELLY CRITERION ANALYSIS ===`);
+      sections.push(`Side: ${side} | True P: ${(p * 100).toFixed(1)}% | Market P: ${(impliedP * 100).toFixed(1)}% | Edge: ${(edge * 100).toFixed(2)}pp`);
+      sections.push(`Bankroll: $${bankroll.toFixed(2)} | Existing Exposure: $${existing_exposure.toFixed(2)} | Available: $${adjustedBankroll.toFixed(2)}`);
+      sections.push(`Decimal Odds: ${(b + 1).toFixed(3)}`);
+      sections.push(`\n— KELLY FRACTIONS —`);
+      if (fullKelly <= 0) {
+        sections.push(`Full Kelly: ${(fullKelly * 100).toFixed(2)}% — NEGATIVE (no edge, do not bet)`);
+        sections.push(`RECOMMENDATION: Do not take this position. Kelly says the edge does not justify any allocation.`);
+      } else {
+        sections.push(`Full Kelly: ${(fullKelly * 100).toFixed(2)}% = $${fullKellyStake.toFixed(2)}`);
+        sections.push(`Half Kelly (recommended): ${(halfKelly * 100).toFixed(2)}% = $${halfKellyStake.toFixed(2)}`);
+        sections.push(`Quarter Kelly (conservative): ${(quarterKelly * 100).toFixed(2)}% = $${quarterKellyStake.toFixed(2)}`);
+        sections.push(`\n— RISK ANALYSIS —`);
+        sections.push(`Risk of 5 consecutive losses: ${(riskOfRuin5 * 100).toFixed(2)}%`);
+        sections.push(`Bets to 50% drawdown (full Kelly): ${maxDrawdown < 1000 ? maxDrawdown.toFixed(0) : "very high"}`);
+        sections.push(`\n— RECOMMENDATION —`);
+        const recStake = halfKellyStake;
+        const recPct = halfKelly * 100;
+        if (recPct > 15) sections.push(`AGGRESSIVE EDGE: Kelly suggests ${recPct.toFixed(1)}% allocation ($${recStake.toFixed(2)}). This is unusually large — verify your probability estimate. Consider quarter Kelly ($${quarterKellyStake.toFixed(2)}) for safety.`);
+        else if (recPct > 5) sections.push(`SOLID EDGE: Allocate ${recPct.toFixed(1)}% ($${recStake.toFixed(2)}) via half Kelly. Edge is material and justifies meaningful position.`);
+        else if (recPct > 1) sections.push(`SMALL EDGE: Allocate ${recPct.toFixed(1)}% ($${recStake.toFixed(2)}) via half Kelly. Edge exists but is modest.`);
+        else sections.push(`MICRO EDGE: Kelly suggests only ${recPct.toFixed(2)}% ($${recStake.toFixed(2)}). Edge is thin — may not survive transaction costs.`);
+        if (existing_exposure > 0) sections.push(`NOTE: Existing correlated exposure of $${existing_exposure.toFixed(2)} factored into available bankroll.`);
+      }
+      return sections.join("\n");
+    }
+
+    case "scan_pl_correlations": {
+      try {
+        const markets = await fetchPolymarketSports();
+        const eplMarkets = markets.filter((m: any) => {
+          const sub = (m.subcategory || "").toLowerCase();
+          const title = (m.event_title || "").toLowerCase();
+          return (sub.includes("epl") || sub.includes("premier league") || title.includes("premier league")) && m.yes_price > 0.01;
+        });
+
+        const PL_NAMES = ["Arsenal", "Man City", "Liverpool", "Chelsea", "Aston Villa", "Man United",
+          "Tottenham", "Newcastle", "Brighton", "Bournemouth", "Fulham", "Crystal Palace",
+          "Brentford", "West Ham", "Wolves", "Nottm Forest", "Everton", "Leicester", "Ipswich", "Southampton"];
+
+        const results: Array<{ team: string; price: number; cumPts: number; corr: number; recentCorr: number; divergence: number; formTrend: string; marketId: string }> = [];
+
+        for (const market of eplMarkets) {
+          const name = market.name || "";
+          const matchedTeam = PL_NAMES.find(t => name.toLowerCase().includes(t.toLowerCase()));
+          if (!matchedTeam) continue;
+          if (results.some(r => r.team === matchedTeam)) continue;
+
+          try {
+            const [seasonPts, priceHist] = await Promise.all([
+              fetchTeamSeasonPoints(matchedTeam),
+              fetchPriceHistory(String(market.id), "ALL"),
+            ]);
+
+            if (seasonPts.length < 5 || priceHist.length < 5) continue;
+
+            const gwSnaps: Array<{ price: number; cumPts: number; pts: number }> = [];
+            for (const sp of seasonPts) {
+              const kickoffTs = new Date(sp.matchday).getTime() / 1000;
+              let closest: { t: number; p: number } | null = null;
+              let minD = Infinity;
+              for (const ph of priceHist) {
+                const d = Math.abs(ph.t - kickoffTs);
+                if (d < minD) { minD = d; closest = ph; }
+              }
+              if (closest) gwSnaps.push({ price: Math.round(closest.p * 1000) / 10, cumPts: sp.cumulativePoints, pts: sp.points });
+            }
+
+            if (gwSnaps.length < 5) continue;
+
+            const prices = gwSnaps.map(s => s.price);
+            const cPts = gwSnaps.map(s => s.cumPts);
+            const corr = pearsonCorr(prices, cPts);
+
+            const recentPrices = prices.slice(-5);
+            const recentPts = cPts.slice(-5);
+            const recentCorr = pearsonCorr(recentPrices, recentPts);
+
+            const priceMean = prices.reduce((a, b) => a + b, 0) / prices.length;
+            const priceStd = Math.sqrt(prices.reduce((a, b) => a + (b - priceMean) ** 2, 0) / prices.length);
+            const ptsMean = cPts.reduce((a, b) => a + b, 0) / cPts.length;
+            const ptsStd = Math.sqrt(cPts.reduce((a, b) => a + (b - ptsMean) ** 2, 0) / cPts.length);
+            const lastPriceZ = priceStd > 0 ? (prices[prices.length - 1] - priceMean) / priceStd : 0;
+            const lastPtsZ = ptsStd > 0 ? (cPts[cPts.length - 1] - ptsMean) / ptsStd : 0;
+            const divergence = lastPriceZ - lastPtsZ;
+
+            const last5Pts = gwSnaps.slice(-5).map(s => s.pts);
+            const recent5Avg = last5Pts.reduce((a, b) => a + b, 0) / last5Pts.length;
+            const formTrend = recent5Avg >= 2.2 ? "HOT" : recent5Avg >= 1.4 ? "WARM" : recent5Avg >= 0.8 ? "COOL" : "COLD";
+
+            results.push({
+              team: matchedTeam,
+              price: prices[prices.length - 1],
+              cumPts: cPts[cPts.length - 1],
+              corr,
+              recentCorr,
+              divergence,
+              formTrend,
+              marketId: String(market.id),
+            });
+          } catch { continue; }
+        }
+
+        results.sort((a, b) => Math.abs(b.divergence) - Math.abs(a.divergence));
+
+        const sections: string[] = [];
+        sections.push(`=== PL MARKET CORRELATION SCAN ===`);
+        sections.push(`Teams scanned: ${results.length} | Ranked by price-form divergence\n`);
+        sections.push(`Team           | Price  | Pts | Corr(r) | Recent(r) | Diverge | Form  | Signal`);
+        sections.push(`${"—".repeat(85)}`);
+
+        for (const r of results) {
+          const signal = r.divergence > 1.0 ? "OVERPRICED" : r.divergence < -1.0 ? "UNDERPRICED" : r.divergence > 0.5 ? "RICH" : r.divergence < -0.5 ? "CHEAP" : "FAIR";
+          const teamPad = r.team.padEnd(14);
+          sections.push(`${teamPad} | ${r.price.toFixed(1).padStart(5)}% | ${String(r.cumPts).padStart(3)} | ${r.corr.toFixed(3).padStart(7)} | ${r.recentCorr.toFixed(3).padStart(9)} | ${(r.divergence >= 0 ? "+" : "") + r.divergence.toFixed(2).padStart(6)} | ${r.formTrend.padEnd(5)} | ${signal}`);
+        }
+
+        const overpriced = results.filter(r => r.divergence > 0.8);
+        const underpriced = results.filter(r => r.divergence < -0.8);
+
+        if (overpriced.length > 0 || underpriced.length > 0) {
+          sections.push(`\n— OPPORTUNITIES —`);
+          for (const r of underpriced) sections.push(`BUY SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ below form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%`);
+          for (const r of overpriced) sections.push(`SELL/FADE SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ above form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%`);
+        }
+
+        return sections.join("\n") || "No PL markets found for correlation scan.";
+      } catch (e: any) {
+        return `Correlation scan failed: ${e.message}`;
+      }
+    }
+
+    case "project_league_table": {
+      try {
+        const bootstrap = await getBootstrapData();
+        if (!bootstrap) return "FPL API unavailable for league projection.";
+
+        const numSims = Math.min(Math.max(input.simulations || 1000, 100), 5000);
+        const focusTeams: string[] = input.focus_teams || [];
+
+        const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
+        if (!fixturesRes.ok) return "Could not fetch fixtures for projection.";
+        const allFixtures = await fixturesRes.json();
+
+        const teams: Record<number, { name: string; short: string; pts: number; gd: number; gf: number; ga: number; form: number[] }> = {};
+        for (const t of bootstrap.teams) {
+          teams[t.id] = {
+            name: t.name,
+            short: t.short_name,
+            pts: t.points || 0,
+            gd: (t.goals_scored || 0) - (t.goals_conceded || 0),
+            gf: t.goals_scored || 0,
+            ga: t.goals_conceded || 0,
+            form: [],
+          };
+        }
+
+        const finishedFixtures = allFixtures.filter((f: any) => f.finished && f.team_h_score !== null);
+        for (const f of finishedFixtures) {
+          if (teams[f.team_h]) {
+            const pts = f.team_h_score > f.team_a_score ? 3 : f.team_h_score === f.team_a_score ? 1 : 0;
+            teams[f.team_h].form.push(pts);
+          }
+          if (teams[f.team_a]) {
+            const pts = f.team_a_score > f.team_h_score ? 3 : f.team_a_score === f.team_h_score ? 1 : 0;
+            teams[f.team_a].form.push(pts);
+          }
+        }
+
+        const remainingFixtures = allFixtures.filter((f: any) => !f.finished && f.event);
+
+        const teamStrength: Record<number, { attack: number; defense: number }> = {};
+        for (const [id, t] of Object.entries(teams)) {
+          const recentForm = t.form.slice(-10);
+          const avgPts = recentForm.length > 0 ? recentForm.reduce((a, b) => a + b, 0) / recentForm.length : 1.0;
+          const strength = avgPts / 3.0;
+          const gamesPlayed = t.form.length || 1;
+          teamStrength[Number(id)] = {
+            attack: (t.gf / gamesPlayed) * (0.5 + 0.5 * strength),
+            defense: (t.ga / gamesPlayed) * (1.5 - 0.5 * strength),
+          };
+        }
+
+        const poissonRandom = (lambda: number): number => {
+          let L = Math.exp(-lambda);
+          let k = 0;
+          let p = 1;
+          do { k++; p *= Math.random(); } while (p > L);
+          return k - 1;
+        };
+
+        const titleCount: Record<number, number> = {};
+        const top4Count: Record<number, number> = {};
+        const relegationCount: Record<number, number> = {};
+        const pointsSum: Record<number, number> = {};
+        const pointsSqSum: Record<number, number> = {};
+
+        for (const id of Object.keys(teams)) {
+          const nid = Number(id);
+          titleCount[nid] = 0;
+          top4Count[nid] = 0;
+          relegationCount[nid] = 0;
+          pointsSum[nid] = 0;
+          pointsSqSum[nid] = 0;
+        }
+
+        for (let sim = 0; sim < numSims; sim++) {
+          const simPts: Record<number, number> = {};
+          const simGD: Record<number, number> = {};
+          for (const [id, t] of Object.entries(teams)) {
+            simPts[Number(id)] = t.pts;
+            simGD[Number(id)] = t.gd;
+          }
+
+          for (const f of remainingFixtures) {
+            const homeStr = teamStrength[f.team_h];
+            const awayStr = teamStrength[f.team_a];
+            if (!homeStr || !awayStr) continue;
+
+            const homeGoalRate = homeStr.attack * (awayStr.defense / 1.3) * 1.25;
+            const awayGoalRate = awayStr.attack * (homeStr.defense / 1.3) * 0.95;
+
+            const hGoals = poissonRandom(Math.max(homeGoalRate, 0.3));
+            const aGoals = poissonRandom(Math.max(awayGoalRate, 0.3));
+
+            if (hGoals > aGoals) { simPts[f.team_h] += 3; }
+            else if (hGoals === aGoals) { simPts[f.team_h] += 1; simPts[f.team_a] += 1; }
+            else { simPts[f.team_a] += 3; }
+
+            simGD[f.team_h] += hGoals - aGoals;
+            simGD[f.team_a] += aGoals - hGoals;
+          }
+
+          const sorted = Object.entries(simPts)
+            .map(([id, pts]) => ({ id: Number(id), pts, gd: simGD[Number(id)] || 0 }))
+            .sort((a, b) => b.pts - a.pts || b.gd - a.gd);
+
+          if (sorted.length > 0) titleCount[sorted[0].id]++;
+          for (let i = 0; i < Math.min(4, sorted.length); i++) top4Count[sorted[i].id]++;
+          for (let i = Math.max(0, sorted.length - 3); i < sorted.length; i++) relegationCount[sorted[i].id]++;
+
+          for (const s of sorted) {
+            pointsSum[s.id] += s.pts;
+            pointsSqSum[s.id] += s.pts * s.pts;
+          }
+        }
+
+        const projections = Object.entries(teams).map(([id, t]) => {
+          const nid = Number(id);
+          const avgPts = pointsSum[nid] / numSims;
+          const variance = (pointsSqSum[nid] / numSims) - avgPts * avgPts;
+          const stdDev = Math.sqrt(Math.max(variance, 0));
+          return {
+            team: t.short,
+            fullName: t.name,
+            currentPts: t.pts,
+            projectedPts: avgPts,
+            stdDev,
+            low95: avgPts - 1.96 * stdDev,
+            high95: avgPts + 1.96 * stdDev,
+            titleProb: titleCount[nid] / numSims,
+            top4Prob: top4Count[nid] / numSims,
+            relegationProb: relegationCount[nid] / numSims,
+          };
+        }).sort((a, b) => b.projectedPts - a.projectedPts);
+
+        const sections: string[] = [];
+        sections.push(`=== MONTE CARLO LEAGUE PROJECTION (${numSims.toLocaleString()} simulations) ===\n`);
+        sections.push(`Pos | Team | Current | Projected | 95% CI        | Title  | Top 4  | Relegation`);
+        sections.push(`${"—".repeat(90)}`);
+
+        for (let i = 0; i < projections.length; i++) {
+          const p = projections[i];
+          const teamStr = p.team.padEnd(4);
+          sections.push(`${String(i + 1).padStart(3)} | ${teamStr} | ${String(p.currentPts).padStart(7)} | ${p.projectedPts.toFixed(1).padStart(9)} | ${p.low95.toFixed(0).padStart(4)}—${p.high95.toFixed(0).padEnd(4)} pts | ${(p.titleProb * 100).toFixed(1).padStart(5)}% | ${(p.top4Prob * 100).toFixed(1).padStart(5)}% | ${(p.relegationProb * 100).toFixed(1).padStart(5)}%`);
+        }
+
+        if (focusTeams.length > 0) {
+          sections.push(`\n— FOCUS TEAMS —`);
+          for (const ft of focusTeams) {
+            const proj = projections.find(p => p.fullName.toLowerCase().includes(ft.toLowerCase()) || p.team.toLowerCase() === ft.toLowerCase());
+            if (proj) {
+              sections.push(`\n${proj.fullName}:`);
+              sections.push(`  Current: ${proj.currentPts}pts | Projected: ${proj.projectedPts.toFixed(1)}pts (±${proj.stdDev.toFixed(1)})`);
+              sections.push(`  95% CI: ${proj.low95.toFixed(0)}—${proj.high95.toFixed(0)} pts`);
+              sections.push(`  Title: ${(proj.titleProb * 100).toFixed(2)}% | Top 4: ${(proj.top4Prob * 100).toFixed(1)}% | Relegation: ${(proj.relegationProb * 100).toFixed(2)}%`);
+              sections.push(`  Market pricing comparison: if market implies X%, compare to simulation's ${(proj.titleProb * 100).toFixed(2)}% for edge detection`);
+            }
+          }
+        }
+
+        return sections.join("\n");
+      } catch (e: any) {
+        return `League projection failed: ${e.message}`;
+      }
     }
 
     case "analyze_price_form_correlation": {
