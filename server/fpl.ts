@@ -1573,6 +1573,62 @@ function formatNumber(n: number): string {
   return n.toString();
 }
 
+export async function fetchTeamSeasonPoints(teamName: string): Promise<{ gameweek: number; points: number; cumulativePoints: number; opponent: string; result: string; matchday: string }[]> {
+  const bootstrap = await getBootstrapData();
+  if (!bootstrap) throw new Error("FPL API unavailable");
+
+  const teamNameLower = teamName.toLowerCase();
+  const team = bootstrap.teams.find(
+    (t: FPLBootstrapTeam) =>
+      t.name.toLowerCase() === teamNameLower ||
+      t.short_name.toLowerCase() === teamNameLower ||
+      t.name.toLowerCase().includes(teamNameLower) ||
+      teamNameLower.includes(t.name.toLowerCase()) ||
+      teamNameLower.includes(t.short_name.toLowerCase())
+  );
+  if (!team) throw new Error(`Team "${teamName}" not found`);
+
+  const teamIdMap: Record<number, string> = {};
+  for (const t of bootstrap.teams) teamIdMap[t.id] = t.short_name;
+
+  const fixturesRes = await fetchWithTimeout(`${FPL_BASE}/fixtures/`);
+  if (!fixturesRes.ok) throw new Error("Could not fetch fixtures");
+  const allFixtures = await fixturesRes.json();
+
+  const teamFixtures = allFixtures
+    .filter((f: any) => f.finished && f.team_h_score !== null && (f.team_h === team.id || f.team_a === team.id))
+    .sort((a: any, b: any) => a.event - b.event || new Date(a.kickoff_time || 0).getTime() - new Date(b.kickoff_time || 0).getTime());
+
+  let cumulative = 0;
+  const result: { gameweek: number; points: number; cumulativePoints: number; opponent: string; result: string; matchday: string }[] = [];
+
+  for (const f of teamFixtures) {
+    const isHome = f.team_h === team.id;
+    const goalsFor = isHome ? f.team_h_score : f.team_a_score;
+    const goalsAgainst = isHome ? f.team_a_score : f.team_h_score;
+    const opponentId = isHome ? f.team_a : f.team_h;
+    const venue = isHome ? "H" : "A";
+
+    let pts = 0;
+    let resultStr: string;
+    if (goalsFor > goalsAgainst) { pts = 3; resultStr = "W"; }
+    else if (goalsFor === goalsAgainst) { pts = 1; resultStr = "D"; }
+    else { pts = 0; resultStr = "L"; }
+
+    cumulative += pts;
+    result.push({
+      gameweek: f.event,
+      points: pts,
+      cumulativePoints: cumulative,
+      opponent: `${teamIdMap[opponentId] || "?"} (${venue})`,
+      result: `${resultStr} ${goalsFor}-${goalsAgainst}`,
+      matchday: f.kickoff_time || "",
+    });
+  }
+
+  return result;
+}
+
 export async function fetchPLStandings(): Promise<{ standings: Array<{ pos: number; name: string; short: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; gd: number; pts: number }>; gameweek: number }> {
   const bootstrap = await getBootstrapData();
   const teamMap: Record<number, string> = {};
