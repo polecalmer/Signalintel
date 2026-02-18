@@ -660,6 +660,14 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     if (ct) headers["content-type"] = ct;
     else if (method !== "GET" && method !== "HEAD") headers["content-type"] = "application/json";
 
+    const passthroughPrefixes = ["poly_", "poly-"];
+    for (const [key, val] of Object.entries(req.headers)) {
+      const lower = key.toLowerCase();
+      if (passthroughPrefixes.some((p) => lower.startsWith(p)) && typeof val === "string") {
+        headers[key] = val;
+      }
+    }
+
     let bodyStr: string | undefined;
     if (method !== "GET" && method !== "HEAD") {
       bodyStr = getRawBody(req);
