@@ -121,33 +121,35 @@ function XStatsWidget() {
     }));
 
   return (
-    <table className="w-full text-left border-collapse">
-      <thead className="bg-white/[0.03] backdrop-blur-md sticky top-0 z-10">
-        <tr>
-          <th className="p-2 text-[9px] text-white/40 font-normal">Player</th>
-          <th className="p-2 text-[9px] text-white/40 font-normal text-right">Pts</th>
-          <th className="p-2 text-[9px] text-white/40 font-normal text-right">xG</th>
-          <th className="p-2 text-[9px] text-white/40 font-normal text-right">xA</th>
-          <th className="p-2 text-[9px] text-white/40 font-normal text-right">Own%</th>
-        </tr>
-      </thead>
-      <tbody>
-        {playerStats.map((p: any, i: number) => (
-          <tr key={i} className="hover:bg-white/[0.04] transition-colors" data-testid={`xstats-row-${i}`}>
-            <td className="p-2">
-              <div className="flex flex-col">
-                <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{p.name}</span>
-                <span className="text-[9px] text-white/40">{p.team} <span className="font-mono tabular-nums">{p.price}</span></span>
-              </div>
-            </td>
-            <td className="p-2 text-[11px] font-mono text-right font-bold tabular-nums">{p.pts}</td>
-            <td className="p-2 text-[11px] font-mono text-right tabular-nums">{p.xG}</td>
-            <td className="p-2 text-[11px] font-mono text-right tabular-nums">{p.xA}</td>
-            <td className="p-2 text-[11px] font-mono text-right text-muted-foreground tabular-nums">{p.own}</td>
+    <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
+      <table className="w-full text-left border-collapse min-w-[280px]">
+        <thead className="bg-white/[0.03] backdrop-blur-md sticky top-0 z-10">
+          <tr>
+            <th className="p-1.5 sm:p-2 text-[9px] text-white/40 font-normal">Player</th>
+            <th className="p-1.5 sm:p-2 text-[9px] text-white/40 font-normal text-right">Pts</th>
+            <th className="p-1.5 sm:p-2 text-[9px] text-white/40 font-normal text-right">xG</th>
+            <th className="p-1.5 sm:p-2 text-[9px] text-white/40 font-normal text-right">xA</th>
+            <th className="p-1.5 sm:p-2 text-[9px] text-white/40 font-normal text-right">Own%</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {playerStats.map((p: any, i: number) => (
+            <tr key={i} className="hover:bg-white/[0.04] transition-colors" data-testid={`xstats-row-${i}`}>
+              <td className="p-1.5 sm:p-2">
+                <div className="flex flex-col">
+                  <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{p.name}</span>
+                  <span className="text-[9px] text-white/40">{p.team} <span className="font-mono tabular-nums">{p.price}</span></span>
+                </div>
+              </td>
+              <td className="p-1.5 sm:p-2 text-[11px] font-mono text-right font-bold tabular-nums">{p.pts}</td>
+              <td className="p-1.5 sm:p-2 text-[11px] font-mono text-right tabular-nums">{p.xG}</td>
+              <td className="p-1.5 sm:p-2 text-[11px] font-mono text-right tabular-nums">{p.xA}</td>
+              <td className="p-1.5 sm:p-2 text-[11px] font-mono text-right text-muted-foreground tabular-nums">{p.own}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -163,17 +165,18 @@ function PLStandingsWidget() {
   };
 
   return (
-    <table className="w-full text-left border-collapse">
+    <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
+    <table className="w-full text-left border-collapse min-w-[300px]">
       <thead className="bg-white/[0.03] backdrop-blur-md sticky top-0 z-10">
         <tr>
-          <th className="p-1.5 pl-2 text-[9px] text-white/40 font-normal w-6">#</th>
-          <th className="p-1.5 text-[9px] text-white/40 font-normal">Team</th>
-          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">P</th>
-          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">W</th>
-          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">D</th>
-          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">L</th>
-          <th className="p-1.5 text-[9px] text-white/40 font-normal text-right">GD</th>
-          <th className="p-1.5 pr-2 text-[9px] text-white/40 font-normal text-right">Pts</th>
+          <th className="p-1 sm:p-1.5 pl-1.5 sm:pl-2 text-[9px] text-white/40 font-normal w-6">#</th>
+          <th className="p-1 sm:p-1.5 text-[9px] text-white/40 font-normal">Team</th>
+          <th className="p-1 sm:p-1.5 text-[9px] text-white/40 font-normal text-right">P</th>
+          <th className="p-1 sm:p-1.5 text-[9px] text-white/40 font-normal text-right">W</th>
+          <th className="p-1 sm:p-1.5 text-[9px] text-white/40 font-normal text-right">D</th>
+          <th className="p-1 sm:p-1.5 text-[9px] text-white/40 font-normal text-right">L</th>
+          <th className="p-1 sm:p-1.5 text-[9px] text-white/40 font-normal text-right">GD</th>
+          <th className="p-1 sm:p-1.5 pr-1.5 sm:pr-2 text-[9px] text-white/40 font-normal text-right">Pts</th>
         </tr>
       </thead>
       <tbody>
@@ -186,23 +189,24 @@ function PLStandingsWidget() {
 
           return (
             <tr key={t.short} className={cn("hover:bg-white/[0.04] transition-colors", zoneColor)} data-testid={`pl-table-row-${t.pos}`}>
-              <td className="p-1.5 pl-2 text-[10px] font-mono tabular-nums text-white/50">{t.pos}</td>
-              <td className="p-1.5">
+              <td className="p-1 sm:p-1.5 pl-1.5 sm:pl-2 text-[10px] font-mono tabular-nums text-white/50">{t.pos}</td>
+              <td className="p-1 sm:p-1.5">
                 <span className="text-[11px] font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{t.short}</span>
               </td>
-              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.played}</td>
-              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.won}</td>
-              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.drawn}</td>
-              <td className="p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.lost}</td>
-              <td className={cn("p-1.5 text-[10px] font-mono text-right tabular-nums", t.gd > 0 ? "text-emerald-400" : t.gd < 0 ? "text-red-400" : "text-white/50")}>
+              <td className="p-1 sm:p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.played}</td>
+              <td className="p-1 sm:p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.won}</td>
+              <td className="p-1 sm:p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.drawn}</td>
+              <td className="p-1 sm:p-1.5 text-[10px] font-mono text-right tabular-nums text-white/50">{t.lost}</td>
+              <td className={cn("p-1 sm:p-1.5 text-[10px] font-mono text-right tabular-nums", t.gd > 0 ? "text-emerald-400" : t.gd < 0 ? "text-red-400" : "text-white/50")}>
                 {t.gd > 0 ? `+${t.gd}` : t.gd}
               </td>
-              <td className="p-1.5 pr-2 text-[11px] font-mono text-right font-bold tabular-nums">{t.pts}</td>
+              <td className="p-1 sm:p-1.5 pr-1.5 sm:pr-2 text-[11px] font-mono text-right font-bold tabular-nums">{t.pts}</td>
             </tr>
           );
         })}
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -295,7 +299,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
             <span>Bank: <span className="font-mono tabular-nums">{"\u00A3"}{bank.toFixed(1)}m</span></span>
           </div>
         </div>
-        <div className="flex justify-between gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {bench.length > 0 ? bench.map((p: any) => {
             const isComingOn = autoSubResults.has(p.element);
             return (

@@ -16,6 +16,7 @@ import {
   LogIn,
   LogOut,
   User,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
@@ -69,6 +70,14 @@ const SECONDARY_NAV_ITEMS = [
 
 const ALL_NAV_ITEMS = [...MAIN_NAV_ITEMS, ...SECONDARY_NAV_ITEMS];
 
+const MOBILE_TAB_ITEMS = [
+  { href: "/", icon: LayoutDashboard, label: "Terminal" },
+  { href: "/scout", icon: Radar, label: "Scout" },
+  { href: "/markets", icon: TrendingUp, label: "Markets" },
+  { href: "/simulations", icon: Calculator, label: "Transfers" },
+  { href: "/settings", icon: Settings, label: "More" },
+];
+
 export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -112,7 +121,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   }, [mobileMenuOpen]);
 
   return (
-    <div className="min-h-screen text-foreground selection:bg-primary/20 flex flex-col h-screen overflow-hidden transition-colors duration-300" style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)" }}>
+    <div className="min-h-screen text-foreground selection:bg-primary/20 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-300 md:pb-0 pb-14" style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)" }}>
       
       <header className="h-12 bg-white/[0.02] backdrop-blur-xl flex items-center justify-between px-4 sm:px-5 shrink-0 z-50 transition-colors duration-300">
          <div className="flex items-center gap-2 sm:gap-4">
@@ -228,10 +237,10 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
           </button>
         </aside>
 
-        <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative">
+        <main className="flex-1 bg-background flex flex-col min-w-0 overflow-hidden relative pb-[env(safe-area-inset-bottom)]">
             {children}
 
-            <div className="fixed bottom-4 left-4 z-50 flex items-center gap-1">
+            <div className="hidden md:flex fixed bottom-4 left-4 z-50 items-center gap-1">
               <Link
                 href="/status"
                 className={cn(
@@ -247,7 +256,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
               <FeedbackWidget />
             </div>
 
-            <div className="flex h-10 bg-white/[0.02] backdrop-blur-xl shrink-0 items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3">
+            <div className="hidden md:flex h-10 bg-white/[0.02] backdrop-blur-xl shrink-0 items-center justify-center gap-1.5 px-3">
               {SECONDARY_NAV_ITEMS.map(item => {
                 const Icon = item.icon;
                 const isActive = location === item.href;
@@ -257,20 +266,43 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     data-testid={`button-secondary-nav-${item.label.toLowerCase().replace(/\s/g, "-")}`}
                     className={cn(
-                      "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl transition-all text-[11px] sm:text-xs",
+                      "flex items-center gap-2 px-4 py-1.5 rounded-xl transition-all text-xs",
                       isActive
                         ? "text-white bg-white/[0.08] font-semibold"
                         : "text-white/35 hover:text-white/70 hover:bg-white/[0.04]"
                     )}
                   >
                     <Icon size={13} />
-                    <span className="hidden sm:inline">{item.label}</span>
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
             </div>
         </main>
       </div>
+
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/[0.06]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="flex items-center justify-around h-14 px-1">
+          {MOBILE_TAB_ITEMS.map(item => {
+            const Icon = item.icon;
+            const isActive = item.href === "/" ? location === "/" : location.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                data-testid={`mobile-tab-${item.label.toLowerCase()}`}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 flex-1 py-1 transition-colors",
+                  isActive ? "text-white" : "text-white/30"
+                )}
+              >
+                <Icon size={20} className={cn(isActive && "text-emerald-400")} />
+                <span className="text-[9px] font-medium">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

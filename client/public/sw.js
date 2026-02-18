@@ -1,4 +1,4 @@
-const CACHE_NAME = 'signal-v4';
+const CACHE_NAME = 'signal-v5';
 const PRECACHE = [
   '/manifest.json',
   '/icon-192.png',
@@ -36,13 +36,26 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   if (url.pathname.startsWith('/api/')) {
-    event.respondWith(fetch(event.request));
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return new Response(JSON.stringify({ error: 'Offline' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      })
+    );
     return;
   }
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/'))
+      fetch(event.request).then((response) => {
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('/_app_shell', clone));
+        }
+        return response;
+      }).catch(() => caches.match('/_app_shell'))
     );
     return;
   }
@@ -50,15 +63,32 @@ self.addEventListener('fetch', (event) => {
   const isStaticAsset = PRECACHE.some((p) => url.pathname === p);
   if (isStaticAsset) {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
+      caches.match(event.request).then((cached) => {
+        const fetchPromise = fetch(event.request).then((response) => {
           if (response.ok) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
-        })
-        .catch(() => caches.match(event.request).then((c) => c || fetch(event.request)))
+        }).catch(() => cached);
+        return cached || fetchPromise;
+      })
+    );
+    return;
+  }
+
+  if (url.pathname.match(/\.(js|css|woff2?|ttf|png|jpg|svg|ico)$/)) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
     );
     return;
   }

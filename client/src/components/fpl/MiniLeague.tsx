@@ -177,31 +177,31 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
 
       {!isLoading && view === "table" && (
         <>
-          <div className="grid bg-white/[0.03] text-[9px] text-white/40" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+          <div className="grid bg-white/[0.03] text-[9px] text-white/40" style={{ gridTemplateColumns: '24px 1fr 32px 40px 44px 40px' }}>
             <div className="h-5 flex items-center justify-center">#</div>
-            <div className="h-5 flex items-center px-2">Team</div>
-            <div className="h-5 flex items-center justify-end px-1.5">GW</div>
-            <div className="h-5 flex items-center justify-end px-1.5">Tot</div>
-            <div className="h-5 flex items-center justify-end px-1.5">OR</div>
-            <div className="h-5 flex items-center justify-end px-2">Win%</div>
+            <div className="h-5 flex items-center px-1.5 sm:px-2">Team</div>
+            <div className="h-5 flex items-center justify-end px-1">GW</div>
+            <div className="h-5 flex items-center justify-end px-1">Tot</div>
+            <div className="h-5 flex items-center justify-end px-1">OR</div>
+            <div className="h-5 flex items-center justify-end px-1.5 sm:px-2">Win%</div>
           </div>
 
           <ScrollArea className="flex-1 custom-scrollbar bg-background">
             {standings.map((team: any, i: number) => {
               const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid items-center hover:bg-white/[0.04] transition-colors cursor-pointer rounded-lg mx-1" style={{ gridTemplateColumns: '28px 1fr 36px 48px 52px 48px' }}>
+                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid items-center hover:bg-white/[0.04] transition-colors cursor-pointer rounded-lg mx-1" style={{ gridTemplateColumns: '24px 1fr 32px 40px 44px 40px' }}>
                   <div className="flex items-center justify-center py-1.5">
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
-                  <div className="flex flex-col overflow-hidden px-2 py-1">
+                  <div className="flex flex-col overflow-hidden px-1.5 sm:px-2 py-1">
                     <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
                     <span className="text-[8px] text-muted-foreground/60 truncate">{team.player_name}</span>
                   </div>
-                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1.5 py-1.5 tabular-nums">{team.event_total}</div>
-                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1.5 py-1.5 tabular-nums">{team.total}</div>
-                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1.5 py-1.5 tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
-                  <div className="flex items-center justify-end px-2 py-1.5">
+                  <div className="text-right font-mono text-[10px] text-foreground/80 px-1 py-1.5 tabular-nums">{team.event_total}</div>
+                  <div className="text-right font-mono text-[10px] font-bold text-foreground px-1 py-1.5 tabular-nums">{team.total}</div>
+                  <div className="text-right font-mono text-[9px] text-muted-foreground px-1 py-1.5 tabular-nums">{team.overall_rank ? formatRank(team.overall_rank) : "—"}</div>
+                  <div className="flex items-center justify-end px-1.5 sm:px-2 py-1.5">
                     <span className="text-[9px] font-mono font-bold tabular-nums" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                   </div>
                 </div>

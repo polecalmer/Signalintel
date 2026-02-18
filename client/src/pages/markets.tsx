@@ -576,7 +576,7 @@ function MarketInfoPanel({ market }: { market: any }) {
   const noPercent = market.no_price || 50;
 
   return (
-    <div className="flex flex-col h-full bg-white/[0.01] w-full shrink-0 text-[10px] overflow-y-auto">
+    <div className="flex flex-col h-full bg-white/[0.01] w-full shrink-0 text-[10px] overflow-y-auto overflow-x-hidden">
       <div className="flex items-center justify-between px-4 py-3">
         <span className="text-white/40 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Market Info</span>
       </div>
@@ -1149,10 +1149,10 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
       tabIndex={isLocked ? undefined : 0}
       onKeyDown={isLocked ? undefined : (e) => { if (e.key === 'Enter') onClick(); }}
       className={cn(
-        "group relative w-full overflow-hidden transition-all duration-500",
+        "group relative w-full overflow-hidden transition-all duration-500 aspect-[2/1] sm:aspect-[3/1]",
         isLocked ? "cursor-default" : "cursor-pointer"
       )}
-      style={{ aspectRatio: "3/1", borderRadius: "1rem" }}
+      style={{ borderRadius: "1rem" }}
     >
       <img
         src={league.image}
@@ -1654,8 +1654,8 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                     <div
                       data-testid="card-matches-portal"
                       onClick={() => setMatchesExpanded(true)}
-                      className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500"
-                      style={{ aspectRatio: "3/1", borderRadius: "1rem" }}
+                      className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500 aspect-[2/1] sm:aspect-[3/1]"
+                      style={{ borderRadius: "1rem" }}
                     >
                       <img
                         src={portalMatchesImg}
@@ -1790,8 +1790,8 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                       <div
                         data-testid="card-events-portal"
                         onClick={() => setEventsExpanded(true)}
-                        className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500"
-                        style={{ aspectRatio: "3/1", borderRadius: "1rem" }}
+                        className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500 aspect-[2/1] sm:aspect-[3/1]"
+                        style={{ borderRadius: "1rem" }}
                       >
                         <img
                           src={portalEventsImg}
@@ -1933,14 +1933,14 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
 
   return (
     <div className="flex flex-col h-full -mt-2" data-testid="positions-tab-content">
-      <div className="flex items-center gap-1 pb-2 border-b border-white/[0.06]">
+      <div className="flex items-center gap-1 pb-2 border-b border-white/[0.06] overflow-x-auto no-scrollbar">
         {subTabs.map((t) => (
           <button
             key={t.id}
             data-testid={`button-pos-subtab-${t.id}`}
             onClick={() => setPosSubTab(t.id)}
             className={cn(
-              "px-3 py-1.5 text-[11px] font-medium rounded transition-colors",
+              "px-2 sm:px-3 py-1.5 text-[10px] sm:text-[11px] font-medium rounded transition-colors shrink-0",
               posSubTab === t.id ? "text-white/80 bg-white/[0.06]" : "text-white/25 hover:text-white/50"
             )}
             style={sf}
@@ -1949,20 +1949,21 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
           </button>
         ))}
         <div className="flex-1" />
-        <span className="text-[10px] text-white/20 font-mono mr-1">{walletAddr}</span>
+        <span className="text-[10px] text-white/20 font-mono mr-1 hidden sm:inline">{walletAddr}</span>
       </div>
 
       {posSubTab === "balances" && (
         <div className="flex-1 overflow-auto">
-          <table className="w-full text-left" style={sf}>
+          <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[500px]" style={sf}>
             <thead>
               <tr className="border-b border-white/[0.06]">
                 <th className="text-[10px] text-white/25 font-medium py-2 pl-1 pr-3">Coin</th>
                 <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Total Balance</th>
-                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">Available Balance</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right hidden sm:table-cell">Available Balance</th>
                 <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">USDC Value</th>
                 <th className="text-[10px] text-white/25 font-medium py-2 px-3 text-right">PNL (ROE %)</th>
-                <th className="text-[10px] text-white/25 font-medium py-2 pl-3 pr-1 text-right">Contract</th>
+                <th className="text-[10px] text-white/25 font-medium py-2 pl-3 pr-1 text-right hidden sm:table-cell">Contract</th>
               </tr>
             </thead>
             <tbody>
@@ -1973,7 +1974,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
                 <td className="py-2.5 px-3 text-right">
                   <span className="text-xs text-white/60 tabular-nums">{usdcBalance} USDC</span>
                 </td>
-                <td className="py-2.5 px-3 text-right">
+                <td className="py-2.5 px-3 text-right hidden sm:table-cell">
                   <span className="text-xs text-white/60 tabular-nums">{usdcBalance} USDC</span>
                 </td>
                 <td className="py-2.5 px-3 text-right">
@@ -1982,7 +1983,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
                 <td className="py-2.5 px-3 text-right">
                   <span className="text-xs text-white/30">—</span>
                 </td>
-                <td className="py-2.5 pl-3 pr-1 text-right">
+                <td className="py-2.5 pl-3 pr-1 text-right hidden sm:table-cell">
                   <span className="text-[10px] text-white/20 font-mono">Polygon</span>
                 </td>
               </tr>
@@ -2003,7 +2004,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
                     <td className="py-2.5 px-3 text-right">
                       <span className="text-xs text-white/60 tabular-nums">{pos.shares.toLocaleString()} {label}</span>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right hidden sm:table-cell">
                       <span className="text-xs text-white/60 tabular-nums">{pos.shares.toLocaleString()} {label}</span>
                     </td>
                     <td className="py-2.5 px-3 text-right">
@@ -2014,7 +2015,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
                         {pnl >= 0 ? "" : "-"}${Math.abs(pnl).toFixed(2)} ({roe >= 0 ? "+" : ""}{roe.toFixed(1)}%)
                       </span>
                     </td>
-                    <td className="py-2.5 pl-3 pr-1 text-right">
+                    <td className="py-2.5 pl-3 pr-1 text-right hidden sm:table-cell">
                       <span className="text-[10px] text-blue-400/60 font-mono">{marketName}...</span>
                     </td>
                   </tr>
@@ -2022,6 +2023,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
               })}
             </tbody>
           </table>
+          </div>
           {userPositions.length === 0 && (
             <div className="text-center py-6">
               <p className="text-xs text-white/20" style={sf}>No token balances. Fund your wallet with USDC (Polygon) to start trading.</p>
@@ -2032,7 +2034,8 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
 
       {posSubTab === "positions" && (
         <div className="flex-1 overflow-auto">
-          <table className="w-full text-left" style={sf}>
+          <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[500px]" style={sf}>
             <thead>
               <tr className="border-b border-white/[0.06]">
                 <th className="text-[10px] text-white/25 font-medium py-2 pl-1 pr-3">Market</th>
@@ -2084,6 +2087,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
               })}
             </tbody>
           </table>
+          </div>
           {(marketId ? marketPositions : userPositions).length === 0 && (
             <div className="text-center py-6">
               <p className="text-xs text-white/20" style={sf}>{marketId ? "No positions in this market" : "No open positions"}</p>
@@ -2094,7 +2098,8 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
 
       {posSubTab === "trade-history" && (
         <div className="flex-1 overflow-auto">
-          <table className="w-full text-left" style={sf}>
+          <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[400px]" style={sf}>
             <thead>
               <tr className="border-b border-white/[0.06]">
                 <th className="text-[10px] text-white/25 font-medium py-2 pl-1 pr-3">Time</th>
@@ -2107,6 +2112,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
             </thead>
             <tbody />
           </table>
+          </div>
           <div className="text-center py-6">
             <p className="text-xs text-white/20" style={sf}>No trade history available</p>
           </div>
@@ -2365,7 +2371,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
 
         <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-auto lg:overflow-hidden">
            <div className="flex flex-col flex-1 min-w-0">
-              <div className="flex-[3] relative flex flex-col">
+              <div className="flex-[3] relative flex flex-col min-h-[250px] sm:min-h-[300px]">
                  <div className="h-10 flex items-center px-3 sm:px-5 gap-3 sm:gap-4 overflow-x-auto no-scrollbar">
                     <div className="flex items-center gap-0.5 bg-white/[0.03] rounded-lg p-0.5 shrink-0">
                        {["1H", "4H", "1D", "1W", "1M", "3M", "ALL"].map((tf) => (
@@ -2603,7 +2609,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                             {market?.description || "Resolution details not available."}
                           </p>
                         </div>
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div className="bg-white/[0.03] rounded-lg p-3">
                             <div className="text-[10px] text-white/20 mb-1.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Outcomes</div>
                             <div className="flex flex-wrap gap-1.5">
@@ -2631,7 +2637,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               )}
            </div>
 
-           <div className="flex shrink-0 w-full lg:w-[300px] bg-white/[0.015]">
+           <div className="flex shrink-0 w-full lg:w-[300px] lg:max-h-none max-h-[400px] bg-white/[0.015]">
                <div className="flex flex-col w-full h-full">
                   <div className="h-1/2 flex flex-col min-h-0">
                      <MarketInfoPanel market={market} />
@@ -2643,7 +2649,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
            </div>
         </div>
         
-        <div className="h-7 bg-white/[0.01] flex items-center justify-between px-5 text-[10px] text-white/15 select-none" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+        <div className="h-7 bg-white/[0.01] hidden sm:flex items-center justify-between px-5 text-[10px] text-white/15 select-none" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
            <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/70"></div>
               <span className="font-medium text-emerald-500/50">Live</span>
