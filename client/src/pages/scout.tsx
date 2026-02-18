@@ -936,16 +936,6 @@ export default function Scout() {
     );
   }
 
-  if (promptStatus && !canPrompt) {
-    return (
-      <TerminalLayout>
-        <PromptPaywall
-          promptCount={promptStatus.promptCount}
-          limit={promptStatus.limit}
-        />
-      </TerminalLayout>
-    );
-  }
 
   return (
     <TerminalLayout>
