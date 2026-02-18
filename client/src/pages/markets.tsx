@@ -661,7 +661,7 @@ function TradePanel({ market }: { market?: any }) {
       if (!res.ok) return { usdc: "0", usdcFormatted: "0.00" };
       return res.json();
     },
-    enabled: !!privyId && isReady,
+    enabled: !!privyId,
     refetchInterval: 30000,
   });
 
