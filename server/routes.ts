@@ -1124,7 +1124,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const scoutMode = mode === "moneyball" ? "moneyball" as const : "scout" as const;
+      const scoutMode = mode === "moneyball" ? "moneyball" as const : mode === "coach" ? "coach" as const : "scout" as const;
 
       await streamScoutResponse(
         0,

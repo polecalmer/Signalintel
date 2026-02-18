@@ -17,6 +17,7 @@ import {
   ImagePlus,
   Lock,
   FlaskConical,
+  Megaphone,
   Target,
   Crosshair,
   Shield,
@@ -829,7 +830,7 @@ export default function Scout() {
   const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string; images?: string[] }>>([]);
   const [tradeIntent, setTradeIntent] = useState<TradeIntent | null>(null);
   const [pendingImages, setPendingImages] = useState<Array<{ data: string; mediaType: string; preview: string }>>([]);
-  const [mode, setMode] = useState<"scout" | "moneyball">("scout");
+  const [mode, setMode] = useState<"scout" | "moneyball" | "coach">("scout");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -964,8 +965,18 @@ export default function Scout() {
     "Which PL team has the strongest price-form correlation breakdown right now?",
   ];
 
+  const COACH_PROMPTS = [
+    "Which teams have real momentum right now and which are about to hit a wall?",
+    "Audit my squad like a manager — where's the balance off and who's at rotation risk?",
+    "Who are the form players that the eye test says will keep delivering?",
+    "Break down the next 5 fixtures tactically — where are the matchup advantages?",
+  ];
+
   useEffect(() => {
-    if (mode === "moneyball") {
+    if (mode === "coach") {
+      setQuickPrompts(COACH_PROMPTS);
+      return;
+    } else if (mode === "moneyball") {
       setQuickPrompts(MONEYBALL_PROMPTS);
       return;
     }
@@ -1005,38 +1016,57 @@ export default function Scout() {
             <div className="flex items-center gap-2">
               {mode === "scout" ? (
                 <Radar className="w-4 h-4 text-foreground" />
+              ) : mode === "coach" ? (
+                <Megaphone className="w-4 h-4 text-emerald-400" />
               ) : (
                 <FlaskConical className="w-4 h-4 text-amber-400" />
               )}
               <span className="font-bold text-sm text-foreground">
-                {mode === "scout" ? "Intelligence" : "Moneyball"}
+                {mode === "scout" ? "Intelligence" : mode === "coach" ? "Coach" : "Moneyball"}
               </span>
               <div
-                data-testid="toggle-moneyball-mode"
+                data-testid="toggle-mode"
                 className="flex items-center h-6 rounded-full p-0.5 cursor-pointer transition-all duration-300 border"
                 style={{
                   background: mode === "moneyball"
                     ? "linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))"
+                    : mode === "coach"
+                    ? "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(5,150,105,0.15))"
                     : "rgba(255,255,255,0.04)",
-                  borderColor: mode === "moneyball" ? "rgba(245,158,11,0.3)" : "rgba(255,255,255,0.06)",
-                }}
-                onClick={() => {
-                  setMode(prev => prev === "scout" ? "moneyball" : "scout");
-                  setLocalMessages([]);
-                  setStreamingContent("");
-                  setPromptsKey(k => k + 1);
+                  borderColor: mode === "moneyball" ? "rgba(245,158,11,0.3)" : mode === "coach" ? "rgba(16,185,129,0.3)" : "rgba(255,255,255,0.06)",
                 }}
               >
-                <div className={cn(
-                  "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200",
-                  mode === "scout" ? "bg-foreground text-background" : "text-muted-foreground"
-                )}>
+                <div
+                  className={cn(
+                    "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200 cursor-pointer",
+                    mode === "scout" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground/60"
+                  )}
+                  onClick={() => {
+                    if (mode !== "scout") { setMode("scout"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
+                  }}
+                >
                   SCOUT
                 </div>
-                <div className={cn(
-                  "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200",
-                  mode === "moneyball" ? "bg-amber-500 text-black" : "text-muted-foreground"
-                )}>
+                <div
+                  className={cn(
+                    "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200 cursor-pointer",
+                    mode === "coach" ? "bg-emerald-500 text-black" : "text-muted-foreground hover:text-foreground/60"
+                  )}
+                  onClick={() => {
+                    if (mode !== "coach") { setMode("coach"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
+                  }}
+                >
+                  COACH
+                </div>
+                <div
+                  className={cn(
+                    "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200 cursor-pointer",
+                    mode === "moneyball" ? "bg-amber-500 text-black" : "text-muted-foreground hover:text-foreground/60"
+                  )}
+                  onClick={() => {
+                    if (mode !== "moneyball") { setMode("moneyball"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
+                  }}
+                >
                   QUANT
                 </div>
               </div>
@@ -1064,6 +1094,8 @@ export default function Scout() {
             className="flex-1 overflow-y-auto p-3 sm:p-4"
             style={{ background: mode === "moneyball"
               ? "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(245,158,11,0.10) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(217,119,6,0.06) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(234,179,8,0.05) 0%, transparent 60%)"
+              : mode === "coach"
+              ? "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(16,185,129,0.10) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(5,150,105,0.06) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(52,211,153,0.05) 0%, transparent 60%)"
               : "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(59,130,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)"
             }}
           >
@@ -1074,6 +1106,8 @@ export default function Scout() {
                     <h1 className="font-bold text-white text-2xl sm:text-4xl md:text-[3.5rem]" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1" }}>
                       {mode === "moneyball" ? (
                         <>Where's the<br />edge?</>
+                      ) : mode === "coach" ? (
+                        <>Read the<br />game</>
                       ) : (
                         <>What do you want<br />to know?</>
                       )}
@@ -1081,6 +1115,10 @@ export default function Scout() {
                     {mode === "moneyball" ? (
                       <p className="text-amber-400/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
                         Quantitative analysis mode — EV calculations, Kelly sizing, Monte Carlo projections
+                      </p>
+                    ) : mode === "coach" ? (
+                      <p className="text-emerald-400/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
+                        Managerial mode — momentum, tactical matchups, form trajectories, squad dynamics
                       </p>
                     ) : !effectiveTeamId ? (
                       <p className="text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
@@ -1103,7 +1141,13 @@ export default function Scout() {
                         "linear-gradient(145deg, #2c2410 0%, #382e16 40%, #302812 100%)",
                         "linear-gradient(145deg, #261e0c 0%, #302814 40%, #2a220e 100%)",
                       ];
-                      const gradients = mode === "moneyball" ? moneyballGradients : scoutGradients;
+                      const coachGradients = [
+                        "linear-gradient(145deg, #0f2a1e 0%, #133326 40%, #102d20 100%)",
+                        "linear-gradient(145deg, #0e2820 0%, #143528 40%, #112f22 100%)",
+                        "linear-gradient(145deg, #102c1e 0%, #16382a 40%, #123224 100%)",
+                        "linear-gradient(145deg, #0d261c 0%, #123026 40%, #0f2a1e 100%)",
+                      ];
+                      const gradients = mode === "moneyball" ? moneyballGradients : mode === "coach" ? coachGradients : scoutGradients;
                       const scoutGlows = [
                         "radial-gradient(ellipse at 30% 20%, rgba(99,102,241,0.15) 0%, transparent 60%)",
                         "radial-gradient(ellipse at 70% 30%, rgba(59,130,246,0.15) 0%, transparent 60%)",
@@ -1116,9 +1160,17 @@ export default function Scout() {
                         "radial-gradient(ellipse at 40% 80%, rgba(234,179,8,0.10) 0%, transparent 60%)",
                         "radial-gradient(ellipse at 60% 20%, rgba(251,191,36,0.10) 0%, transparent 60%)",
                       ];
-                      const glows = mode === "moneyball" ? moneyballGlows : scoutGlows;
+                      const coachGlows = [
+                        "radial-gradient(ellipse at 30% 20%, rgba(16,185,129,0.12) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 70% 30%, rgba(5,150,105,0.12) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 40% 80%, rgba(52,211,153,0.10) 0%, transparent 60%)",
+                        "radial-gradient(ellipse at 60% 20%, rgba(110,231,183,0.10) 0%, transparent 60%)",
+                      ];
+                      const glows = mode === "moneyball" ? moneyballGlows : mode === "coach" ? coachGlows : scoutGlows;
                       const accents = mode === "moneyball"
                         ? ["#f59e0b", "#d97706", "#eab308", "#fbbf24"]
+                        : mode === "coach"
+                        ? ["#10b981", "#059669", "#34d399", "#6ee7b7"]
                         : ["#6366f1", "#3b82f6", "#2563eb", "#06b6d4"];
                       return (
                         <button
@@ -1161,7 +1213,7 @@ export default function Scout() {
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  {mode === "moneyball" ? "Running quantitative analysis..." : "Analyzing data..."}
+                  {mode === "moneyball" ? "Running quantitative analysis..." : mode === "coach" ? "Reading the game..." : "Analyzing data..."}
                 </div>
               </div>
             )}
@@ -1205,7 +1257,7 @@ export default function Scout() {
                   ref={inputRef}
                   data-testid="input-chat-message"
                   className="w-full bg-white/[0.04] border border-white/[0.04] py-3 md:py-3 pl-10 pr-10 text-sm md:text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
-                  placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : mode === "moneyball" ? "Ask about EV, Kelly sizing, correlations, Monte Carlo projections..." : "Ask about players, markets, or paste/upload a screenshot..."}
+                  placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : mode === "moneyball" ? "Ask about EV, Kelly sizing, correlations, Monte Carlo projections..." : mode === "coach" ? "Ask about momentum, form shifts, tactical matchups, squad balance..." : "Ask about players, markets, or paste/upload a screenshot..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
