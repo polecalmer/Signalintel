@@ -1,12 +1,28 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { importSPKI, jwtVerify } from "jose";
 import type { Request, Response, NextFunction } from "express";
 
-const PRIVY_JWKS_URL = "https://auth.privy.io/api/v1/apps_jwks";
 const PRIVY_ISSUER = "privy.io";
-
-const jwks = createRemoteJWKSet(new URL(PRIVY_JWKS_URL));
-
 const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
+const privyVerificationKey = process.env.PRIVY_VERIFICATION_KEY;
+
+let cachedKey: CryptoKey | null = null;
+
+async function getVerificationKey(): Promise<CryptoKey | null> {
+  if (cachedKey) return cachedKey;
+  if (!privyVerificationKey) {
+    console.error("[privy-auth] PRIVY_VERIFICATION_KEY not set");
+    return null;
+  }
+
+  try {
+    const pemKey = privyVerificationKey.replace(/\\n/g, "\n");
+    cachedKey = await importSPKI(pemKey, "ES256");
+    return cachedKey;
+  } catch (err: any) {
+    console.error("[privy-auth] Failed to import verification key:", err.message);
+    return null;
+  }
+}
 
 export interface AuthenticatedRequest extends Request {
   privyUserId?: string;
@@ -19,7 +35,10 @@ export async function verifyPrivyToken(token: string): Promise<string | null> {
       return null;
     }
 
-    const { payload } = await jwtVerify(token, jwks, {
+    const key = await getVerificationKey();
+    if (!key) return null;
+
+    const { payload } = await jwtVerify(token, key, {
       issuer: PRIVY_ISSUER,
       audience: privyAppId,
     });
