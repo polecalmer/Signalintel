@@ -140,7 +140,7 @@ const POLYGON_CHAIN_ID = 137;
 
 async function getServerClobClient(userId: string) {
   const creds = await getStoredCredentials(userId);
-  if (!creds) throw new Error("No trading credentials configured");
+  if (!creds) throw new Error("Trading setup incomplete: API credentials not derived. Please complete the API Access setup step.");
 
   const { ClobClient } = await import("@polymarket/clob-client");
 
