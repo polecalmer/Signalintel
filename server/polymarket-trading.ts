@@ -63,14 +63,22 @@ export async function getAccountStatus(userId: string) {
     };
   }
 
+  const hasCredentials = !!account.apiKey;
+  const hasApprovals = !!account.approvalsComplete;
+
+  let status: string;
+  if (hasCredentials && hasApprovals) {
+    status = "ready";
+  } else if (hasCredentials && !hasApprovals) {
+    status = "needs_approvals";
+  } else if (account.safeAddress) {
+    status = "needs_credentials";
+  } else {
+    status = "needs_safe";
+  }
+
   return {
-    status: account.approvalsComplete
-      ? "ready"
-      : account.apiKey
-        ? "needs_approvals"
-        : account.safeAddress
-          ? "needs_credentials"
-          : "needs_safe",
+    status,
     safeDeployed: !!account.safeAddress,
     credentialsSet: !!account.apiKey,
     approvalsComplete: account.approvalsComplete,
