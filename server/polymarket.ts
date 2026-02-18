@@ -15,6 +15,7 @@ interface PolymarketEvent {
   tags: Array<{ label?: string } | string>;
   markets: PolymarketMarket[];
   competitive: number;
+  negRisk?: boolean;
 }
 
 interface PolymarketMarket {
@@ -61,6 +62,7 @@ export interface NormalizedMarket {
   outcomes: string[];
   competitive: number;
   clobTokenIds?: string[];
+  negRisk?: boolean;
 }
 
 const SOCCER_TAGS = [
@@ -253,6 +255,7 @@ function normalizeEvent(event: PolymarketEvent): NormalizedMarket[] {
         outcomes: ["Yes", "No"],
         competitive: event.competitive || 0,
         clobTokenIds: safeParseClobTokenIds(market.clobTokenIds),
+        negRisk: !!event.negRisk,
       };
     });
   }
@@ -285,6 +288,7 @@ function normalizeEvent(event: PolymarketEvent): NormalizedMarket[] {
       outcomes: ["Yes", "No"],
       competitive: event.competitive || 0,
       clobTokenIds: safeParseClobTokenIds(market.clobTokenIds),
+      negRisk: !!event.negRisk,
     };
   });
 }

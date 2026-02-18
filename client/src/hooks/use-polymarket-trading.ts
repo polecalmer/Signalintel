@@ -283,6 +283,7 @@ export function usePolymarketTrading() {
     price: number;
     size: number;
     orderType?: "GTC" | "FOK" | "GTD";
+    negRisk?: boolean;
   }) => {
     setLoading(true);
     setError(null);
@@ -291,16 +292,43 @@ export function usePolymarketTrading() {
       const { Side, OrderType } = await import("@polymarket/clob-client");
 
       const side = params.side === "BUY" ? Side.BUY : Side.SELL;
+      const negRisk = params.negRisk ?? false;
+      const tickSize = "0.01";
 
-      const signedOrder = await clobClient.createOrder({
+      console.log("[placeOrder] Creating order:", {
         tokenID: params.tokenId,
         price: params.price,
         size: params.size,
-        side,
+        side: params.side,
+        negRisk,
+        tickSize,
       });
+
+      const signedOrder = await clobClient.createOrder(
+        {
+          tokenID: params.tokenId,
+          price: params.price,
+          size: params.size,
+          side,
+        },
+        { tickSize, negRisk },
+      );
+
+      console.log("[placeOrder] Signed order created:", JSON.stringify(signedOrder).slice(0, 500));
 
       const orderType = params.orderType === "FOK" ? OrderType.FOK : OrderType.GTC;
       const result = await clobClient.postOrder(signedOrder, orderType);
+
+      console.log("[placeOrder] postOrder result:", JSON.stringify(result));
+
+      if (result && typeof result === "object") {
+        const status = (result as any).status;
+        const errorMsg = (result as any).errorMsg || (result as any).error_msg;
+        if (status === "REJECTED" || status === "rejected" || errorMsg) {
+          throw new Error(`Order rejected: ${errorMsg || status || "Unknown reason"}`);
+        }
+      }
+
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
       return result;
     } catch (err: any) {

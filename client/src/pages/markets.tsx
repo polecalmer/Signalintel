@@ -708,16 +708,36 @@ function TradePanel({ market }: { market?: any }) {
     const shareSize = usdcAmount / currentPrice;
     if (shareSize < 0.01) return;
     try {
-      await placeOrder({
+      const result = await placeOrder({
         tokenId,
         side: "BUY",
         price: currentPrice,
         size: parseFloat(shareSize.toFixed(2)),
         orderType,
+        negRisk: market?.negRisk ?? false,
       });
       setOrderPlaced(true);
       toast({ title: "Order placed", description: `${side} ${orderType} order for $${amount} submitted` });
       setTimeout(() => setOrderPlaced(false), 3000);
+
+      if (market && result) {
+        try {
+          await fetch("/api/trades", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              market_id: market.id,
+              side: side.toLowerCase(),
+              amount: usdcAmount,
+              price: currentPrice,
+              shares: parseFloat(shareSize.toFixed(2)),
+              status: "filled",
+            }),
+          });
+          queryClient.invalidateQueries({ queryKey: ["/api/trades"] });
+        } catch {}
+      }
+
       setAmount("");
       queryClient.invalidateQueries({ queryKey: ["/api/polymarket/balance"] });
     } catch (err: any) {
