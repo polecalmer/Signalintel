@@ -134,3 +134,58 @@ export async function getStoredCredentials(userId: string) {
     passphrase: account.apiPassphrase,
   };
 }
+
+const CLOB_HOST = "https://clob.polymarket.com";
+const POLYGON_CHAIN_ID = 137;
+
+async function getServerClobClient(userId: string) {
+  const creds = await getStoredCredentials(userId);
+  if (!creds) throw new Error("No trading credentials configured");
+
+  const { ClobClient } = await import("@polymarket/clob-client");
+
+  const builderConfig = validateBuilderEnv()
+    ? { key: BUILDER_CREDENTIALS.key, secret: BUILDER_CREDENTIALS.secret, passphrase: BUILDER_CREDENTIALS.passphrase }
+    : undefined;
+
+  return new ClobClient(
+    CLOB_HOST,
+    POLYGON_CHAIN_ID,
+    undefined,
+    creds,
+    2,
+    undefined,
+    undefined,
+    undefined,
+    builderConfig,
+  );
+}
+
+export async function postOrderForUser(userId: string, signedOrder: any, orderType?: string) {
+  const client = await getServerClobClient(userId);
+  const { OrderType } = await import("@polymarket/clob-client");
+  const type = orderType === "FOK" ? OrderType.FOK : OrderType.GTC;
+  return client.postOrder(signedOrder, type);
+}
+
+export async function getOpenOrdersForUser(userId: string) {
+  const client = await getServerClobClient(userId);
+  const orders = await client.getOpenOrders();
+  return Array.isArray(orders) ? orders : [];
+}
+
+export async function getTradesForUser(userId: string) {
+  const client = await getServerClobClient(userId);
+  const trades = await client.getTrades();
+  return Array.isArray(trades) ? trades : [];
+}
+
+export async function cancelOrderForUser(userId: string, orderId: string) {
+  const client = await getServerClobClient(userId);
+  return client.cancelOrder({ orderID: orderId });
+}
+
+export async function cancelAllOrdersForUser(userId: string) {
+  const client = await getServerClobClient(userId);
+  return client.cancelAll();
+}
