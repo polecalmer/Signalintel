@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { usePrivy, useWallets } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authedFetch } from "@/lib/authed-fetch";
+import type { ExternalProvider } from "@ethersproject/providers";
 
 export interface TradingSession {
   safeAddress: string;
@@ -103,7 +104,7 @@ export function usePolymarketTrading() {
     if (!wallet) throw new Error("No wallet connected");
     const provider = await wallet.getEthereumProvider();
     const { providers } = await import("ethers");
-    const ethersProvider = new providers.Web3Provider(provider as any);
+    const ethersProvider = new providers.Web3Provider(provider as ExternalProvider);
     return ethersProvider.getSigner();
   }, [wallet]);
 
@@ -122,14 +123,34 @@ export function usePolymarketTrading() {
     );
   }, [accountStatus, getEthersSigner]);
 
+  const computeDerivedSafe = useCallback(async (ownerAddress: string): Promise<string> => {
+    const deriveMod = await import("@polymarket/builder-relayer-client/dist/builder/derive");
+    const configMod = await import("@polymarket/builder-relayer-client/dist/config");
+    const contractConfig = configMod.getContractConfig(POLYGON_CHAIN_ID);
+    return deriveMod.deriveSafe(ownerAddress, contractConfig.SafeContracts.SafeFactory);
+  }, []);
+
+  const saveSafeToServer = useCallback(async (ownerAddress: string, safeAddress: string) => {
+    const res = await authedFetch("/api/polymarket/save-safe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eoaAddress: ownerAddress, safeAddress }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Failed to save Safe address");
+    }
+    const { data: refreshed } = await refetchStatus();
+    syncStep(refreshed);
+  }, [refetchStatus, syncStep]);
+
   const deploySafe = useCallback(async () => {
     if (!eoaAddress) throw new Error("No wallet");
     setLoading(true);
     setError(null);
     try {
       const signer = await getEthersSigner();
-      const relayMod = await import("@polymarket/builder-relayer-client");
-      const { RelayClient } = relayMod;
+      const { RelayClient } = await import("@polymarket/builder-relayer-client");
 
       const relayClient = new RelayClient(
         RELAYER_URL,
@@ -137,61 +158,39 @@ export function usePolymarketTrading() {
         signer,
       );
 
-      let safeAddr: string | undefined;
+      const derivedSafe = await computeDerivedSafe(eoaAddress);
+      const isDeployed = await relayClient.getDeployed(derivedSafe);
 
+      if (isDeployed) {
+        await saveSafeToServer(eoaAddress, derivedSafe);
+        return derivedSafe;
+      }
+
+      let deployedAddr: string;
       try {
-        const deriveMod = await import("@polymarket/builder-relayer-client/dist/builder/derive");
-        const configMod = await import("@polymarket/builder-relayer-client/dist/config");
-        const contractConfig = configMod.getContractConfig(POLYGON_CHAIN_ID);
-        const derivedSafe = deriveMod.deriveSafe(eoaAddress, contractConfig.SafeContracts.SafeFactory);
-        const isDeployed = await relayClient.getDeployed(derivedSafe);
-        if (isDeployed) {
-          safeAddr = derivedSafe;
-        }
-      } catch {}
-
-      if (!safeAddr) {
         const response = await relayClient.deploy();
         const result = await response.wait();
         if (!result?.proxyAddress) {
-          throw new Error("Safe deployment failed");
+          throw new Error("Safe deployment did not return a proxy address");
         }
-        safeAddr = result.proxyAddress;
+        deployedAddr = result.proxyAddress;
+      } catch (deployErr: any) {
+        const msg = (deployErr.message || "").toLowerCase();
+        if (msg.includes("already deployed") || msg.includes("already exists")) {
+          deployedAddr = derivedSafe;
+        } else {
+          throw deployErr;
+        }
       }
 
-      await authedFetch("/api/polymarket/save-safe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eoaAddress, safeAddress: safeAddr }),
-      });
-
-      const { data: refreshed } = await refetchStatus();
-      syncStep(refreshed);
-      return safeAddr;
+      await saveSafeToServer(eoaAddress, deployedAddr);
+      return deployedAddr;
     } catch (err: any) {
-      const msg = (err.message || "").toLowerCase();
-      if (msg.includes("already deployed") || msg.includes("already exists")) {
-        try {
-          const relayMod = await import("@polymarket/builder-relayer-client");
-          const deriveMod = await import("@polymarket/builder-relayer-client/dist/builder/derive");
-          const configMod = await import("@polymarket/builder-relayer-client/dist/config");
-          const contractConfig = configMod.getContractConfig(POLYGON_CHAIN_ID);
-          const derivedSafe = deriveMod.deriveSafe(eoaAddress, contractConfig.SafeContracts.SafeFactory);
-          await authedFetch("/api/polymarket/save-safe", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ eoaAddress, safeAddress: derivedSafe }),
-          });
-          const { data: refreshed2 } = await refetchStatus();
-          syncStep(refreshed2);
-          return derivedSafe;
-        } catch {}
-      }
       setError(err.message || "Failed to deploy Safe");
     } finally {
       setLoading(false);
     }
-  }, [eoaAddress, getEthersSigner, refetchStatus, syncStep]);
+  }, [eoaAddress, getEthersSigner, computeDerivedSafe, saveSafeToServer]);
 
   const deriveCredentials = useCallback(async () => {
     if (!accountStatus?.safeAddress) {
