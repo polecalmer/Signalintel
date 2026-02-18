@@ -414,7 +414,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
     const tradeSignalTool = scoutToolDefinitions.find(t => t.name === "trade_signal")!;
     const allTools = [...fplTools, tradeSignalTool];
 
-    const maxToolLoops = 5;
+    const maxToolLoops = 15;
     let fullResponse = "";
     let loopMessages = [...chatMessages];
     const collectedToolResults: string[] = [];
