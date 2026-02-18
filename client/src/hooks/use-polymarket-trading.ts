@@ -322,10 +322,17 @@ export function usePolymarketTrading() {
       console.log("[placeOrder] postOrder result:", JSON.stringify(result));
 
       if (result && typeof result === "object") {
-        const status = (result as any).status;
-        const errorMsg = (result as any).errorMsg || (result as any).error_msg;
-        if (status === "REJECTED" || status === "rejected" || errorMsg) {
-          throw new Error(`Order rejected: ${errorMsg || status || "Unknown reason"}`);
+        const r = result as any;
+        const errorField = r.error || r.errorMsg || r.error_msg || r.message;
+        const status = r.status;
+        if (errorField && typeof errorField === "string") {
+          if (errorField.toLowerCase().includes("restricted") || errorField.toLowerCase().includes("geoblock")) {
+            throw new Error("Trading is restricted from this region by Polymarket. Try using a VPN or trading directly on polymarket.com");
+          }
+          throw new Error(`Order failed: ${errorField}`);
+        }
+        if (status === "REJECTED" || status === "rejected") {
+          throw new Error(`Order rejected: ${errorField || status || "Unknown reason"}`);
         }
       }
 
