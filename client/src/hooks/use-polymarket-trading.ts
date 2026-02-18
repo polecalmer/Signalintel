@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { usePrivy, useWallets } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { authedFetch } from "@/lib/authed-fetch";
 
 export interface TradingSession {
   safeAddress: string;
@@ -66,7 +67,7 @@ export function usePolymarketTrading() {
     queryKey: ["/api/polymarket/account-status", privyId],
     queryFn: async () => {
       if (!privyId) return null;
-      const res = await fetch(`/api/polymarket/account-status?privyId=${encodeURIComponent(privyId)}`);
+      const res = await authedFetch("/api/polymarket/account-status");
       if (!res.ok) return null;
       return res.json();
     },
@@ -103,7 +104,7 @@ export function usePolymarketTrading() {
 
   const getClobClient = useCallback(async () => {
     if (!accountStatus?.safeAddress) throw new Error("Trading wallet not set up");
-    const credsRes = await fetch(`/api/polymarket/credentials?privyId=${encodeURIComponent(privyId!)}`);
+    const credsRes = await authedFetch("/api/polymarket/credentials");
     const credsData = await credsRes.json();
     if (!credsData.hasCredentials) throw new Error("No trading credentials");
 
@@ -141,10 +142,10 @@ export function usePolymarketTrading() {
         throw new Error("Safe deployment failed");
       }
 
-      await fetch("/api/polymarket/save-safe", {
+      await authedFetch("/api/polymarket/save-safe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ privyId, eoaAddress, safeAddress: result.proxyAddress }),
+        body: JSON.stringify({ eoaAddress, safeAddress: result.proxyAddress }),
       });
 
       await refetchStatus();
@@ -183,11 +184,10 @@ export function usePolymarketTrading() {
         throw new Error("Failed to derive API credentials from Polymarket. Please try again.");
       }
 
-      await fetch("/api/polymarket/save-credentials", {
+      await authedFetch("/api/polymarket/save-credentials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          privyId,
           apiKey: creds.key,
           apiSecret: creds.secret,
           apiPassphrase: creds.passphrase,
@@ -262,10 +262,10 @@ export function usePolymarketTrading() {
       const response = await relayClient.execute(txns, "Token approvals");
       await response.wait();
 
-      await fetch("/api/polymarket/mark-approvals", {
+      await authedFetch("/api/polymarket/mark-approvals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ privyId }),
+        body: JSON.stringify({}),
       });
 
       await refetchStatus();

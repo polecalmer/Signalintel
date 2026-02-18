@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usePrivy } from "@privy-io/react-auth";
+import { authedFetch } from "@/lib/authed-fetch";
 
 interface UserProfile {
   id: string;
@@ -30,11 +31,10 @@ export function useUserProfile() {
     queryKey: ["user-profile", privyId],
     queryFn: async () => {
       if (!privyId) return null;
-      const res = await fetch("/api/user/profile", {
+      const res = await authedFetch("/api/user/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          privyId,
           email: user?.email?.address || null,
           walletAddress: user?.wallet?.address || null,
         }),
@@ -48,10 +48,10 @@ export function useUserProfile() {
 
   const linkTeamMutation = useMutation({
     mutationFn: async (teamId: number) => {
-      const res = await fetch("/api/user/link-team", {
+      const res = await authedFetch("/api/user/link-team", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ privyId, teamId }),
+        body: JSON.stringify({ teamId }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -67,10 +67,10 @@ export function useUserProfile() {
   const { data: promptStatus } = useQuery<PromptStatus>({
     queryKey: ["prompt-status", privyId],
     queryFn: async () => {
-      const res = await fetch("/api/user/prompt-check", {
+      const res = await authedFetch("/api/user/prompt-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ privyId }),
+        body: JSON.stringify({}),
       });
       if (!res.ok) throw new Error("Failed to check prompt status");
       return res.json();
@@ -81,10 +81,10 @@ export function useUserProfile() {
 
   const incrementPromptMutation = useMutation({
     mutationFn: async () => {
-      const res = await fetch("/api/user/prompt-increment", {
+      const res = await authedFetch("/api/user/prompt-increment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ privyId }),
+        body: JSON.stringify({}),
       });
       if (!res.ok) {
         const data = await res.json();

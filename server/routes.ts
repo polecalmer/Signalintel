@@ -25,6 +25,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { executeScoutTool } from "./scout-tools";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { authStorage } from "./replit_integrations/auth/storage";
+import { requirePrivyAuth, type AuthenticatedRequest } from "./privy-auth";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
@@ -380,20 +381,21 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  async function resolveUserId(privyId: string | undefined): Promise<string | null> {
+  async function resolveUserIdFromToken(req: AuthenticatedRequest): Promise<{ userId: string; privyId: string } | null> {
+    const privyId = req.privyUserId;
     if (!privyId) return null;
     const user = await authStorage.getUserByPrivyId(privyId);
-    return user?.id || null;
+    if (!user) return null;
+    return { userId: user.id, privyId };
   }
 
-  app.get("/api/polymarket/account-status", async (req, res) => {
+  app.get("/api/polymarket/account-status", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const privyId = req.query.privyId as string;
-      const userId = await resolveUserId(privyId);
-      if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const user = await authStorage.getUserByPrivyId(privyId);
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const user = await authStorage.getUserByPrivyId(auth.privyId);
       const walletAddress = user?.walletAddress || undefined;
-      const status = await getAccountStatus(userId, walletAddress);
+      const status = await getAccountStatus(auth.userId, walletAddress);
       res.json(status);
     } catch (error: any) {
       console.error("[polymarket-status] Error:", error.message);
@@ -401,15 +403,15 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  app.post("/api/polymarket/save-safe", async (req, res) => {
+  app.post("/api/polymarket/save-safe", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { privyId, eoaAddress, safeAddress } = req.body;
-      const userId = await resolveUserId(privyId);
-      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const { eoaAddress, safeAddress } = req.body;
       if (!eoaAddress || !safeAddress) {
         return res.status(400).json({ error: "Missing eoaAddress or safeAddress" });
       }
-      await saveSafeAddress(userId, eoaAddress, safeAddress);
+      await saveSafeAddress(auth.userId, eoaAddress, safeAddress);
       res.json({ success: true });
     } catch (error: any) {
       console.error("[polymarket-save-safe] Error:", error.message);
@@ -417,15 +419,15 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  app.post("/api/polymarket/save-credentials", async (req, res) => {
+  app.post("/api/polymarket/save-credentials", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { privyId, apiKey, apiSecret, apiPassphrase } = req.body;
-      const userId = await resolveUserId(privyId);
-      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const { apiKey, apiSecret, apiPassphrase } = req.body;
       if (!apiKey || !apiSecret || !apiPassphrase) {
         return res.status(400).json({ error: "Missing API credentials" });
       }
-      await saveApiCredentials(userId, apiKey, apiSecret, apiPassphrase);
+      await saveApiCredentials(auth.userId, apiKey, apiSecret, apiPassphrase);
       res.json({ success: true });
     } catch (error: any) {
       console.error("[polymarket-save-creds] Error:", error.message);
@@ -433,12 +435,11 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  app.get("/api/polymarket/credentials", async (req, res) => {
+  app.get("/api/polymarket/credentials", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const privyId = req.query.privyId as string;
-      const userId = await resolveUserId(privyId);
-      if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const creds = await getStoredCredentials(userId);
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const creds = await getStoredCredentials(auth.userId);
       if (!creds) return res.json({ hasCredentials: false });
       res.json({ hasCredentials: true, ...creds });
     } catch (error: any) {
@@ -447,12 +448,11 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  app.post("/api/polymarket/mark-approvals", async (req, res) => {
+  app.post("/api/polymarket/mark-approvals", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { privyId } = req.body;
-      const userId = await resolveUserId(privyId);
-      if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      await markApprovalsComplete(userId);
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      await markApprovalsComplete(auth.userId);
       res.json({ success: true });
     } catch (error: any) {
       console.error("[polymarket-approvals] Error:", error.message);
@@ -460,12 +460,13 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  app.get("/api/polymarket/balance", async (req, res) => {
+  app.get("/api/polymarket/balance", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const privyId = req.query.privyId as string;
-      const userId = await resolveUserId(privyId);
-      if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const status = await getAccountStatus(userId);
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const user = await authStorage.getUserByPrivyId(auth.privyId);
+      const walletAddress = user?.walletAddress || undefined;
+      const status = await getAccountStatus(auth.userId, walletAddress);
 
       const USDC_BRIDGED = "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174";
       const USDC_NATIVE = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";

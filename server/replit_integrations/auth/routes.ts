@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { authStorage } from "./storage";
 import { z } from "zod";
+import { requirePrivyAuth, type AuthenticatedRequest } from "../../privy-auth";
 
 const FREE_PROMPT_LIMIT = 5;
 
@@ -30,15 +31,14 @@ const twitterSchema = z.object({
 });
 
 export function registerAuthRoutes(app: Express): void {
-  app.post("/api/user/profile", async (req, res) => {
+  app.post("/api/user/profile", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const parsed = profileSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid input" });
-      }
-
-      const { privyId, email, walletAddress } = parsed.data;
-      const user = await authStorage.upsertUserByPrivyId(privyId, { email, walletAddress });
+      const privyId = req.privyUserId!;
+      const { email, walletAddress } = req.body;
+      const user = await authStorage.upsertUserByPrivyId(privyId, {
+        email: email || null,
+        walletAddress: walletAddress || null,
+      });
 
       res.json({
         id: user.id,
@@ -60,14 +60,13 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/user/link-team", async (req, res) => {
+  app.post("/api/user/link-team", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const parsed = linkTeamSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid input" });
+      const privyId = req.privyUserId!;
+      const { teamId } = req.body;
+      if (!teamId || typeof teamId !== "number" || teamId <= 0) {
+        return res.status(400).json({ message: "Invalid team ID" });
       }
-
-      const { privyId, teamId } = parsed.data;
 
       const existing = await authStorage.getUserByPrivyId(privyId);
       if (!existing) {
@@ -85,14 +84,10 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/user/prompt-check", async (req, res) => {
+  app.post("/api/user/prompt-check", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const parsed = promptCheckSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid input" });
-      }
-
-      const status = await authStorage.getPromptStatus(parsed.data.privyId);
+      const privyId = req.privyUserId!;
+      const status = await authStorage.getPromptStatus(privyId);
       if (!status) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -113,14 +108,10 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/user/prompt-increment", async (req, res) => {
+  app.post("/api/user/prompt-increment", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const parsed = promptCheckSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid input" });
-      }
-
-      const status = await authStorage.getPromptStatus(parsed.data.privyId);
+      const privyId = req.privyUserId!;
+      const status = await authStorage.getPromptStatus(privyId);
       if (!status) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -133,7 +124,7 @@ export function registerAuthRoutes(app: Express): void {
         });
       }
 
-      const updated = await authStorage.incrementPromptCount(parsed.data.privyId);
+      const updated = await authStorage.incrementPromptCount(privyId);
       const remaining = updated?.isPremium ? -1 : Math.max(0, FREE_PROMPT_LIMIT - (updated?.promptCount || 0));
 
       res.json({
@@ -148,14 +139,14 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/user/username", async (req, res) => {
+  app.post("/api/user/username", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const parsed = usernameSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid input" });
+      const privyId = req.privyUserId!;
+      const { username } = req.body;
+      if (!username || typeof username !== "string" || username.length < 3 || username.length > 30 || !/^[a-zA-Z0-9_]+$/.test(username)) {
+        return res.status(400).json({ message: "Username must be 3-30 characters and contain only letters, numbers, and underscores" });
       }
 
-      const { privyId, username } = parsed.data;
       const existing = await authStorage.getUserByPrivyId(privyId);
       if (!existing) {
         return res.status(404).json({ message: "User not found" });
@@ -184,15 +175,11 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/user/twitter", async (req, res) => {
+  app.post("/api/user/twitter", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const parsed = twitterSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: parsed.error.issues[0]?.message || "Invalid input" });
-      }
-
-      const { privyId, twitterHandle } = parsed.data;
-      const handle = twitterHandle ? twitterHandle.replace(/^@/, "") : null;
+      const privyId = req.privyUserId!;
+      const { twitterHandle } = req.body;
+      const handle = twitterHandle ? String(twitterHandle).replace(/^@/, "") : null;
       const updated = await authStorage.updateTwitterHandle(privyId, handle);
 
       if (!updated) {
@@ -206,13 +193,9 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/user/settings/:privyId", async (req, res) => {
+  app.get("/api/user/settings", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const privyId = req.params.privyId;
-      if (!privyId) {
-        return res.status(400).json({ message: "Missing privyId" });
-      }
-
+      const privyId = req.privyUserId!;
       const user = await authStorage.getUserByPrivyId(privyId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
