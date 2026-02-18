@@ -1728,6 +1728,59 @@ export function runHallucinationFirewall(response: string, toolResults: string[]
     flags.push(`Position mismatch claim detected — verify both players' positions from tool data before claiming incompatibility`);
   }
 
+  const toolNumbers = new Set<string>();
+  const numExtractor = /\d+\.\d{2,}/g;
+  let numMatch;
+  while ((numMatch = numExtractor.exec(allToolData)) !== null) {
+    toolNumbers.add(numMatch[0]);
+  }
+
+  const correlationPattern = /r\s*[=≈]\s*-?(\d+\.\d{2,})/gi;
+  while ((match = correlationPattern.exec(response)) !== null) {
+    const numericVal = match[1];
+    if (!toolNumbers.has(numericVal) && !allToolData.includes(numericVal)) {
+      flags.push(`Unverified correlation coefficient: r=${numericVal}`);
+    }
+  }
+
+  const sigmaPattern = /(\d+\.?\d*)\s*[-–—]?\s*sigma\b/gi;
+  while ((match = sigmaPattern.exec(response)) !== null) {
+    const val = match[1];
+    if (!toolNumbers.has(val) && !allToolData.includes(val)) {
+      flags.push(`Unverified sigma value: ${val}-sigma`);
+    }
+  }
+
+  const sigmaSymPattern = /(\d+\.\d+)σ/g;
+  while ((match = sigmaSymPattern.exec(response)) !== null) {
+    const val = match[1];
+    if (!toolNumbers.has(val) && !allToolData.includes(val)) {
+      flags.push(`Unverified σ value: ${val}σ`);
+    }
+  }
+
+  const gwStreakPattern = /GW\s*(\d+)\s*[-–—]\s*(\d+)\s+(draw|win|loss|losing|unbeaten)\s+streak/gi;
+  while ((match = gwStreakPattern.exec(response)) !== null) {
+    const streakType = match[3].toLowerCase();
+    if (!allToolData.includes(`gw${match[1]}`) || !allToolData.includes(streakType)) {
+      flags.push(`Unverified GW streak claim: ${match[0].trim()}`);
+    }
+  }
+
+  const scorelinePattern = /\b([A-Z][a-z]{2,}(?:\s[A-Z][a-z]+)?)\s+(\d)\s*[-–—]\s*(\d)\b/g;
+  while ((match = scorelinePattern.exec(response)) !== null) {
+    const score = `${match[2]}-${match[3]}`;
+    const team = match[1].toLowerCase();
+    if (!allToolData.includes(team) || !allToolData.includes(score)) {
+      flags.push(`Unverified match scoreline: ${match[0]}`);
+    }
+  }
+
+  const formLeadsPattern = /form[-\s]leads[-\s]price/gi;
+  if (formLeadsPattern.test(response) && !allToolData.includes("form lead") && !allToolData.includes("lead/lag") && !allToolData.includes("form-leads-price")) {
+    flags.push(`Unverified form-leads-price claim without tool data`);
+  }
+
   const narrativePatterns = [
     /historically\s+(tend|have|punch|grind|struggle)/gi,
     /compact\s+defensive\s+setup/gi,
