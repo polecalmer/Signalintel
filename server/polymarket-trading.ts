@@ -139,8 +139,15 @@ const CLOB_HOST = "https://clob.polymarket.com";
 const POLYGON_CHAIN_ID = 137;
 
 async function getServerClobClient(userId: string) {
-  const creds = await getStoredCredentials(userId);
-  if (!creds) throw new Error("Trading setup incomplete: API credentials not derived. Please complete the API Access setup step.");
+  const account = await storage.getPolymarketAccount(userId);
+  if (!account?.apiKey || !account?.apiSecret || !account?.apiPassphrase) {
+    throw new Error("Trading setup incomplete: API credentials not derived. Please complete the API Access setup step.");
+  }
+  if (!account.eoaAddress) {
+    throw new Error("Trading setup incomplete: No wallet address found.");
+  }
+
+  const creds = { key: account.apiKey, secret: account.apiSecret, passphrase: account.apiPassphrase };
 
   const { ClobClient } = await import("@polymarket/clob-client");
 
@@ -148,13 +155,15 @@ async function getServerClobClient(userId: string) {
     ? { key: BUILDER_CREDENTIALS.key, secret: BUILDER_CREDENTIALS.secret, passphrase: BUILDER_CREDENTIALS.passphrase }
     : undefined;
 
+  const addressSigner = { getAddress: async () => account.eoaAddress } as any;
+
   return new ClobClient(
     CLOB_HOST,
     POLYGON_CHAIN_ID,
-    undefined,
+    addressSigner,
     creds,
     2,
-    undefined,
+    account.safeAddress || undefined,
     undefined,
     undefined,
     builderConfig,
