@@ -55,7 +55,7 @@ const MISPRICING_IMAGES: Record<string, string> = {
   "ucl-r16": mispricingUclR16Img,
   "ucl-top-scorer": mispricingUclScorerImg,
 };
-import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area } from "recharts";
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Line, LineChart, AreaChart, Area, ComposedChart } from "recharts";
 import leagueEplImg from "@/assets/images/league-epl.png";
 import leagueUclImg from "@/assets/images/league-ucl.png";
 import leagueWcImg from "@/assets/images/league-wc.png";
@@ -2608,7 +2608,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                       <div className="flex items-center justify-center h-full text-white/25 text-sm animate-pulse" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading price history...</div>
                     ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                       <AreaChart data={chartData} margin={{ top: 60, right: showSeasonPoints ? 45 : 10, left: 5, bottom: 0 }}>
+                       <ComposedChart data={chartData} margin={{ top: 60, right: showSeasonPoints ? 45 : 10, left: 5, bottom: 0 }}>
                           <defs>
                             <linearGradient id={chartGradientId} x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={mainLineColor} stopOpacity={0.15} />
@@ -2726,7 +2726,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                               connectNulls
                             />
                           )}
-                       </AreaChart>
+                       </ComposedChart>
                     </ResponsiveContainer>
                     ) : (
                       <div className="flex items-center justify-center h-full text-white/25 text-sm" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>No price history available for this market</div>
