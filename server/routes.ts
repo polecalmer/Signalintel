@@ -224,11 +224,6 @@ export async function registerRoutes(
   app.post("/api/markets/:id/analysis", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const privyId = req.privyUserId!;
-      const status = await authStorage.getPromptStatus(privyId);
-      if (status && !status.isPremium && status.promptCount >= 5) {
-        return res.status(403).json({ message: "Free prompt limit reached" });
-      }
-
       const market = await fetchPolymarketMarketById(req.params.id);
       if (!market) return res.status(404).json({ message: "Market not found" });
 
@@ -1095,13 +1090,6 @@ Use specific numbers, gameweek references, and price targets throughout. This is
   app.post("/api/scout/chat", async (req, res) => {
     try {
       const { content, teamId, images, history, privyId, mode } = req.body;
-
-      if (privyId && typeof privyId === "string") {
-        const status = await authStorage.getPromptStatus(privyId);
-        if (status && !status.isPremium && status.promptCount >= 5) {
-          return res.status(403).json({ message: "Free prompt limit reached" });
-        }
-      }
 
       const hasImages = Array.isArray(images) && images.length > 0;
 
