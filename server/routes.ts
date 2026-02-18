@@ -680,7 +680,11 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       console.log(`[${label}] Signed ${method} ${pathOnly} (body: ${bodyStr ? bodyStr.length : 0} bytes, rawBody: ${req.rawBody ? "yes" : "no"}, ts: ${builderHeaders.POLY_BUILDER_TIMESTAMP})`);
     }
 
-    console.log(`[${label}] ${method} ${targetUrl}${bodyStr ? ` (body: ${bodyStr.length} bytes)` : " (no body)"}`);
+    if (method !== "GET") {
+      console.log(`[${label}] ${method} ${targetUrl} (body: ${bodyStr ? bodyStr.length : 0} bytes, body preview: ${bodyStr ? bodyStr.slice(0, 200) : "none"})`);
+    } else {
+      console.log(`[${label}] ${method} ${targetUrl} (no body)`);
+    }
 
     const fetchOpts: RequestInit = { method, headers };
     if (bodyStr) fetchOpts.body = bodyStr;
@@ -699,9 +703,17 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.status(upstream.status);
       if (contentType) res.set("content-type", contentType);
       if (contentType.includes("json")) {
-        res.json(await upstream.json());
+        const jsonData = await upstream.json();
+        if (method !== "GET") {
+          console.log(`[${label}] Response ${upstream.status}:`, JSON.stringify(jsonData).slice(0, 300));
+        }
+        res.json(jsonData);
       } else {
-        res.send(await upstream.text());
+        const textData = await upstream.text();
+        if (method !== "GET") {
+          console.log(`[${label}] Response ${upstream.status}:`, textData.slice(0, 300));
+        }
+        res.send(textData);
       }
     } catch (error: any) {
       console.error(`[${label}] Error:`, error.message);
