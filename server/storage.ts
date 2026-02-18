@@ -58,6 +58,7 @@ export interface IStorage {
   createFeedback(entry: InsertFeedback): Promise<Feedback>;
 
   getPolymarketAccount(userId: string): Promise<PolymarketAccount | undefined>;
+  getPolymarketAccountByEoa(eoaAddress: string): Promise<PolymarketAccount | undefined>;
   upsertPolymarketAccount(data: InsertPolymarketAccount): Promise<PolymarketAccount>;
   updatePolymarketAccount(userId: string, updates: Partial<PolymarketAccount>): Promise<PolymarketAccount | undefined>;
 }
@@ -267,6 +268,11 @@ export class DatabaseStorage implements IStorage {
 
   async getPolymarketAccount(userId: string): Promise<PolymarketAccount | undefined> {
     const [account] = await db.select().from(polymarketAccounts).where(eq(polymarketAccounts.userId, userId));
+    return account;
+  }
+
+  async getPolymarketAccountByEoa(eoaAddress: string): Promise<PolymarketAccount | undefined> {
+    const [account] = await db.select().from(polymarketAccounts).where(eq(polymarketAccounts.eoaAddress, eoaAddress));
     return account;
   }
 

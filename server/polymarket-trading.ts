@@ -50,8 +50,23 @@ export function createBuilderHeaders(method: string, path: string, body?: any, t
   return headers;
 }
 
-export async function getAccountStatus(userId: string) {
-  const account = await storage.getPolymarketAccount(userId);
+export async function getAccountStatus(userId: string, walletAddress?: string) {
+  let account = await storage.getPolymarketAccount(userId);
+  if (!account && walletAddress) {
+    account = await storage.getPolymarketAccountByEoa(walletAddress);
+    if (account) {
+      await storage.upsertPolymarketAccount({
+        userId,
+        eoaAddress: account.eoaAddress!,
+        safeAddress: account.safeAddress,
+        apiKey: account.apiKey,
+        apiSecret: account.apiSecret,
+        apiPassphrase: account.apiPassphrase,
+        approvalsComplete: account.approvalsComplete,
+      });
+      account = await storage.getPolymarketAccount(userId);
+    }
+  }
   if (!account) {
     return {
       status: "not_started",

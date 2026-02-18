@@ -391,7 +391,9 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       const privyId = req.query.privyId as string;
       const userId = await resolveUserId(privyId);
       if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const status = await getAccountStatus(userId);
+      const user = await authStorage.getUserByPrivyId(privyId);
+      const walletAddress = user?.walletAddress || undefined;
+      const status = await getAccountStatus(userId, walletAddress);
       res.json(status);
     } catch (error: any) {
       console.error("[polymarket-status] Error:", error.message);
