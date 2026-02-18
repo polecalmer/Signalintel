@@ -316,6 +316,17 @@ export function usePolymarketTrading() {
     orderType?: "GTC" | "FOK" | "GTD";
     negRisk?: boolean;
   }) => {
+    if (setupStep !== "ready") {
+      const stepMsg = setupStep === "credentials"
+        ? "Please complete the API Access setup step first."
+        : setupStep === "approve"
+          ? "Please complete the Token Approvals step first."
+          : setupStep === "deploy"
+            ? "Please deploy your trading wallet first."
+            : "Please connect your wallet first.";
+      setError(stepMsg);
+      throw new Error(stepMsg);
+    }
     setLoading(true);
     setError(null);
     try {
@@ -359,7 +370,7 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [getSigningClobClient, queryClient]);
+  }, [setupStep, getSigningClobClient, queryClient]);
 
   const fetchOpenOrders = useCallback(async (): Promise<any[]> => {
     try {

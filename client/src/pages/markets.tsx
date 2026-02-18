@@ -700,6 +700,7 @@ function TradePanel({ market }: { market?: any }) {
   const insufficientFunds = amount ? parseFloat(amount) > usdcBalance : false;
 
   const handleTrade = async () => {
+    if (!isReady) return;
     if (!tokenId || !amount || parseFloat(amount) <= 0 || currentPrice <= 0) return;
     const usdcAmount = parseFloat(amount);
     if (usdcAmount > usdcBalance) {
@@ -1050,7 +1051,7 @@ function TradePanel({ market }: { market?: any }) {
             <button
               data-testid="button-place-order"
               onClick={handleTrade}
-              disabled={loading || !tokenId || !amount || parseFloat(amount) <= 0 || insufficientFunds}
+              disabled={loading || !isReady || !tokenId || !amount || parseFloat(amount) <= 0 || insufficientFunds}
               className={cn(
                 "w-full h-12 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2",
                 orderPlaced
