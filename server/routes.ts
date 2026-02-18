@@ -1094,7 +1094,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
 
   app.post("/api/scout/chat", async (req, res) => {
     try {
-      const { content, teamId, images, history, privyId } = req.body;
+      const { content, teamId, images, history, privyId, mode } = req.body;
 
       if (privyId && typeof privyId === "string") {
         const status = await authStorage.getPromptStatus(privyId);
@@ -1136,6 +1136,8 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
+      const scoutMode = mode === "moneyball" ? "moneyball" as const : "scout" as const;
+
       await streamScoutResponse(
         0,
         safeContent || "",
@@ -1150,7 +1152,8 @@ Use specific numbers, gameweek references, and price targets throughout. This is
         },
         parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined,
         validatedImages,
-        clientHistory
+        clientHistory,
+        scoutMode
       );
     } catch (error: any) {
       if (!res.headersSent) {
