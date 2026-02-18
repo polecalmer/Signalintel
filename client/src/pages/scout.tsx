@@ -789,26 +789,6 @@ export default function Scout() {
     const hasImages = pendingImages.length > 0;
     if ((!content.trim() && !hasImages) || isStreaming) return;
 
-    if (!canPrompt) {
-      toast({
-        title: "Prompt limit reached",
-        description: "Upgrade to Premium for unlimited Intelligence access.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      await incrementPrompt();
-    } catch {
-      toast({
-        title: "Prompt limit reached",
-        description: "Upgrade to Premium for unlimited Intelligence access.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     const imagePreviews = pendingImages.map(img => img.preview);
     const imagePayload = pendingImages.map(img => ({ data: img.data, mediaType: img.mediaType }));
     const newUserMsg = { role: "user" as const, content, images: imagePreviews.length > 0 ? imagePreviews : undefined };
