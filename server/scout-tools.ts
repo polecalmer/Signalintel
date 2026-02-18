@@ -1435,27 +1435,40 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         if (!fixturesRes.ok) return "Could not fetch fixtures for projection.";
         const allFixtures = await fixturesRes.json();
 
-        const teams: Record<number, { name: string; short: string; pts: number; gd: number; gf: number; ga: number; form: number[] }> = {};
+        const teams: Record<number, { name: string; short: string; pts: number; gd: number; gf: number; ga: number; played: number; form: number[] }> = {};
         for (const t of bootstrap.teams) {
           teams[t.id] = {
             name: t.name,
             short: t.short_name,
-            pts: t.points || 0,
-            gd: (t.goals_scored || 0) - (t.goals_conceded || 0),
-            gf: t.goals_scored || 0,
-            ga: t.goals_conceded || 0,
+            pts: 0,
+            gd: 0,
+            gf: 0,
+            ga: 0,
+            played: 0,
             form: [],
           };
         }
 
         const finishedFixtures = allFixtures.filter((f: any) => f.finished && f.team_h_score !== null);
         for (const f of finishedFixtures) {
+          const hGoals = f.team_h_score;
+          const aGoals = f.team_a_score;
           if (teams[f.team_h]) {
-            const pts = f.team_h_score > f.team_a_score ? 3 : f.team_h_score === f.team_a_score ? 1 : 0;
+            const pts = hGoals > aGoals ? 3 : hGoals === aGoals ? 1 : 0;
+            teams[f.team_h].pts += pts;
+            teams[f.team_h].gf += hGoals;
+            teams[f.team_h].ga += aGoals;
+            teams[f.team_h].gd += hGoals - aGoals;
+            teams[f.team_h].played++;
             teams[f.team_h].form.push(pts);
           }
           if (teams[f.team_a]) {
-            const pts = f.team_a_score > f.team_h_score ? 3 : f.team_a_score === f.team_h_score ? 1 : 0;
+            const pts = aGoals > hGoals ? 3 : aGoals === hGoals ? 1 : 0;
+            teams[f.team_a].pts += pts;
+            teams[f.team_a].gf += aGoals;
+            teams[f.team_a].ga += hGoals;
+            teams[f.team_a].gd += aGoals - hGoals;
+            teams[f.team_a].played++;
             teams[f.team_a].form.push(pts);
           }
         }
@@ -1467,7 +1480,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           const recentForm = t.form.slice(-10);
           const avgPts = recentForm.length > 0 ? recentForm.reduce((a, b) => a + b, 0) / recentForm.length : 1.0;
           const strength = avgPts / 3.0;
-          const gamesPlayed = t.form.length || 1;
+          const gamesPlayed = t.played || 1;
           teamStrength[Number(id)] = {
             attack: (t.gf / gamesPlayed) * (0.5 + 0.5 * strength),
             defense: (t.ga / gamesPlayed) * (1.5 - 0.5 * strength),
@@ -1557,8 +1570,10 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           };
         }).sort((a, b) => b.projectedPts - a.projectedPts);
 
+        const maxPlayed = Math.max(...Object.values(teams).map(t => t.played));
         const sections: string[] = [];
-        sections.push(`=== MONTE CARLO LEAGUE PROJECTION (${numSims.toLocaleString()} simulations) ===\n`);
+        sections.push(`=== MONTE CARLO LEAGUE PROJECTION (${numSims.toLocaleString()} simulations) ===`);
+        sections.push(`Season progress: ~${maxPlayed} matchdays played | ${remainingFixtures.length} fixtures remaining\n`);
         sections.push(`Pos | Team | Current | Projected | 95% CI        | Title  | Top 4  | Relegation`);
         sections.push(`${"—".repeat(90)}`);
 
