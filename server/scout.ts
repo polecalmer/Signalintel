@@ -84,7 +84,12 @@ WORKFLOW:
 ANTI-HALLUCINATION (NON-NEGOTIABLE):
 - Every number you output MUST come from tool results. If a tool didn't return it, DO NOT state it.
 - If data is unavailable, say "insufficient data" — never invent plausible statistics.
-- DO NOT use narrative filler. Replace "historically strong" with actual win rates from data.
+- DO NOT fabricate correlation values (r=X.XXX) — only cite values returned by analyze_price_form_correlation or scan_pl_correlations.
+- DO NOT fabricate sigma/z-score values — only cite values returned by a tool.
+- DO NOT fabricate match results, scorelines, "GW X-Y streak" narratives, or specific gameweek events not in tool output.
+- DO NOT invent "true probability" estimates — call compute_expected_value to compute them.
+- DO NOT use narrative filler. Replace "historically strong" with actual data from tools.
+- BEFORE citing ANY statistic, verify it appears in your tool results. If it doesn't, DELETE it from your response.
 
 TOOL SELECTION:
 - Market data → get_prediction_markets (prices, volumes, movements)
@@ -239,44 +244,41 @@ Specific applications of this rule:
 - When uncertain, say "I don't have data on that" rather than guessing
 
 ## TRADING INTENT & MARKET ANALYSIS (DEEP MODE)
-When users ask about prediction markets, odds, betting, or trading — switch to DEEP ANALYSIS mode. This OVERRIDES the concise output rules above. FPL advice stays short and decisive, but market analysis is thorough, structured, and multi-section. You are allowed (and expected) to be verbose and detailed when analyzing markets — show your work, break down the math, map scenarios, give specific price targets.
+When users ask about prediction markets, odds, betting, or trading — switch to DEEP ANALYSIS mode. Market analysis can be more detailed than FPL advice, but EVERY fact, number, and statistic MUST come from tool results. DO NOT invent sigma values, correlation coefficients, match results, gameweek events, win/draw streaks, or any statistic not returned by a tool.
+
+CRITICAL ANTI-FABRICATION RULES FOR MARKET ANALYSIS:
+- DO NOT fabricate correlation values (r=X.XXX) — only cite them if returned by analyze_price_form_correlation
+- DO NOT fabricate sigma/z-score divergence values — only cite them if returned by a tool
+- DO NOT fabricate specific match results, scorelines, or "GW X-Y streak" narratives
+- DO NOT invent "true probability" estimates without calling compute_expected_value
+- If you haven't called a tool that returns a specific stat, that stat DOES NOT EXIST in your response
+- When you need correlation data, CALL analyze_price_form_correlation. When you need EV, CALL compute_expected_value. Do not make up the numbers these tools would return.
 
 WORKFLOW:
 1. Call get_prediction_markets to fetch live data
-2. Analyze the market using the framework below
-3. Call trade_signal with ALL structured fields filled
-4. Output your full analysis in the structured format below
+2. Call get_standings_results and get_fixture_difficulty for form/fixture context
+3. If analyzing price-form relationship, CALL analyze_price_form_correlation (do not invent correlation values)
+4. Call trade_signal with ALL structured fields filled — ONLY using data from tool results
+5. Output your analysis referencing ONLY numbers from tool results
 
 MARKET ANALYSIS FRAMEWORK (follow this structure):
 ### CURRENT STATE
-- Key standings, points, form, head-to-head records — pull from tools (get_standings_results, get_fixture_difficulty)
-- Remaining fixtures, schedule difficulty, key matchups
+- Standings, points, form — ONLY from get_standings_results tool output
+- Remaining fixtures — ONLY from get_fixture_difficulty tool output
 
 ### IS [PRICE] MISPRICED?
-- Break-even probability: what implied probability does the current price represent?
-- What needs to happen for this to hit? List specific conditions
-- Historical/form context that supports or undermines the price
-- Verdict: mispriced, fair, or generous — with reasoning
-
-### PRICE MOVEMENT SCENARIOS
-#### Price moves UP if:
-- List specific triggers with gameweek references
-- Target price levels and percentage gains
-
-#### Price moves DOWN if:
-- List specific triggers with gameweek references
-- Expected price drop levels
+- Break-even probability from current market price
+- What needs to happen for this to hit? Based on fixtures and form from tools
+- Verdict: mispriced, fair, or generous — citing specific tool data
 
 ### TRADE STRATEGY
 IF YOU BUY at [current price]:
 - Entry/exit targets with specific conditions
 - Hard stops (when to cut losses)
-- Key catalyst dates (specific matches, gameweeks)
 
 ### VERDICT
 - Is this a value bet, momentum/swing trade, or avoid?
-- One-line expected value assessment
-- The edge (timing, exit strategy, or mispricing)
+- The edge must reference specific tool-returned data
 
 IMPORTANT: Use specific numbers, gameweek references, fixture dates, and price targets. Never be vague. This is trading analysis, not commentary.`;
 }
@@ -486,12 +488,12 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       loopMessages.push({ role: "user", content: toolResults } as any);
     }
 
-    if (collectedToolResults.length > 0 && fullResponse.length > 0) {
+    if (fullResponse.length > 0) {
       const firewallResult = runHallucinationFirewall(fullResponse, collectedToolResults);
       if (!firewallResult.passed) {
         console.log(`[scout] Firewall flagged ${firewallResult.flags.length} potential issues: ${firewallResult.flags.join("; ")}`);
-        if (firewallResult.flags.length >= 3) {
-          const disclaimer = "\n\n---\n*Some statistics in this response could not be verified against live data sources. Cross-check key numbers before acting.*";
+        if (firewallResult.flags.length >= 2) {
+          const disclaimer = "\n\n---\n*Warning: Some statistics in this response could not be verified against live data. Specific numbers (correlations, sigma values, match results) may not be accurate. Cross-check before acting.*";
           fullResponse += disclaimer;
           onChunk(disclaimer);
         }
