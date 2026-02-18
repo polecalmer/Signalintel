@@ -79,6 +79,7 @@
     "globals": "^17.3.0",
     "helmet": "^8.1.0",
     "input-otp": "^1.4.2",
+    "jose": "^6.1.3",
     "jsdom": "^28.1.0",
     "lucide-react": "^0.545.0",
     "memoizee": "^0.4.17",

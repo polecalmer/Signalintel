@@ -37,6 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { usePolymarketTrading } from "@/hooks/use-polymarket-trading";
+import { authedFetch } from "@/lib/authed-fetch";
 import mispricingTitleImg from "@/assets/images/mispricing-title.png";
 import mispricingTop4Img from "@/assets/images/mispricing-top4.png";
 import mispricingRelegationImg from "@/assets/images/mispricing-relegation.png";
@@ -656,7 +657,7 @@ function TradePanel({ market }: { market?: any }) {
     queryKey: ["/api/polymarket/balance", privyId],
     queryFn: async () => {
       if (!privyId) return { usdc: "0", usdcFormatted: "0.00" };
-      const res = await fetch(`/api/polymarket/balance?privyId=${encodeURIComponent(privyId)}`);
+      const res = await authedFetch("/api/polymarket/balance");
       if (!res.ok) return { usdc: "0", usdcFormatted: "0.00" };
       return res.json();
     },
@@ -970,20 +971,45 @@ function TradePanel({ market }: { market?: any }) {
                 data-testid="input-trade-amount"
                 type="number"
                 min="0"
+                max={usdcBalance}
                 step="0.01"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "") { setAmount(""); return; }
+                  const num = parseFloat(val);
+                  if (!isNaN(num) && num > usdcBalance) {
+                    setAmount(usdcBalance.toFixed(2));
+                  } else {
+                    setAmount(val);
+                  }
+                }}
                 placeholder="0.00"
                 className="w-full h-11 pl-8 pr-4 bg-white/[0.04] rounded-xl text-sm text-white/90 placeholder:text-white/15 outline-none border border-white/[0.06] focus:border-blue-500/40 focus:ring-1 focus:ring-blue-500/20 transition-all tabular-nums"
                 style={sf}
               />
             </div>
+            {usdcBalance > 0 && (
+              <div className="flex items-center justify-end mt-1">
+                <button
+                  data-testid="button-max-amount"
+                  onClick={() => setAmount(usdcBalance.toFixed(2))}
+                  className="text-[10px] text-blue-400/70 hover:text-blue-400 font-medium transition-colors"
+                  style={sf}
+                >
+                  MAX
+                </button>
+              </div>
+            )}
             <div className="flex gap-1.5 mt-2">
               {["5", "10", "25", "50", "100"].map((v) => (
                 <button
                   key={v}
                   data-testid={`button-amount-${v}`}
-                  onClick={() => setAmount(v)}
+                  onClick={() => {
+                    const val = parseFloat(v);
+                    setAmount(val > usdcBalance ? usdcBalance.toFixed(2) : v);
+                  }}
                   className={cn(
                     "flex-1 h-7 text-[10px] font-medium rounded-lg transition-all border",
                     amount === v
@@ -1982,7 +2008,7 @@ function PositionsDexPanel({ user, userPositions, allMarkets, marketId }: { user
     queryKey: ["/api/polymarket/balance", privyId],
     queryFn: async () => {
       if (!privyId) return { usdc: "0", usdcFormatted: "0.00" };
-      const res = await fetch(`/api/polymarket/balance?privyId=${encodeURIComponent(privyId)}`);
+      const res = await authedFetch("/api/polymarket/balance");
       if (!res.ok) return { usdc: "0", usdcFormatted: "0.00" };
       return res.json();
     },

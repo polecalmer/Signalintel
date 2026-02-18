@@ -76,7 +76,8 @@ export default function SettingsPage() {
   const { data: settings, isLoading } = useQuery<UserSettings>({
     queryKey: ["/api/user/settings", privyId],
     queryFn: async () => {
-      const res = await fetch(`/api/user/settings/${encodeURIComponent(privyId)}`);
+      const { authedFetch } = await import("@/lib/authed-fetch");
+      const res = await authedFetch("/api/user/settings");
       if (!res.ok) throw new Error("Failed to fetch settings");
       return res.json();
     },
@@ -97,7 +98,6 @@ export default function SettingsPage() {
   const usernameMutation = useMutation({
     mutationFn: async (username: string) => {
       const res = await apiRequest("POST", "/api/user/username", {
-        privyId,
         username,
       });
       return res.json();
@@ -120,7 +120,6 @@ export default function SettingsPage() {
   const twitterMutation = useMutation({
     mutationFn: async (twitterHandle: string | null) => {
       const res = await apiRequest("POST", "/api/user/twitter", {
-        privyId,
         twitterHandle,
       });
       return res.json();

@@ -8,6 +8,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
+import { setAccessTokenProvider } from "@/lib/authed-fetch";
 
 const Dashboard = lazy(() => import("@/pages/portfolio"));
 const Terminal = lazy(() => import("@/pages/terminal"));
@@ -50,8 +51,14 @@ function AuthenticatedRouter() {
 }
 
 function AuthGate() {
-  const { ready, authenticated } = usePrivy();
+  const { ready, authenticated, getAccessToken } = usePrivy();
   const [timedOut, setTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (authenticated && getAccessToken) {
+      setAccessTokenProvider(getAccessToken);
+    }
+  }, [authenticated, getAccessToken]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

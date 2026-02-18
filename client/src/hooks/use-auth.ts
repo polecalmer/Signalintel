@@ -1,6 +1,7 @@
 import { usePrivy } from "@privy-io/react-auth";
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { authedFetch } from "@/lib/authed-fetch";
 
 export function useAuth() {
   const { ready, authenticated, user, logout: privyLogout } = usePrivy();
@@ -13,7 +14,7 @@ export function useAuth() {
       return;
     }
 
-    fetch(`/api/user/settings/${encodeURIComponent(user.id)}`)
+    authedFetch("/api/user/settings")
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.username) setDbUsername(data.username);
@@ -24,7 +25,7 @@ export function useAuth() {
   useEffect(() => {
     const handler = () => {
       if (user?.id) {
-        fetch(`/api/user/settings/${encodeURIComponent(user.id)}`)
+        authedFetch("/api/user/settings")
           .then(res => res.ok ? res.json() : null)
           .then(data => {
             if (data?.username) setDbUsername(data.username);
