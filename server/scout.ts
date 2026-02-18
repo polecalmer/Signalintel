@@ -342,6 +342,24 @@ export async function saveMessage(conversationId: number, role: string, content:
   return msg;
 }
 
+function cleanThinkingPatterns(text: string): string {
+  let cleaned = text;
+
+  cleaned = cleaned.replace(/(?:^|\n)(?:STEP \d+[:/].*(?:\n|$))/gi, '\n');
+
+  cleaned = cleaned.replace(/(?:^|\n)(?:[✓✗✔✘☑☐⬜⬛].*(?:\n|$))/g, '\n');
+  cleaned = cleaned.replace(/(?:^|\n)(?:\[(?:x|X| |✓|✗)\].*(?:\n|$))/g, '\n');
+
+  cleaned = cleaned.replace(/(?:^|\n)(?:(?:Checking|Validating|Verifying|Confirming|Cross-referencing|Looking up|Fetching|Analyzing|Processing|Computing|Calculating|Running|Querying|Searching|Loading|Retrieving)(?:\.{3}|…).*(?:\n|$))/gi, '\n');
+
+  cleaned = cleaned.replace(/(?:^|\n)(?:(?:Validation|Audit|Checklist|Verification|Internal check|Self-check|Quality check|Data check)(?:\s*:|\s*—|\s*-|\s*\|).*(?:\n|$))/gi, '\n');
+
+  cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+  cleaned = cleaned.replace(/^\n+/, '');
+
+  return cleaned;
+}
+
 export async function streamScoutResponse(
   _conversationId: number,
   userContent: string,
@@ -435,6 +453,8 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       let currentToolInput = "";
       let hasToolUse = false;
       let stopReason = "";
+      let loopText = "";
+      let pendingIntentBlocks: string[] = [];
 
       for await (const event of stream) {
         if (event.type === "content_block_start") {
@@ -448,8 +468,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
           if (event.delta.type === "text_delta") {
             const text = (event.delta as any).text;
             if (text) {
-              fullResponse += text;
-              onChunk(text);
+              loopText += text;
             }
           } else if (event.delta.type === "input_json_delta") {
             currentToolInput += (event.delta as any).partial_json ?? "";
@@ -467,8 +486,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
                 if (parsed.stop_loss) intentBlock += `\nstop_loss: ${parsed.stop_loss}`;
                 if (parsed.key_catalysts?.length) intentBlock += `\ncatalysts: ${parsed.key_catalysts.join(" | ")}`;
                 intentBlock += `\nreasoning: ${parsed.reasoning}\n---END_INTENT---\n`;
-                fullResponse += intentBlock;
-                onChunk(intentBlock);
+                pendingIntentBlocks.push(intentBlock);
               } catch (e) { console.error("[scout] Tool error:", (e as Error).message); }
             }
             currentToolUses.push({ id: currentToolId, name: currentToolName, input: currentToolInput || "{}" });
@@ -483,11 +501,36 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
         }
       }
 
-      if (!hasToolUse || currentToolUses.length === 0 || stopReason === "end_turn") {
+      const isFinalLoop = !hasToolUse || currentToolUses.length === 0 || stopReason === "end_turn";
+
+      if (isFinalLoop) {
+        const cleanedText = cleanThinkingPatterns(loopText);
+        if (cleanedText) {
+          fullResponse += cleanedText;
+          onChunk(cleanedText);
+        }
+        for (const ib of pendingIntentBlocks) {
+          fullResponse += ib;
+          onChunk(ib);
+        }
         break;
+      } else {
+        console.log(`[scout] Buffered ${loopText.length} chars of intermediate text (not streamed)`);
+        for (const ib of pendingIntentBlocks) {
+          fullResponse += ib;
+          onChunk(ib);
+        }
+        const toolNames = currentToolUses.map(t => t.name).filter(n => n !== "trade_signal");
+        if (toolNames.length > 0) {
+          const toolLabel = toolNames.length === 1 ? toolNames[0].replace(/_/g, " ") : `${toolNames.length} data sources`;
+          onChunk(`\n[[THINKING:Fetching ${toolLabel}...]]\n`);
+        }
       }
 
       const assistantContent: any[] = [];
+      if (loopText.trim()) {
+        assistantContent.push({ type: "text", text: loopText });
+      }
       for (const tu of currentToolUses) {
         let parsedInput = {};
         try { parsedInput = JSON.parse(tu.input); } catch {}

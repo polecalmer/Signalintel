@@ -24,6 +24,10 @@ interface TradeIntent {
   reasoning: string;
 }
 
+function stripThinkingMarkers(text: string): string {
+  return text.replace(/\[\[THINKING:.*?\]\]\n?/g, "");
+}
+
 function parseIntentBlocks(text: string) {
   const parts: Array<{ type: "text"; content: string } | { type: "intent"; data: Record<string, string> }> = [];
   const regex = /---INTENT---\s*([\s\S]*?)---END_INTENT---/g;
@@ -53,17 +57,32 @@ function parseIntentBlocks(text: string) {
   return parts.length > 0 ? parts : [{ type: "text" as const, content: text }];
 }
 
+function renderInlineFmt(text: string): React.ReactNode[] {
+  const parts = text.replace(/\*\*(.*?)\*\*/g, "<<B>>$1<<EB>>").split(/(<<B>>.*?<<EB>>)/);
+  return parts.map((part, j) => {
+    if (part.startsWith("<<B>>")) {
+      return <strong key={j} className="text-foreground font-semibold">{part.replace("<<B>>", "").replace("<<EB>>", "")}</strong>;
+    }
+    return <React.Fragment key={j}>{part}</React.Fragment>;
+  });
+}
+
 function renderMarkdown(text: string) {
   const lines = text.split("\n");
   const elements: React.ReactNode[] = [];
   let listItems: string[] = [];
+  let tableRows: string[][] = [];
+  let tableHeaders: string[] = [];
 
   const flushList = () => {
     if (listItems.length > 0) {
       elements.push(
-        <ul key={`list-${elements.length}`} className="list-disc list-inside space-y-0.5 my-1">
+        <ul key={`list-${elements.length}`} className="space-y-0.5 my-1">
           {listItems.map((item, i) => (
-            <li key={i} className="text-[11px] text-foreground/90">{item}</li>
+            <li key={i} className="text-[11px] text-foreground/90 flex items-start gap-1.5">
+              <span className="text-foreground/25 mt-0.5 shrink-0 text-[8px]">&bull;</span>
+              <span className="leading-relaxed">{renderInlineFmt(item)}</span>
+            </li>
           ))}
         </ul>
       );
@@ -71,11 +90,64 @@ function renderMarkdown(text: string) {
     }
   };
 
+  const flushTable = () => {
+    if (tableHeaders.length > 0 && tableRows.length > 0) {
+      elements.push(
+        <div key={`table-${elements.length}`} className="my-2 overflow-x-auto">
+          <table className="w-full text-[9px] font-mono" style={{ borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                {tableHeaders.map((h, j) => (
+                  <th key={j} className="text-left py-1 px-1.5 text-foreground/40 font-bold uppercase tracking-wider text-[8px]">{h.trim()}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tableRows.map((row, ri) => (
+                <tr key={ri} style={{ borderBottom: "1px solid rgba(255,255,255,0.03)" }}>
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="py-1 px-1.5 text-foreground/70">{renderInlineFmt(cell.trim())}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    tableHeaders = [];
+    tableRows = [];
+  };
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const bulletMatch = line.match(/^[\s]*[-*]\s+(.*)/);
     const headerMatch = line.match(/^(#{1,3})\s+(.*)/);
-    const boldLine = line.replace(/\*\*(.*?)\*\*/g, "<<B>>$1<<EB>>");
+    const tableMatch = line.match(/^\|(.+)\|$/);
+    const separatorMatch = line.match(/^\|[\s:]*-{2,}[\s:]*(\|[\s:]*-{2,}[\s:]*)*\|$/);
+
+    if (tableMatch && !separatorMatch) {
+      flushList();
+      const cells = tableMatch[1].split("|");
+      if (tableHeaders.length === 0) {
+        const nextLine = lines[i + 1] || "";
+        if (nextLine.match(/^\|[\s:]*-{2,}/)) {
+          tableHeaders = cells;
+          i++;
+          continue;
+        }
+      }
+      if (tableHeaders.length > 0) {
+        tableRows.push(cells);
+        continue;
+      }
+    } else if (separatorMatch) {
+      continue;
+    }
+
+    if (tableHeaders.length > 0 || tableRows.length > 0) {
+      flushTable();
+    }
 
     if (bulletMatch) {
       listItems.push(bulletMatch[1]);
@@ -94,22 +166,17 @@ function renderMarkdown(text: string) {
         </div>
       );
     } else if (line.trim() === "") {
-      elements.push(<div key={i} className="h-1.5" />);
+      elements.push(<div key={i} className="h-1" />);
     } else {
-      const parts = boldLine.split(/(<<B>>.*?<<EB>>)/);
       elements.push(
         <p key={i} className="text-[11px] text-foreground/90 leading-relaxed">
-          {parts.map((part, j) => {
-            if (part.startsWith("<<B>>")) {
-              return <strong key={j} className="text-foreground font-semibold">{part.replace("<<B>>", "").replace("<<EB>>", "")}</strong>;
-            }
-            return part;
-          })}
+          {renderInlineFmt(line)}
         </p>
       );
     }
   }
   flushList();
+  flushTable();
   return elements;
 }
 
@@ -292,7 +359,8 @@ export function ScoutCommandPalette() {
               setStreamingContent(fullText);
             } else if (json.type === "done") {
               receivedDone = true;
-              setLocalMessages(prev => [...prev, { role: "assistant", content: json.text }]);
+              const cleanedFinal = stripThinkingMarkers(json.text);
+              setLocalMessages(prev => [...prev, { role: "assistant", content: cleanedFinal }]);
               setStreamingContent("");
               setIsStreaming(false);
             } else if (json.type === "error") {
@@ -312,7 +380,8 @@ export function ScoutCommandPalette() {
   }, [isStreaming, localMessages, pendingImages]);
 
   const renderMessage = (msg: { role: string; content: string; images?: string[] }, i: number, streaming?: boolean) => {
-    const parsed = parseIntentBlocks(msg.content);
+    const cleanContent = msg.role === "assistant" ? stripThinkingMarkers(msg.content) : msg.content;
+    const parsed = parseIntentBlocks(cleanContent);
 
     return (
       <div key={i} className={cn("flex gap-2 mb-3", msg.role === "user" ? "flex-row-reverse" : "")}>
