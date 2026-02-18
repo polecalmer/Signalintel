@@ -73,27 +73,31 @@ export function usePolymarketTrading() {
     enabled: authenticated && !!privyId,
   });
 
+  const syncStep = useCallback((status: any) => {
+    if (!status) {
+      setSetupStep("deploy");
+      return;
+    }
+    if (status.status === "ready") {
+      setSetupStep("ready");
+    } else if (status.status === "needs_approvals") {
+      setSetupStep("approve");
+    } else if (status.status === "needs_credentials") {
+      setSetupStep("credentials");
+    } else if (status.safeDeployed) {
+      setSetupStep("credentials");
+    } else {
+      setSetupStep("deploy");
+    }
+  }, []);
+
   useEffect(() => {
     if (!authenticated || !walletsReady) {
       setSetupStep("connect");
       return;
     }
-    if (!accountStatus) {
-      setSetupStep("deploy");
-      return;
-    }
-    if (accountStatus.status === "ready") {
-      setSetupStep("ready");
-    } else if (accountStatus.status === "needs_approvals") {
-      setSetupStep("approve");
-    } else if (accountStatus.status === "needs_credentials") {
-      setSetupStep("credentials");
-    } else if (accountStatus.safeDeployed) {
-      setSetupStep("credentials");
-    } else {
-      setSetupStep("deploy");
-    }
-  }, [authenticated, walletsReady, accountStatus]);
+    syncStep(accountStatus);
+  }, [authenticated, walletsReady, accountStatus, syncStep]);
 
   const getEthersSigner = useCallback(async () => {
     if (!wallet) throw new Error("No wallet connected");
@@ -161,8 +165,8 @@ export function usePolymarketTrading() {
         body: JSON.stringify({ eoaAddress, safeAddress: safeAddr }),
       });
 
-      await refetchStatus();
-      setSetupStep("credentials");
+      const { data: refreshed } = await refetchStatus();
+      syncStep(refreshed);
       return safeAddr;
     } catch (err: any) {
       const msg = (err.message || "").toLowerCase();
@@ -178,8 +182,8 @@ export function usePolymarketTrading() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ eoaAddress, safeAddress: derivedSafe }),
           });
-          await refetchStatus();
-          setSetupStep("credentials");
+          const { data: refreshed2 } = await refetchStatus();
+          syncStep(refreshed2);
           return derivedSafe;
         } catch {}
       }
@@ -187,7 +191,7 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [eoaAddress, getEthersSigner, refetchStatus]);
+  }, [eoaAddress, getEthersSigner, refetchStatus, syncStep]);
 
   const deriveCredentials = useCallback(async () => {
     if (!accountStatus?.safeAddress) {
@@ -225,15 +229,15 @@ export function usePolymarketTrading() {
         }),
       });
 
-      await refetchStatus();
-      setSetupStep("approve");
+      const { data: refreshed } = await refetchStatus();
+      syncStep(refreshed);
       return creds;
     } catch (err: any) {
       setError(err.message || "Failed to derive credentials");
     } finally {
       setLoading(false);
     }
-  }, [accountStatus, getEthersSigner, refetchStatus]);
+  }, [accountStatus, getEthersSigner, refetchStatus, syncStep]);
 
   const setApprovals = useCallback(async () => {
     setLoading(true);
@@ -299,14 +303,14 @@ export function usePolymarketTrading() {
         body: JSON.stringify({}),
       });
 
-      await refetchStatus();
-      setSetupStep("ready");
+      const { data: refreshed } = await refetchStatus();
+      syncStep(refreshed);
     } catch (err: any) {
       setError(err.message || "Failed to set approvals");
     } finally {
       setLoading(false);
     }
-  }, [getEthersSigner, refetchStatus]);
+  }, [getEthersSigner, refetchStatus, syncStep]);
 
   const placeOrder = useCallback(async (params: {
     tokenId: string;
