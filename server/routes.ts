@@ -513,7 +513,10 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.json(result);
     } catch (error: any) {
       console.error("[polymarket-order] Error:", error.message);
-      res.status(500).json({ error: "Failed to place order" });
+      const msg = error.message || "Unknown error";
+      const safeMsg = msg.includes("setup incomplete") || msg.includes("not derived") || msg.includes("not found")
+        ? msg : `Order failed: ${msg}`;
+      res.status(500).json({ error: safeMsg });
     }
   });
 
@@ -525,7 +528,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.json(orders);
     } catch (error: any) {
       console.error("[polymarket-orders] Error:", error.message);
-      res.status(500).json({ error: "Failed to fetch orders" });
+      res.status(500).json({ error: error.message || "Failed to fetch orders" });
     }
   });
 
@@ -537,7 +540,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.json(trades);
     } catch (error: any) {
       console.error("[polymarket-trades] Error:", error.message);
-      res.status(500).json({ error: "Failed to fetch trades" });
+      res.status(500).json({ error: error.message || "Failed to fetch trades" });
     }
   });
 
@@ -551,7 +554,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.json(result);
     } catch (error: any) {
       console.error("[polymarket-cancel] Error:", error.message);
-      res.status(500).json({ error: "Failed to cancel order" });
+      res.status(500).json({ error: error.message || "Failed to cancel order" });
     }
   });
 
@@ -563,7 +566,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
       res.json(result);
     } catch (error: any) {
       console.error("[polymarket-cancel-all] Error:", error.message);
-      res.status(500).json({ error: "Failed to cancel orders" });
+      res.status(500).json({ error: error.message || "Failed to cancel orders" });
     }
   });
 
