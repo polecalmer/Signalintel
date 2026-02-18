@@ -1,6 +1,23 @@
-import { fetchPolymarketSports } from "./polymarket";
+import { fetchPolymarketSports, fetchPriceHistory } from "./polymarket";
 import { fetchSimulations } from "./simulations";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
+import { fetchTeamSeasonPoints } from "./fpl";
+
+function pearsonCorr(x: number[], y: number[]): number {
+  const n = x.length;
+  if (n === 0) return 0;
+  const mx = x.reduce((a, b) => a + b, 0) / n;
+  const my = y.reduce((a, b) => a + b, 0) / n;
+  let num = 0, dx = 0, dy = 0;
+  for (let i = 0; i < n; i++) {
+    const xi = x[i] - mx, yi = y[i] - my;
+    num += xi * yi;
+    dx += xi * xi;
+    dy += yi * yi;
+  }
+  const denom = Math.sqrt(dx * dy);
+  return denom === 0 ? 0 : num / denom;
+}
 
 function buildMaps(bootstrap: any) {
   const teamMap: Record<number, string> = {};
@@ -298,6 +315,24 @@ export const scoutToolDefinitions = [
       },
       required: ["type", "market", "market_id", "confidence", "edge", "mispricing_verdict", "trade_type", "entry_price", "exit_targets", "stop_loss", "key_catalysts", "reasoning"],
     },
+  },
+  {
+    name: "analyze_price_form_correlation" as const,
+    description: "Run statistical correlation analysis between a Premier League team's market price movement and their season form (cumulative league points). Computes Pearson correlation, rolling 5-match correlation windows, lead/lag analysis (does form lead price or vice versa), key divergence periods, and regime detection. Use when users ask about correlation, form vs price, leading/lagging indicators, or whether on-pitch results drive market prices.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        team_name: {
+          type: "string" as const,
+          description: "Premier League team name (e.g. 'Arsenal', 'Man City', 'Liverpool')"
+        },
+        market_id: {
+          type: "string" as const,
+          description: "The Polymarket market ID for this team's outcome (from [ID:xxx] in market data)"
+        }
+      },
+      required: ["team_name", "market_id"]
+    }
   },
 ];
 
@@ -1007,6 +1042,174 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         results.push(`"${league.name}" Effective Ownership (${totalManagers} managers):\n${lines.join("\n")}`);
       }
       return results.join("\n\n") || "Could not calculate EO.";
+    }
+
+    case "analyze_price_form_correlation": {
+      try {
+        const teamName = input.team_name;
+        const marketId = input.market_id;
+
+        const [seasonPoints, priceHistory] = await Promise.all([
+          fetchTeamSeasonPoints(teamName),
+          fetchPriceHistory(marketId, "ALL"),
+        ]);
+
+        if (!seasonPoints.length) return `No season points data found for ${teamName}. This tool only works for Premier League teams.`;
+        if (!priceHistory.length) return `No price history found for market ID ${marketId}.`;
+
+        const gwSnapshots: Array<{ gw: number; points: number; cumPts: number; price: number; result: string; opponent: string }> = [];
+        for (const sp of seasonPoints) {
+          const kickoffTs = new Date(sp.matchday).getTime() / 1000;
+          let closestPrice: { t: number; p: number } | null = null;
+          let minDist = Infinity;
+          for (const ph of priceHistory) {
+            const dist = Math.abs(ph.t - kickoffTs);
+            if (dist < minDist) { minDist = dist; closestPrice = ph; }
+          }
+          if (closestPrice) {
+            gwSnapshots.push({
+              gw: sp.gameweek,
+              points: sp.points,
+              cumPts: sp.cumulativePoints,
+              price: Math.round(closestPrice.p * 1000) / 10,
+              result: sp.result,
+              opponent: sp.opponent,
+            });
+          }
+        }
+
+        if (gwSnapshots.length < 4) return `Insufficient overlapping data (${gwSnapshots.length} points). Need at least 4 gameweeks.`;
+
+        const prices = gwSnapshots.map(s => s.price);
+        const cumPts = gwSnapshots.map(s => s.cumPts);
+
+        const overallCorr = pearsonCorr(prices, cumPts);
+
+        const windowSize = 5;
+        const rollingCorrs: Array<{ startGw: number; endGw: number; corr: number }> = [];
+        for (let i = 0; i <= gwSnapshots.length - windowSize; i++) {
+          const windowPrices = prices.slice(i, i + windowSize);
+          const windowPts = cumPts.slice(i, i + windowSize);
+          const r = pearsonCorr(windowPrices, windowPts);
+          rollingCorrs.push({ startGw: gwSnapshots[i].gw, endGw: gwSnapshots[i + windowSize - 1].gw, corr: r });
+        }
+
+        const priceChanges = prices.slice(1).map((p, i) => p - prices[i]);
+        const ptsChanges = cumPts.slice(1).map((p, i) => p - cumPts[i]);
+
+        let formLeadsPrice = 0;
+        let priceLeadsForm = 0;
+        if (priceChanges.length >= 2) {
+          const formLeadCorr = pearsonCorr(ptsChanges.slice(0, -1), priceChanges.slice(1));
+          const priceLeadCorr = pearsonCorr(priceChanges.slice(0, -1), ptsChanges.slice(1));
+          formLeadsPrice = formLeadCorr;
+          priceLeadsForm = priceLeadCorr;
+        }
+
+        const divergences: string[] = [];
+        const priceMean = prices.reduce((a, b) => a + b, 0) / prices.length;
+        const priceStd = Math.sqrt(prices.reduce((a, b) => a + (b - priceMean) ** 2, 0) / prices.length);
+        const ptsMean = cumPts.reduce((a, b) => a + b, 0) / cumPts.length;
+        const ptsStd = Math.sqrt(cumPts.reduce((a, b) => a + (b - ptsMean) ** 2, 0) / cumPts.length);
+
+        for (let i = 0; i < gwSnapshots.length; i++) {
+          const priceZ = priceStd > 0 ? (prices[i] - priceMean) / priceStd : 0;
+          const ptsZ = ptsStd > 0 ? (cumPts[i] - ptsMean) / ptsStd : 0;
+          const gap = Math.abs(priceZ - ptsZ);
+          if (gap > 1.2) {
+            const direction = priceZ > ptsZ ? "price ABOVE form" : "price BELOW form";
+            divergences.push(`GW${gwSnapshots[i].gw}: ${direction} (gap: ${gap.toFixed(2)}σ) — ${gwSnapshots[i].result} vs ${gwSnapshots[i].opponent}`);
+          }
+        }
+
+        const streaks: string[] = [];
+        let currentStreak = { type: "", start: 0, count: 0 };
+        for (const s of gwSnapshots) {
+          const r = s.result.charAt(0);
+          if (r === currentStreak.type) {
+            currentStreak.count++;
+          } else {
+            if (currentStreak.count >= 3) {
+              const startIdx = gwSnapshots.findIndex(g => g.gw === currentStreak.start);
+              const endIdx = startIdx + currentStreak.count - 1;
+              const priceMove = endIdx < prices.length ? (prices[endIdx] - prices[startIdx]).toFixed(1) : "?";
+              streaks.push(`${currentStreak.count}-match ${currentStreak.type === "W" ? "WIN" : currentStreak.type === "L" ? "LOSS" : "DRAW"} streak GW${currentStreak.start}—GW${gwSnapshots[startIdx + currentStreak.count - 1]?.gw || "?"}: price moved ${priceMove}%`);
+            }
+            currentStreak = { type: r, start: s.gw, count: 1 };
+          }
+        }
+        if (currentStreak.count >= 3) {
+          const startIdx = gwSnapshots.findIndex(g => g.gw === currentStreak.start);
+          const endIdx = startIdx + currentStreak.count - 1;
+          const priceMove = endIdx < prices.length ? (prices[endIdx] - prices[startIdx]).toFixed(1) : "?";
+          streaks.push(`${currentStreak.count}-match ${currentStreak.type === "W" ? "WIN" : currentStreak.type === "L" ? "LOSS" : "DRAW"} streak GW${currentStreak.start}—GW${gwSnapshots[endIdx]?.gw || "?"}: price moved ${priceMove}%`);
+        }
+
+        let winPriceAvg = 0, winCount = 0, lossPriceAvg = 0, lossCount = 0, drawPriceAvg = 0, drawCount = 0;
+        for (let i = 1; i < gwSnapshots.length; i++) {
+          const pChange = prices[i] - prices[i - 1];
+          const r = gwSnapshots[i].result.charAt(0);
+          if (r === "W") { winPriceAvg += pChange; winCount++; }
+          else if (r === "L") { lossPriceAvg += pChange; lossCount++; }
+          else { drawPriceAvg += pChange; drawCount++; }
+        }
+
+        const sections: string[] = [];
+        sections.push(`=== CORRELATION ANALYSIS: ${teamName.toUpperCase()} ===`);
+        sections.push(`Data: ${gwSnapshots.length} gameweeks (GW${gwSnapshots[0].gw}—GW${gwSnapshots[gwSnapshots.length - 1].gw})`);
+        sections.push(`Current: ${prices[prices.length - 1]}% price, ${cumPts[cumPts.length - 1]} pts`);
+
+        sections.push(`\n— OVERALL CORRELATION —`);
+        const corrStrength = Math.abs(overallCorr) > 0.7 ? "STRONG" : Math.abs(overallCorr) > 0.4 ? "MODERATE" : "WEAK";
+        const corrDir = overallCorr > 0 ? "POSITIVE" : "NEGATIVE";
+        sections.push(`Pearson r = ${overallCorr.toFixed(3)} (${corrStrength} ${corrDir})`);
+        sections.push(`Interpretation: ${overallCorr > 0.7 ? "Market price closely tracks on-pitch form" : overallCorr > 0.4 ? "Price partially reflects form, other factors at play" : overallCorr > 0 ? "Weak link — market driven more by external factors than results" : "Inverse relationship — price moves opposite to form"}`);
+
+        sections.push(`\n— LEAD/LAG ANALYSIS —`);
+        sections.push(`Form → Price (1-GW lag): r = ${formLeadsPrice.toFixed(3)}`);
+        sections.push(`Price → Form (1-GW lag): r = ${priceLeadsForm.toFixed(3)}`);
+        if (Math.abs(formLeadsPrice) > Math.abs(priceLeadsForm) + 0.1) {
+          sections.push(`VERDICT: Form LEADS price — results drive subsequent price movement. Edge: buy after wins before price catches up.`);
+        } else if (Math.abs(priceLeadsForm) > Math.abs(formLeadsPrice) + 0.1) {
+          sections.push(`VERDICT: Price LEADS form — market anticipates results. Smart money or fixture-based pricing.`);
+        } else {
+          sections.push(`VERDICT: No clear lead/lag — price and form move roughly in sync.`);
+        }
+
+        if (rollingCorrs.length > 0) {
+          sections.push(`\n— ROLLING CORRELATION (${windowSize}-GW windows) —`);
+          const maxCorr = rollingCorrs.reduce((a, b) => a.corr > b.corr ? a : b);
+          const minCorr = rollingCorrs.reduce((a, b) => a.corr < b.corr ? a : b);
+          sections.push(`Strongest: r = ${maxCorr.corr.toFixed(3)} (GW${maxCorr.startGw}—${maxCorr.endGw})`);
+          sections.push(`Weakest: r = ${minCorr.corr.toFixed(3)} (GW${minCorr.startGw}—${minCorr.endGw})`);
+          const recent = rollingCorrs[rollingCorrs.length - 1];
+          sections.push(`Current regime: r = ${recent.corr.toFixed(3)} (GW${recent.startGw}—${recent.endGw}) — ${Math.abs(recent.corr) > 0.6 ? "form-driven" : "external factors dominating"}`);
+        }
+
+        sections.push(`\n— RESULT IMPACT ON PRICE —`);
+        if (winCount > 0) sections.push(`After WIN: avg price change ${(winPriceAvg / winCount).toFixed(2)}% (${winCount} matches)`);
+        if (lossCount > 0) sections.push(`After LOSS: avg price change ${(lossPriceAvg / lossCount).toFixed(2)}% (${lossCount} matches)`);
+        if (drawCount > 0) sections.push(`After DRAW: avg price change ${(drawPriceAvg / drawCount).toFixed(2)}% (${drawCount} matches)`);
+
+        if (streaks.length > 0) {
+          sections.push(`\n— STREAK ANALYSIS —`);
+          sections.push(streaks.join("\n"));
+        }
+
+        if (divergences.length > 0) {
+          sections.push(`\n— KEY DIVERGENCES (|z-gap| > 1.2σ) —`);
+          sections.push(divergences.slice(0, 8).join("\n"));
+        }
+
+        sections.push(`\n— GW-BY-GW DATA —`);
+        for (const s of gwSnapshots) {
+          sections.push(`GW${s.gw}: ${s.price}% | ${s.cumPts}pts | ${s.result} vs ${s.opponent}`);
+        }
+
+        return sections.join("\n");
+      } catch (e: any) {
+        return `Correlation analysis failed: ${e.message}`;
+      }
     }
 
     default:
