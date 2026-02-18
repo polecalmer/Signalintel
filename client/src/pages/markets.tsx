@@ -2241,6 +2241,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
    const { user } = useAuth();
    const [timeframe, setTimeframe] = useState("1W");
    const [chartMode, setChartMode] = useState<"YES" | "NO">("YES");
+   const [showSeasonPoints, setShowSeasonPoints] = useState(false);
    const [bottomTab, setBottomTab] = useState("Positions");
    const [analysis, setAnalysis] = useState("");
    const [analysisLoading, setAnalysisLoading] = useState(false);
@@ -2404,12 +2405,41 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
      staleTime: 2 * 60 * 1000,
    });
 
+   const PL_TEAMS = [
+     "Arsenal", "Man City", "Manchester City", "Aston Villa", "Liverpool", "Chelsea",
+     "Man United", "Manchester United", "Tottenham", "Newcastle", "Brighton",
+     "Bournemouth", "Fulham", "Crystal Palace", "Brentford", "West Ham",
+     "Wolves", "Wolverhampton", "Nottm Forest", "Nottingham",
+     "Everton", "Leeds", "Burnley", "Ipswich", "Sunderland", "Leicester", "Southampton",
+   ];
+
+   const seasonTeamName = useMemo(() => {
+     if (!market?.name) return null;
+     const name = market.name.toLowerCase();
+     for (const team of PL_TEAMS) {
+       if (name.includes(team.toLowerCase())) return team;
+     }
+     return null;
+   }, [market?.name]);
+
+   const { data: seasonPointsData = [] } = useQuery<Array<{ gameweek: number; points: number; cumulativePoints: number; opponent: string; result: string; matchday: string }>>({
+     queryKey: [`/api/teams/${seasonTeamName}/season-points`],
+     queryFn: async () => {
+       const res = await fetch(`/api/teams/${encodeURIComponent(seasonTeamName!)}/season-points`);
+       if (!res.ok) return [];
+       return res.json();
+     },
+     enabled: showSeasonPoints && !!seasonTeamName,
+     staleTime: 5 * 60 * 1000,
+   });
+
    const chartData = React.useMemo(() => {
      if (!rawPriceHistory.length) return [];
-     return rawPriceHistory.map((point, i) => {
+     const pricePoints = rawPriceHistory.map((point, i) => {
        const entry: any = {
          time: i,
          label: formatPriceHistoryLabel(point.t, timeframe),
+         timestamp: point.t,
          price: chartMode === "YES"
            ? Math.round(point.p * 100 * 10) / 10
            : Math.round((1 - point.p) * 100 * 10) / 10,
@@ -2424,7 +2454,34 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
        }
        return entry;
      });
-   }, [rawPriceHistory, chartMode, timeframe, siblingMarkets, siblingPriceHistories]);
+
+     if (showSeasonPoints && seasonPointsData.length > 0) {
+       const gwDates = seasonPointsData
+         .filter(sp => sp.matchday)
+         .map(sp => ({ ...sp, ts: new Date(sp.matchday).getTime() / 1000 }));
+
+       for (const entry of pricePoints) {
+         const entryTs = entry.timestamp;
+         let bestMatch: typeof gwDates[0] | null = null;
+         for (const gw of gwDates) {
+           if (gw.ts <= entryTs) {
+             bestMatch = gw;
+           }
+         }
+         if (bestMatch) {
+           entry.seasonPoints = bestMatch.cumulativePoints;
+           entry.gwInfo = `GW${bestMatch.gameweek} ${bestMatch.result}`;
+         }
+       }
+     }
+
+     return pricePoints;
+   }, [rawPriceHistory, chartMode, timeframe, siblingMarkets, siblingPriceHistories, showSeasonPoints, seasonPointsData]);
+
+   const seasonPointsMax = useMemo(() => {
+     if (!showSeasonPoints || !seasonPointsData.length) return 0;
+     return Math.max(...seasonPointsData.map(s => s.cumulativePoints), 0);
+   }, [showSeasonPoints, seasonPointsData]);
 
    const siblingColors = siblingMarkets.map((sib: any) => getClubColor(sib.name));
 
@@ -2478,6 +2535,17 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                           >{tf}</button>
                        ))}
                     </div>
+                     {seasonTeamName && (
+                       <button
+                          data-testid="button-toggle-season-points"
+                          onClick={() => setShowSeasonPoints(v => !v)}
+                          className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-medium transition-colors shrink-0", showSeasonPoints ? "bg-amber-500/15 text-amber-400 border border-amber-500/20" : "hover:bg-white/[0.04] text-white/20 hover:text-white/60")}
+                          style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                       >
+                          <Activity className="w-3 h-3" />
+                          <span className="hidden sm:inline">Season Pts</span>
+                       </button>
+                     )}
                      <div className="hidden sm:flex items-center gap-1 shrink-0">
                        <button 
                           data-testid="button-chart-description"
@@ -2493,7 +2561,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
 
                  <div className="flex-1 relative px-3 sm:px-5 pb-2">
                     <div className="absolute top-3 left-5 sm:left-7 z-10">
-                       {siblingMarkets.length > 0 && (
+                       {(siblingMarkets.length > 0 || showSeasonPoints) && (
                          <div className="flex flex-wrap items-center gap-3 mt-2">
                            <span className="flex items-center gap-1.5 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                              <span className="w-3 h-[2px] rounded-full shrink-0" style={{ background: mainLineColor }} />
@@ -2506,6 +2574,15 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                                <span className="text-white/25 tabular-nums">{sib.yes_price}%</span>
                              </span>
                            ))}
+                           {showSeasonPoints && (
+                             <span className="flex items-center gap-1.5 text-[9px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                               <span className="w-3 h-[2px] shrink-0" style={{ background: '#f59e0b', borderTop: '1px dashed #f59e0b' }} />
+                               <span className="text-amber-400/60">Season Pts</span>
+                               {seasonPointsData.length > 0 && (
+                                 <span className="text-amber-400/30 tabular-nums">{seasonPointsData[seasonPointsData.length - 1].cumulativePoints}pts</span>
+                               )}
+                             </span>
+                           )}
                          </div>
                        )}
                     </div>
@@ -2531,7 +2608,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                       <div className="flex items-center justify-center h-full text-white/25 text-sm animate-pulse" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Loading price history...</div>
                     ) : chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                       <AreaChart data={chartData} margin={{ top: 60, right: 10, left: 5, bottom: 0 }}>
+                       <AreaChart data={chartData} margin={{ top: 60, right: showSeasonPoints ? 45 : 10, left: 5, bottom: 0 }}>
                           <defs>
                             <linearGradient id={chartGradientId} x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={mainLineColor} stopOpacity={0.15} />
@@ -2549,6 +2626,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                              height={25}
                           />
                           <YAxis 
+                             yAxisId="price"
                              domain={['auto', 'auto']} 
                              orientation="left" 
                              tick={{fontSize: 9, fill: 'rgba(255,255,255,0.45)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
@@ -2557,10 +2635,22 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                              width={40}
                              tickFormatter={(value) => `${value}%`}
                           />
+                          {showSeasonPoints && (
+                            <YAxis 
+                              yAxisId="seasonPts"
+                              domain={[0, Math.ceil((seasonPointsMax || 30) * 1.15)]}
+                              orientation="right" 
+                              tick={{fontSize: 9, fill: 'rgba(245,158,11,0.6)', fontFamily: 'system-ui, -apple-system, sans-serif'}} 
+                              axisLine={false} 
+                              tickLine={false}
+                              width={35}
+                              tickFormatter={(value) => `${value}pts`}
+                            />
+                          )}
                           <Tooltip 
                              contentStyle={{
-                                background: 'rgba(0,0,0,0.75)', 
-                                border: 'none', 
+                                background: 'rgba(0,0,0,0.85)', 
+                                border: '1px solid rgba(255,255,255,0.06)', 
                                 borderRadius: '10px',
                                 fontSize: '11px',
                                 fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -2570,13 +2660,36 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                              }}
                              labelStyle={{ display: 'none' }}
                              itemStyle={{ color: 'rgba(255,255,255,0.7)' }}
-                             formatter={(value: number, name: string) => [`${value}%`, name]}
+                             formatter={(value: number, name: string) => {
+                               if (name === "Season Points") return [`${value} pts`, name];
+                               return [`${value}%`, name];
+                             }}
+                             content={showSeasonPoints ? ({ payload, active }) => {
+                               if (!active || !payload?.length) return null;
+                               const priceEntry = payload.find((p: any) => p.dataKey === "price");
+                               const seasonEntry = payload.find((p: any) => p.dataKey === "seasonPoints");
+                               const gwInfo = payload[0]?.payload?.gwInfo;
+                               return (
+                                 <div style={{ background: 'rgba(0,0,0,0.85)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '8px 12px', fontSize: 11, fontFamily: 'system-ui, -apple-system, sans-serif', boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }}>
+                                   {priceEntry && <div style={{ color: mainLineColor }}>{market?.name}: {priceEntry.value}%</div>}
+                                   {payload.filter((p: any) => p.dataKey?.startsWith("sib_")).map((p: any, i: number) => (
+                                     <div key={i} style={{ color: p.color }}>{p.name}: {p.value}%</div>
+                                   ))}
+                                   {seasonEntry?.value != null && (
+                                     <div style={{ color: '#f59e0b', marginTop: 2 }}>
+                                       Season: {seasonEntry.value} pts {gwInfo && <span style={{ color: 'rgba(255,255,255,0.35)' }}>({gwInfo})</span>}
+                                     </div>
+                                   )}
+                                 </div>
+                               );
+                             } : undefined}
                              cursor={{ stroke: 'rgba(255,255,255,0.06)', strokeWidth: 1 }}
                           />
                           
                           <Area 
                              type="monotone" 
                              dataKey="price" 
+                             yAxisId="price"
                              stroke={mainLineColor}
                              strokeWidth={2} 
                              fill={`url(#${chartGradientId})`}
@@ -2589,6 +2702,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                               key={sib.id}
                               type="monotone"
                               dataKey={`sib_${sib.id}`}
+                              yAxisId="price"
                               stroke={siblingColors[idx % siblingColors.length]}
                               strokeWidth={1.2}
                               strokeDasharray={undefined}
@@ -2598,6 +2712,20 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                               connectNulls
                             />
                           ))}
+                          {showSeasonPoints && (
+                            <Line
+                              type="stepAfter"
+                              dataKey="seasonPoints"
+                              yAxisId="seasonPts"
+                              stroke="#f59e0b"
+                              strokeWidth={1.5}
+                              strokeDasharray="4 2"
+                              dot={false}
+                              activeDot={{ r: 3, strokeWidth: 0, fill: '#f59e0b' }}
+                              name="Season Points"
+                              connectNulls
+                            />
+                          )}
                        </AreaChart>
                     </ResponsiveContainer>
                     ) : (

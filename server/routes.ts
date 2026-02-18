@@ -18,7 +18,7 @@ import {
   cancelOrderForUser,
   cancelAllOrdersForUser,
 } from "./polymarket-trading";
-import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings } from "./fpl";
+import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings, fetchTeamSeasonPoints } from "./fpl";
 import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
 import {
@@ -203,6 +203,21 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[markets] Error fetching price history:", error.message);
       res.status(500).json({ message: "Failed to fetch price history" });
+    }
+  });
+
+  app.get("/api/teams/:name/season-points", async (req, res) => {
+    try {
+      const teamName = decodeURIComponent(req.params.name);
+      const data = await fetchTeamSeasonPoints(teamName);
+      res.json(data);
+    } catch (error: any) {
+      if (error.message?.includes("not found")) {
+        res.status(404).json({ message: error.message });
+      } else {
+        console.error("[fpl] Error fetching team season points:", error.message);
+        res.status(500).json({ message: "Failed to fetch season points" });
+      }
     }
   });
 
