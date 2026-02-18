@@ -12,6 +12,11 @@ import {
   saveApiCredentials,
   markApprovalsComplete,
   getStoredCredentials,
+  postOrderForUser,
+  getOpenOrdersForUser,
+  getTradesForUser,
+  cancelOrderForUser,
+  cancelAllOrdersForUser,
 } from "./polymarket-trading";
 import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings } from "./fpl";
 import { fetchSimulations } from "./simulations";
@@ -471,16 +476,94 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     }
   });
 
-  app.get("/api/polymarket/credentials", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/polymarket/credentials-status", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const auth = await resolveUserIdFromToken(req);
       if (!auth) return res.status(401).json({ error: "Not authenticated" });
       const creds = await getStoredCredentials(auth.userId);
-      if (!creds) return res.json({ hasCredentials: false });
-      res.json({ hasCredentials: true, ...creds });
+      res.json({ hasCredentials: !!creds });
     } catch (error: any) {
-      console.error("[polymarket-get-creds] Error:", error.message);
-      res.status(500).json({ error: "Failed to get credentials" });
+      console.error("[polymarket-creds-status] Error:", error.message);
+      res.status(500).json({ error: "Failed to check credentials" });
+    }
+  });
+
+  app.post("/api/polymarket/order", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const { signedOrder, orderType } = req.body;
+      if (!signedOrder) return res.status(400).json({ error: "Missing signed order" });
+      const result = await postOrderForUser(auth.userId, signedOrder, orderType);
+
+      if (result && typeof result === "object") {
+        const r = result as any;
+        const errorField = r.error || r.errorMsg || r.error_msg || r.message;
+        if (errorField && typeof errorField === "string") {
+          if (errorField.toLowerCase().includes("restricted") || errorField.toLowerCase().includes("geoblock")) {
+            return res.status(403).json({ error: "Trading is restricted from this region by Polymarket" });
+          }
+          return res.status(400).json({ error: `Order failed: ${errorField}` });
+        }
+        if (r.status === "REJECTED" || r.status === "rejected") {
+          return res.status(400).json({ error: `Order rejected: ${errorField || r.status || "Unknown reason"}` });
+        }
+      }
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("[polymarket-order] Error:", error.message);
+      res.status(500).json({ error: "Failed to place order" });
+    }
+  });
+
+  app.get("/api/polymarket/orders", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const orders = await getOpenOrdersForUser(auth.userId);
+      res.json(orders);
+    } catch (error: any) {
+      console.error("[polymarket-orders] Error:", error.message);
+      res.status(500).json({ error: "Failed to fetch orders" });
+    }
+  });
+
+  app.get("/api/polymarket/trades", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const trades = await getTradesForUser(auth.userId);
+      res.json(trades);
+    } catch (error: any) {
+      console.error("[polymarket-trades] Error:", error.message);
+      res.status(500).json({ error: "Failed to fetch trades" });
+    }
+  });
+
+  app.delete("/api/polymarket/order/:orderId", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const { orderId } = req.params;
+      if (!orderId) return res.status(400).json({ error: "Missing order ID" });
+      const result = await cancelOrderForUser(auth.userId, orderId);
+      res.json(result);
+    } catch (error: any) {
+      console.error("[polymarket-cancel] Error:", error.message);
+      res.status(500).json({ error: "Failed to cancel order" });
+    }
+  });
+
+  app.delete("/api/polymarket/orders", requirePrivyAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const auth = await resolveUserIdFromToken(req);
+      if (!auth) return res.status(401).json({ error: "Not authenticated" });
+      const result = await cancelAllOrdersForUser(auth.userId);
+      res.json(result);
+    } catch (error: any) {
+      console.error("[polymarket-cancel-all] Error:", error.message);
+      res.status(500).json({ error: "Failed to cancel orders" });
     }
   });
 
@@ -699,13 +782,7 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     if (ct) headers["content-type"] = ct;
     else if (method !== "GET" && method !== "HEAD") headers["content-type"] = "application/json";
 
-    const passthroughPrefixes = ["poly_", "poly-"];
-    for (const [key, val] of Object.entries(req.headers)) {
-      const lower = key.toLowerCase();
-      if (passthroughPrefixes.some((p) => lower.startsWith(p)) && typeof val === "string") {
-        headers[key] = val;
-      }
-    }
+    // Do NOT pass through client-sent poly_* headers - all signing is server-side only
 
     let bodyStr: string | undefined;
     if (method !== "GET" && method !== "HEAD") {
@@ -768,13 +845,8 @@ Use specific numbers, gameweek references, and price targets throughout. This is
     );
   });
 
-  app.use("/api/polymarket/clob", async (req: any, res, next) => {
-    await proxyWithBuilderSigning(
-      "https://clob.polymarket.com",
-      req, res,
-      "polymarket-clob-proxy",
-    );
-  });
+  // CLOB proxy removed — all CLOB operations go through explicit authenticated endpoints
+  // (POST /api/polymarket/order, GET /api/polymarket/orders, etc.)
 
   app.get("/api/fpl/players", async (_req, res) => {
     try {

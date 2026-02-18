@@ -115,6 +115,7 @@ Preferred communication style: Simple, everyday language.
 - **Session Cleanup:** Periodic 60s interval cleans stale sessions from activeSessions Map (prevents memory leak)
 - **Service Worker:** Precache uses individual `cache.add()` with error handling per URL — single 404 won't crash SW installation
 - **Trade Execution:** Uses actual market yes/no prices instead of hardcoded 0.5; "scout-trader" is system user for AI-initiated trades
+- **Server-Side Signing Architecture (Feb 2026):** All CLOB API credentials (key/secret/passphrase) are stored server-side only and never exposed to the client. The `/api/polymarket/credentials` endpoint was removed. Trading operations use explicit authenticated server endpoints (`POST /api/polymarket/order`, `GET /api/polymarket/orders`, `GET /api/polymarket/trades`, `DELETE /api/polymarket/order/:orderId`, `DELETE /api/polymarket/orders`). Client-side only handles wallet-based order signing via `ClobClient.createOrder()` (no credentials needed). The CLOB proxy was removed entirely. The relay proxy no longer passes through client-sent `poly_*` headers — all API authentication headers are generated server-side only.
 - **Dependencies:** npm audit fix applied; remaining 4 moderate vulns are in dev-only drizzle-kit (accepted risk)
 
 ## Quality & CI/CD

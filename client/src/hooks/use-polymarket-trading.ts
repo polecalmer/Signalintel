@@ -39,7 +39,6 @@ export interface TradeRecord {
 }
 
 const RELAYER_URL = "/api/polymarket/relay";
-const CLOB_API_URL = "/api/polymarket/clob";
 const POLYGON_CHAIN_ID = 137;
 
 export function usePolymarketTrading() {
@@ -104,24 +103,20 @@ export function usePolymarketTrading() {
     return ethersProvider.getSigner();
   }, [wallet]);
 
-  const getClobClient = useCallback(async () => {
+  const getSigningClobClient = useCallback(async () => {
     if (!accountStatus?.safeAddress) throw new Error("Trading wallet not set up");
-    const credsRes = await authedFetch("/api/polymarket/credentials");
-    const credsData = await credsRes.json();
-    if (!credsData.hasCredentials) throw new Error("No trading credentials");
-
     const signer = await getEthersSigner();
     const { ClobClient } = await import("@polymarket/clob-client");
 
     return new ClobClient(
-      CLOB_API_URL,
+      "https://clob.polymarket.com",
       POLYGON_CHAIN_ID,
       signer,
-      { key: credsData.key, secret: credsData.secret, passphrase: credsData.passphrase },
+      undefined,
       2,
       accountStatus.safeAddress,
     );
-  }, [accountStatus, getEthersSigner, privyId]);
+  }, [accountStatus, getEthersSigner]);
 
   const deploySafe = useCallback(async () => {
     if (!eoaAddress) throw new Error("No wallet");
@@ -206,7 +201,7 @@ export function usePolymarketTrading() {
       const { ClobClient } = await import("@polymarket/clob-client");
 
       const tempClient = new ClobClient(
-        CLOB_API_URL,
+        "https://clob.polymarket.com",
         POLYGON_CHAIN_ID,
         signer,
         undefined,
@@ -324,21 +319,12 @@ export function usePolymarketTrading() {
     setLoading(true);
     setError(null);
     try {
-      const clobClient = await getClobClient();
-      const { Side, OrderType } = await import("@polymarket/clob-client");
+      const clobClient = await getSigningClobClient();
+      const { Side } = await import("@polymarket/clob-client");
 
       const side = params.side === "BUY" ? Side.BUY : Side.SELL;
       const negRisk = params.negRisk ?? false;
       const tickSize = "0.01";
-
-      console.log("[placeOrder] Creating order:", {
-        tokenID: params.tokenId,
-        price: params.price,
-        size: params.size,
-        side: params.side,
-        negRisk,
-        tickSize,
-      });
 
       const signedOrder = await clobClient.createOrder(
         {
@@ -350,26 +336,18 @@ export function usePolymarketTrading() {
         { tickSize, negRisk },
       );
 
-      console.log("[placeOrder] Signed order created:", JSON.stringify(signedOrder).slice(0, 500));
+      const res = await authedFetch("/api/polymarket/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          signedOrder,
+          orderType: params.orderType || "GTC",
+        }),
+      });
 
-      const orderType = params.orderType === "FOK" ? OrderType.FOK : OrderType.GTC;
-      const result = await clobClient.postOrder(signedOrder, orderType);
-
-      console.log("[placeOrder] postOrder result:", JSON.stringify(result));
-
-      if (result && typeof result === "object") {
-        const r = result as any;
-        const errorField = r.error || r.errorMsg || r.error_msg || r.message;
-        const status = r.status;
-        if (errorField && typeof errorField === "string") {
-          if (errorField.toLowerCase().includes("restricted") || errorField.toLowerCase().includes("geoblock")) {
-            throw new Error("Trading is restricted from this region by Polymarket. Try using a VPN or trading directly on polymarket.com");
-          }
-          throw new Error(`Order failed: ${errorField}`);
-        }
-        if (status === "REJECTED" || status === "rejected") {
-          throw new Error(`Order rejected: ${errorField || status || "Unknown reason"}`);
-        }
+      const result = await res.json();
+      if (!res.ok) {
+        throw new Error(result.error || "Failed to place order");
       }
 
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
@@ -381,36 +359,39 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [getClobClient, queryClient]);
+  }, [getSigningClobClient, queryClient]);
 
   const fetchOpenOrders = useCallback(async (): Promise<any[]> => {
     try {
-      const clobClient = await getClobClient();
-      const orders = await clobClient.getOpenOrders();
-      return Array.isArray(orders) ? orders : [];
+      const res = await authedFetch("/api/polymarket/orders");
+      if (!res.ok) return [];
+      return await res.json();
     } catch (err: any) {
       console.error("[orders] Failed to fetch open orders:", err.message);
       return [];
     }
-  }, [getClobClient]);
+  }, []);
 
   const fetchTrades = useCallback(async (): Promise<any[]> => {
     try {
-      const clobClient = await getClobClient();
-      const trades = await clobClient.getTrades();
-      return Array.isArray(trades) ? trades : [];
+      const res = await authedFetch("/api/polymarket/trades");
+      if (!res.ok) return [];
+      return await res.json();
     } catch (err: any) {
       console.error("[orders] Failed to fetch trades:", err.message);
       return [];
     }
-  }, [getClobClient]);
+  }, []);
 
   const cancelOrder = useCallback(async (orderId: string) => {
     setLoading(true);
     setError(null);
     try {
-      const clobClient = await getClobClient();
-      await clobClient.cancelOrder({ orderID: orderId });
+      const res = await authedFetch(`/api/polymarket/order/${orderId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to cancel order");
+      }
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
     } catch (err: any) {
       const msg = err.message || "Failed to cancel order";
@@ -419,14 +400,17 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [getClobClient, queryClient]);
+  }, [queryClient]);
 
   const cancelAllOrders = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const clobClient = await getClobClient();
-      await clobClient.cancelAll();
+      const res = await authedFetch("/api/polymarket/orders", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to cancel orders");
+      }
       queryClient.invalidateQueries({ queryKey: ["polymarket-orders"] });
     } catch (err: any) {
       const msg = err.message || "Failed to cancel orders";
@@ -435,7 +419,7 @@ export function usePolymarketTrading() {
     } finally {
       setLoading(false);
     }
-  }, [getClobClient, queryClient]);
+  }, [queryClient]);
 
   return {
     setupStep,

@@ -127,15 +127,7 @@ app.use("/api/polymarket/relay", (req, _res, next) => {
   next();
 });
 
-app.use("/api/polymarket/clob", (req, _res, next) => {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    const ct = req.headers["content-type"] || "";
-    if (!ct.includes("application/json")) {
-      req.headers["content-type"] = "application/json";
-    }
-  }
-  next();
-});
+// CLOB proxy removed — all CLOB operations go through explicit server-side endpoints
 
 app.use(
   express.json({
