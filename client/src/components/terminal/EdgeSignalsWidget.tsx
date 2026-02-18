@@ -56,10 +56,10 @@ export function EdgeSignalsWidget() {
           data-testid={`edge-signal-${s.id}`}
           className="px-3 py-2.5 hover:bg-white/[0.04] transition-colors cursor-pointer group"
         >
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{s.player_name}</span>
-              <span className="text-[9px] text-muted-foreground">{s.player_team}</span>
+          <div className="flex items-center justify-between mb-1 gap-1.5">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="text-[11px] sm:text-xs font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{s.player_name}</span>
+              <span className="text-[9px] text-muted-foreground shrink-0">{s.player_team}</span>
               <span className={cn(
                 "text-[8px] font-mono px-1.5 py-0.5 border rounded-lg",
                 s.position === "FWD" ? "text-red-400 border-red-500/30 bg-red-500/5" :
@@ -102,13 +102,13 @@ export function EdgeSignalsWidget() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[9px] text-muted-foreground">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9px] text-muted-foreground">
+            <div className="flex items-center gap-2 sm:gap-3">
               <span>Proj: <span className="text-foreground font-bold">{s.projected_pts.toFixed(1)}pts</span></span>
               <span>£{s.price.toFixed(1)}m</span>
               <span>{s.ownership_pct.toFixed(1)}%</span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <span>Form: <span className="text-foreground">{s.form.toFixed(1)}</span></span>
               <span className={cn(
                 "font-bold",
@@ -122,7 +122,7 @@ export function EdgeSignalsWidget() {
             {s.market_context}
           </div>
 
-          <div className="mt-1 text-[9px] text-muted-foreground/60 italic opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="mt-1 text-[9px] text-muted-foreground/60 italic opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
             {s.reasoning}
           </div>
         </div>

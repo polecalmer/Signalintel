@@ -355,7 +355,7 @@ export function ScoutCommandPalette() {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 bg-background border border-white/[0.04] rounded-lg shadow-lg hover:bg-white/[0.06] backdrop-blur-md transition-colors group"
+        className="fixed bottom-[calc(1rem+56px)] md:bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-2 bg-background border border-white/[0.04] rounded-lg shadow-lg hover:bg-white/[0.06] backdrop-blur-md transition-colors group"
         data-testid="button-open-scout"
       >
         <Radar className="w-4 h-4 text-foreground" />
@@ -373,7 +373,7 @@ export function ScoutCommandPalette() {
         "fixed z-50 flex flex-col bg-background/80 backdrop-blur-md border border-white/[0.04] rounded-lg shadow-2xl transition-all duration-200",
         isExpanded
           ? "inset-2 sm:inset-4 md:inset-8"
-          : "inset-2 sm:bottom-4 sm:right-4 sm:inset-auto sm:w-[420px] sm:h-[520px] sm:max-w-[calc(100vw-2rem)] sm:max-h-[calc(100vh-2rem)]"
+          : "inset-2 bottom-[calc(0.5rem+56px)] md:bottom-2 sm:right-4 sm:inset-auto sm:bottom-[calc(0.5rem+56px)] md:bottom-2 sm:w-[420px] sm:h-[520px] sm:max-w-[calc(100vw-2rem)] sm:max-h-[calc(100vh-2rem)]"
       )}
       data-testid="scout-command-palette"
     >

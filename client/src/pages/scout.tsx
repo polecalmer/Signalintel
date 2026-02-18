@@ -343,7 +343,7 @@ function MarketCard({
   const pctChange = chartData.length > 1 ? lastPrice - firstPrice : 0;
 
   return (
-    <div data-testid="market-card" className="my-3 rounded-xl overflow-hidden relative group" style={{
+    <div data-testid="market-card" className="my-3 rounded-xl overflow-hidden relative group max-w-full" style={{
       background: "linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)",
       backdropFilter: "blur(20px)",
       border: "1px solid rgba(255,255,255,0.08)",
@@ -354,8 +354,8 @@ function MarketCard({
       }} />
 
       <div className="relative z-10">
-        <div className="px-4 py-2.5 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-          <div className="flex items-center gap-2.5">
+        <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{
               background: intentType.includes("YES") ? "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))" :
                           intentType.includes("NO") ? "linear-gradient(135deg, rgba(239,68,68,0.2), rgba(239,68,68,0.05))" :
@@ -366,9 +366,9 @@ function MarketCard({
             </div>
             <span className="text-[10px] font-semibold uppercase text-foreground/70 tracking-[0.15em]">{intentType.replace("_", " ")}</span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {data.edge && (
-              <span className="text-[10px] font-mono" style={{ color: "rgba(255,255,255,0.4)" }}>
+              <span className="text-[10px] font-mono hidden sm:inline" style={{ color: "rgba(255,255,255,0.4)" }}>
                 Edge <span className="text-emerald-400 font-bold">{data.edge}</span>
               </span>
             )}
@@ -697,7 +697,7 @@ function MessageBubble({
         {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <span className="text-[9px] font-bold">YOU</span>}
       </div>
 
-      <div className={cn("flex-1 max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
+      <div className={cn("flex-1 max-w-full md:max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
         {msg.role === "user" ? (
           <div className="bg-white/[0.04] border border-white/[0.04] text-xs p-3 inline-block text-left text-foreground rounded-2xl backdrop-blur-sm">
             {msg.images && msg.images.length > 0 && (
@@ -941,7 +941,7 @@ export default function Scout() {
             <div className="flex items-center gap-2">
               <Radar className="w-4 h-4 text-foreground" />
               <span className="font-bold text-sm text-foreground">Intelligence</span>
-              <span className="text-[9px] text-muted-foreground border border-white/[0.04] px-1.5 py-0.5 rounded-lg">Powered by Claude + Polymarket</span>
+              <span className="text-[9px] text-muted-foreground border border-white/[0.04] px-1.5 py-0.5 rounded-lg hidden sm:inline">Powered by Claude + Polymarket</span>
             </div>
             <div className="flex items-center gap-2">
               {localMessages.length > 0 && (
@@ -963,14 +963,14 @@ export default function Scout() {
           </div>
 
           <div
-            className="flex-1 overflow-y-auto p-4"
+            className="flex-1 overflow-y-auto p-3 sm:p-4"
             style={{ background: "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(59,130,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)" }}
           >
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full px-4">
                 <div className="max-w-3xl w-full">
-                  <div className="text-center" style={{ marginBottom: "3.5rem" }}>
-                    <h1 className="font-bold text-white" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1", fontSize: "3.5rem" }}>
+                  <div className="text-center mb-8 sm:mb-14">
+                    <h1 className="font-bold text-white text-2xl sm:text-4xl md:text-[3.5rem]" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1" }}>
                       What do you want<br />to know?
                     </h1>
                     {!effectiveTeamId && (
@@ -999,7 +999,7 @@ export default function Scout() {
                         <button
                           key={i}
                           data-testid={`quick-prompt-${i}`}
-                          className="text-left p-6 transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/40 relative overflow-hidden"
+                          className="text-left p-4 sm:p-6 transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/40 relative overflow-hidden"
                           style={{
                             background: gradients[i % gradients.length],
                             borderRadius: "1.25rem",
@@ -1044,7 +1044,7 @@ export default function Scout() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-3 border-t border-white/[0.04]">
+          <div className="p-3 pb-[calc(0.75rem+56px)] md:pb-3 border-t border-white/[0.04]">
             <div className="max-w-3xl mx-auto">
               {pendingImages.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-2 p-2 border border-white/[0.04] bg-white/[0.03] rounded-xl">
@@ -1079,7 +1079,7 @@ export default function Scout() {
                 <input
                   ref={inputRef}
                   data-testid="input-chat-message"
-                  className="w-full bg-white/[0.04] border border-white/[0.04] py-3 pl-10 pr-10 text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
+                  className="w-full bg-white/[0.04] border border-white/[0.04] py-3 md:py-3 pl-10 pr-10 text-sm md:text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
                   placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : "Ask about players, markets, or paste/upload a screenshot..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}

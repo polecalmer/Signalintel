@@ -20,6 +20,13 @@ Preferred communication style: Simple, everyday language.
 - **Design Language:** Terminal/Bloomberg-inspired aesthetic, dark theme, sharp corners, monospace typography.
 - **Path Aliases:** `@/` for `client/src/`, `@shared/` for `shared/`, `@assets/` for `attached_assets/`.
 - **Customizable Widget Grid:** Responsive CSS grid layout with drag-to-reorder, preset size cycling (sm/md/lg/full → column spans), widget toggle on/off, and persistent order/size/visibility in `localStorage`. Grid snaps widgets to columns (1/2/3 col responsive) preventing overlap and misalignment.
+- **PWA / Mobile:**
+  - Progressive Web App with manifest, service worker (stale-while-revalidate + offline shell caching), app shortcuts
+  - Mobile bottom tab bar (5 tabs: Terminal, Scout, Markets, Transfers, More) via `MOBILE_TAB_ITEMS` in TerminalLayout — visible on screens < md, replaces sidebar
+  - Desktop sidebar hidden on mobile, secondary nav bar hidden on mobile
+  - Safe area support via `env(safe-area-inset-bottom)`, `viewport-fit=cover`, `100dvh`
+  - All key pages (Terminal, Markets, Scout) responsive with mobile-first Tailwind classes
+  - Scout command palette and chat input positioned above mobile tab bar (56px offset)
 
 ### Backend
 - **Runtime:** Node.js with Express 5

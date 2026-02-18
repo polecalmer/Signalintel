@@ -4,9 +4,11 @@
   "description": "Bloomberg Terminal for Fantasy Premier League. Real-time analytics, prediction markets, and AI-powered squad intelligence.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0a0a0f",
+  "theme_color": "#0a0a0f",
   "orientation": "any",
+  "categories": ["sports", "finance"],
+  "scope": "/",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -31,6 +33,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scout AI",
+      "short_name": "Scout",
+      "url": "/scout",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Markets",
+      "short_name": "Markets",
+      "url": "/markets",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
