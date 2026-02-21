@@ -15,10 +15,12 @@ import {
   List,
   AlertTriangle,
   Zap,
+  GitCompareArrows,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from "recharts";
 import { useUserProfile } from "@/hooks/use-user-profile";
+import { TrendingUp, TrendingDown, Target, BarChart3, ArrowUpDown } from "lucide-react";
 
 const LINE_COLORS = [
   "#00d4aa", "#4a9eff", "#ff9f43", "#60a5fa", "#ff6b6b",
@@ -227,16 +229,19 @@ function LeagueDetailView({ league, onBack }: {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              {["Overview", "Analytics"].map(tab => (
+              {["Overview", "Analytics", "Compare"].map(tab => (
                 <button
                   key={tab}
                   data-testid={`button-detail-${tab.toLowerCase()}`}
                   onClick={() => setDetailTab(tab)}
                   className={cn(
-                    "px-2 py-1 text-[10px] font-medium rounded-lg transition-colors",
+                    "px-2 py-1 text-[10px] font-medium rounded-lg transition-colors flex items-center gap-1",
                     detailTab === tab ? "bg-foreground text-background border border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
                   )}
-                >{tab}</button>
+                >
+                  {tab === "Compare" && <GitCompareArrows className="w-3 h-3" />}
+                  {tab}
+                </button>
               ))}
             </div>
           </div>
@@ -597,6 +602,9 @@ function LeagueDetailView({ league, onBack }: {
                 })()}
               </div>
             )}
+            {detailTab === "Compare" && !isLoading && standings.length > 0 && (
+              <VaultsCompareView standings={standings} histories={histories} chips={leagueData?.chips || {}} />
+            )}
             {detailTab === "Overview" && !isLoading && standings.length > 0 && (() => {
               const chipLabels: Record<string, string> = { wildcard: "WC", freehit: "FH", bboost: "BB", "3xc": "TC" };
               const sorted = [...standings].sort((a: any, b: any) => {
@@ -662,6 +670,292 @@ function LeagueDetailView({ league, onBack }: {
         </div>
       </div>
     </>
+  );
+}
+
+const CHIP_LABELS: Record<string, string> = { wildcard: "WC", freehit: "FH", bboost: "BB", "3xc": "TC" };
+
+function VaultsCompareView({ standings, histories, chips }: { standings: any[]; histories: Record<number, any[]>; chips: Record<number, any[]> }) {
+  const [selectedEntries, setSelectedEntries] = useState<number[]>(() =>
+    standings.slice(0, 3).map((s: any) => s.entry)
+  );
+  const [chartView, setChartView] = useState<"cumulative" | "rank" | "gwpoints">("cumulative");
+
+  const toggleEntry = (entry: number) => {
+    setSelectedEntries((prev) => {
+      if (prev.includes(entry)) {
+        if (prev.length <= 1) return prev;
+        return prev.filter((e) => e !== entry);
+      }
+      if (prev.length >= 5) return prev;
+      return [...prev, entry];
+    });
+  };
+
+  const selectedStandings = standings.filter((s: any) => selectedEntries.includes(s.entry));
+  const colorMap = useMemo(() => {
+    const map = new Map<number, string>();
+    selectedEntries.forEach((entry, i) => map.set(entry, LINE_COLORS[i % LINE_COLORS.length]));
+    return map;
+  }, [selectedEntries]);
+
+  const maxGW = useMemo(() => Math.max(...Object.values(histories).map((h: any) => (h as any[]).length), 1), [histories]);
+
+  const cumulativeData = useMemo(() => {
+    const data: Record<string, any>[] = [];
+    for (let gw = 1; gw <= maxGW; gw++) {
+      const row: Record<string, any> = { gw: `GW${gw}` };
+      for (const s of selectedStandings) {
+        const h = (histories[s.entry] || []).find((x: any) => x.event === gw);
+        row[s.entry_name] = h?.total_points ?? null;
+      }
+      data.push(row);
+    }
+    return data;
+  }, [selectedStandings, histories, maxGW]);
+
+  const rankData = useMemo(() => {
+    const data: Record<string, any>[] = [];
+    for (let gw = 1; gw <= maxGW; gw++) {
+      const gwTotals = standings.map((s: any) => {
+        const h = (histories[s.entry] || []).find((x: any) => x.event === gw);
+        return { entry: s.entry, total: h?.total_points ?? 0 };
+      });
+      gwTotals.sort((a, b) => b.total - a.total);
+      const row: Record<string, any> = { gw: `GW${gw}` };
+      for (const s of selectedStandings) {
+        row[s.entry_name] = gwTotals.findIndex((t) => t.entry === s.entry) + 1 || null;
+      }
+      data.push(row);
+    }
+    return data;
+  }, [selectedStandings, standings, histories, maxGW]);
+
+  const gwPointsData = useMemo(() => {
+    const data: Record<string, any>[] = [];
+    for (let gw = 1; gw <= maxGW; gw++) {
+      const row: Record<string, any> = { gw: `GW${gw}` };
+      for (const s of selectedStandings) {
+        const h = (histories[s.entry] || []).find((x: any) => x.event === gw);
+        row[s.entry_name] = h?.points ?? null;
+      }
+      data.push(row);
+    }
+    return data;
+  }, [selectedStandings, histories, maxGW]);
+
+  const statsCards = useMemo(() => {
+    return selectedStandings.map((s: any) => {
+      const h = histories[s.entry] || [];
+      const pts = h.map((x: any) => x.points || 0);
+      const avg = pts.length ? pts.reduce((a: number, b: number) => a + b, 0) / pts.length : 0;
+      const best = pts.length ? Math.max(...pts) : 0;
+      const bestGW = pts.length ? h[pts.indexOf(best)]?.event || 0 : 0;
+      const worst = pts.length ? Math.min(...pts) : 0;
+      const worstGW = pts.length ? h[pts.indexOf(worst)]?.event || 0 : 0;
+      const totalHits = h.reduce((sum: number, x: any) => sum + (x.event_transfers_cost || 0), 0);
+      const variance = pts.length ? pts.reduce((sum: number, p: number) => sum + Math.pow(p - avg, 2), 0) / pts.length : 0;
+      const managerChips = chips[s.entry] || [];
+      return {
+        entry: s.entry,
+        name: s.entry_name,
+        color: colorMap.get(s.entry) || "#fff",
+        total: s.total,
+        rank: s.rank,
+        avgPts: avg.toFixed(1),
+        bestGW: `${best} (GW${bestGW})`,
+        worstGW: `${worst} (GW${worstGW})`,
+        totalHits,
+        consistency: Math.sqrt(variance).toFixed(1),
+        chips: managerChips,
+      };
+    });
+  }, [selectedStandings, histories, chips, colorMap]);
+
+  const chipTimeline = useMemo(() => {
+    const events: { gw: number; name: string; chip: string; color: string }[] = [];
+    for (const s of selectedStandings) {
+      for (const c of (chips[s.entry] || [])) {
+        events.push({ gw: c.event, name: s.entry_name, chip: CHIP_LABELS[c.name] || c.name, color: colorMap.get(s.entry) || "#fff" });
+      }
+    }
+    events.sort((a, b) => a.gw - b.gw);
+    return events;
+  }, [selectedStandings, chips, colorMap]);
+
+  const tooltipStyle = {
+    background: "rgba(15,15,20,0.85)",
+    backdropFilter: "blur(12px)",
+    border: "1px solid rgba(255,255,255,0.08)",
+    borderRadius: "12px",
+    fontSize: "10px",
+    fontFamily: "var(--font-mono)",
+    padding: "8px 10px",
+    boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
+  };
+
+  const chartViews = [
+    { key: "cumulative" as const, label: "Cumulative Points", icon: <TrendingUp className="w-3 h-3" /> },
+    { key: "rank" as const, label: "Rank Progression", icon: <ArrowUpDown className="w-3 h-3" /> },
+    { key: "gwpoints" as const, label: "GW Points", icon: <BarChart3 className="w-3 h-3" /> },
+  ];
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <div className="text-xs font-bold text-muted-foreground mb-3">Select Managers to Compare (1-5)</div>
+        <div className="flex items-center gap-2 flex-wrap">
+          {standings.map((s: any) => {
+            const isSelected = selectedEntries.includes(s.entry);
+            const color = colorMap.get(s.entry);
+            return (
+              <button
+                key={s.entry}
+                data-testid={`button-compare-manager-${s.entry}`}
+                onClick={() => toggleEntry(s.entry)}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium rounded-xl transition-all border",
+                  isSelected
+                    ? "border-white/20 bg-white/[0.08] text-white"
+                    : "border-white/[0.06] bg-white/[0.02] text-white/40 hover:text-white/60 hover:bg-white/[0.04]"
+                )}
+              >
+                {isSelected && <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />}
+                <span className="truncate max-w-[120px]">{s.entry_name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="bg-white/[0.03] border border-white/[0.04] rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-white/[0.04] flex items-center justify-between bg-white/[0.02]">
+          <div className="flex items-center gap-2">
+            {chartViews.map((cv) => (
+              <button
+                key={cv.key}
+                data-testid={`button-compare-chart-${cv.key}`}
+                onClick={() => setChartView(cv.key)}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-medium rounded-lg transition-colors",
+                  chartView === cv.key ? "bg-foreground text-background" : "text-white/35 hover:text-white/60 hover:bg-white/[0.04]"
+                )}
+              >
+                {cv.icon}
+                {cv.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {selectedStandings.map((s: any) => (
+              <div key={s.entry} className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: colorMap.get(s.entry) }} />
+                <span className="text-[9px] text-muted-foreground">{s.entry_name.split(" ")[0]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-4" style={{ height: 420 }}>
+          {chartView === "cumulative" && (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={cumulativeData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
+                <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="" />
+                <XAxis dataKey="gw" tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "rgba(255,255,255,0.08)" }} tickLine={false} interval={1} height={25} />
+                <YAxis tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "rgba(255,255,255,0.08)" }} tickLine={false} width={35} />
+                <Tooltip contentStyle={tooltipStyle} labelStyle={{ fontWeight: "600", marginBottom: "4px", color: "rgba(255,255,255,0.7)", fontSize: "9px" }} formatter={(value: number, name: string) => [`${value} pts`, name]} separator=" " itemSorter={(item: any) => -(item.value || 0)} />
+                {selectedStandings.map((s: any) => (
+                  <Line key={s.entry} type="monotone" dataKey={s.entry_name} stroke={colorMap.get(s.entry)} strokeWidth={2} dot={false} activeDot={{ r: 3, strokeWidth: 0, fill: colorMap.get(s.entry) }} connectNulls />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+          {chartView === "rank" && (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={rankData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
+                <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="" />
+                <XAxis dataKey="gw" tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "rgba(255,255,255,0.08)" }} tickLine={false} interval={1} height={25} />
+                <YAxis reversed tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "rgba(255,255,255,0.08)" }} tickLine={false} width={25} domain={[1, standings.length]} allowDecimals={false} />
+                <Tooltip contentStyle={tooltipStyle} labelStyle={{ fontWeight: "600", marginBottom: "4px", color: "rgba(255,255,255,0.7)", fontSize: "9px" }} formatter={(value: number, name: string) => [`#${value}`, name]} separator=" " itemSorter={(item: any) => (item.value || 0)} />
+                <ReferenceLine y={1} stroke="rgba(255,215,0,0.15)" strokeDasharray="3 3" />
+                {selectedStandings.map((s: any) => (
+                  <Line key={s.entry} type="monotone" dataKey={s.entry_name} stroke={colorMap.get(s.entry)} strokeWidth={2} dot={false} activeDot={{ r: 3, strokeWidth: 0, fill: colorMap.get(s.entry) }} connectNulls />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+          {chartView === "gwpoints" && (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={gwPointsData} margin={{ top: 10, right: 20, left: 5, bottom: 5 }}>
+                <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="" />
+                <XAxis dataKey="gw" tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "rgba(255,255,255,0.08)" }} tickLine={false} interval={1} height={25} />
+                <YAxis tick={{ fontSize: 9, fill: "rgba(255,255,255,0.3)", fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "rgba(255,255,255,0.08)" }} tickLine={false} width={30} />
+                <Tooltip contentStyle={tooltipStyle} labelStyle={{ fontWeight: "600", marginBottom: "4px", color: "rgba(255,255,255,0.7)", fontSize: "9px" }} formatter={(value: number, name: string) => [`${value} pts`, name]} separator=" " itemSorter={(item: any) => -(item.value || 0)} />
+                {selectedStandings.map((s: any) => (
+                  <Bar key={s.entry} dataKey={s.entry_name} fill={colorMap.get(s.entry)} opacity={0.7} radius={[2, 2, 0, 0]} />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(selectedStandings.length, 5)}, 1fr)` }}>
+        {statsCards.map((card) => (
+          <div key={card.entry} data-testid={`card-compare-stats-${card.entry}`} className="bg-white/[0.03] border border-white/[0.04] rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: card.color }} />
+              <span className="text-[12px] font-bold text-white truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{card.name}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              <CompareStatRow icon={<Trophy className="w-3 h-3" />} label="Rank" value={`#${card.rank}`} />
+              <CompareStatRow icon={<Target className="w-3 h-3" />} label="Total" value={`${card.total}`} />
+              <CompareStatRow icon={<BarChart3 className="w-3 h-3" />} label="Avg/GW" value={card.avgPts} />
+              <CompareStatRow icon={<TrendingUp className="w-3 h-3" />} label="Best GW" value={card.bestGW} />
+              <CompareStatRow icon={<TrendingDown className="w-3 h-3" />} label="Worst GW" value={card.worstGW} />
+              <CompareStatRow icon={<Zap className="w-3 h-3" />} label="Hits" value={`-${card.totalHits}`} />
+              <CompareStatRow label="Consistency" value={`±${card.consistency}`} />
+            </div>
+            {card.chips.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-white/[0.06]">
+                <span className="text-[8px] text-white/30">Chips:</span>
+                {card.chips.map((c: any, i: number) => (
+                  <span key={i} className="text-[8px] px-1.5 py-0.5 rounded-lg bg-white/[0.06] text-white/50 font-mono">
+                    {CHIP_LABELS[c.name] || c.name} GW{c.event}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {chipTimeline.length > 0 && (
+        <div className="bg-white/[0.03] border border-white/[0.04] rounded-xl p-4">
+          <h4 className="text-[10px] font-bold text-white/40 mb-3">CHIP TIMELINE</h4>
+          <div className="flex flex-wrap gap-2">
+            {chipTimeline.map((c, i) => (
+              <div key={i} data-testid={`chip-timeline-${i}`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color }} />
+                <span className="text-[9px] text-white/60 font-semibold">{c.chip}</span>
+                <span className="text-[8px] text-white/30 font-mono">GW{c.gw}</span>
+                <span className="text-[8px] text-white/20">{c.name.split(" ")[0]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CompareStatRow({ icon, label, value }: { icon?: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {icon && <span className="text-white/20">{icon}</span>}
+      <span className="text-[9px] text-white/30">{label}</span>
+      <span className="text-[10px] text-white/80 font-mono font-medium ml-auto">{value}</span>
+    </div>
   );
 }
 
