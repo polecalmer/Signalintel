@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, BarChart3, List, Loader2, ChevronDown } from "lucide-react";
+import { Crown, BarChart3, List, Loader2, ChevronDown, GitCompareArrows } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { LeagueComparison } from "./LeagueComparison";
 
 const LINE_COLORS = [
   "#00d4aa", "#4a9eff", "#ff9f43", "#60a5fa", "#ff6b6b",
@@ -87,7 +88,7 @@ interface MiniLeagueProps {
 }
 
 export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
-  const [view, setView] = useState<"table" | "chart">("table");
+  const [view, setView] = useState<"table" | "chart" | "compare">("table");
   const [chartType, setChartType] = useState<"winprob" | "gwpoints">("winprob");
   const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(() => {
     const saved = localStorage.getItem("bespoke-mini-league-id");
@@ -164,6 +165,14 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
           >
             <BarChart3 className="w-3 h-3" />
             Chart
+          </button>
+          <button
+            data-testid="button-mini-league-compare"
+            className={cn("px-2 py-1 text-[10px] flex items-center gap-1 transition-colors", view === "compare" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+            onClick={() => setView("compare")}
+          >
+            <GitCompareArrows className="w-3 h-3" />
+            Compare
           </button>
         </div>
       </div>
@@ -350,6 +359,14 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
             <div className="flex-1 flex items-center justify-center text-muted-foreground text-[10px]">No GW points data available</div>
           )}
         </div>
+      )}
+
+      {!isLoading && view === "compare" && standings.length > 0 && (
+        <LeagueComparison
+          standings={standings}
+          histories={histories}
+          chips={leagueData?.chips || {}}
+        />
       )}
     </div>
   );
