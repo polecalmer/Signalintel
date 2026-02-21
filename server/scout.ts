@@ -454,6 +454,42 @@ function cleanThinkingPatterns(text: string): string {
   return cleaned;
 }
 
+function buildDataAnchor(toolResults: string[]): string | null {
+  if (toolResults.length === 0) return null;
+
+  const standingsData = toolResults.find(r => r.includes("PL Standings"));
+  const fixtureData = toolResults.filter(r => r.includes("FDR"));
+  const marketsData = toolResults.find(r => r.includes("YES:") && r.includes("NO:"));
+
+  if (!standingsData && fixtureData.length === 0) return null;
+
+  let anchor = `BEFORE YOU WRITE YOUR RESPONSE — DATA VERIFICATION CHECKPOINT:
+Your tool results returned the following EXACT data. You MUST use these numbers verbatim. Do NOT modify, round, or embellish them.
+
+`;
+
+  if (standingsData) {
+    const lines = standingsData.split("\n").filter(l => l.match(/^\d+\.\s/));
+    if (lines.length > 0) {
+      anchor += `STANDINGS (use these EXACT numbers):\n${lines.slice(0, 10).join("\n")}\n\n`;
+      anchor += `To calculate points gap between teams: subtract their Pts values directly.\nTo calculate games remaining: 38 minus their P (played) value.\nDo NOT state any points gap or games remaining that doesn't match this math.\n\n`;
+    }
+  }
+
+  if (fixtureData.length > 0) {
+    anchor += `FIXTURES (use these EXACT GW numbers and opponents):\n`;
+    for (const fd of fixtureData) {
+      const lines = fd.split("\n").filter(l => l.includes("GW") || l.includes("FDR") || l.match(/^[A-Z]/));
+      anchor += lines.join("\n") + "\n";
+    }
+    anchor += `\nDo NOT assign different GW numbers to these fixtures. Do NOT add fixtures that aren't listed above.\n\n`;
+  }
+
+  anchor += `Now write your analysis. Every number must match the data above exactly.`;
+
+  return anchor;
+}
+
 export async function streamScoutResponse(
   _conversationId: number,
   userContent: string,
@@ -530,6 +566,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
     let fullResponse = "";
     let loopMessages = [...chatMessages];
     const collectedToolResults: string[] = [];
+    let dataAnchorInjected = false;
 
     for (let loop = 0; loop < maxToolLoops; loop++) {
       console.log(`[scout] Tool loop ${loop + 1}/${maxToolLoops}, messages: ${loopMessages.length}`);
@@ -654,6 +691,18 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
       }
 
       loopMessages.push({ role: "user", content: toolResults } as any);
+
+      if (!dataAnchorInjected && collectedToolResults.length >= 2) {
+        const dataAnchor = buildDataAnchor(collectedToolResults);
+        if (dataAnchor) {
+          dataAnchorInjected = true;
+          const lastToolResult = toolResults[toolResults.length - 1];
+          if (lastToolResult) {
+            lastToolResult.content = lastToolResult.content + "\n\n" + dataAnchor;
+          }
+          console.log(`[scout] Data anchor appended to last tool result (${dataAnchor.length} chars)`);
+        }
+      }
     }
 
     if (fullResponse.length > 0) {

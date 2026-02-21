@@ -237,16 +237,13 @@ export async function registerRoutes(
       const yesPercent = market.yes_price;
       const noPercent = market.no_price;
 
-      const marketPrompt = `You are analyzing a prediction market as a trading desk analyst. You MUST call tools first, then ONLY cite data that appears in tool results. Produce a DEEP, structured market analysis — not a surface-level summary.
+      const marketPrompt = `Analyze this prediction market. Call ALL required tools FIRST, then write your analysis using ONLY the data returned by tools. Zero tolerance for fabricated numbers.
 
-REQUIRED DATA GATHERING (call ALL relevant tools):
-1. get_standings_results — league table position, form, points, goal difference, win/draw/loss records
-2. get_fixture_difficulty — upcoming fixture schedule and difficulty ratings for remaining games
-3. get_prediction_markets — cross-reference with other related markets
-4. get_player_stats — key players' form, fitness, and availability (search for 2-3 star players on the relevant team)
-5. get_injury_news — check for injuries/suspensions affecting the team
-6. get_gw_projections — projected performance data if available
-7. get_dgw_bgw_intel — check for double/blank gameweek impacts
+STEP 1 — CALL THESE TOOLS (mandatory before writing anything):
+1. get_standings_results — league table
+2. get_fixture_difficulty — for BOTH teams involved (if applicable)
+3. get_prediction_markets — related markets
+4. get_injury_news — injuries/suspensions
 
 MARKET DETAILS:
 - Name: ${sanitizeString(market.name, 200)}
@@ -258,45 +255,40 @@ MARKET DETAILS:
 - End Date: ${market.end_date || "N/A"}
 - Description: ${sanitizeString(market.description || "N/A", 500)}
 
-ANTI-HALLUCINATION RULES (CRITICAL — violations will be flagged):
-- You may ONLY cite statistics, numbers, standings positions, points totals, goal differences, form ratings, and player data that appear VERBATIM in your tool results.
-- If a tool did not return a specific number, DO NOT invent it. Say "data unavailable" instead.
-- DO NOT fabricate win/loss records, historical stats, or match results that were not in tool output.
-- DO NOT use phrases like "historically tend to", "traditionally strong", "known for being" — these are narrative fabrication.
-- Every number you cite must have a source in your tool data. If you cannot trace a stat back to a tool result, delete it.
-
-OUTPUT FORMAT (strict — follow this exact structure):
+STEP 2 — WRITE YOUR ANALYSIS using this structure:
 
 ## CURRENT STATE
-- Standings, points, form, goal difference from tool data
-- Games remaining, key head-to-head fixtures, schedule difficulty
-- Any relevant injuries or suspensions from tools
+- Quote EXACT standings positions, points, GD from get_standings_results output
+- Quote EXACT upcoming fixtures with GW numbers from get_fixture_difficulty output
+- Games played/remaining: calculate from "P:" field in standings (38 total in PL season, remaining = 38 - played)
+- Points gap: calculate ONLY from the exact "Pts:" values in standings output. Do NOT guess or round.
 
 ## IS ${yesPercent}% MISPRICED?
-- Break-even probability: what does ${yesPercent}% implied probability require?
-- List specific conditions that must be met for YES to hit
-- Cross-reference with tool data (form, fixtures, standings) to assess likelihood
-- Verdict: MISPRICED / FAIR / GENEROUS — with specific reasoning from data
+- What does this implied probability require to hit?
+- Cross-reference with fixture difficulty data from tools
+- Verdict: MISPRICED / FAIR / GENEROUS — citing tool data only
 
-## PRICE MOVEMENT SCENARIOS
-### Price moves UP if:
-- Specific triggers with gameweek/date references and target price levels (e.g. "City beat Newcastle in GW27 -> price moves to 35-40c")
-
-### Price moves DOWN if:
-- Specific triggers with gameweek/date references and expected price drops
+## KEY FIXTURES (from get_fixture_difficulty output ONLY)
+- List fixtures EXACTLY as returned by the tool (GW number, opponent, H/A, FDR)
+- DO NOT add fixtures, change GW numbers, or assign dates that weren't in tool output
 
 ## TRADE STRATEGY
-IF YOU BUY YES at ${yesPercent}c:
-- Sell targets with specific conditions
-- Hard stops — when to cut losses with price levels
-- Key catalyst dates
+- Entry, targets, stops with price levels
+- Key catalyst fixtures (reference ONLY fixtures from tool data)
 
 ## VERDICT
-- One-line: value bet, momentum/swing trade, or avoid
-- Expected value assessment
-- Where the edge is (timing exit, not entry price / mispricing / momentum)
+- Value bet, momentum trade, or avoid
+- The edge, citing specific tool-returned data
 
-Use specific numbers, gameweek references, and price targets throughout. This is trading analysis, not commentary. Bloomberg terminal tone — authoritative, measured, data-driven. Also call the trade_signal tool with your structured recommendation.`;
+ABSOLUTE RULES — VIOLATIONS WILL BE FLAGGED:
+1. Points totals: ONLY from "Pts:" field in standings. If Arsenal has Pts:65 and City has Pts:60, the gap is exactly 5. Do not state any other number.
+2. Games remaining: ONLY calculated as 38 minus the "P:" (played) field in standings.
+3. GW numbers for fixtures: ONLY from "GW[X]:" lines in get_fixture_difficulty output. Never assign a GW number to a fixture unless the tool returned it.
+4. Win/loss records: ONLY from "W:", "D:", "L:" fields in standings. Never fabricate streaks.
+5. DO NOT fabricate: correlation values, sigma values, "form leads price" claims, specific match results, historical narratives.
+6. If you need a number and no tool returned it, write "data not available" — never invent a plausible number.
+
+Bloomberg terminal tone. Call trade_signal with your structured recommendation.`;
 
       let ended = false;
       const safeEnd = () => {

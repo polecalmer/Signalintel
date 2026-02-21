@@ -1970,6 +1970,56 @@ export function runHallucinationFirewall(response: string, toolResults: string[]
     }
   }
 
+  const pointsGapPattern = /(\d+)[-–—\s]point\s+(?:deficit|gap|lead|advantage|behind|ahead|clear)/gi;
+  while ((match = pointsGapPattern.exec(response)) !== null) {
+    const gap = match[1];
+    if (!allToolData.includes(`pts:${gap}`) && !allToolData.includes(`pts: ${gap}`)) {
+      const ptsValues = allToolData.match(/pts:\s*(\d+)/gi) || [];
+      const ptsList = ptsValues.map((p: string) => parseInt(p.replace(/pts:\s*/i, "")));
+      const validGaps = new Set<number>();
+      for (let i = 0; i < ptsList.length; i++) {
+        for (let j = i + 1; j < ptsList.length; j++) {
+          validGaps.add(Math.abs(ptsList[i] - ptsList[j]));
+        }
+      }
+      if (!validGaps.has(parseInt(gap))) {
+        flags.push(`Unverified points gap: ${gap}-point claim doesn't match standings data`);
+      }
+    }
+  }
+
+  const gamesRemainingPattern = /(\d+)\s+(?:games?|matches?|fixtures?)\s+(?:to play|remaining|left)/gi;
+  while ((match = gamesRemainingPattern.exec(response)) !== null) {
+    const remaining = parseInt(match[1]);
+    const playedValues = allToolData.match(/p:\s*(\d+)/gi) || [];
+    const playedList = playedValues.map((p: string) => parseInt(p.replace(/p:\s*/i, "")));
+    if (playedList.length > 0) {
+      const validRemaining = new Set(playedList.map(p => 38 - p));
+      if (!validRemaining.has(remaining)) {
+        flags.push(`Unverified games remaining: ${remaining} doesn't match 38 minus played count`);
+      }
+    }
+  }
+
+  const gwFixturePattern = /GW\s*(\d+)[\s:]*(?:\([^)]*\)\s*)?([A-Z][a-z]+(?:\s[A-Z][a-z]+)*)\s*\(([HA])\)/gi;
+  while ((match = gwFixturePattern.exec(response)) !== null) {
+    const gwNum = match[1];
+    const opponent = match[2].toLowerCase();
+    const gwRef = `gw${gwNum}`;
+    if (!allToolData.includes(gwRef)) {
+      flags.push(`Unverified GW reference: GW${gwNum} not found in tool data`);
+    }
+  }
+
+  const wonXofYPattern = /won\s+(\d+)\s+of\s+(?:their\s+)?(?:last\s+)?(\d+)/gi;
+  while ((match = wonXofYPattern.exec(response)) !== null) {
+    const wonCount = match[1];
+    const total = match[2];
+    if (!allToolData.includes(`w:${wonCount}`) && !allToolData.includes(`w: ${wonCount}`)) {
+      flags.push(`Unverified win record: "won ${wonCount} of ${total}" not traceable to tool data`);
+    }
+  }
+
   if (flags.length > 0) {
     console.log(`[firewall] ${flags.length} flags: ${flags.join("; ")}`);
   }
