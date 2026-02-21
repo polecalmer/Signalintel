@@ -1215,13 +1215,27 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           "Tottenham", "Newcastle", "Brighton", "Bournemouth", "Fulham", "Crystal Palace",
           "Brentford", "West Ham", "Wolves", "Nottm Forest", "Everton", "Leicester", "Ipswich", "Southampton"];
 
-        const results: Array<{ team: string; price: number; cumPts: number; corr: number; recentCorr: number; divergence: number; formTrend: string; marketId: string; volume: number }> = [];
-
+        const teamMarketCandidates: Record<string, Array<{ market: any; team: string }>> = {};
         for (const market of eplMarkets) {
           const name = market.name || "";
           const matchedTeam = PL_NAMES.find(t => name.toLowerCase().includes(t.toLowerCase()));
           if (!matchedTeam) continue;
-          if (results.some(r => r.team === matchedTeam)) continue;
+          if (!teamMarketCandidates[matchedTeam]) teamMarketCandidates[matchedTeam] = [];
+          teamMarketCandidates[matchedTeam].push({ market, team: matchedTeam });
+        }
+
+        const bestMarkets: Array<{ market: any; team: string }> = [];
+        for (const [team, candidates] of Object.entries(teamMarketCandidates)) {
+          candidates.sort((a, b) => (b.market.volume || 0) - (a.market.volume || 0));
+          bestMarkets.push(candidates[0]);
+        }
+
+        const MIN_VOLUME = 500;
+
+        const results: Array<{ team: string; marketName: string; marketType: string; price: number; cumPts: number; corr: number; recentCorr: number; divergence: number; formTrend: string; marketId: string; volume: number; inverted: boolean }> = [];
+
+        for (const { market, team: matchedTeam } of bestMarkets) {
+          if ((market.volume || 0) < MIN_VOLUME) continue;
 
           try {
             const [seasonPts, priceHist] = await Promise.all([
