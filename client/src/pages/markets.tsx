@@ -1864,8 +1864,8 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                               </div>
                               <div className="relative px-5 pb-4 flex items-center justify-between">
                                 {mainMarket.yes_price && (
-                                  <span className="text-[10px] font-medium leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${homeColor}cc` }}>
-                                    {mainMarket.yes_price}% of users believe {homeTeam.replace(/\s*FC$/i, "")} will win
+                                  <span className="text-[12px] font-semibold leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${homeColor}ee` }}>
+                                    {mainMarket.yes_price}% of predictoooors believe {homeTeam.replace(/\s*FC$/i, "")} will win
                                   </span>
                                 )}
                                 <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/50 group-hover:translate-x-0.5 transition-all ml-auto" />
