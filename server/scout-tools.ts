@@ -1245,6 +1245,15 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
             if (seasonPts.length < 5 || priceHist.length < 5) continue;
 
+            const marketName = market.name || "";
+            const marketNameLower = marketName.toLowerCase();
+            const isInverted = marketNameLower.includes("relegat") || marketNameLower.includes("bottom");
+            const marketType = marketNameLower.includes("win") && (marketNameLower.includes("league") || marketNameLower.includes("title") || marketNameLower.includes("premier"))
+              ? "TITLE" : marketNameLower.includes("top 4") || marketNameLower.includes("top four")
+              ? "TOP4" : isInverted
+              ? "RELEGATION" : marketNameLower.includes("top 6") || marketNameLower.includes("top six")
+              ? "TOP6" : "OTHER";
+
             const gwSnaps: Array<{ price: number; cumPts: number; pts: number }> = [];
             for (const sp of seasonPts) {
               const kickoffTs = new Date(sp.matchday).getTime() / 1000;
@@ -1273,7 +1282,8 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             const ptsStd = Math.sqrt(cPts.reduce((a, b) => a + (b - ptsMean) ** 2, 0) / cPts.length);
             const lastPriceZ = priceStd > 0 ? (prices[prices.length - 1] - priceMean) / priceStd : 0;
             const lastPtsZ = ptsStd > 0 ? (cPts[cPts.length - 1] - ptsMean) / ptsStd : 0;
-            const divergence = lastPriceZ - lastPtsZ;
+            const rawDivergence = lastPriceZ - lastPtsZ;
+            const divergence = isInverted ? -rawDivergence : rawDivergence;
 
             const last5Pts = gwSnaps.slice(-5).map(s => s.pts);
             const recent5Avg = last5Pts.reduce((a, b) => a + b, 0) / last5Pts.length;
@@ -1281,6 +1291,8 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
             results.push({
               team: matchedTeam,
+              marketName,
+              marketType,
               price: prices[prices.length - 1],
               cumPts: cPts[cPts.length - 1],
               corr,
@@ -1289,6 +1301,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
               formTrend,
               marketId: String(market.id),
               volume: market.volume || 0,
+              inverted: isInverted,
             });
           } catch { continue; }
         }
@@ -1297,19 +1310,28 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
 
         const sections: string[] = [];
         sections.push(`=== PL MARKET CORRELATION SCAN ===`);
-        sections.push(`Teams scanned: ${results.length} | Ranked by price-form divergence\n`);
-        sections.push(`Team           | Price  | Pts | Corr(r) | Recent(r) | Diverge | Form  | Volume      | Signal`);
-        sections.push(`${"—".repeat(105)}`);
+        sections.push(`Teams scanned: ${results.length} | Ranked by price-form divergence`);
+        sections.push(`NOTE: Each team matched to its HIGHEST VOLUME EPL market. Markets <$500 vol excluded.\n`);
+        sections.push(`Team           | Market Type | Price  | Pts | Corr(r) | Recent(r) | Diverge | Form  | Volume      | Signal`);
+        sections.push(`${"—".repeat(120)}`);
 
         for (const r of results) {
           const signal = r.divergence > 1.0 ? "OVERPRICED" : r.divergence < -1.0 ? "UNDERPRICED" : r.divergence > 0.5 ? "RICH" : r.divergence < -0.5 ? "CHEAP" : "FAIR";
           const teamPad = r.team.padEnd(14);
+          const typePad = r.marketType.padEnd(11);
           const volStr = `$${r.volume >= 1000000 ? (r.volume / 1000000).toFixed(1) + "M" : r.volume >= 1000 ? (r.volume / 1000).toFixed(0) + "K" : r.volume.toFixed(0)}`;
-          sections.push(`${teamPad} | ${r.price.toFixed(1).padStart(5)}% | ${String(r.cumPts).padStart(3)} | ${r.corr.toFixed(3).padStart(7)} | ${r.recentCorr.toFixed(3).padStart(9)} | ${(r.divergence >= 0 ? "+" : "") + r.divergence.toFixed(2).padStart(6)} | ${r.formTrend.padEnd(5)} | ${volStr.padEnd(11)} | ${signal}`);
+          const invertedNote = r.inverted ? " (inv)" : "";
+          sections.push(`${teamPad} | ${typePad} | ${r.price.toFixed(1).padStart(5)}% | ${String(r.cumPts).padStart(3)} | ${r.corr.toFixed(3).padStart(7)} | ${r.recentCorr.toFixed(3).padStart(9)} | ${(r.divergence >= 0 ? "+" : "") + r.divergence.toFixed(2).padStart(6)}${invertedNote} | ${r.formTrend.padEnd(5)} | ${volStr.padEnd(11)} | ${signal}`);
         }
 
-        const overpriced = results.filter(r => r.divergence > 0.8);
-        const underpriced = results.filter(r => r.divergence < -0.8);
+        sections.push(`\nMarket names for reference:`);
+        for (const r of results) {
+          sections.push(`  ${r.team}: "${r.marketName}" [ID:${r.marketId}] Vol:$${r.volume.toLocaleString()}`);
+        }
+
+        const actionableResults = results.filter(r => r.volume >= 5000);
+        const overpriced = actionableResults.filter(r => r.divergence > 0.8);
+        const underpriced = actionableResults.filter(r => r.divergence < -0.8);
         const topOpportunities = [...underpriced, ...overpriced].slice(0, 5);
 
         let orderbookSummaries: string[] = [];
@@ -1323,7 +1345,8 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             const bookResult = bookFetches[i];
             const book = bookResult.status === "fulfilled" ? bookResult.value : null;
             const direction = r.divergence < 0 ? "BUY" : "SELL/FADE";
-            let line = `${direction} SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ ${r.divergence < 0 ? "below" : "above"} form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`;
+            const side = r.inverted ? (r.divergence < 0 ? "YES (relegation underpriced)" : "NO (relegation overpriced)") : (r.divergence < 0 ? "YES" : "NO");
+            let line = `${direction} SIGNAL: ${r.team} ${r.marketType} "${r.marketName}" [ID:${r.marketId}] — Side: ${side} — price ${Math.abs(r.divergence).toFixed(2)}σ ${r.divergence < 0 ? "below" : "above"} form. Form: ${r.formTrend}. Current YES: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`;
             if (book) {
               const depth5 = book.bidDepth5pct + book.askDepth5pct;
               const spreadBps = (book.spread * 100).toFixed(1);
@@ -1342,19 +1365,19 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         }
 
         if (orderbookSummaries.length > 0) {
-          sections.push(`\n— OPPORTUNITIES (with orderbook depth) —`);
+          sections.push(`\n— ACTIONABLE OPPORTUNITIES (vol >$5K, with orderbook depth) —`);
           sections.push(...orderbookSummaries);
         } else if (overpriced.length > 0 || underpriced.length > 0) {
-          sections.push(`\n— OPPORTUNITIES —`);
-          for (const r of underpriced) sections.push(`BUY SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ below form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`);
-          for (const r of overpriced) sections.push(`SELL/FADE SIGNAL: ${r.team} [ID:${r.marketId}] — price ${r.divergence.toFixed(2)}σ above form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`);
+          sections.push(`\n— ACTIONABLE OPPORTUNITIES (vol >$5K) —`);
+          for (const r of underpriced) sections.push(`BUY SIGNAL: ${r.team} ${r.marketType} [ID:${r.marketId}] — price ${Math.abs(r.divergence).toFixed(2)}σ below form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`);
+          for (const r of overpriced) sections.push(`SELL/FADE SIGNAL: ${r.team} ${r.marketType} [ID:${r.marketId}] — price ${Math.abs(r.divergence).toFixed(2)}σ above form. Form: ${r.formTrend}. Current: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`);
         }
 
-        const lowVolMarkets = results.filter(r => r.volume < 10000);
-        if (lowVolMarkets.length > 0) {
-          sections.push(`\n— LOW VOLUME WARNING —`);
-          sections.push(`${lowVolMarkets.length} market(s) with <$10K total volume: ${lowVolMarkets.map(r => r.team).join(", ")}`);
-          sections.push(`Low-volume markets may show divergence signals due to stale pricing rather than genuine mispricing.`);
+        const thinMarkets = results.filter(r => r.volume < 5000);
+        if (thinMarkets.length > 0) {
+          sections.push(`\n— LOW VOLUME / EXCLUDED FROM RECOMMENDATIONS —`);
+          sections.push(`${thinMarkets.length} market(s) with <$5K total volume: ${thinMarkets.map(r => `${r.team} ($${r.volume.toLocaleString()})`).join(", ")}`);
+          sections.push(`These markets are too thin for reliable signals. Do NOT recommend trades on these.`);
         }
 
         return sections.join("\n") || "No PL markets found for correlation scan.";
