@@ -47,15 +47,15 @@ function getPercentile(rank: number): string {
 }
 
 const DEFAULT_WIDGETS: WidgetConfig[] = [
-  { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "lg" },
-  { id: "gw-status", title: "GW Status", icon: <Activity className="w-3 h-3" />, visible: false, order: 1, size: "sm" },
-  { id: "mini-league", title: "Mini-League", icon: <Trophy className="w-3 h-3" />, visible: true, order: 2, size: "sm" },
-  { id: "edge-signals", title: "Edge Signals", icon: <Zap className="w-3 h-3" />, visible: true, order: 3, size: "md" },
-  { id: "projections", title: "Top Projections", icon: <Calculator className="w-3 h-3" />, visible: true, order: 4, size: "md" },
-  { id: "xstats", title: "xStats Leaderboard", icon: <BarChart3 className="w-3 h-3" />, visible: true, order: 5, size: "sm" },
-  { id: "markets-ticker", title: "Markets Ticker", icon: <TrendingUp className="w-3 h-3" />, visible: true, order: 6, size: "sm" },
-  { id: "pl-table", title: "PL Table", icon: <Table2 className="w-3 h-3" />, visible: true, order: 7, size: "sm" },
-  { id: "intel-feed", title: "Intelligence Feed", icon: <Newspaper className="w-3 h-3" />, visible: false, order: 8, size: "lg" },
+  { id: "pitch", title: "Squad View", icon: <Users className="w-3 h-3" />, visible: true, order: 0, size: "sm", cols: 1, rows: 2 },
+  { id: "mini-league", title: "Mini-League", icon: <Trophy className="w-3 h-3" />, visible: true, order: 1, size: "sm", cols: 1, rows: 2 },
+  { id: "projections", title: "Top Projections", icon: <Calculator className="w-3 h-3" />, visible: true, order: 2, size: "sm", cols: 1, rows: 1 },
+  { id: "xstats", title: "xStats Leaderboard", icon: <BarChart3 className="w-3 h-3" />, visible: true, order: 3, size: "sm", cols: 1, rows: 1 },
+  { id: "intel-feed", title: "Intelligence Feed", icon: <Newspaper className="w-3 h-3" />, visible: true, order: 4, size: "lg", cols: 2, rows: 2 },
+  { id: "markets-ticker", title: "Markets Ticker", icon: <TrendingUp className="w-3 h-3" />, visible: true, order: 5, size: "sm", cols: 1, rows: 2 },
+  { id: "gw-status", title: "GW Status", icon: <Activity className="w-3 h-3" />, visible: false, order: 6, size: "sm", cols: 1, rows: 1 },
+  { id: "edge-signals", title: "Edge Signals", icon: <Zap className="w-3 h-3" />, visible: false, order: 7, size: "sm", cols: 1, rows: 1 },
+  { id: "pl-table", title: "PL Table", icon: <Table2 className="w-3 h-3" />, visible: false, order: 8, size: "sm", cols: 1, rows: 1 },
 ];
 
 function GWStatusWidget({ teamData, autoSubResults }: { teamData: any; autoSubResults: Set<number> }) {
@@ -335,7 +335,7 @@ function PitchWidget({ picks, bench, bank, autoSubResults, teamData }: { picks: 
 }
 
 function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () => void }) {
-  const { widgets, toggleWidget, reorder, moveToIndex, setWidgetDimensions, cycleSize, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
+  const { widgets, toggleWidget, reorder, moveToIndex, resetLayout } = useWidgetLayout(DEFAULT_WIDGETS);
 
   const { data: teamData, isLoading } = useQuery<any>({
     queryKey: [`/api/fpl/team/${teamId}`],
@@ -440,8 +440,6 @@ function TerminalDashboard({ teamId, onLogout }: { teamId: number; onLogout: () 
             widgets={widgets}
             reorder={reorder}
             moveToIndex={moveToIndex}
-            setWidgetDimensions={setWidgetDimensions}
-            cycleSize={cycleSize}
             renderWidget={renderWidget}
           />
         </div>
