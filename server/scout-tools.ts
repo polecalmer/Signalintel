@@ -2020,6 +2020,56 @@ export function runHallucinationFirewall(response: string, toolResults: string[]
     }
   }
 
+  const monteCarloPatterns = [
+    /(\d+\.?\d*)\s*%?\s*(?:monte\s*carlo|model\s+probability|simulation|simulated)/gi,
+    /(?:monte\s*carlo|model\s+probability|simulation)\s*(?:of\s+)?(\d+\.?\d*)\s*%/gi,
+    /(\d+\.?\d*)\s*%\s+(?:model\s+)?(?:probability|chance|odds|likelihood)\s+(?:of|to|for)\s+(?:winning|title|relegation|top)/gi,
+  ];
+  const hasProjectionData = allToolData.includes("project_league_table") || allToolData.includes("monte carlo") || allToolData.includes("simulation") || allToolData.includes("projected probability");
+  for (const pattern of monteCarloPatterns) {
+    while ((match = pattern.exec(response)) !== null) {
+      if (!hasProjectionData) {
+        flags.push(`Fabricated model probability: ${match[1] || match[0]}% claimed without projection tool data`);
+        break;
+      }
+    }
+  }
+
+  const streakPattern = /(\d+)\s+(?:draws?|losses|wins?)\s*(?:\+|and|,)\s*(\d+)\s+(?:draws?|losses|wins?)\s+in\s+(?:a\s+)?(\d+)[-\s](?:match|game)/gi;
+  while ((match = streakPattern.exec(response)) !== null) {
+    flags.push(`Fabricated streak narrative: "${match[0]}" — only W/D/L totals are available from standings`);
+  }
+
+  const gameInHandPattern = /(?:game|match)\s+in\s+hand/gi;
+  if (gameInHandPattern.test(response)) {
+    const playedValues = allToolData.match(/p:\s*(\d+)/gi) || [];
+    const playedList = playedValues.map((p: string) => parseInt(p.replace(/p:\s*/i, "")));
+    const uniquePlayed = new Set(playedList);
+    if (uniquePlayed.size <= 1) {
+      flags.push(`Fabricated games-in-hand claim: all teams have same played count in standings`);
+    }
+  }
+
+  const priceHistoryPattern = /(?:peaked?\s+(?:at|of)\s+\d+\.?\d*c?\s+in\s+GW|corrected\s+from\s+(?:the\s+)?GW\s*\d+|GW\s*\d+\s+peak\s+of\s+\d+|since\s+GW\s*\d+\s+(?:peak|high|low))/gi;
+  if (priceHistoryPattern.test(response)) {
+    flags.push(`Fabricated price history: no tool returns historical GW-indexed price data`);
+  }
+
+  const extendGapPattern = /(?:extend|widen|increase|grow)\s+(?:the\s+)?(?:effective\s+)?(?:gap|lead|advantage)\s+to\s+(\d+)\s*(?:pts?|points?)/gi;
+  if (extendGapPattern.test(response)) {
+    flags.push(`Fabricated projected gap: speculative future gap, not from tool data`);
+  }
+
+  const overPricedPattern = /(\d+\.?\d*)x\s+overpriced/gi;
+  while ((match = overPricedPattern.exec(response)) !== null) {
+    if (!allToolData.includes("overpriced") && !allToolData.includes(match[1])) {
+      const hasEVData = allToolData.includes("expected value") || allToolData.includes("ev:") || allToolData.includes("model probability");
+      if (!hasEVData) {
+        flags.push(`Fabricated overpricing claim: ${match[1]}x without EV computation tool data`);
+      }
+    }
+  }
+
   if (flags.length > 0) {
     console.log(`[firewall] ${flags.length} flags: ${flags.join("; ")}`);
   }
