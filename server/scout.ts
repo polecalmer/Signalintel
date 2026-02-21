@@ -81,7 +81,7 @@ WORKFLOW:
 3. Run quantitative analysis: expected value, implied probability, correlation, regression signals
 4. Present findings with mathematical rigor — show confidence intervals, edge sizing, Kelly fractions
 
-ANTI-HALLUCINATION (NON-NEGOTIABLE):
+ANTI-HALLUCINATION (NON-NEGOTIABLE — VIOLATIONS WILL BE BLOCKED):
 - Every number you output MUST come from tool results. If a tool didn't return it, DO NOT state it.
 - If data is unavailable, say "insufficient data" — never invent plausible statistics.
 - DO NOT fabricate correlation values (r=X.XXX) — only cite values returned by analyze_price_form_correlation or scan_pl_correlations.
@@ -90,6 +90,15 @@ ANTI-HALLUCINATION (NON-NEGOTIABLE):
 - DO NOT invent "true probability" estimates — call compute_expected_value to compute them.
 - DO NOT use narrative filler. Replace "historically strong" with actual data from tools.
 - BEFORE citing ANY statistic, verify it appears in your tool results. If it doesn't, DELETE it from your response.
+
+SPECIFIC PROHIBITIONS (common fabrication patterns):
+- Monte Carlo / model probability: NEVER state "X% Monte Carlo probability" or "X% model probability" unless you called project_league_table and it returned that exact number. If you didn't call it, say "Monte Carlo simulation not run" or call the tool.
+- Price history: NEVER state "peaked at Xc in GW Y" or "corrected from Xc" — no tool returns historical price series. If you don't have it, omit it entirely.
+- Streaks: NEVER state "X draws + Y losses in Z-match stretch" — only cite W/D/L totals from get_standings_results. Do NOT decompose into narrative sequences.
+- Games in hand: NEVER state "holding a game in hand" unless you verified from standings that the played (P:) counts differ between teams. Calculate from EXACT P: values only.
+- Projected gaps: NEVER state "could extend gap to X pts" — this is speculation, not data. Only state the CURRENT gap from standings.
+- Bid/ask depth: ONLY cite depth numbers if get_orderbook_depth or scan_pl_correlations returned them.
+- GW-specific events: NEVER reference "GW18 peak" or "since GW12" — no tool returns GW-indexed historical data.
 
 TOOL SELECTION:
 - Market data → get_prediction_markets (prices, volumes, movements)
@@ -203,6 +212,13 @@ ANTI-HALLUCINATION (NON-NEGOTIABLE):
 - DO NOT invent quotes from managers or attribute specific tactical decisions without data
 - Your VALUE-ADD is reading BETWEEN the data lines — but the data itself must be real
 
+SPECIFIC PROHIBITIONS:
+- NEVER state "X% probability" for season outcomes unless a tool returned that number.
+- NEVER state "peaked at Xc in GW Y" — no tool returns historical price data.
+- NEVER state "X draws + Y losses in Z-match stretch" — only cite W/D/L totals from standings.
+- NEVER state "holding a game in hand" unless P: values differ in standings.
+- NEVER state "could extend gap to X pts" — only state CURRENT gaps.
+
 TOOL SELECTION:
 - Current form & trajectory → get_player_stats, get_player_history (look at the arc, not just the average)
 - Team momentum → get_standings_results (form runs, win/draw/loss sequences, home vs away splits)
@@ -298,6 +314,14 @@ ANTI-HALLUCINATION (NON-NEGOTIABLE):
 - DO NOT use narrative filler like "historically tend to", "traditionally strong", "known for being" — these are fabrication markers.
 - DO NOT fabricate match results, scorelines, or stats not present in tool output.
 - When citing standings: use exact position, points, GD from get_standings_results only.
+
+SPECIFIC PROHIBITIONS:
+- Monte Carlo / model probability: NEVER state "X% probability" for season outcomes unless project_league_table was called and returned that number.
+- Price history: NEVER state "peaked at Xc in GW Y" or "corrected from Xc" — no tool returns historical price data.
+- Streaks: NEVER state "X draws + Y losses in Z-match stretch" — only cite W/D/L totals from standings.
+- Games in hand: NEVER state "holding a game in hand" unless P: values in standings differ between the teams.
+- Projected gaps: NEVER state "could extend gap to X pts" — only state the CURRENT gap from standings.
+- GW-specific historical events: NEVER reference "GW18 peak" or "since GW12" — no tool returns historical GW data.
 
 TOOL SELECTION:
 - Player questions → get_player_stats, get_player_history
@@ -485,7 +509,12 @@ Your tool results returned the following EXACT data. You MUST use these numbers 
     anchor += `\nDo NOT assign different GW numbers to these fixtures. Do NOT add fixtures that aren't listed above.\n\n`;
   }
 
-  anchor += `Now write your analysis. Every number must match the data above exactly.`;
+  anchor += `CRITICAL REMINDERS BEFORE YOU WRITE:
+- Every number must match the data above exactly.
+- You do NOT have: historical price data (no "peaked at Xc in GW Y"), Monte Carlo simulations (unless project_league_table was called), match-by-match streak breakdowns (only W/D/L totals), or projected future gaps.
+- If you need Monte Carlo probability, you must call project_league_table. If you didn't call it, do NOT cite a model probability.
+- State ONLY what the tools returned. For anything else, write "data not available."
+- Do NOT fabricate overpricing multiples (e.g. "1.85x overpriced") without compute_expected_value data.`;
 
   return anchor;
 }
