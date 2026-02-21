@@ -47,6 +47,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Technical Implementations
 -   **Mini-League Live Rankings:** Estimated scoring with bonus, auto-subs, and chip tracking.
+-   **Mini-League Comparison:** Compare 1-5 managers with customizable charts (cumulative points, rank progression, GW points bar), stats cards (avg/GW, best/worst GW, hits, consistency), and chip timeline. Integrated as a "Compare" tab in the Mini-League widget.
 -   **GW Simulator:** Poisson match outcome model, player projection engine with DEFCON ratings, 3-GW lookahead.
 -   **Transfer Planner:** Top targets, differential mode, hit simulator.
 -   **Leakage Detector:** Identifies underperforming players with "Waste Score."
