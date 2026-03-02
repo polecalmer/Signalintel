@@ -39,7 +39,7 @@ Preferred communication style: Simple, everyday language.
 -   `/research`: Analysis (Squad intelligence & research feed)
 -   `/simulations`: Transfers & Squad (Match/gameweek simulations, Transfer Planner)
 -   `/history`: History (Historical player data)
--   `/scout`: Scout (AI chat assistant)
+-   `/scout`: Intelligence (Two-layer IDE: Agent Selector Grid → IDE-like research workspace with data panels)
 -   `/vaults`: Vaults (Private betting pools)
 -   `/portfolio`: Dashboard (Portfolio overview)
 -   `/settings`: Settings (Profile management)
