@@ -5,7 +5,6 @@ import {
   User,
   Trophy,
   TrendingUp,
-  TrendingDown,
   ArrowLeft,
   Loader2,
   BarChart3,
@@ -13,11 +12,10 @@ import {
   ArrowDownRight,
   ArrowRightLeft,
   Zap,
-  Shield,
   Target,
-  Calendar,
   Award,
   ChevronRight,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "wouter";
@@ -96,85 +94,133 @@ function formatRank(rank: number): string {
   return rank.toString();
 }
 
-function StatCard({ label, value, sub, icon, accent }: { label: string; value: string | number; sub?: string; icon: React.ReactNode; accent?: string }) {
+function Sparkline({ data, color, height = 28, invert = false }: { data: number[]; color: string; height?: number; invert?: boolean }) {
+  if (data.length < 2) return null;
+  const filtered = data.filter(d => d > 0);
+  if (filtered.length < 2) return null;
+  const min = Math.min(...filtered);
+  const max = Math.max(...filtered);
+  const range = max - min || 1;
+  const points = filtered
+    .map((v, i) => {
+      const x = (i / (filtered.length - 1)) * 100;
+      const normalized = (v - min) / range;
+      const y = invert ? normalized * height : (1 - normalized) * height;
+      return `${x},${y}`;
+    })
+    .join(" ");
+
   return (
-    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg p-3 sm:p-4">
-      <div className="flex items-center gap-2 mb-2">
-        <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: accent ? `${accent}15` : "rgba(255,255,255,0.05)" }}>
-          <div style={{ color: accent || "rgba(255,255,255,0.4)" }}>{icon}</div>
-        </div>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-white/30">{label}</span>
+    <svg viewBox={`0 0 100 ${height}`} className="w-full" style={{ height: `${height}px` }} preserveAspectRatio="none">
+      <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function StatCardWithChart({ label, value, sub, data, color, invert }: { label: string; value: string | number; sub?: string; data: number[]; color: string; invert?: boolean }) {
+  return (
+    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg p-3 overflow-hidden">
+      <div className="text-[9px] font-bold uppercase tracking-wider text-white/25 mb-1">{label}</div>
+      <div className="text-base font-bold text-white font-mono tabular-nums">{value}</div>
+      {sub && <div className="text-[9px] text-white/20 font-mono">{sub}</div>}
+      <div className="mt-2 -mx-1">
+        <Sparkline data={data} color={color} height={24} invert={invert} />
       </div>
-      <div className="text-lg sm:text-xl font-bold text-white font-mono tabular-nums">{value}</div>
-      {sub && <div className="text-[10px] text-white/25 font-mono mt-0.5">{sub}</div>}
     </div>
   );
 }
 
-function SquadSection({ picks }: { picks: ManagerProfile["picks"] }) {
-  const starters = picks.filter(p => p.position <= 11).sort((a, b) => a.position - b.position);
-  const bench = picks.filter(p => p.position > 11).sort((a, b) => a.position - b.position);
+function PlayerCard({ p, isBench }: { p: ManagerProfile["picks"][0]; isBench?: boolean }) {
+  const pts = p.event_points * (p.multiplier || 1);
+  const ptsColor = pts >= 8 ? "#10b981" : pts >= 5 ? "#22c55e" : pts >= 2 ? "#f59e0b" : pts <= 0 ? "#ef4444" : "rgba(255,255,255,0.5)";
 
-  const posColors: Record<string, string> = { GKP: "#f59e0b", DEF: "#22c55e", MID: "#3b82f6", FWD: "#ef4444" };
-
-  const renderPlayer = (p: typeof picks[0]) => (
+  return (
     <div
-      key={p.element}
-      data-testid={`player-${p.element}`}
+      data-testid={`player-card-${p.element}`}
       className={cn(
-        "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors",
-        p.position <= 11 ? "hover:bg-white/[0.03]" : "opacity-50 hover:bg-white/[0.02]"
+        "relative bg-white/[0.05] border border-white/[0.08] rounded-lg px-3 py-2 min-w-[90px] sm:min-w-[110px] text-center transition-all hover:bg-white/[0.08] hover:border-white/[0.12]",
+        isBench && "opacity-50"
       )}
     >
-      <div className="w-1 h-6 rounded-full shrink-0" style={{ background: posColors[p.element_type] || "#666" }} />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-white/80 truncate">{p.name}</span>
-          {p.is_captain && <span className="text-[8px] font-bold bg-amber-500/20 text-amber-400 px-1 rounded">C</span>}
-          {p.is_vice_captain && <span className="text-[8px] font-bold bg-white/[0.08] text-white/40 px-1 rounded">V</span>}
-        </div>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-[9px] font-mono text-white/20">{p.team_short}</span>
-          <span className="text-[9px] font-mono text-white/20">{p.element_type}</span>
-          <span className="text-[9px] font-mono text-white/20">£{p.price.toFixed(1)}m</span>
-        </div>
+      {p.is_captain && (
+        <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center text-[8px] font-black text-black z-10">C</div>
+      )}
+      {p.is_vice_captain && (
+        <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-cyan-500/80 flex items-center justify-center text-[8px] font-black text-black z-10">V</div>
+      )}
+      <div className="text-[11px] sm:text-xs font-bold text-white/90 truncate">{p.name}</div>
+      <div className="text-[9px] text-white/30 font-mono mt-0.5">{p.team_short}</div>
+      <div className="flex items-center justify-between mt-1.5">
+        <span className="text-sm font-bold font-mono tabular-nums" style={{ color: ptsColor }}>{pts}</span>
+        <span className="text-[9px] text-white/20 font-mono">{p.minutes > 0 ? `${p.minutes}'` : ""}</span>
       </div>
-      <div className="text-right shrink-0">
-        <div className="text-xs font-mono font-bold tabular-nums text-white/70">
-          {p.event_points * (p.is_captain ? 2 : 1)}pts
-        </div>
-        <div className={cn(
-          "text-[9px] font-mono tabular-nums",
-          p.form >= 6 ? "text-emerald-400/60" : p.form <= 3 ? "text-red-400/60" : "text-white/25"
-        )}>
-          {p.form.toFixed(1)} form
-        </div>
-      </div>
+    </div>
+  );
+}
+
+function PitchSquadView({ picks, entry }: { picks: ManagerProfile["picks"]; entry: ManagerProfile["entry"] }) {
+  const starters = picks.filter(p => p.position <= 11);
+  const bench = picks.filter(p => p.position > 11).sort((a, b) => a.position - b.position);
+
+  const gkps = starters.filter(p => p.element_type === "GKP");
+  const defs = starters.filter(p => p.element_type === "DEF");
+  const mids = starters.filter(p => p.element_type === "MID");
+  const fwds = starters.filter(p => p.element_type === "FWD");
+
+  const playedCount = starters.filter(p => p.minutes > 0).length;
+  const livePoints = starters.reduce((sum, p) => sum + p.event_points * (p.multiplier || 1), 0);
+  const bonusPoints = starters.reduce((sum, p) => sum + (p.bonus || 0), 0);
+
+  const renderRow = (players: typeof picks, key: string) => (
+    <div key={key} className="flex items-center justify-center gap-2 sm:gap-3">
+      {players.map(p => <PlayerCard key={p.element} p={p} />)}
     </div>
   );
 
   return (
     <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
       <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Current Squad</span>
-        <span className="text-[9px] font-mono text-white/20">{starters.length} starters + {bench.length} bench</span>
+        <div className="flex items-center gap-2">
+          <Users className="w-3.5 h-3.5 text-white/30" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Squad View</span>
+        </div>
+        <div className="flex items-center gap-3 text-[10px] font-mono">
+          <span className="text-white/30">Played <span className="text-white/70 font-bold">{playedCount}/11</span></span>
+          <span className="text-white/30">Live <span className="text-white/70 font-bold">{livePoints}</span></span>
+          {bonusPoints > 0 && <span className="text-white/30">Bonus <span className="text-emerald-400 font-bold">+{bonusPoints}</span></span>}
+          <span className="text-white/30">Est <span className="text-white/70 font-bold">~{livePoints + bonusPoints}</span></span>
+        </div>
       </div>
-      <div className="divide-y divide-white/[0.02]">
-        {starters.map(renderPlayer)}
+
+      <div className="relative px-4 py-6 sm:py-8" style={{ background: "radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, transparent 70%)" }}>
+        <div className="absolute inset-0 flex items-center justify-center opacity-[0.03]">
+          <div className="w-32 h-32 sm:w-48 sm:h-48 rounded-full border-2 border-white" />
+        </div>
+        <div className="absolute top-1/2 left-0 right-0 border-t border-white/[0.03]" />
+
+        <div className="relative z-10 flex flex-col gap-4 sm:gap-5">
+          {renderRow(gkps, "gkp")}
+          {renderRow(defs, "def")}
+          {renderRow(mids, "mid")}
+          {renderRow(fwds, "fwd")}
+        </div>
       </div>
-      <div className="px-4 py-1.5 border-t border-white/[0.04]">
-        <span className="text-[9px] font-bold uppercase tracking-wider text-white/20">Bench</span>
+
+      <div className="px-4 py-3 border-t border-white/[0.04] flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/25">Substitutes</span>
+        <span className="text-[10px] font-mono text-white/25">Bank: £{entry.bank.toFixed(1)}m</span>
       </div>
-      <div className="divide-y divide-white/[0.02]">
-        {bench.map(renderPlayer)}
+      <div className="px-4 pb-4">
+        <div className="flex items-center justify-center gap-2 sm:gap-3">
+          {bench.map(p => <PlayerCard key={p.element} p={p} isBench />)}
+        </div>
       </div>
     </div>
   );
 }
 
-function GWChart({ history }: { history: ManagerProfile["season_history"] }) {
+function GWPointsChart({ history }: { history: ManagerProfile["season_history"] }) {
   if (history.length === 0) return null;
-
   const maxPts = Math.max(...history.map(h => h.points));
   const minPts = Math.min(...history.map(h => h.points));
   const range = maxPts - minPts || 1;
@@ -183,30 +229,24 @@ function GWChart({ history }: { history: ManagerProfile["season_history"] }) {
     <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
       <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">GW Points</span>
-        <span className="text-[9px] font-mono text-white/20">{history.length} gameweeks</span>
+        <div className="flex items-center gap-2 text-[9px] font-mono">
+          <span className="text-white/20">{history.length} GWs</span>
+          <span className="text-emerald-400/60">Best: {maxPts}</span>
+          <span className="text-red-400/60">Worst: {minPts}</span>
+        </div>
       </div>
       <div className="px-4 py-3">
-        <div className="flex items-end gap-[2px] h-24">
+        <div className="flex items-end gap-[2px] h-28">
           {history.map((gw) => {
             const height = ((gw.points - minPts) / range) * 100;
             const isGood = gw.points >= 50;
             const isBad = gw.points <= 30;
             return (
-              <div
-                key={gw.event}
-                className="flex-1 min-w-0 group relative cursor-pointer"
-                style={{ height: "100%" }}
-              >
-                <div
-                  className="absolute bottom-0 w-full rounded-t-sm transition-colors"
-                  style={{
-                    height: `${Math.max(height, 4)}%`,
-                    background: isGood ? "rgba(16,185,129,0.5)" : isBad ? "rgba(239,68,68,0.4)" : "rgba(255,255,255,0.15)",
-                  }}
-                />
+              <div key={gw.event} className="flex-1 min-w-0 group relative cursor-pointer" style={{ height: "100%" }}>
+                <div className="absolute bottom-0 w-full rounded-t-sm transition-colors" style={{ height: `${Math.max(height, 4)}%`, background: isGood ? "rgba(16,185,129,0.5)" : isBad ? "rgba(239,68,68,0.4)" : "rgba(255,255,255,0.15)" }} />
                 <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-black/90 border border-white/10 rounded px-1.5 py-1 whitespace-nowrap z-10">
                   <div className="text-[9px] font-mono text-white/80">GW{gw.event}: {gw.points}pts</div>
-                  <div className="text-[8px] font-mono text-white/30">Rank: {formatRank(gw.rank)}</div>
+                  <div className="text-[8px] font-mono text-white/30">Rank: {formatRank(gw.rank)} | Bench: {gw.points_on_bench}</div>
                 </div>
               </div>
             );
@@ -221,44 +261,168 @@ function GWChart({ history }: { history: ManagerProfile["season_history"] }) {
   );
 }
 
-function RankChart({ history }: { history: ManagerProfile["season_history"] }) {
+function OverallRankChart({ history }: { history: ManagerProfile["season_history"] }) {
   if (history.length === 0) return null;
-
   const ranks = history.map(h => h.overall_rank).filter(r => r > 0);
-  if (ranks.length === 0) return null;
-
+  if (ranks.length < 2) return null;
   const maxRank = Math.max(...ranks);
   const minRank = Math.min(...ranks);
   const range = maxRank - minRank || 1;
-
-  const points = history
-    .filter(h => h.overall_rank > 0)
-    .map((h, i, arr) => {
-      const x = (i / (arr.length - 1 || 1)) * 100;
-      const y = 100 - ((h.overall_rank - minRank) / range) * 100;
-      return `${x},${y}`;
-    })
-    .join(" ");
+  const points = history.filter(h => h.overall_rank > 0).map((h, i, arr) => {
+    const x = (i / (arr.length - 1 || 1)) * 100;
+    const y = ((h.overall_rank - minRank) / range) * 50;
+    return `${x},${y}`;
+  }).join(" ");
 
   return (
     <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
       <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Overall Rank</span>
-        <span className="text-[9px] font-mono text-emerald-400/60">{formatRank(ranks[ranks.length - 1])}</span>
+        <div className="flex items-center gap-2 text-[9px] font-mono">
+          <span className="text-emerald-400/60">Best: {formatRank(minRank)}</span>
+          <span className="text-red-400/60">Worst: {formatRank(maxRank)}</span>
+          <span className="text-white/40">Now: {formatRank(ranks[ranks.length - 1])}</span>
+        </div>
       </div>
       <div className="px-4 py-3">
-        <svg viewBox="0 0 100 50" className="w-full h-16" preserveAspectRatio="none">
-          <polyline
-            points={points}
-            fill="none"
-            stroke="rgba(99,102,241,0.6)"
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-          />
+        <svg viewBox="0 0 100 50" className="w-full h-20" preserveAspectRatio="none">
+          <polyline points={points} fill="none" stroke="rgba(99,102,241,0.6)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         </svg>
         <div className="flex justify-between mt-1">
-          <span className="text-[8px] font-mono text-white/15">Best: {formatRank(minRank)}</span>
-          <span className="text-[8px] font-mono text-white/15">Worst: {formatRank(maxRank)}</span>
+          <span className="text-[8px] font-mono text-white/15">GW1</span>
+          <span className="text-[8px] font-mono text-white/15">GW{history[history.length - 1]?.event}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TeamValueChart({ history }: { history: ManagerProfile["season_history"] }) {
+  if (history.length < 2) return null;
+  const values = history.map(h => h.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const current = values[values.length - 1];
+
+  return (
+    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Team Value</span>
+        <span className="text-[9px] font-mono text-amber-400/60">£{current.toFixed(1)}m</span>
+      </div>
+      <div className="px-4 py-3">
+        <Sparkline data={values} color="rgba(245,158,11,0.6)" height={40} />
+        <div className="flex justify-between mt-1">
+          <span className="text-[8px] font-mono text-white/15">£{min.toFixed(1)}m</span>
+          <span className="text-[8px] font-mono text-white/15">£{max.toFixed(1)}m</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BenchPointsChart({ history }: { history: ManagerProfile["season_history"] }) {
+  if (history.length < 2) return null;
+  const data = history.map(h => h.points_on_bench);
+  const total = data.reduce((a, b) => a + b, 0);
+  const max = Math.max(...data);
+
+  return (
+    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Bench Points</span>
+        <span className="text-[9px] font-mono text-amber-400/60">{total} total</span>
+      </div>
+      <div className="px-4 py-3">
+        <div className="flex items-end gap-[2px] h-10">
+          {data.map((v, i) => (
+            <div key={i} className="flex-1 min-w-0 group relative" style={{ height: "100%" }}>
+              <div className="absolute bottom-0 w-full rounded-t-sm" style={{ height: `${max > 0 ? (v / max) * 100 : 0}%`, background: v > 5 ? "rgba(245,158,11,0.5)" : "rgba(255,255,255,0.1)" }} />
+              <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-black/90 border border-white/10 rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+                <div className="text-[8px] font-mono text-white/70">GW{history[i]?.event}: {v}pts on bench</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-between mt-1">
+          <span className="text-[8px] font-mono text-white/15">GW1</span>
+          <span className="text-[8px] font-mono text-white/15">GW{history[history.length - 1]?.event}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TransferCostChart({ history }: { history: ManagerProfile["season_history"] }) {
+  if (history.length < 2) return null;
+  const data = history.map(h => h.event_transfers_cost);
+  const total = data.reduce((a, b) => a + b, 0);
+  if (total === 0) return null;
+
+  const cumulative = data.reduce<number[]>((acc, v) => {
+    acc.push((acc.length > 0 ? acc[acc.length - 1] : 0) + v);
+    return acc;
+  }, []);
+
+  return (
+    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Hit Cost (Cumulative)</span>
+        <span className="text-[9px] font-mono text-red-400/60">-{total}pts</span>
+      </div>
+      <div className="px-4 py-3">
+        <Sparkline data={cumulative.map(v => v || 0.001)} color="rgba(239,68,68,0.6)" height={40} />
+        <div className="flex justify-between mt-1">
+          <span className="text-[8px] font-mono text-white/15">GW1</span>
+          <span className="text-[8px] font-mono text-white/15">GW{history[history.length - 1]?.event}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TransfersPerGWChart({ history }: { history: ManagerProfile["season_history"] }) {
+  if (history.length < 2) return null;
+  const data = history.map(h => h.event_transfers);
+  const max = Math.max(...data);
+
+  return (
+    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Transfers / GW</span>
+        <span className="text-[9px] font-mono text-white/30">{data.reduce((a, b) => a + b, 0)} total</span>
+      </div>
+      <div className="px-4 py-3">
+        <div className="flex items-end gap-[2px] h-8">
+          {data.map((v, i) => (
+            <div key={i} className="flex-1 min-w-0 group relative" style={{ height: "100%" }}>
+              <div className="absolute bottom-0 w-full rounded-t-sm" style={{ height: `${max > 0 ? (v / max) * 100 : 0}%`, background: v > 1 ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.1)" }} />
+              <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-black/90 border border-white/10 rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+                <div className="text-[8px] font-mono text-white/70">GW{history[i]?.event}: {v} transfer{v !== 1 ? "s" : ""}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CumulativePointsChart({ history }: { history: ManagerProfile["season_history"] }) {
+  if (history.length < 2) return null;
+  const data = history.map(h => h.total_points);
+
+  return (
+    <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Cumulative Points</span>
+        <span className="text-[9px] font-mono text-indigo-400/60">{data[data.length - 1]?.toLocaleString()}</span>
+      </div>
+      <div className="px-4 py-3">
+        <Sparkline data={data} color="rgba(99,102,241,0.6)" height={40} />
+        <div className="flex justify-between mt-1">
+          <span className="text-[8px] font-mono text-white/15">GW1</span>
+          <span className="text-[8px] font-mono text-white/15">GW{history[history.length - 1]?.event}</span>
         </div>
       </div>
     </div>
@@ -272,7 +436,7 @@ export default function ManagerProfilePage() {
   const [profile, setProfile] = useState<ManagerProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"squad" | "history" | "transfers">("squad");
+  const [activeTab, setActiveTab] = useState<"squad" | "history" | "transfers" | "charts">("squad");
 
   useEffect(() => {
     if (!managerId) {
@@ -359,10 +523,35 @@ export default function ManagerProfilePage() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-            <StatCard label="Total Points" value={entry.overall_points.toLocaleString()} sub={`GW${entry.current_event}: ${entry.gw_points}pts`} icon={<Trophy className="w-3 h-3" />} accent="#6366f1" />
-            <StatCard label="Overall Rank" value={formatRank(entry.overall_rank)} sub={`GW rank: ${formatRank(entry.gw_rank)}`} icon={<TrendingUp className="w-3 h-3" />} accent="#22c55e" />
-            <StatCard label="Team Value" value={`£${entry.team_value.toFixed(1)}m`} sub={`Bank: £${entry.bank.toFixed(1)}m`} icon={<BarChart3 className="w-3 h-3" />} accent="#f59e0b" />
-            <StatCard label="Avg GW" value={analytics.avg_gw_points} sub={`Best: ${analytics.best_gw} / Worst: ${analytics.worst_gw}`} icon={<Target className="w-3 h-3" />} accent="#8b5cf6" />
+            <StatCardWithChart
+              label="Total Points"
+              value={entry.overall_points.toLocaleString()}
+              sub={`GW${entry.current_event}: ${entry.gw_points}pts`}
+              data={season_history.map(h => h.total_points)}
+              color="rgba(99,102,241,0.5)"
+            />
+            <StatCardWithChart
+              label="Overall Rank"
+              value={formatRank(entry.overall_rank)}
+              sub={`GW rank: ${formatRank(entry.gw_rank)}`}
+              data={season_history.map(h => h.overall_rank)}
+              color="rgba(34,197,94,0.5)"
+              invert
+            />
+            <StatCardWithChart
+              label="Team Value"
+              value={`£${entry.team_value.toFixed(1)}m`}
+              sub={`Bank: £${entry.bank.toFixed(1)}m`}
+              data={season_history.map(h => h.value)}
+              color="rgba(245,158,11,0.5)"
+            />
+            <StatCardWithChart
+              label="Avg GW"
+              value={analytics.avg_gw_points}
+              sub={`Best: ${analytics.best_gw} / Worst: ${analytics.worst_gw}`}
+              data={season_history.map(h => h.points)}
+              color="rgba(139,92,246,0.5)"
+            />
           </div>
 
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-6">
@@ -404,13 +593,8 @@ export default function ManagerProfilePage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-            <GWChart history={season_history} />
-            <RankChart history={season_history} />
-          </div>
-
           <div className="flex items-center gap-1 mb-4 border-b border-white/[0.04] pb-2">
-            {(["squad", "history", "transfers"] as const).map(tab => (
+            {(["squad", "charts", "history", "transfers"] as const).map(tab => (
               <button
                 key={tab}
                 data-testid={`tab-${tab}`}
@@ -425,7 +609,25 @@ export default function ManagerProfilePage() {
             ))}
           </div>
 
-          {activeTab === "squad" && <SquadSection picks={picks} />}
+          {activeTab === "squad" && <PitchSquadView picks={picks} entry={entry} />}
+
+          {activeTab === "charts" && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <GWPointsChart history={season_history} />
+                <OverallRankChart history={season_history} />
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <CumulativePointsChart history={season_history} />
+                <TeamValueChart history={season_history} />
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <BenchPointsChart history={season_history} />
+                <TransferCostChart history={season_history} />
+              </div>
+              <TransfersPerGWChart history={season_history} />
+            </div>
+          )}
 
           {activeTab === "history" && (
             <div className="bg-white/[0.03] border border-white/[0.04] rounded-lg overflow-hidden">
