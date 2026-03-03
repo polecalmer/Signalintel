@@ -143,8 +143,8 @@ function App() {
               background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)",
             }}>
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-4">
-                  <img src="/signal-logo.png" alt="Signal" className="h-20 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
+                <div className="flex items-center justify-center mb-4">
+                  <img src="/signal-logo.png" alt="Signal" className="h-32 w-auto" style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 2px rgba(255,255,255,0.3))", objectFit: "contain", margin: "-30px 0" }} />
                 </div>
                 <p className="text-sm text-white/40 font-mono">Authentication service unavailable. Please try again later.</p>
               </div>

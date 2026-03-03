@@ -92,17 +92,8 @@ export default function LandingPage() {
           maxWidth: "72rem",
           margin: "0 auto",
         }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <img src="/signal-logo.png" alt="Signal" style={{ height: "100px", width: "auto", filter: "invert(1)", objectFit: "contain" }} />
-            <span style={{
-              fontFamily: monoFont,
-              fontSize: "9px",
-              textTransform: "uppercase",
-              border: "1px solid rgba(255,255,255,0.3)",
-              padding: "2px 6px",
-              borderRadius: "6px",
-              color: "rgba(255,255,255,0.5)",
-            }}>Beta</span>
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <img src="/signal-logo.png" alt="Signal" style={{ height: "140px", width: "auto", filter: "invert(1) brightness(2) drop-shadow(0 0 1px rgba(255,255,255,0.4))", objectFit: "contain", margin: "-30px -20px" }} />
           </div>
           <button
             onClick={() => login()}
