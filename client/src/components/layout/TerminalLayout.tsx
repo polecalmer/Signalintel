@@ -133,8 +133,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
             <div className="flex items-center gap-2">
-               <img src="/signal-logo.png" alt="Signal" className="h-10 sm:h-12 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
-               <span className="font-semibold text-base sm:text-lg tracking-tight text-foreground">Signal</span>
+               <img src="/signal-logo.png" alt="Signal" className="h-14 sm:h-16 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
                <span className="text-[9px] sm:text-[10px] uppercase bg-white/[0.06] px-1.5 py-0.5 rounded-full font-mono text-foreground/40">Beta</span>
             </div>
          </div>

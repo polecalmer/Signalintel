@@ -144,8 +144,7 @@ function App() {
             }}>
               <div className="text-center">
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <img src="/signal-logo.png" alt="Signal" className="h-12 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
-                  <span className="font-medium text-lg text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
+                  <img src="/signal-logo.png" alt="Signal" className="h-20 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
                 </div>
                 <p className="text-sm text-white/40 font-mono">Authentication service unavailable. Please try again later.</p>
               </div>

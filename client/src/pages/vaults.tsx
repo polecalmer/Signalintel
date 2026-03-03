@@ -327,10 +327,10 @@ function LeagueDetailView({ league, onBack }: {
                           return (
                             <div key={team.entry} data-testid={`heatmap-row-${team.entry}`} className="hover:bg-white/[0.04] transition-colors">
                               <div className="flex items-center justify-between px-4 py-2">
-                                <Link href={`/manager/${team.entry}`} className="flex items-center gap-2 min-w-0 no-underline cursor-pointer hover:opacity-80 transition-opacity">
+                                <div className="flex items-center gap-2 min-w-0">
                                   <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 shrink-0">{team.rank}</span>
                                   <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
-                                </Link>
+                                </div>
                                 <span className="text-[10px] font-mono font-bold tabular-nums shrink-0" style={{ color: LINE_COLORS[teamIdx % LINE_COLORS.length] }}>
                                   {picks.length > 0 ? `${teamTotal}` : `${team.event_total}`} pts
                                 </span>
@@ -580,9 +580,9 @@ function LeagueDetailView({ league, onBack }: {
                         const entryChips = allChips[s.entry] || [];
                         return (
                           <div key={s.entry} data-testid={`row-chip-${s.entry}`} className="grid border-b border-white/[0.02] hover:bg-white/[0.04] transition-colors text-[11px] last:border-b-0" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
-                            <Link href={`/manager/${s.entry}`} className="flex items-center px-3 py-1.5 border-r border-white/[0.04] overflow-hidden no-underline cursor-pointer hover:opacity-80 transition-opacity">
+                            <div className="flex items-center px-3 py-1.5 border-r border-white/[0.04] overflow-hidden">
                               <span className="font-semibold text-foreground truncate">{s.entry_name}</span>
-                            </Link>
+                            </div>
                             {chipKeys.map(ck => {
                               const used = entryChips.find((c: any) => c.name === ck);
                               return (
@@ -640,7 +640,7 @@ function LeagueDetailView({ league, onBack }: {
                         <span className={cn("font-bold font-mono tabular-nums", i === 0 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
                       </div>
                       <div className="flex items-center px-3 py-1.5 border-r border-white/[0.04] overflow-hidden gap-1.5">
-                        <span className="font-semibold text-foreground text-[11px] truncate">{row.entry_name}</span>
+                        <Link href={`/manager/${row.entry}`} className="font-semibold text-foreground text-[11px] truncate no-underline hover:text-indigo-400 transition-colors cursor-pointer">{row.entry_name}</Link>
                         {rankMove > 0 && <span className="text-[8px] text-emerald-500 shrink-0">+{rankMove}</span>}
                         {rankMove < 0 && <span className="text-[8px] text-rose-500 shrink-0">{rankMove}</span>}
                         {row.active_chip && <span className="text-[8px] px-1 py-0.5 bg-amber-500/20 text-amber-500 border border-amber-500/30 rounded-lg shrink-0">{chipLabels[row.active_chip] || row.active_chip}</span>}
