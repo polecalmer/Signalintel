@@ -834,7 +834,7 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
   const teams = data?.teams || [];
 
   return (
-    <div className="bg-white/[0.02] border border-white/[0.06] overflow-hidden flex flex-col" style={{ gridRow: "1 / -1" }}>
+    <div className="bg-white/[0.02] border border-white/[0.06] overflow-hidden flex flex-col sticky top-0 self-start max-h-[calc(100vh-120px)]">
       <div className="px-3 py-2.5 border-b border-white/[0.06] flex items-center gap-2">
         <Trophy className="w-3.5 h-3.5 text-amber-400/70" />
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Standings</span>
@@ -2217,22 +2217,38 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
           </div>
         ) : categorized.length > 0 ? (
           <div className="mx-5 sm:mx-6 mt-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(320px, auto)" }}>
-              {categorized.map(({ category, markets: catMarkets }) => (
-                <RaceCategorySection
-                  key={category.id}
-                  category={category}
-                  markets={catMarkets}
-                  priceHistoryMap={priceHistoryMap}
-                  onSelectMarket={onSelectMarket}
-                  leagueColor={league.accentColor}
-                  mispricingInsight={mispricingInsights.get(category.id)}
-                />
-              ))}
-              {(leagueId === "epl" || leagueId === "seriea" || leagueId === "laliga") && (
+            {(leagueId === "epl" || leagueId === "seriea" || leagueId === "laliga") ? (
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-px">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(320px, auto)" }}>
+                  {categorized.map(({ category, markets: catMarkets }) => (
+                    <RaceCategorySection
+                      key={category.id}
+                      category={category}
+                      markets={catMarkets}
+                      priceHistoryMap={priceHistoryMap}
+                      onSelectMarket={onSelectMarket}
+                      leagueColor={league.accentColor}
+                      mispricingInsight={mispricingInsights.get(category.id)}
+                    />
+                  ))}
+                </div>
                 <LeagueStandingsTable leagueId={leagueId} />
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(320px, auto)" }}>
+                {categorized.map(({ category, markets: catMarkets }) => (
+                  <RaceCategorySection
+                    key={category.id}
+                    category={category}
+                    markets={catMarkets}
+                    priceHistoryMap={priceHistoryMap}
+                    onSelectMarket={onSelectMarket}
+                    leagueColor={league.accentColor}
+                    mispricingInsight={mispricingInsights.get(category.id)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         ) : null}
 
