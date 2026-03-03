@@ -71,6 +71,37 @@ const SOCCER_TAGS = [
   "euro 20", "world cup", "ballon d'or", "golden boot", "pfa player",
 ];
 
+const NBA_TAGS = ["nba"];
+const NBA_TITLE_KEYWORDS = [
+  "nba", "nba champion", "nba mvp", "nba finals", "nba playoff",
+  "nba most valuable", "nba rookie", "nba scoring",
+  "nba defensive", "nba all-star", "nba draft",
+];
+const NBA_TEAMS = [
+  "celtics", "lakers", "warriors", "nuggets", "bucks", "76ers", "sixers",
+  "knicks", "nets", "bulls", "cavaliers", "heat", "mavericks", "suns",
+  "clippers", "timberwolves", "thunder", "grizzlies", "pelicans",
+  "rockets", "pacers", "kings", "hawks", "raptors", "wizards",
+  "pistons", "blazers", "hornets", "magic", "spurs",
+  "trail blazers", "philadelphia 76",
+];
+
+const NFL_TAGS = ["nfl", "american football"];
+const NFL_TITLE_KEYWORDS = [
+  "nfl", "super bowl", "nfl mvp", "nfl playoff", "nfl draft",
+  "nfl champion", "nfl rushing", "nfl passing", "nfl touchdown",
+  "nfl offensive", "nfl defensive", "nfl rookie",
+  "afc champion", "nfc champion", "afc east", "afc west", "afc north", "afc south",
+  "nfc east", "nfc west", "nfc north", "nfc south",
+];
+const NFL_TEAMS = [
+  "chiefs", "eagles", "49ers", "ravens", "bills", "cowboys", "dolphins",
+  "lions", "packers", "texans", "jets", "browns", "bengals", "steelers",
+  "commanders", "giants", "bears", "vikings", "saints", "falcons",
+  "buccaneers", "panthers", "seahawks", "rams", "cardinals", "chargers",
+  "raiders", "broncos", "colts", "jaguars", "titans", "patriots",
+];
+
 const SOCCER_TITLE_KEYWORDS = [
   "premier league", "epl", "la liga", "champions league", "ucl", "uefa",
   "serie a", "bundesliga", "ligue 1", "world cup", "copa america",
@@ -103,8 +134,8 @@ function getTagLabels(tags: Array<{ label?: string } | string> | undefined): str
   return tags.map(t => (typeof t === "string" ? t : t.label || "")).filter(Boolean);
 }
 
-const NON_SOCCER_KEYWORDS = [
-  "nba", "nfl", "nhl", "mlb", "wnba", "ncaa", "college basketball",
+const NON_SPORTS_KEYWORDS = [
+  "nhl", "mlb", "wnba", "ncaa", "college basketball",
   "primary winner", "democratic primary", "republican primary",
   "presidential", "congress", "senate", "governor",
   "tweet", "truth social", "posts", "elon musk",
@@ -116,7 +147,6 @@ const NON_SOCCER_KEYWORDS = [
   "cabinet minister", "invade", "ceasefire",
   "deport", "tariff", "fed chair", "fed governor", "doge cut",
   "greenland", "nato", "iran", "ukraine election",
-  "big game champion", "super bowl", "halftime show",
   "stanley cup", "australian open", "atp", "tennis",
   "nascar", "formula 1", "f1", "ufc", "mma", "boxing",
   "cricket", "ipl champion", "t20 world cup", "icc t20",
@@ -124,11 +154,6 @@ const NON_SOCCER_KEYWORDS = [
   "esports", "e-sports", "world series southeast asia",
   "mayoral election", "mayoral", "afa president",
   "announce his retirement", "announce her retirement",
-  "knicks", "celtics", "lakers", "bulls", "nets", "76ers", "sixers",
-  "warriors", "cavaliers", "nuggets", "bucks", "pistons", "pacers",
-  "raptors", "wizards", "pelicans", "rockets", "thunder", "clippers",
-  "timberwolves", "grizzlies", "mavericks", "suns", "blazers",
-  "kings vs", "hawks vs", "hornets", "magic vs", "heat vs",
   "pallacanestro", "basquet", "chalon", "gran canaria",
   "gop", "filibuster", "nuclear option", "nuclear deal",
 ];
@@ -137,7 +162,8 @@ function isSoccerEvent(event: PolymarketEvent): boolean {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
   const titleLower = event.title.toLowerCase();
 
-  if (NON_SOCCER_KEYWORDS.some(k => titleLower.includes(k))) return false;
+  if (NON_SPORTS_KEYWORDS.some(k => titleLower.includes(k))) return false;
+  if (isNBAEvent(event) || isNFLEvent(event)) return false;
 
   const allText = [...tagLabels, titleLower].join(" ");
 
@@ -158,6 +184,32 @@ function isSoccerEvent(event: PolymarketEvent): boolean {
   return false;
 }
 
+function isNBAEvent(event: PolymarketEvent): boolean {
+  const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
+  const titleLower = event.title.toLowerCase();
+  if (NON_SPORTS_KEYWORDS.some(k => titleLower.includes(k))) return false;
+  const allText = [...tagLabels, titleLower].join(" ");
+  if (tagLabels.some(t => NBA_TAGS.includes(t))) return true;
+  if (NBA_TITLE_KEYWORDS.some(k => titleLower.includes(k))) return true;
+  if (NBA_TEAMS.some(team => titleLower.includes(team))) return true;
+  return false;
+}
+
+function isNFLEvent(event: PolymarketEvent): boolean {
+  const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
+  const titleLower = event.title.toLowerCase();
+  if (NON_SPORTS_KEYWORDS.some(k => titleLower.includes(k))) return false;
+  const allText = [...tagLabels, titleLower].join(" ");
+  if (tagLabels.some(t => NFL_TAGS.includes(t))) return true;
+  if (NFL_TITLE_KEYWORDS.some(k => titleLower.includes(k))) return true;
+  if (NFL_TEAMS.some(team => titleLower.includes(team))) return true;
+  return false;
+}
+
+function isSportsEvent(event: PolymarketEvent): boolean {
+  return isSoccerEvent(event) || isNBAEvent(event) || isNFLEvent(event);
+}
+
 const EPL_TEAMS = [
   "arsenal", "manchester united", "manchester city", "man united", "man city",
   "chelsea", "liverpool", "tottenham", "spurs", "newcastle",
@@ -171,6 +223,9 @@ function determineCategory(event: PolymarketEvent): string {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
   const titleLower = event.title.toLowerCase();
   const allText = [...tagLabels, titleLower].join(" ");
+
+  if (isNBAEvent(event)) return "nba";
+  if (isNFLEvent(event)) return "nfl";
 
   if (!isSoccerEvent(event)) return "other";
 
@@ -341,7 +396,7 @@ export async function fetchPolymarketSports(): Promise<NormalizedMarket[]> {
         for (const event of events) {
           if (seenIds.has(event.id)) continue;
           seenIds.add(event.id);
-          if (isSoccerEvent(event)) {
+          if (isSportsEvent(event)) {
             const normalized = normalizeEvent(event);
             allMarkets.push(...normalized);
             foundAny = true;
@@ -364,7 +419,7 @@ export async function fetchPolymarketSports(): Promise<NormalizedMarket[]> {
     cachedMarkets = activeMarkets;
     cacheTimestamp = now;
 
-    console.log(`[polymarket] Scanned ${seenIds.size} events, found ${activeMarkets.length} active soccer markets`);
+    console.log(`[polymarket] Scanned ${seenIds.size} events, found ${activeMarkets.length} active sports markets`);
     return activeMarkets;
   } catch (error) {
     console.error("[polymarket] Failed to fetch markets:", error);

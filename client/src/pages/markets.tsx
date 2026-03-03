@@ -104,6 +104,26 @@ const LEAGUES = [
     description: "Knockout rounds, group stage, top scorer markets.",
   },
   {
+    id: "nba",
+    name: "NBA",
+    shortName: "NBA",
+    categories: ["nba"],
+    icon: Trophy,
+    accentColor: "#C9082A",
+    tagline: "National Basketball Association",
+    description: "Championship odds, MVP race, playoff matchups.",
+  },
+  {
+    id: "nfl",
+    name: "NFL",
+    shortName: "NFL",
+    categories: ["nfl"],
+    icon: Shield,
+    accentColor: "#013369",
+    tagline: "National Football League",
+    description: "Super Bowl odds, MVP race, division winners.",
+  },
+  {
     id: "worldcup",
     name: "World Cup 2026",
     shortName: "WC",
@@ -140,6 +160,34 @@ const CLUB_COLORS: Record<string, string> = {
   "Milan": "#FB090B", "AC Milan": "#FB090B", "Celtic": "#138847", "Bologna": "#1A2F6E",
   "Mbappe": "#004170", "Mbappé": "#004170", "Kane": "#DC052D", "Haaland": "#6CABDD",
   "Salah": "#C8102E", "Lewandowski": "#A50044", "Vinicius": "#FEBE10",
+  "Celtics": "#007A33", "Boston": "#007A33", "Lakers": "#552583", "Warriors": "#1D428A",
+  "Golden State": "#1D428A", "Nuggets": "#0E2240", "Denver": "#0E2240",
+  "Bucks": "#00471B", "Milwaukee": "#00471B", "76ers": "#006BB6", "Philadelphia": "#006BB6",
+  "Knicks": "#006BB6", "New York Knicks": "#006BB6", "Nets": "#000000", "Brooklyn": "#000000",
+  "Bulls": "#CE1141", "Chicago": "#CE1141", "Cavaliers": "#860038", "Cleveland": "#860038",
+  "Heat": "#98002E", "Miami": "#98002E", "Mavericks": "#00538C", "Dallas Mavericks": "#00538C",
+  "Suns": "#1D1160", "Phoenix Suns": "#1D1160", "Clippers": "#C8102E", "LA Clippers": "#C8102E",
+  "Timberwolves": "#0C2340", "Minnesota": "#0C2340", "Thunder": "#007AC1", "Oklahoma": "#007AC1",
+  "Grizzlies": "#5D76A9", "Memphis": "#5D76A9", "Pelicans": "#0C2340",
+  "Rockets": "#CE1141", "Houston": "#CE1141", "Pacers": "#002D62", "Indiana": "#002D62",
+  "Kings": "#5A2D81", "Sacramento": "#5A2D81", "Hawks": "#E03A3E", "Atlanta": "#E03A3E",
+  "Raptors": "#CE1141", "Toronto": "#CE1141", "Magic": "#0077C0", "Orlando": "#0077C0",
+  "Spurs": "#C4CED4", "San Antonio": "#C4CED4",
+  "Chiefs": "#E31837", "Kansas City": "#E31837", "Eagles": "#004C54", "Philadelphia Eagles": "#004C54",
+  "49ers": "#AA0000", "San Francisco": "#AA0000", "Ravens": "#241773", "Baltimore": "#241773",
+  "Bills": "#00338D", "Buffalo": "#00338D", "Cowboys": "#003594", "Dallas Cowboys": "#003594",
+  "Dolphins": "#008E97", "Lions": "#0076B6", "Detroit": "#0076B6",
+  "Packers": "#203731", "Green Bay": "#203731", "Texans": "#03202F",
+  "Jets": "#125740", "Browns": "#311D00", "Bengals": "#FB4F14", "Cincinnati": "#FB4F14",
+  "Steelers": "#FFB612", "Pittsburgh": "#FFB612", "Commanders": "#5A1414", "Washington": "#5A1414",
+  "Bears": "#0B162A", "Vikings": "#4F2683", "Saints": "#D3BC8D", "New Orleans": "#D3BC8D",
+  "Falcons": "#A71930", "Buccaneers": "#D50A0A", "Tampa Bay": "#D50A0A",
+  "Panthers": "#0085CA", "Carolina": "#0085CA", "Seahawks": "#002244", "Seattle": "#002244",
+  "Rams": "#003594", "Los Angeles Rams": "#003594", "Cardinals": "#97233F", "Arizona": "#97233F",
+  "Chargers": "#0080C6", "Raiders": "#A5ACAF", "Las Vegas": "#A5ACAF",
+  "Broncos": "#FB4F14", "Colts": "#002C5F", "Indianapolis": "#002C5F",
+  "Jaguars": "#006778", "Jacksonville": "#006778", "Titans": "#0C2340", "Tennessee": "#0C2340",
+  "Patriots": "#002244", "New England": "#002244",
 };
 
 function getClubColor(name: string): string {
@@ -198,6 +246,48 @@ const UCL_RACE_CATEGORIES: RaceCategory[] = [
     title: "Top Scorer",
     description: "Champions League golden boot race",
     matchEventTitles: ["Champions League Top Scorer"],
+  },
+];
+
+const NBA_RACE_CATEGORIES: RaceCategory[] = [
+  {
+    id: "nba-champion",
+    title: "NBA Champion",
+    description: "Who wins the NBA Finals?",
+    matchEventTitles: ["NBA Champion", "NBA Finals Winner"],
+  },
+  {
+    id: "nba-mvp",
+    title: "NBA MVP",
+    description: "Most Valuable Player award race",
+    matchEventTitles: ["NBA MVP", "NBA Most Valuable"],
+  },
+  {
+    id: "nba-playoffs",
+    title: "Playoffs",
+    description: "Conference champions and playoff matchups",
+    matchEventTitles: ["NBA Playoff", "NBA Conference", "Eastern Conference", "Western Conference"],
+  },
+];
+
+const NFL_RACE_CATEGORIES: RaceCategory[] = [
+  {
+    id: "nfl-champion",
+    title: "Super Bowl",
+    description: "Who wins the Super Bowl?",
+    matchEventTitles: ["Super Bowl", "NFL Champion"],
+  },
+  {
+    id: "nfl-mvp",
+    title: "NFL MVP",
+    description: "Most Valuable Player award race",
+    matchEventTitles: ["NFL MVP", "NFL Most Valuable"],
+  },
+  {
+    id: "nfl-divisions",
+    title: "Division Winners",
+    description: "AFC and NFC division races",
+    matchEventTitles: ["AFC", "NFC", "NFL Division", "NFL Playoff"],
   },
 ];
 
@@ -1261,20 +1351,31 @@ function LeaguePortalCard({ league, marketCount, totalVolume, topMover, signalCo
       )}
       style={{ borderRadius: "1rem" }}
     >
-      <img
-        src={league.image}
-        alt={league.name}
-        className={cn(
-          "absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out",
-          isLocked ? "grayscale brightness-50" : "group-hover:scale-[1.03]"
-        )}
-      />
+      {league.image ? (
+        <img
+          src={league.image}
+          alt={league.name}
+          className={cn(
+            "absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out",
+            isLocked ? "grayscale brightness-50" : "group-hover:scale-[1.03]"
+          )}
+        />
+      ) : (
+        <div
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(ellipse at 70% 50%, ${color}18 0%, transparent 60%), linear-gradient(135deg, rgba(10,10,15,1) 0%, rgba(15,15,25,1) 50%, ${color}10 100%)`,
+          }}
+        />
+      )}
       <div
         className="absolute inset-0"
         style={{
           background: isLocked
             ? `linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.75) 50%, rgba(0,0,0,0.5) 100%)`
-            : `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`,
+            : league.image
+              ? `linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)`
+              : `linear-gradient(to right, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.1) 100%)`,
         }}
       />
       {!isLocked && (
@@ -1538,7 +1639,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     return filtered;
   }, [leagueMarkets, searchTerm, sortBy, sortDir]);
 
-  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : leagueId === "ucl" ? UCL_RACE_CATEGORIES : [];
+  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : leagueId === "ucl" ? UCL_RACE_CATEGORIES : leagueId === "nba" ? NBA_RACE_CATEGORIES : leagueId === "nfl" ? NFL_RACE_CATEGORIES : [];
   const { categorized, uncategorized } = useMemo(
     () => categorizeMarkets(leagueMarkets, raceCategories),
     [leagueMarkets, raceCategories]
