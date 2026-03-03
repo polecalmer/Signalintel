@@ -93,7 +93,7 @@ export default function LandingPage() {
           margin: "0 auto",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <img src="/signal-logo.png" alt="Signal" style={{ height: "32px", width: "auto", filter: "invert(1)", objectFit: "contain" }} />
+            <img src="/signal-logo.png" alt="Signal" style={{ height: "48px", width: "auto", filter: "invert(1)", objectFit: "contain" }} />
             <span style={{
               fontFamily: sansFont,
               fontWeight: 500,
