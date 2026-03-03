@@ -93,23 +93,7 @@ export default function LandingPage() {
           margin: "0 auto",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <div style={{
-              width: "24px",
-              height: "24px",
-              border: "1px solid rgba(255,255,255,0.8)",
-              borderRadius: "6px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}>
-              <div style={{
-                width: "16px",
-                height: "16px",
-                backgroundColor: "rgba(255,255,255,0.8)",
-                transform: "rotate(45deg)",
-                borderRadius: "3px",
-              }} />
-            </div>
+            <img src="/signal-logo.png" alt="Signal" style={{ width: "24px", height: "24px", filter: "invert(1)" }} />
             <span style={{
               fontFamily: sansFont,
               fontWeight: 500,

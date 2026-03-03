@@ -30,9 +30,7 @@ export default function AuthPage() {
 
       <div className="relative z-10 w-full max-w-md text-center">
         <div className="flex items-center justify-center gap-2 mb-6">
-          <div className="w-7 h-7 border border-white/80 flex items-center justify-center">
-            <div className="w-4 h-4 bg-white/80 transform rotate-45" />
-          </div>
+          <img src="/signal-logo.png" alt="Signal" className="w-7 h-7 invert" />
           <span className="font-medium text-2xl tracking-tight text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
         </div>
         <Loader2 className="w-6 h-6 animate-spin text-purple-400 mx-auto mb-4" />
