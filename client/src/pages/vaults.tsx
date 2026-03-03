@@ -3,6 +3,7 @@ import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import {
   Trophy,
   Users,
@@ -326,10 +327,10 @@ function LeagueDetailView({ league, onBack }: {
                           return (
                             <div key={team.entry} data-testid={`heatmap-row-${team.entry}`} className="hover:bg-white/[0.04] transition-colors">
                               <div className="flex items-center justify-between px-4 py-2">
-                                <div className="flex items-center gap-2 min-w-0">
+                                <Link href={`/manager/${team.entry}`} className="flex items-center gap-2 min-w-0 no-underline cursor-pointer hover:opacity-80 transition-opacity">
                                   <span className="text-[9px] font-mono text-muted-foreground tabular-nums w-4 shrink-0">{team.rank}</span>
                                   <span className="text-[10px] font-bold text-foreground truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{team.entry_name}</span>
-                                </div>
+                                </Link>
                                 <span className="text-[10px] font-mono font-bold tabular-nums shrink-0" style={{ color: LINE_COLORS[teamIdx % LINE_COLORS.length] }}>
                                   {picks.length > 0 ? `${teamTotal}` : `${team.event_total}`} pts
                                 </span>
@@ -579,9 +580,9 @@ function LeagueDetailView({ league, onBack }: {
                         const entryChips = allChips[s.entry] || [];
                         return (
                           <div key={s.entry} data-testid={`row-chip-${s.entry}`} className="grid border-b border-white/[0.02] hover:bg-white/[0.04] transition-colors text-[11px] last:border-b-0" style={{ gridTemplateColumns: '1fr 100px 100px 100px 100px' }}>
-                            <div className="flex items-center px-3 py-1.5 border-r border-white/[0.04] overflow-hidden">
+                            <Link href={`/manager/${s.entry}`} className="flex items-center px-3 py-1.5 border-r border-white/[0.04] overflow-hidden no-underline cursor-pointer hover:opacity-80 transition-opacity">
                               <span className="font-semibold text-foreground truncate">{s.entry_name}</span>
-                            </div>
+                            </Link>
                             {chipKeys.map(ck => {
                               const used = entryChips.find((c: any) => c.name === ck);
                               return (
