@@ -1557,6 +1557,81 @@ export async function fetchFPLTeam(teamId: number): Promise<TeamData> {
   return result;
 }
 
+export async function fetchFPLManagerProfile(teamId: number) {
+  const [teamData, historyRes, transfersRes] = await Promise.all([
+    fetchFPLTeam(teamId),
+    fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/history/`).then(r => r.ok ? r.json() : null),
+    fetchWithTimeout(`${FPL_BASE}/entry/${teamId}/transfers/`).then(r => r.ok ? r.json() : []),
+  ]);
+
+  const seasonHistory = (historyRes?.current || []).map((gw: any) => ({
+    event: gw.event,
+    points: gw.points,
+    total_points: gw.total_points,
+    rank: gw.rank,
+    overall_rank: gw.overall_rank,
+    bank: gw.bank / 10,
+    value: gw.value / 10,
+    event_transfers: gw.event_transfers,
+    event_transfers_cost: gw.event_transfers_cost,
+    points_on_bench: gw.points_on_bench,
+  }));
+
+  const pastSeasons = (historyRes?.past || []).map((s: any) => ({
+    season_name: s.season_name,
+    total_points: s.total_points,
+    rank: s.rank,
+  }));
+
+  const playersData = await fetchFPLPlayers();
+  const playerMap = new Map<number, any>();
+  for (const p of playersData.players) playerMap.set(p.id, p);
+
+  const recentTransfers = (Array.isArray(transfersRes) ? transfersRes : [])
+    .slice(0, 20)
+    .map((t: any) => ({
+      event: t.event,
+      time: t.time,
+      element_in: t.element_in,
+      element_in_name: playerMap.get(t.element_in)?.name || "Unknown",
+      element_in_cost: (t.element_in_cost || 0) / 10,
+      element_out: t.element_out,
+      element_out_name: playerMap.get(t.element_out)?.name || "Unknown",
+      element_out_cost: (t.element_out_cost || 0) / 10,
+    }));
+
+  const totalTransferCost = seasonHistory.reduce((sum: number, gw: any) => sum + (gw.event_transfers_cost || 0), 0);
+  const totalBenchPoints = seasonHistory.reduce((sum: number, gw: any) => sum + (gw.points_on_bench || 0), 0);
+  const gwPoints = seasonHistory.map((gw: any) => gw.points);
+  const avgGWPoints = gwPoints.length > 0 ? gwPoints.reduce((a: number, b: number) => a + b, 0) / gwPoints.length : 0;
+  const bestGW = gwPoints.length > 0 ? Math.max(...gwPoints) : 0;
+  const worstGW = gwPoints.length > 0 ? Math.min(...gwPoints) : 0;
+  const stdDev = gwPoints.length > 0 ? Math.sqrt(gwPoints.reduce((sum: number, p: number) => sum + (p - avgGWPoints) ** 2, 0) / gwPoints.length) : 0;
+
+  const chips = (historyRes?.chips || []).map((c: any) => ({
+    event: c.event,
+    name: c.name,
+    time: c.time,
+  }));
+
+  return {
+    ...teamData,
+    season_history: seasonHistory,
+    past_seasons: pastSeasons,
+    recent_transfers: recentTransfers,
+    chips_used: chips,
+    analytics: {
+      avg_gw_points: Math.round(avgGWPoints * 10) / 10,
+      best_gw: bestGW,
+      worst_gw: worstGW,
+      consistency: Math.round(stdDev * 10) / 10,
+      total_transfer_cost: totalTransferCost,
+      total_bench_points: totalBenchPoints,
+      total_transfers: teamData.entry.total_transfers,
+    },
+  };
+}
+
 function formatTimeAgo(date: Date, now: Date): string {
   const diff = now.getTime() - date.getTime();
   const mins = Math.floor(diff / 60000);

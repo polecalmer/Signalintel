@@ -4,6 +4,7 @@ import { Crown, BarChart3, List, Loader2, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { Link } from "wouter";
 
 const LINE_COLORS = [
   "#00d4aa", "#4a9eff", "#ff9f43", "#60a5fa", "#ff6b6b",
@@ -190,7 +191,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
             {standings.map((team: any, i: number) => {
               const winProb = lastGWProbs[team.entry_name] || 0;
               return (
-                <div key={team.entry} data-testid={`row-mini-league-${team.rank}`} className="grid items-center hover:bg-white/[0.04] transition-colors cursor-pointer rounded-lg mx-1" style={{ gridTemplateColumns: '24px 1fr 32px 40px 44px 40px' }}>
+                <Link key={team.entry} href={`/manager/${team.entry}`} data-testid={`row-mini-league-${team.rank}`} className="grid items-center hover:bg-white/[0.04] transition-colors cursor-pointer rounded-lg mx-1 no-underline" style={{ gridTemplateColumns: '24px 1fr 32px 40px 44px 40px' }}>
                   <div className="flex items-center justify-center py-1.5">
                     <span className={cn("text-[10px] font-mono font-bold tabular-nums", team.rank === 1 ? "text-foreground" : "text-muted-foreground")}>{team.rank}</span>
                   </div>
@@ -204,7 +205,7 @@ export function MiniLeague({ leagueId, leagues }: MiniLeagueProps) {
                   <div className="flex items-center justify-end px-1.5 sm:px-2 py-1.5">
                     <span className="text-[9px] font-mono font-bold tabular-nums" style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>{winProb.toFixed(1)}%</span>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </ScrollArea>

@@ -43,6 +43,7 @@ Preferred communication style: Simple, everyday language.
 -   `/vaults`: Vaults (Private betting pools)
 -   `/portfolio`: Dashboard (Portfolio overview)
 -   `/settings`: Settings (Profile management)
+-   `/manager/:id`: Manager Profile (FPL manager deep-dive from mini-league clicks)
 -   `/status`: Status (Real-time site analytics & system health)
 
 ### Technical Implementations
@@ -61,6 +62,7 @@ Preferred communication style: Simple, everyday language.
     -   **Coach Mode:** "The Gaffer" — managerial persona that reads momentum shifts, form trajectories, tactical matchups, squad dynamics, rotation risk, and the intangibles that stats alone miss. Uses same tools but interprets through a coaching lens. Emerald/green color scheme.
     -   **Hallucination firewall:** Post-validation layer to prevent unverified information.
     -   **Market Microstructure:** Includes volume and live orderbook depth analysis for `analyze_price_form_correlation` and `scan_pl_correlations`.
+-   **FPL Manager Profile:** Clickable from mini-league entries → `/manager/:id` page with full season GW history, overall/GW rank charts, current squad, recent transfers, chips used, past seasons, and computed analytics (avg/best/worst GW, consistency, bench points, hit costs). API: `/api/fpl/manager/:id`.
 -   **Markets:** Analysis-only mode; users are redirected to Polymarket for trading.
 
 ## External Dependencies

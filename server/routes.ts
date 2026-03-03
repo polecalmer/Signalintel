@@ -18,7 +18,7 @@ import {
   cancelOrderForUser,
   cancelAllOrdersForUser,
 } from "./polymarket-trading";
-import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings, fetchTeamSeasonPoints } from "./fpl";
+import { fetchFPLLeague, fetchFPLPlayers, fetchFPLIntelligence, fetchFPLTeam, fetchFPLResearch, fetchSquadImpact, fetchPLStandings, fetchTeamSeasonPoints, fetchFPLManagerProfile } from "./fpl";
 import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
 import {
@@ -892,6 +892,21 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
         return res.status(404).json({ message: "FPL team not found. Please check your Team ID." });
       }
       res.status(500).json({ message: "Failed to fetch FPL team data" });
+    }
+  });
+
+  app.get("/api/fpl/manager/:id", async (req, res) => {
+    try {
+      const teamId = parseInt(req.params.id);
+      if (isNaN(teamId) || teamId < 1) return res.status(400).json({ message: "Invalid team ID" });
+      const data = await fetchFPLManagerProfile(teamId);
+      res.json(data);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching manager profile:", error.message);
+      if (error.message.includes("not found")) {
+        return res.status(404).json({ message: "FPL manager not found." });
+      }
+      res.status(500).json({ message: "Failed to fetch manager profile" });
     }
   });
 
