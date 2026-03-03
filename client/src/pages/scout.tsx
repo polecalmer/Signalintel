@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +26,11 @@ import {
   ArrowDownRight,
   ChevronLeft,
   BarChart3,
+  FileText,
+  Users,
+  Layers,
+  PanelRightOpen,
+  PanelRightClose,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
@@ -815,6 +820,250 @@ function MessageBubble({
   );
 }
 
+interface ExtractedProposal {
+  type: "transfer" | "market" | "captain" | "chip";
+  title: string;
+  detail: string;
+  confidence?: string;
+  edge?: string;
+  yesPrice?: string;
+  noPrice?: string;
+  accentColor: string;
+}
+
+function extractProposalsFromMessages(messages: Array<{ role: string; content: string }>): ExtractedProposal[] {
+  const proposals: ExtractedProposal[] = [];
+  const seen = new Set<string>();
+
+  for (const msg of messages) {
+    if (msg.role !== "assistant") continue;
+    const content = stripThinkingMarkers(msg.content);
+    const parsed = parseIntentBlocks(content);
+
+    for (const part of parsed) {
+      if (part.type === "intent") {
+        const d = part.data;
+        const key = d.market || d.type || "";
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const isBullish = (d.type || "").toUpperCase().includes("YES") || (d.type || "").toUpperCase() === "BUY";
+        proposals.push({
+          type: "market",
+          title: d.market || "Unknown Market",
+          detail: d.reasoning || "",
+          confidence: d.confidence,
+          edge: d.edge,
+          yesPrice: d.yes_price ? `${(parseFloat(d.yes_price) * 100).toFixed(0)}¢` : undefined,
+          noPrice: d.no_price ? `${(parseFloat(d.no_price) * 100).toFixed(0)}¢` : undefined,
+          accentColor: isBullish ? "#10b981" : "#ef4444",
+        });
+      }
+    }
+  }
+
+  return proposals.slice(-8);
+}
+
+function ProposalCardPanel({ proposals, mode, messages }: { proposals: ExtractedProposal[]; mode: string; messages: Array<{ role: string; content: string }> }) {
+  const modeColor = mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1";
+  const [topPlayers, setTopPlayers] = useState<Array<{ name: string; team: string; form: number; price: number; position: string; points: number }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/fpl/players")
+      .then((r) => r.json())
+      .then((data) => {
+        const raw = Array.isArray(data) ? data : data?.elements || [];
+        const posMap: Record<number, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+        const items = raw
+          .map((p: any) => ({
+            name: p.web_name || p.second_name || "Unknown",
+            team: p.team_short_name || `T${p.team}`,
+            position: posMap[p.element_type] || "MID",
+            form: parseFloat(p.form) || 0,
+            price: (p.now_cost || 0) / 10,
+            points: p.total_points || 0,
+          }))
+          .sort((a: any, b: any) => b.form - a.form)
+          .slice(0, 10);
+        setTopPlayers(items);
+      })
+      .catch(() => setTopPlayers([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const hasProposals = proposals.length > 0;
+
+  return (
+    <div data-testid="panel-proposals" className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
+        <FileText className="w-3 h-3" style={{ color: modeColor }} />
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">
+          {hasProposals ? "Proposals" : "Top Form"}
+        </span>
+        <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: `${modeColor}15`, color: `${modeColor}aa` }}>
+          {hasProposals ? proposals.length : topPlayers.length}
+        </span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {hasProposals ? (
+          <div className="p-2 space-y-1.5">
+            {proposals.map((proposal, i) => (
+              <div
+                key={i}
+                data-testid={`proposal-card-${i}`}
+                className="group relative overflow-hidden transition-all duration-200 hover:bg-white/[0.03]"
+                style={{
+                  background: "rgba(255,255,255,0.02)",
+                  border: "1px solid rgba(255,255,255,0.04)",
+                  borderRadius: "0.5rem",
+                }}
+              >
+                <div className="absolute top-0 left-0 w-full h-[2px]" style={{ background: `linear-gradient(90deg, ${proposal.accentColor}60, transparent 70%)` }} />
+                <div className="px-3 py-2">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[8px] font-bold uppercase tracking-[0.15em]" style={{ color: `${proposal.accentColor}cc` }}>
+                      {proposal.type}
+                    </span>
+                    {proposal.confidence && (
+                      <span className={cn(
+                        "text-[7px] font-bold px-1.5 py-0.5 font-mono ml-auto",
+                        proposal.confidence.toUpperCase() === "HIGH" ? "text-emerald-400/70 bg-emerald-500/10" :
+                        proposal.confidence.toUpperCase() === "MEDIUM" ? "text-yellow-400/70 bg-yellow-500/10" :
+                        "text-red-400/70 bg-red-500/10"
+                      )}>
+                        {proposal.confidence}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10px] font-semibold text-white/80 leading-snug truncate">{proposal.title}</p>
+                  {(proposal.yesPrice || proposal.edge) && (
+                    <div className="flex items-center gap-2 mt-1">
+                      {proposal.yesPrice && (
+                        <span className="text-[9px] font-mono text-emerald-400/60">{proposal.yesPrice}</span>
+                      )}
+                      {proposal.edge && (
+                        <span className="text-[8px] font-mono text-white/30">{proposal.edge}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-4 h-4 animate-spin text-white/20" />
+          </div>
+        ) : (
+          <div className="divide-y divide-white/[0.03]">
+            {topPlayers.map((p, i) => (
+              <div key={i} className="px-3 py-2 hover:bg-white/[0.02] transition-colors flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-medium text-white/70 truncate">{p.name}</span>
+                    <span className="text-[8px] font-mono text-white/20 shrink-0">{p.team}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[8px] font-mono text-white/20">{p.position}</span>
+                    <span className="text-[8px] font-mono text-white/20">£{p.price.toFixed(1)}m</span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className={cn(
+                    "text-[10px] font-mono font-bold tabular-nums",
+                    p.form >= 7 ? "text-emerald-400/80" : p.form >= 5 ? "text-yellow-400/80" : "text-white/40"
+                  )}>
+                    {p.form.toFixed(1)}
+                  </div>
+                  <div className="text-[8px] font-mono text-white/20">{p.points}pts</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ContextMarketPanel({ mode }: { mode: string }) {
+  const modeColor = mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1";
+  const [markets, setMarkets] = useState<Array<{ id: string; question: string; yesPrice: number; volume: number }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/markets")
+      .then((r) => r.json())
+      .then((data) => {
+        const items = (data || []).slice(0, 12).map((m: any) => {
+          let yesPrice = 0;
+          if (m.outcomePrices) {
+            try {
+              const prices = typeof m.outcomePrices === "string" ? JSON.parse(m.outcomePrices) : m.outcomePrices;
+              yesPrice = parseFloat(prices[0]) || 0;
+            } catch { yesPrice = 0; }
+          } else if (m.yes_price) {
+            yesPrice = m.yes_price;
+          }
+          return {
+            id: m.id || m.condition_id || "",
+            question: m.question || m.name || "",
+            yesPrice,
+            volume: parseFloat(m.volume) || 0,
+          };
+        });
+        setMarkets(items);
+      })
+      .catch(() => setMarkets([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div data-testid="panel-market-context" className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
+        <Layers className="w-3 h-3" style={{ color: modeColor }} />
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">Markets</span>
+        <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: `${modeColor}15`, color: `${modeColor}aa` }}>
+          {markets.length}
+        </span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-4 h-4 animate-spin text-white/20" />
+          </div>
+        ) : (
+          <div className="divide-y divide-white/[0.03]">
+            {markets.map((m) => {
+              const pct = m.yesPrice > 1 ? m.yesPrice : m.yesPrice * 100;
+              const volStr = m.volume >= 1e6 ? `$${(m.volume / 1e6).toFixed(1)}M` : m.volume >= 1e3 ? `$${(m.volume / 1e3).toFixed(0)}K` : `$${m.volume}`;
+              return (
+                <div key={m.id} className="px-3 py-2 hover:bg-white/[0.02] transition-colors cursor-pointer">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] text-white/60 leading-tight flex-1 truncate">
+                      {m.question.length > 50 ? m.question.slice(0, 50) + "..." : m.question}
+                    </span>
+                    <span className={cn(
+                      "text-[10px] font-mono font-bold shrink-0 tabular-nums",
+                      pct >= 50 ? "text-emerald-400/80" : "text-red-400/80"
+                    )}>
+                      {pct.toFixed(0)}¢
+                    </span>
+                  </div>
+                  <span className="text-[8px] font-mono text-white/15">{volStr} vol</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Scout() {
   const { toast } = useToast();
   const {
@@ -838,6 +1087,9 @@ export default function Scout() {
   const [selectedAgent, setSelectedAgent] = useState<AgentConfig | null>(null);
   const [dataPanelCollapsed, setDataPanelCollapsed] = useState(false);
   const [mobileDataOpen, setMobileDataOpen] = useState(false);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+
+  const extractedProposals = useMemo(() => extractProposalsFromMessages(localMessages), [localMessages]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1128,6 +1380,14 @@ export default function Scout() {
               >
                 <BarChart3 className="w-3.5 h-3.5" />
               </button>
+              <button
+                data-testid="btn-toggle-context-panels"
+                onClick={() => setRightPanelOpen(!rightPanelOpen)}
+                className="hidden lg:flex w-6 h-6 items-center justify-center rounded-lg hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/60"
+                title={rightPanelOpen ? "Hide context panels" : "Show context panels"}
+              >
+                {rightPanelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
+              </button>
               {localMessages.length > 0 && (
                 <Button
                   data-testid="button-new-chat"
@@ -1146,6 +1406,9 @@ export default function Scout() {
             </div>
           </div>
 
+          <div className="flex-1 flex overflow-hidden">
+
+          <div className="flex-1 flex flex-col min-w-0">
           <div
             className="flex-1 overflow-y-auto p-3 sm:p-4"
             style={{ background: mode === "moneyball"
@@ -1346,6 +1609,19 @@ export default function Scout() {
             <div className="text-[9px] text-center text-muted-foreground mt-1.5">
               Upload screenshots or paste images to discuss transfers.
             </div>
+          </div>
+          </div>
+
+          {rightPanelOpen && (
+            <div className="hidden lg:flex flex-col w-[320px] border-l border-white/[0.04] shrink-0" data-testid="context-panels">
+              <div className="flex-1 border-b border-white/[0.04] overflow-hidden">
+                <ProposalCardPanel proposals={extractedProposals} mode={mode} messages={localMessages} />
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <ContextMarketPanel mode={mode} />
+              </div>
+            </div>
+          )}
           </div>
         </div>
       </div>
