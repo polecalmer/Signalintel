@@ -521,158 +521,208 @@ function MispricingBanner({ insight, categoryId }: {
   );
 }
 
-interface DrawMatchup {
-  team1: string;
-  team2: string;
-  team1Short: string;
-  team2Short: string;
-  team1Color: string;
-  team2Color: string;
-  marketId?: string;
-  round: string;
+const UCL_BRACKET_LEFT = [
+  { team1: "PSG", team2: "Chelsea" },
+  { team1: "Galatasaray", team2: "Liverpool" },
+  { team1: "Real Madrid", team2: "Man City" },
+  { team1: "Atalanta", team2: "Bayern" },
+];
+
+const UCL_BRACKET_RIGHT = [
+  { team1: "Newcastle", team2: "Barcelona" },
+  { team1: "Atlético", team2: "Tottenham" },
+  { team1: "Bodø/Glimt", team2: "Sporting" },
+  { team1: "Leverkusen", team2: "Arsenal" },
+];
+
+function BracketTeamSlot({ name, side, onClick }: { name: string; side: "left" | "right"; onClick?: () => void }) {
+  const color = getClubColor(name);
+  return (
+    <div
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-1.5 px-2 py-[5px] transition-all duration-200 cursor-pointer hover:bg-white/[0.05]",
+        side === "left" ? "border-l-2 rounded-l-sm" : "border-r-2 rounded-r-sm flex-row-reverse"
+      )}
+      style={{
+        borderColor: color,
+        background: `linear-gradient(${side === "left" ? "to right" : "to left"}, ${color}10, transparent)`,
+      }}
+    >
+      <div className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: color }} />
+      <span className="text-[9px] font-semibold text-white/80 truncate whitespace-nowrap">{name}</span>
+    </div>
+  );
 }
 
-function shortenTeamName(name: string): string {
-  const shortNames: Record<string, string> = {
-    "Manchester City": "Man City", "Manchester United": "Man United",
-    "FC Bayern München": "Bayern", "FC Barcelona": "Barcelona",
-    "Real Madrid CF": "Real Madrid", "Atlético Madrid": "Atlético",
-    "Liverpool FC": "Liverpool", "Chelsea FC": "Chelsea",
-    "Arsenal FC": "Arsenal", "Newcastle United FC": "Newcastle",
-    "Paris Saint-Germain": "PSG", "Borussia Dortmund": "Dortmund",
-    "AC Milan": "Milan", "Inter Milan": "Inter",
-    "Juventus FC": "Juventus", "SSC Napoli": "Napoli",
-    "Atalanta BC": "Atalanta", "Sporting CP": "Sporting",
-    "Galatasaray SK": "Galatasaray", "FK Bodø/Glimt": "Bodø/Glimt",
-    "Manchester City FC": "Man City", "Newcastle United": "Newcastle",
-  };
-  for (const [long, short] of Object.entries(shortNames)) {
-    if (name.includes(long)) return short;
-  }
-  return name.replace(/\s*(FC|CF|SK|BC|CP|SC|SL|FK|AS|SS|AC|AFC|SSC)\s*/g, " ").trim();
-}
-
-function extractDrawMatchups(markets: any[]): DrawMatchup[] {
-  const matchups: DrawMatchup[] = [];
-  const seen = new Set<string>();
-
-  for (const m of markets) {
-    const eventTitle = m.event_title || "";
-    const vsMatch = eventTitle.match(/(.+?)\s+vs\.?\s+(.+)/i);
-    if (!vsMatch) continue;
-
-    const team1Raw = vsMatch[1].trim();
-    const team2Raw = vsMatch[2].trim();
-    const key = [team1Raw, team2Raw].sort().join("|");
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    const team1Short = shortenTeamName(team1Raw);
-    const team2Short = shortenTeamName(team2Raw);
-
-    matchups.push({
-      team1: team1Raw,
-      team2: team2Raw,
-      team1Short,
-      team2Short,
-      team1Color: getClubColor(team1Short),
-      team2Color: getClubColor(team2Short),
-      marketId: m.id,
-      round: "R16",
-    });
-  }
-
-  return matchups;
+function BracketConnector({ side, matchCount }: { side: "left" | "right"; matchCount: number }) {
+  return (
+    <div className="flex flex-col justify-around h-full py-2">
+      {Array.from({ length: matchCount / 2 }).map((_, i) => (
+        <div key={i} className={cn("flex items-center", side === "left" ? "justify-end" : "justify-start")}>
+          <div
+            className="w-3 border-t border-b border-white/[0.08]"
+            style={{
+              height: "40px",
+              [side === "left" ? "borderRight" : "borderLeft"]: "1px solid rgba(255,255,255,0.08)",
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function UCLDrawBracket({ markets, onSelectMarket }: { markets: any[]; onSelectMarket: (id: string) => void }) {
-  const matchups = useMemo(() => extractDrawMatchups(markets), [markets]);
+  const marketLookup = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of markets) {
+      const et = (m.event_title || "").toLowerCase();
+      const vsMatch = et.match(/(.+?)\s+vs\.?\s+(.+)/i);
+      if (vsMatch) {
+        const t1 = vsMatch[1].trim();
+        const t2 = vsMatch[2].trim();
+        map.set(`${t1}|${t2}`, m.id);
+        map.set(`${t2}|${t1}`, m.id);
+      }
+    }
+    return map;
+  }, [markets]);
 
-  if (matchups.length === 0) return null;
+  const findMarket = useCallback((team1: string, team2: string) => {
+    for (const [key, id] of marketLookup.entries()) {
+      const lower = key.toLowerCase();
+      if (
+        (lower.includes(team1.toLowerCase()) && lower.includes(team2.toLowerCase()))
+      ) return id;
+    }
+    return undefined;
+  }, [marketLookup]);
 
   return (
-    <div data-testid="section-ucl-draw" className="bg-background flex flex-col">
-      <div className="flex items-center gap-2 min-w-0 px-4 py-3">
+    <div data-testid="section-ucl-draw" className="bg-background flex flex-col min-h-[520px]">
+      <div className="flex items-center gap-2 min-w-0 px-4 py-3 border-b border-white/[0.04]">
         <Globe className="w-3.5 h-3.5 shrink-0 text-blue-400/70" />
-        <h3 className="text-[11px] font-bold text-white/80">UCL Draw Map</h3>
-        <span className="text-[9px] text-white/20">{matchups.length} ties</span>
+        <h3 className="text-[11px] font-bold text-white/80">Road to Budapest 2026</h3>
         <div className="ml-auto flex items-center gap-1">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[8px] text-white/25">Live</span>
+          <span className="text-[8px] text-white/25">Live Draw</span>
         </div>
       </div>
 
-      <div className="px-3 pb-3 flex-1 flex flex-col gap-1.5">
-        <div className="text-[8px] text-white/20 mb-1 px-1 flex items-center justify-between">
-          <span>Knockout Round</span>
-          <span className="font-mono">2025/26</span>
-        </div>
+      <div className="flex-1 flex items-stretch px-2 py-3 overflow-x-auto">
+        <div className="flex items-stretch w-full min-w-[600px]">
 
-        {matchups.map((matchup, idx) => (
-          <div
-            key={idx}
-            data-testid={`draw-matchup-${idx}`}
-            onClick={() => matchup.marketId && onSelectMarket(matchup.marketId)}
-            className="group cursor-pointer relative overflow-hidden transition-all duration-200 hover:bg-white/[0.03]"
-            style={{ borderRadius: "0.5rem" }}
-          >
-            <div className="flex items-stretch">
-              <div className="flex-1 flex items-center gap-2 px-2.5 py-2 min-w-0">
-                <div className="w-1 h-6 rounded-full shrink-0" style={{ background: matchup.team1Color }} />
-                <span className="text-[10px] font-medium text-white/70 truncate group-hover:text-white/90 transition-colors">
-                  {matchup.team1Short}
-                </span>
-              </div>
-
-              <div className="flex items-center px-1.5 shrink-0">
-                <span className="text-[8px] font-bold text-white/15 uppercase tracking-wider">vs</span>
-              </div>
-
-              <div className="flex-1 flex items-center gap-2 px-2.5 py-2 min-w-0 justify-end">
-                <span className="text-[10px] font-medium text-white/70 truncate group-hover:text-white/90 transition-colors text-right">
-                  {matchup.team2Short}
-                </span>
-                <div className="w-1 h-6 rounded-full shrink-0" style={{ background: matchup.team2Color }} />
-              </div>
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "22%" }}>
+            <div className="px-1 mb-1">
+              <span className="text-[7px] font-bold uppercase tracking-[0.15em] text-blue-400/50">Round of 16</span>
             </div>
-
-            <div
-              className="absolute bottom-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity"
-              style={{
-                background: `linear-gradient(to right, ${matchup.team1Color}60, transparent 30%, transparent 70%, ${matchup.team2Color}60)`,
-              }}
-            />
+            {UCL_BRACKET_LEFT.map((tie, i) => (
+              <div key={i} className="flex flex-col gap-[2px] mb-2">
+                <BracketTeamSlot name={tie.team1} side="left" onClick={() => { const id = findMarket(tie.team1, tie.team2); if (id) onSelectMarket(id); }} />
+                <BracketTeamSlot name={tie.team2} side="left" onClick={() => { const id = findMarket(tie.team1, tie.team2); if (id) onSelectMarket(id); }} />
+              </div>
+            ))}
           </div>
-        ))}
 
-        {matchups.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-white/[0.04]">
-            <div className="flex items-center justify-center gap-4 px-2">
-              {[
-                { label: "R16", active: true },
-                { label: "QF", active: false },
-                { label: "SF", active: false },
-                { label: "F", active: false },
-              ].map((stage) => (
-                <div key={stage.label} className="flex flex-col items-center gap-1">
-                  <div
-                    className={cn(
-                      "w-6 h-6 rounded-full flex items-center justify-center text-[7px] font-bold",
-                      stage.active
-                        ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                        : "bg-white/[0.03] text-white/15 border border-white/[0.04]"
-                    )}
-                  >
-                    {stage.label}
-                  </div>
-                  {stage.active && (
-                    <div className="w-0.5 h-0.5 rounded-full bg-blue-400" />
-                  )}
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "6%" }}>
+            {[0, 1].map((i) => (
+              <div key={i} className="flex items-center justify-end h-[72px]">
+                <svg width="100%" height="72" viewBox="0 0 30 72" preserveAspectRatio="none" className="overflow-visible">
+                  <path d="M0,12 L15,12 L15,60 L0,60" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                  <path d="M15,36 L30,36" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                </svg>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "12%" }}>
+            {[0, 1].map((i) => (
+              <div key={i} className="flex items-center justify-center">
+                <div className="px-2 py-1 rounded border border-white/[0.06] bg-white/[0.02]">
+                  <span className="text-[8px] font-bold text-white/25 uppercase tracking-wider">QF</span>
                 </div>
-              ))}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "4%" }}>
+            <div className="flex items-center justify-end h-full">
+              <svg width="100%" height="120" viewBox="0 0 20 120" preserveAspectRatio="none" className="overflow-visible">
+                <path d="M0,30 L10,30 L10,90 L0,90" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                <path d="M10,60 L20,60" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+              </svg>
             </div>
           </div>
-        )}
+
+          <div className="flex flex-col justify-center items-center flex-shrink-0" style={{ width: "6%" }}>
+            <div className="px-1.5 py-1 rounded border border-white/[0.06] bg-white/[0.02]">
+              <span className="text-[8px] font-bold text-white/25 uppercase tracking-wider">SF</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center items-center flex-shrink-0" style={{ width: "8%" }}>
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-b from-blue-500/20 to-blue-600/10 border border-blue-500/20 flex items-center justify-center">
+                <Trophy className="w-4 h-4 text-blue-400/70" />
+              </div>
+              <span className="text-[7px] font-bold text-blue-400/50 uppercase tracking-[0.1em]">Final</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center items-center flex-shrink-0" style={{ width: "6%" }}>
+            <div className="px-1.5 py-1 rounded border border-white/[0.06] bg-white/[0.02]">
+              <span className="text-[8px] font-bold text-white/25 uppercase tracking-wider">SF</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "4%" }}>
+            <div className="flex items-center justify-start h-full">
+              <svg width="100%" height="120" viewBox="0 0 20 120" preserveAspectRatio="none" className="overflow-visible">
+                <path d="M20,30 L10,30 L10,90 L20,90" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                <path d="M10,60 L0,60" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "12%" }}>
+            {[0, 1].map((i) => (
+              <div key={i} className="flex items-center justify-center">
+                <div className="px-2 py-1 rounded border border-white/[0.06] bg-white/[0.02]">
+                  <span className="text-[8px] font-bold text-white/25 uppercase tracking-wider">QF</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "6%" }}>
+            {[0, 1].map((i) => (
+              <div key={i} className="flex items-center justify-start h-[72px]">
+                <svg width="100%" height="72" viewBox="0 0 30 72" preserveAspectRatio="none" className="overflow-visible">
+                  <path d="M30,12 L15,12 L15,60 L30,60" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                  <path d="M15,36 L0,36" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                </svg>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col justify-around flex-shrink-0" style={{ width: "22%" }}>
+            <div className="px-1 mb-1 text-right">
+              <span className="text-[7px] font-bold uppercase tracking-[0.15em] text-blue-400/50">Round of 16</span>
+            </div>
+            {UCL_BRACKET_RIGHT.map((tie, i) => (
+              <div key={i} className="flex flex-col gap-[2px] mb-2">
+                <BracketTeamSlot name={tie.team1} side="right" onClick={() => { const id = findMarket(tie.team1, tie.team2); if (id) onSelectMarket(id); }} />
+                <BracketTeamSlot name={tie.team2} side="right" onClick={() => { const id = findMarket(tie.team1, tie.team2); if (id) onSelectMarket(id); }} />
+              </div>
+            ))}
+          </div>
+
+        </div>
+      </div>
+
+      <div className="px-4 py-2 border-t border-white/[0.04] flex items-center justify-center">
+        <span className="text-[8px] text-white/20 uppercase tracking-wider">Teams play 2nd leg at home</span>
       </div>
     </div>
   );
