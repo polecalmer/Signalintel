@@ -10,6 +10,7 @@ import {
   TrendingUp,
   BarChart3,
   Brain,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -102,80 +103,108 @@ export function AgentSelector({ onSelectAgent }: { onSelectAgent: (agent: AgentC
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+        <div className="flex flex-col gap-4 sm:gap-5">
           {AGENTS.map((agent) => (
-            <button
+            <div
               key={agent.id}
               data-testid={`agent-card-${agent.id}`}
-              disabled={!agent.available}
-              onClick={() => agent.available && onSelectAgent(agent)}
+              onClick={agent.available ? () => onSelectAgent(agent) : undefined}
+              role={agent.available ? "button" : undefined}
+              tabIndex={agent.available ? 0 : undefined}
+              onKeyDown={agent.available ? (e) => { if (e.key === 'Enter') onSelectAgent(agent); } : undefined}
               className={cn(
-                "text-left p-5 sm:p-6 transition-all duration-300 group relative overflow-hidden",
-                agent.available
-                  ? "cursor-pointer hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50 active:scale-[0.99]"
-                  : "cursor-not-allowed opacity-50"
+                "group relative w-full overflow-hidden transition-all duration-500 aspect-[2.5/1] sm:aspect-[4/1]",
+                agent.available ? "cursor-pointer" : "cursor-default"
               )}
-              style={{
-                background: agent.gradient,
-                borderRadius: "1rem",
-                border: `1px solid ${agent.accentColor}20`,
-              }}
+              style={{ borderRadius: "1rem" }}
             >
-              <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                style={{ background: `radial-gradient(ellipse at 30% 20%, ${agent.accentGlow} 0%, transparent 60%)` }}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `radial-gradient(ellipse at 70% 50%, ${agent.accentColor}18 0%, transparent 60%), ${agent.gradient}`,
+                }}
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: agent.available
+                    ? `linear-gradient(to right, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.1) 100%)`
+                    : `linear-gradient(to right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,0.5) 100%)`,
+                }}
               />
 
-              <div className="relative z-10">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-11 h-11 flex items-center justify-center rounded-xl"
-                    style={{
-                      background: `${agent.accentColor}15`,
-                      border: `1px solid ${agent.accentColor}25`,
-                      color: agent.accentColor,
-                    }}
-                  >
-                    {agent.icon}
+              <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                style={{ background: `radial-gradient(ellipse at 30% 30%, ${agent.accentGlow} 0%, transparent 60%)` }}
+              />
+
+              {agent.available && (
+                <div
+                  className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
+                  style={{ background: `linear-gradient(to right, ${agent.accentColor}, ${agent.accentColor}60, transparent)` }}
+                />
+              )}
+
+              <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 flex items-center justify-center rounded-xl shrink-0"
+                      style={{
+                        background: `${agent.accentColor}15`,
+                        border: `1px solid ${agent.accentColor}25`,
+                        color: agent.accentColor,
+                      }}
+                    >
+                      {agent.icon}
+                    </div>
+                    <div>
+                      <h2 className={cn("text-lg sm:text-xl font-bold leading-tight", agent.available ? "text-white" : "text-white/50")} data-testid={`text-agent-name-${agent.id}`}>
+                        {agent.name}
+                      </h2>
+                      <p className={cn("text-[10px] mt-0.5", agent.available ? "text-white/40" : "text-white/25")}>{agent.sport}</p>
+                    </div>
                   </div>
-                  {!agent.available ? (
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.03]">
+                  {!agent.available && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.06] bg-white/[0.03] shrink-0">
                       <Lock className="w-2.5 h-2.5 text-white/25" />
                       <span className="text-[9px] font-bold uppercase tracking-wider text-white/25">Coming Soon</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <span className="text-[10px] font-medium" style={{ color: agent.accentColor }}>Open</span>
-                      <ArrowRight className="w-3.5 h-3.5" style={{ color: agent.accentColor }} />
                     </div>
                   )}
                 </div>
 
-                <div className="mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25">{agent.sport}</span>
-                </div>
-                <h3 className="text-base font-bold text-white mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                  {agent.name}
-                </h3>
-                <p className="text-[11px] text-white/35 leading-relaxed mb-4" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                  {agent.description}
-                </p>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {agent.capabilities.map((cap) => (
+                <div className="flex items-end justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <p className={cn("text-[11px] leading-relaxed mb-2 max-w-lg", agent.available ? "text-white/35" : "text-white/20")} style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                      {agent.description}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {agent.capabilities.map((cap) => (
+                        <span
+                          key={cap}
+                          className="text-[9px] font-mono font-medium px-2 py-0.5 rounded-md"
+                          style={{
+                            background: `${agent.accentColor}08`,
+                            border: `1px solid ${agent.accentColor}15`,
+                            color: agent.available ? `${agent.accentColor}90` : `${agent.accentColor}50`,
+                          }}
+                        >
+                          {cap}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  {agent.available && (
                     <span
-                      key={cap}
-                      className="text-[9px] font-mono font-medium px-2 py-1 rounded-md"
-                      style={{
-                        background: `${agent.accentColor}08`,
-                        border: `1px solid ${agent.accentColor}15`,
-                        color: `${agent.accentColor}90`,
-                      }}
+                      className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2"
+                      style={{ color: agent.accentColor }}
+                      data-testid={`button-enter-agent-${agent.id}`}
                     >
-                      {cap}
+                      Enter
+                      <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
-                  ))}
+                  )}
                 </div>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       </div>
