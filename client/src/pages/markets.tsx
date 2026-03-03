@@ -124,6 +124,26 @@ const LEAGUES = [
     description: "Super Bowl odds, MVP race, division winners.",
   },
   {
+    id: "seriea",
+    name: "Serie A",
+    shortName: "SA",
+    categories: ["seriea"],
+    icon: Shield,
+    accentColor: "#1e6f30",
+    tagline: "Italian top flight — Fantacalcio",
+    description: "Scudetto race, top scorer, relegation battles.",
+  },
+  {
+    id: "laliga",
+    name: "La Liga",
+    shortName: "LL",
+    categories: ["laliga"],
+    icon: Crown,
+    accentColor: "#ee8707",
+    tagline: "Spanish top flight — La Liga Fantasy",
+    description: "Title race, Pichichi, European spots, relegation.",
+  },
+  {
     id: "worldcup",
     name: "World Cup 2026",
     shortName: "WC",
@@ -153,11 +173,25 @@ const CLUB_COLORS: Record<string, string> = {
   "Southampton": "#D71920",
   "Real Madrid": "#FEBE10", "Barcelona": "#A50044", "Bayern": "#DC052D",
   "Paris": "#004170", "PSG": "#004170", "Inter": "#0068A8", "Internazionale": "#0068A8",
-  "Juventus": "#A0A0A0", "Atletico": "#CB3524", "Dortmund": "#FDE100", "Borussia": "#FDE100",
+  "Juventus": "#A0A0A0", "Atletico": "#CB3524", "Atlético": "#CB3524",
+  "Dortmund": "#FDE100", "Borussia": "#FDE100",
   "Benfica": "#FF0000", "Monaco": "#E2001A", "Club Brugge": "#0053A0",
   "Galatasaray": "#FF0000", "Atalanta": "#1E71B8", "Leverkusen": "#E32221", "Bayer": "#E32221",
   "Sporting": "#009F4D", "Feyenoord": "#ED1C24", "Lille": "#E2001A", "Stuttgart": "#E32219",
   "Milan": "#FB090B", "AC Milan": "#FB090B", "Celtic": "#138847", "Bologna": "#1A2F6E",
+  "Napoli": "#12A0D7", "Roma": "#8E1F2F", "AS Roma": "#8E1F2F",
+  "Lazio": "#87D8F7", "Fiorentina": "#482E92", "Torino": "#8B0000",
+  "Udinese": "#000000", "Genoa": "#A5192E", "Cagliari": "#A5192E",
+  "Empoli": "#005BA6", "Verona": "#FFDD00", "Hellas Verona": "#003DA5",
+  "Monza": "#E42517", "Lecce": "#FDD835", "Parma": "#FEDD00",
+  "Como": "#003DA5", "Venezia": "#FF6600",
+  "Villarreal": "#FFCD00", "Real Sociedad": "#0069A5", "Real Betis": "#00954C",
+  "Athletic Club": "#EE2523", "Athletic Bilbao": "#EE2523",
+  "Sevilla": "#D5093D", "Valencia": "#EE3524", "Celta Vigo": "#8AC3EE",
+  "Osasuna": "#D91A21", "Mallorca": "#E20613", "Getafe": "#004FA3",
+  "Rayo Vallecano": "#E53027", "Las Palmas": "#FFE400", "Alavés": "#003DA5",
+  "Girona": "#CD2534", "Espanyol": "#007FC8", "Valladolid": "#6A0DAD",
+  "Leganés": "#00529F", "Real Oviedo": "#004B9C",
   "Mbappe": "#004170", "Mbappé": "#004170", "Kane": "#DC052D", "Haaland": "#6CABDD",
   "Salah": "#C8102E", "Lewandowski": "#A50044", "Vinicius": "#FEBE10",
   "Celtics": "#007A33", "Boston": "#007A33", "Lakers": "#552583", "Warriors": "#1D428A",
@@ -288,6 +322,60 @@ const NFL_RACE_CATEGORIES: RaceCategory[] = [
     title: "Division Winners",
     description: "AFC and NFC division races",
     matchEventTitles: ["AFC", "NFC", "NFL Division", "NFL Playoff"],
+  },
+];
+
+const SERIEA_RACE_CATEGORIES: RaceCategory[] = [
+  {
+    id: "seriea-scudetto",
+    title: "Scudetto",
+    description: "Who wins Serie A?",
+    matchEventTitles: ["Serie A League Winner"],
+  },
+  {
+    id: "seriea-top4",
+    title: "Top 4 Race",
+    description: "Champions League qualification",
+    matchEventTitles: ["Serie A - Top 4 Finish"],
+  },
+  {
+    id: "seriea-capocannoniere",
+    title: "Capocannoniere",
+    description: "Serie A top scorer race",
+    matchEventTitles: ["Serie A - Top Goalscorer"],
+  },
+  {
+    id: "seriea-relegation",
+    title: "Retrocessione",
+    description: "Who goes down to Serie B?",
+    matchEventTitles: ["Serie A - Which Clubs Get Relegated"],
+  },
+];
+
+const LALIGA_RACE_CATEGORIES: RaceCategory[] = [
+  {
+    id: "laliga-title",
+    title: "La Liga Title",
+    description: "Who wins La Liga?",
+    matchEventTitles: ["La Liga Winner"],
+  },
+  {
+    id: "laliga-top4",
+    title: "Top 4 Race",
+    description: "Champions League qualification",
+    matchEventTitles: ["La Liga - Top 4 Finish"],
+  },
+  {
+    id: "laliga-pichichi",
+    title: "Pichichi",
+    description: "La Liga top scorer race",
+    matchEventTitles: ["La Liga - Top Goalscorer"],
+  },
+  {
+    id: "laliga-relegation",
+    title: "Descenso",
+    description: "Who drops to Segunda División?",
+    matchEventTitles: ["La Liga - Which Clubs Get Relegated"],
   },
 ];
 
@@ -1846,7 +1934,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     return filtered;
   }, [leagueMarkets, searchTerm, sortBy, sortDir]);
 
-  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : leagueId === "ucl" ? UCL_RACE_CATEGORIES : leagueId === "nba" ? NBA_RACE_CATEGORIES : leagueId === "nfl" ? NFL_RACE_CATEGORIES : [];
+  const raceCategories = leagueId === "epl" ? EPL_RACE_CATEGORIES : leagueId === "ucl" ? UCL_RACE_CATEGORIES : leagueId === "nba" ? NBA_RACE_CATEGORIES : leagueId === "nfl" ? NFL_RACE_CATEGORIES : leagueId === "seriea" ? SERIEA_RACE_CATEGORIES : leagueId === "laliga" ? LALIGA_RACE_CATEGORIES : [];
   const { categorized, uncategorized } = useMemo(
     () => categorizeMarkets(leagueMarkets, raceCategories),
     [leagueMarkets, raceCategories]

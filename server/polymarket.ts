@@ -116,10 +116,16 @@ const SOCCER_TEAMS = [
   "crystal palace", "everton", "nottingham forest", "bournemouth",
   "wolves", "wolverhampton", "leicester", "ipswich", "southampton",
   "burnley", "luton", "sheffield", "wrexham",
-  "real madrid", "barcelona", "atletico madrid", "athletic bilbao",
-  "real sociedad", "villarreal", "sevilla", "betis", "valencia",
+  "real madrid", "barcelona", "atletico madrid", "atletico de madrid", "athletic bilbao", "athletic club",
+  "real sociedad", "villarreal", "sevilla", "betis", "real betis", "valencia",
+  "celta vigo", "osasuna", "mallorca", "getafe", "rayo vallecano",
+  "las palmas", "alaves", "girona", "espanyol", "valladolid",
+  "leganes", "real oviedo", "cadiz", "almeria", "granada",
   "bayern munich", "borussia dortmund", "bayer leverkusen", "rb leipzig",
-  "juventus", "inter milan", "ac milan", "napoli", "roma", "lazio", "atalanta",
+  "juventus", "inter milan", "internazionale", "ac milan", "napoli", "roma", "as roma", "lazio", "atalanta",
+  "fiorentina", "bologna", "torino", "udinese", "genoa", "cagliari",
+  "empoli", "hellas verona", "monza", "lecce", "parma", "como 1907",
+  "venezia fc", "salernitana", "sassuolo", "frosinone",
   "psg", "paris saint-germain", "marseille", "lyon", "monaco", "lille",
   "benfica", "porto", "sporting cp", "ajax", "feyenoord", "psv",
   "celtic", "rangers",
@@ -219,6 +225,21 @@ const EPL_TEAMS = [
   "burnley", "luton", "sheffield", "wrexham",
 ];
 
+const SERIEA_TEAMS = [
+  "inter", "internazionale", "ac milan", "juventus", "napoli", "roma", "as roma", "lazio",
+  "atalanta", "fiorentina", "bologna", "torino", "udinese", "genoa",
+  "cagliari", "empoli", "hellas verona", "monza", "lecce", "parma", "como 1907",
+  "venezia fc", "salernitana", "sassuolo", "frosinone",
+];
+
+const LALIGA_TEAMS = [
+  "real madrid", "barcelona", "atletico madrid", "atletico de madrid", "athletic club",
+  "real sociedad", "real betis", "villarreal", "sevilla", "valencia",
+  "celta vigo", "osasuna", "mallorca", "getafe", "rayo vallecano",
+  "las palmas", "alaves", "girona", "espanyol", "valladolid",
+  "leganes", "real oviedo", "cadiz", "almeria", "granada",
+];
+
 function determineCategory(event: PolymarketEvent): string {
   const tagLabels = getTagLabels(event.tags).map(t => t.toLowerCase());
   const titleLower = event.title.toLowerCase();
@@ -246,6 +267,18 @@ function determineCategory(event: PolymarketEvent): string {
   if (eplTeamCount >= 2) return "epl";
   if (eplTeamCount === 1 && (titleLower.includes(" vs ") || titleLower.includes(" v "))) {
     if (tagLabels.some(t => t === "soccer" || t === "epl" || t === "premier league")) return "epl";
+  }
+
+  const serieaTeamCount = SERIEA_TEAMS.filter(team => titleLower.includes(team)).length;
+  if (serieaTeamCount >= 2) return "seriea";
+  if (serieaTeamCount === 1 && (titleLower.includes(" vs ") || titleLower.includes(" v "))) {
+    if (tagLabels.some(t => t === "soccer" || t === "serie a")) return "seriea";
+  }
+
+  const laligaTeamCount = LALIGA_TEAMS.filter(team => titleLower.includes(team)).length;
+  if (laligaTeamCount >= 2) return "laliga";
+  if (laligaTeamCount === 1 && (titleLower.includes(" vs ") || titleLower.includes(" v "))) {
+    if (tagLabels.some(t => t === "soccer" || t === "la liga")) return "laliga";
   }
 
   return "other";

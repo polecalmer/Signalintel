@@ -63,7 +63,7 @@ Preferred communication style: Simple, everyday language.
     -   **Hallucination firewall:** Post-validation layer to prevent unverified information.
     -   **Market Microstructure:** Includes volume and live orderbook depth analysis for `analyze_price_form_correlation` and `scan_pl_correlations`.
 -   **FPL Manager Profile:** Clickable from mini-league entries → `/manager/:id` page with full season GW history, overall/GW rank charts, current squad, recent transfers, chips used, past seasons, and computed analytics (avg/best/worst GW, consistency, bench points, hit costs). API: `/api/fpl/manager/:id`.
--   **Markets:** Multi-sport prediction markets (EPL, UCL, NBA, NFL, World Cup) with signal voting and crowd sentiment. Analysis-only mode; users are redirected to Polymarket for trading.
+-   **Markets:** Multi-sport prediction markets (EPL, UCL, Serie A, La Liga, NBA, NFL, World Cup) with signal voting and crowd sentiment. Serie A (Scudetto, Top 4, Capocannoniere, Retrocessione) and La Liga (Title, Top 4, Pichichi, Descenso) race categories with team-based market detection. Analysis-only mode; users are redirected to Polymarket for trading.
 
 ## External Dependencies
 
