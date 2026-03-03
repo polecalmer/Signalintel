@@ -726,15 +726,36 @@ export default function ManagerProfilePage() {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Past Seasons</span>
               </div>
               <div className="divide-y divide-white/[0.02]">
-                {past_seasons.map((s, i) => (
-                  <div key={i} className="px-4 py-2 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
-                    <span className="text-[11px] text-white/60">{s.season_name}</span>
-                    <div className="flex items-center gap-4">
-                      <span className="text-[10px] font-mono text-white/40">{s.total_points.toLocaleString()} pts</span>
-                      <span className="text-[10px] font-mono font-bold text-white/40">#{formatRank(s.rank)}</span>
+                {past_seasons.map((s, i) => {
+                  const totalPlayers: Record<string, number> = {
+                    "2024/25": 11_400_000, "2023/24": 11_300_000, "2022/23": 11_000_000,
+                    "2021/22": 9_100_000, "2020/21": 8_200_000, "2019/20": 7_600_000,
+                    "2018/19": 6_500_000, "2017/18": 5_500_000, "2016/17": 4_500_000,
+                    "2015/16": 3_800_000, "2014/15": 3_500_000, "2013/14": 3_000_000,
+                    "2012/13": 2_500_000,
+                  };
+                  const total = totalPlayers[s.season_name] || 10_000_000;
+                  const percentile = Math.max(0, Math.min(100, ((1 - s.rank / total) * 100)));
+                  const pctStr = percentile >= 99.9 ? "Top 0.1%" :
+                    percentile >= 99 ? `Top ${(100 - percentile).toFixed(1)}%` :
+                    percentile >= 90 ? `Top ${Math.round(100 - percentile)}%` :
+                    `Top ${Math.round(100 - percentile)}%`;
+                  const pctColor = percentile >= 99 ? "text-emerald-400" :
+                    percentile >= 95 ? "text-emerald-400/70" :
+                    percentile >= 90 ? "text-yellow-400/70" :
+                    percentile >= 75 ? "text-white/40" : "text-white/25";
+
+                  return (
+                    <div key={i} className="px-4 py-2.5 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
+                      <span className="text-[11px] text-white/60">{s.season_name}</span>
+                      <div className="flex items-center gap-4">
+                        <span className="text-[10px] font-mono text-white/40">{s.total_points.toLocaleString()} pts</span>
+                        <span className="text-[10px] font-mono font-bold text-white/40 w-14 text-right">#{formatRank(s.rank)}</span>
+                        <span className={cn("text-[9px] font-mono font-bold w-16 text-right", pctColor)}>{pctStr}</span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
