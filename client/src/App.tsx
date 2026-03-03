@@ -20,6 +20,7 @@ const Simulations = lazy(() => import("@/pages/simulations"));
 const History = lazy(() => import("@/pages/history"));
 const Status = lazy(() => import("@/pages/status"));
 const Settings = lazy(() => import("@/pages/settings"));
+const ManagerProfile = lazy(() => import("@/pages/manager-profile"));
 const LandingPage = lazy(() => import("@/pages/landing"));
 
 function PageLoader() {
@@ -44,6 +45,7 @@ function AuthenticatedRouter() {
         <Route path="/portfolio" component={Dashboard} />
         <Route path="/status" component={Status} />
         <Route path="/settings" component={Settings} />
+        <Route path="/manager/:id" component={ManagerProfile} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
@@ -142,7 +144,7 @@ function App() {
             }}>
               <div className="text-center">
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <img src="/signal-logo.png" alt="Signal" className="w-6 h-6 invert" />
+                  <img src="/signal-logo.png" alt="Signal" className="h-8 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
                   <span className="font-medium text-lg text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
                 </div>
                 <p className="text-sm text-white/40 font-mono">Authentication service unavailable. Please try again later.</p>
