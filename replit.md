@@ -63,7 +63,7 @@ Preferred communication style: Simple, everyday language.
     -   **Hallucination firewall:** Post-validation layer to prevent unverified information.
     -   **Market Microstructure:** Includes volume and live orderbook depth analysis for `analyze_price_form_correlation` and `scan_pl_correlations`.
 -   **FPL Manager Profile:** Clickable from mini-league entries → `/manager/:id` page with full season GW history, overall/GW rank charts, current squad, recent transfers, chips used, past seasons, and computed analytics (avg/best/worst GW, consistency, bench points, hit costs). API: `/api/fpl/manager/:id`.
--   **Markets:** Multi-sport prediction markets (EPL, UCL, Serie A, La Liga, NBA, NFL, World Cup) with signal voting and crowd sentiment. Serie A (Scudetto, Top 4, Capocannoniere, Retrocessione) and La Liga (Title, Top 4, Pichichi, Descenso) race categories with team-based market detection. Analysis-only mode; users are redirected to Polymarket for trading.
+-   **Markets:** Multi-sport prediction markets (EPL, UCL, Serie A, La Liga, NBA, NFL, World Cup) with signal voting and crowd sentiment. Serie A (Scudetto, Top 4, Capocannoniere, Retrocessione) and La Liga (Title, Top 4, Pichichi, Descenso) race categories with team-based market detection. Analysis-only mode; users are redirected to Polymarket for trading. Live league standings tables (via Biwenger API) for EPL, Serie A, and La Liga with UCL/UEL/relegation zone indicators.
 
 ## External Dependencies
 
@@ -71,5 +71,6 @@ Preferred communication style: Simple, everyday language.
 -   **Polymarket:** Public Gamma API for prediction market data (read-only).
 -   **Claude (Anthropic SDK):** Used by Scout AI for conversational capabilities.
 -   **NPM Dependencies:** `drizzle-orm`, `express`, `@tanstack/react-query`, `recharts`, `wouter`, `zod`, `Radix UI`, `tailwindcss`.
+-   **Biwenger API:** Free public API for EPL/La Liga/Serie A standings data (`biwenger.as.com/api/v2/competitions/`).
 -   **Opta (Stats Perform):** Optional premium data source for enhanced Scout AI capabilities.
 -   **Replit-Specific Dependencies:** `@replit/vite-plugin-runtime-error-modal`, `@replit/vite-plugin-cartographer`, `@replit/vite-plugin-dev-banner`, `vite-plugin-meta-images`.

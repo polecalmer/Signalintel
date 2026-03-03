@@ -920,6 +920,41 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
     }
   });
 
+  app.get("/api/league-standings/:league", async (req, res) => {
+    try {
+      const league = req.params.league;
+      const slugMap: Record<string, string> = {
+        "epl": "premier-league",
+        "laliga": "la-liga",
+        "seriea": "serie-a",
+      };
+      const slug = slugMap[league];
+      if (!slug) return res.status(400).json({ message: "Unsupported league" });
+
+      const response = await fetch(`https://biwenger.as.com/api/v2/competitions/${slug}/standings`, {
+        headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" },
+      });
+      if (!response.ok) throw new Error(`Biwenger returned ${response.status}`);
+      const data = await response.json() as any;
+      const teams = (data?.data?.teams || []).map((t: any) => ({
+        position: t.position,
+        name: t.team?.name || "Unknown",
+        played: (t.won || 0) + (t.lost || 0) + (t.tied || 0),
+        won: t.won || 0,
+        drawn: t.tied || 0,
+        lost: t.lost || 0,
+        gf: t.scored || 0,
+        ga: t.against || 0,
+        gd: (t.scored || 0) - (t.against || 0),
+        points: t.points || 0,
+      }));
+      res.json({ league, teams });
+    } catch (error: any) {
+      console.error("[standings] Error:", error.message);
+      res.status(500).json({ message: "Failed to fetch standings" });
+    }
+  });
+
   app.get("/api/fpl/intelligence", async (_req, res) => {
     try {
       const data = await fetchFPLIntelligence();

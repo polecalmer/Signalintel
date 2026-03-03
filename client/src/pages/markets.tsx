@@ -816,6 +816,105 @@ function UCLDrawBracket({ markets, onSelectMarket }: { markets: any[]; onSelectM
   );
 }
 
+function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
+  const { data, isLoading, isError, refetch } = useQuery<{ league: string; teams: Array<{ position: number; name: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; gd: number; points: number }> }>({
+    queryKey: [`/api/league-standings/${leagueId}`],
+    queryFn: async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(`/api/league-standings/${leagueId}`, { signal: controller.signal });
+      clearTimeout(timeout);
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
+  const teams = data?.teams || [];
+
+  return (
+    <div className="bg-white/[0.02] border border-white/[0.06] overflow-hidden flex flex-col" style={{ gridRow: "1 / -1" }}>
+      <div className="px-3 py-2.5 border-b border-white/[0.06] flex items-center gap-2">
+        <Trophy className="w-3.5 h-3.5 text-amber-400/70" />
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Standings</span>
+        <span className="text-[8px] text-white/20 ml-auto">Live</span>
+      </div>
+
+      {isError ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 p-4">
+          <span className="text-[10px] text-white/30">Failed to load standings</span>
+          <button onClick={() => refetch()} className="text-[9px] text-indigo-400/70 hover:text-indigo-400 transition-colors" data-testid="button-retry-standings">Retry</button>
+        </div>
+      ) : isLoading ? (
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="w-4 h-4 animate-spin text-white/20" />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-auto">
+          <table className="w-full text-[9px] font-mono" data-testid="table-league-standings">
+            <thead>
+              <tr className="text-white/30 border-b border-white/[0.04]">
+                <th className="text-left py-1.5 px-2 w-5">#</th>
+                <th className="text-left py-1.5 px-1">Team</th>
+                <th className="text-center py-1.5 px-1 w-6">P</th>
+                <th className="text-center py-1.5 px-1 w-6">W</th>
+                <th className="text-center py-1.5 px-1 w-6">D</th>
+                <th className="text-center py-1.5 px-1 w-6">L</th>
+                <th className="text-center py-1.5 px-1 w-8 hidden sm:table-cell">GD</th>
+                <th className="text-right py-1.5 px-2 w-8 font-bold">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {teams.map((t) => {
+                const zoneColor =
+                  t.position <= 4 ? "border-l-2 border-l-emerald-500/40" :
+                  t.position === 5 || t.position === 6 ? "border-l-2 border-l-blue-400/30" :
+                  t.position >= (teams.length - 2) ? "border-l-2 border-l-red-500/40" :
+                  "border-l-2 border-l-transparent";
+
+                const teamColor = CLUB_COLORS[t.name] || CLUB_COLORS[t.name.split(" ")[0]] || undefined;
+
+                return (
+                  <tr
+                    key={t.position}
+                    className={cn(
+                      "hover:bg-white/[0.03] transition-colors",
+                      zoneColor
+                    )}
+                    data-testid={`row-standing-${t.position}`}
+                  >
+                    <td className="py-1 px-2 text-white/25">{t.position}</td>
+                    <td className="py-1 px-1 text-white/70 truncate max-w-[90px]">
+                      <span className="flex items-center gap-1.5">
+                        {teamColor && (
+                          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: teamColor }} />
+                        )}
+                        {t.name}
+                      </span>
+                    </td>
+                    <td className="py-1 px-1 text-center text-white/25">{t.played}</td>
+                    <td className="py-1 px-1 text-center text-white/40">{t.won}</td>
+                    <td className="py-1 px-1 text-center text-white/25">{t.drawn}</td>
+                    <td className="py-1 px-1 text-center text-white/25">{t.lost}</td>
+                    <td className="py-1 px-1 text-center text-white/30 hidden sm:table-cell">{t.gd > 0 ? `+${t.gd}` : t.gd}</td>
+                    <td className="py-1 px-2 text-right font-bold text-white/60">{t.points}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="px-2 py-1.5 border-t border-white/[0.04] flex gap-3 text-[7px] text-white/20">
+            <span className="flex items-center gap-1"><span className="w-1.5 h-3 bg-emerald-500/40 rounded-sm" /> UCL</span>
+            <span className="flex items-center gap-1"><span className="w-1.5 h-3 bg-blue-400/30 rounded-sm" /> UEL</span>
+            <span className="flex items-center gap-1"><span className="w-1.5 h-3 bg-red-500/40 rounded-sm" /> Relegation</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor, mispricingInsight }: {
   category: RaceCategory;
   markets: any[];
@@ -2117,18 +2216,23 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
             <UCLDrawBracket markets={leagueMarkets} onSelectMarket={onSelectMarket} />
           </div>
         ) : categorized.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04] mx-5 sm:mx-6 mt-4" style={{ gridAutoRows: "minmax(320px, auto)" }}>
-            {categorized.map(({ category, markets: catMarkets }) => (
-              <RaceCategorySection
-                key={category.id}
-                category={category}
-                markets={catMarkets}
-                priceHistoryMap={priceHistoryMap}
-                onSelectMarket={onSelectMarket}
-                leagueColor={league.accentColor}
-                mispricingInsight={mispricingInsights.get(category.id)}
-              />
-            ))}
+          <div className="mx-5 sm:mx-6 mt-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(320px, auto)" }}>
+              {categorized.map(({ category, markets: catMarkets }) => (
+                <RaceCategorySection
+                  key={category.id}
+                  category={category}
+                  markets={catMarkets}
+                  priceHistoryMap={priceHistoryMap}
+                  onSelectMarket={onSelectMarket}
+                  leagueColor={league.accentColor}
+                  mispricingInsight={mispricingInsights.get(category.id)}
+                />
+              ))}
+              {(leagueId === "epl" || leagueId === "seriea" || leagueId === "laliga") && (
+                <LeagueStandingsTable leagueId={leagueId} />
+              )}
+            </div>
           </div>
         ) : null}
 
