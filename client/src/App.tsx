@@ -142,9 +142,7 @@ function App() {
             }}>
               <div className="text-center">
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <div className="w-6 h-6 border border-white/80 rounded-md flex items-center justify-center">
-                    <div className="w-4 h-4 bg-white/80 transform rotate-45 rounded-sm" />
-                  </div>
+                  <img src="/signal-logo.png" alt="Signal" className="w-6 h-6 invert" />
                   <span className="font-medium text-lg text-white/90" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal</span>
                 </div>
                 <p className="text-sm text-white/40 font-mono">Authentication service unavailable. Please try again later.</p>
