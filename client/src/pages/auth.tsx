@@ -29,8 +29,8 @@ export default function AuthPage() {
       }} />
 
       <div className="relative z-10 w-full max-w-md text-center">
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <img src="/signal-logo.png" alt="Signal" className="h-20 w-auto" style={{ filter: "invert(1)", objectFit: "contain" }} />
+        <div className="flex items-center justify-center mb-6">
+          <img src="/signal-logo.png" alt="Signal" className="h-32 w-auto" style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 2px rgba(255,255,255,0.3))", objectFit: "contain", margin: "-30px 0" }} />
         </div>
         <Loader2 className="w-6 h-6 animate-spin text-purple-400 mx-auto mb-4" />
         <p className="text-sm text-white/40 font-mono">Loading authentication...</p>
