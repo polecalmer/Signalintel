@@ -521,6 +521,163 @@ function MispricingBanner({ insight, categoryId }: {
   );
 }
 
+interface DrawMatchup {
+  team1: string;
+  team2: string;
+  team1Short: string;
+  team2Short: string;
+  team1Color: string;
+  team2Color: string;
+  marketId?: string;
+  round: string;
+}
+
+function shortenTeamName(name: string): string {
+  const shortNames: Record<string, string> = {
+    "Manchester City": "Man City", "Manchester United": "Man United",
+    "FC Bayern München": "Bayern", "FC Barcelona": "Barcelona",
+    "Real Madrid CF": "Real Madrid", "Atlético Madrid": "Atlético",
+    "Liverpool FC": "Liverpool", "Chelsea FC": "Chelsea",
+    "Arsenal FC": "Arsenal", "Newcastle United FC": "Newcastle",
+    "Paris Saint-Germain": "PSG", "Borussia Dortmund": "Dortmund",
+    "AC Milan": "Milan", "Inter Milan": "Inter",
+    "Juventus FC": "Juventus", "SSC Napoli": "Napoli",
+    "Atalanta BC": "Atalanta", "Sporting CP": "Sporting",
+    "Galatasaray SK": "Galatasaray", "FK Bodø/Glimt": "Bodø/Glimt",
+    "Manchester City FC": "Man City", "Newcastle United": "Newcastle",
+  };
+  for (const [long, short] of Object.entries(shortNames)) {
+    if (name.includes(long)) return short;
+  }
+  return name.replace(/\s*(FC|CF|SK|BC|CP|SC|SL|FK|AS|SS|AC|AFC|SSC)\s*/g, " ").trim();
+}
+
+function extractDrawMatchups(markets: any[]): DrawMatchup[] {
+  const matchups: DrawMatchup[] = [];
+  const seen = new Set<string>();
+
+  for (const m of markets) {
+    const eventTitle = m.event_title || "";
+    const vsMatch = eventTitle.match(/(.+?)\s+vs\.?\s+(.+)/i);
+    if (!vsMatch) continue;
+
+    const team1Raw = vsMatch[1].trim();
+    const team2Raw = vsMatch[2].trim();
+    const key = [team1Raw, team2Raw].sort().join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const team1Short = shortenTeamName(team1Raw);
+    const team2Short = shortenTeamName(team2Raw);
+
+    matchups.push({
+      team1: team1Raw,
+      team2: team2Raw,
+      team1Short,
+      team2Short,
+      team1Color: getClubColor(team1Short),
+      team2Color: getClubColor(team2Short),
+      marketId: m.id,
+      round: "R16",
+    });
+  }
+
+  return matchups;
+}
+
+function UCLDrawBracket({ markets, onSelectMarket }: { markets: any[]; onSelectMarket: (id: string) => void }) {
+  const matchups = useMemo(() => extractDrawMatchups(markets), [markets]);
+
+  if (matchups.length === 0) return null;
+
+  return (
+    <div data-testid="section-ucl-draw" className="bg-background flex flex-col">
+      <div className="flex items-center gap-2 min-w-0 px-4 py-3">
+        <Globe className="w-3.5 h-3.5 shrink-0 text-blue-400/70" />
+        <h3 className="text-[11px] font-bold text-white/80">UCL Draw Map</h3>
+        <span className="text-[9px] text-white/20">{matchups.length} ties</span>
+        <div className="ml-auto flex items-center gap-1">
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="text-[8px] text-white/25">Live</span>
+        </div>
+      </div>
+
+      <div className="px-3 pb-3 flex-1 flex flex-col gap-1.5">
+        <div className="text-[8px] text-white/20 mb-1 px-1 flex items-center justify-between">
+          <span>Knockout Round</span>
+          <span className="font-mono">2025/26</span>
+        </div>
+
+        {matchups.map((matchup, idx) => (
+          <div
+            key={idx}
+            data-testid={`draw-matchup-${idx}`}
+            onClick={() => matchup.marketId && onSelectMarket(matchup.marketId)}
+            className="group cursor-pointer relative overflow-hidden transition-all duration-200 hover:bg-white/[0.03]"
+            style={{ borderRadius: "0.5rem" }}
+          >
+            <div className="flex items-stretch">
+              <div className="flex-1 flex items-center gap-2 px-2.5 py-2 min-w-0">
+                <div className="w-1 h-6 rounded-full shrink-0" style={{ background: matchup.team1Color }} />
+                <span className="text-[10px] font-medium text-white/70 truncate group-hover:text-white/90 transition-colors">
+                  {matchup.team1Short}
+                </span>
+              </div>
+
+              <div className="flex items-center px-1.5 shrink-0">
+                <span className="text-[8px] font-bold text-white/15 uppercase tracking-wider">vs</span>
+              </div>
+
+              <div className="flex-1 flex items-center gap-2 px-2.5 py-2 min-w-0 justify-end">
+                <span className="text-[10px] font-medium text-white/70 truncate group-hover:text-white/90 transition-colors text-right">
+                  {matchup.team2Short}
+                </span>
+                <div className="w-1 h-6 rounded-full shrink-0" style={{ background: matchup.team2Color }} />
+              </div>
+            </div>
+
+            <div
+              className="absolute bottom-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity"
+              style={{
+                background: `linear-gradient(to right, ${matchup.team1Color}60, transparent 30%, transparent 70%, ${matchup.team2Color}60)`,
+              }}
+            />
+          </div>
+        ))}
+
+        {matchups.length > 0 && (
+          <div className="mt-2 pt-2 border-t border-white/[0.04]">
+            <div className="flex items-center justify-center gap-4 px-2">
+              {[
+                { label: "R16", active: true },
+                { label: "QF", active: false },
+                { label: "SF", active: false },
+                { label: "F", active: false },
+              ].map((stage) => (
+                <div key={stage.label} className="flex flex-col items-center gap-1">
+                  <div
+                    className={cn(
+                      "w-6 h-6 rounded-full flex items-center justify-center text-[7px] font-bold",
+                      stage.active
+                        ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+                        : "bg-white/[0.03] text-white/15 border border-white/[0.04]"
+                    )}
+                  >
+                    {stage.label}
+                  </div>
+                  {stage.active && (
+                    <div className="w-0.5 h-0.5 rounded-full bg-blue-400" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function RaceCategorySection({ category, markets, priceHistoryMap, onSelectMarket, leagueColor, mispricingInsight }: {
   category: RaceCategory;
   markets: any[];
@@ -1804,7 +1961,24 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
       </div>
 
       <div className="flex-1 overflow-auto pb-6">
-        {categorized.length > 0 && (
+        {categorized.length > 0 && leagueId === "ucl" ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-white/[0.04] mx-5 sm:mx-6 mt-4">
+            <div className="grid grid-cols-1 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(280px, auto)" }}>
+              {categorized.map(({ category, markets: catMarkets }) => (
+                <RaceCategorySection
+                  key={category.id}
+                  category={category}
+                  markets={catMarkets}
+                  priceHistoryMap={priceHistoryMap}
+                  onSelectMarket={onSelectMarket}
+                  leagueColor={league.accentColor}
+                  mispricingInsight={mispricingInsights.get(category.id)}
+                />
+              ))}
+            </div>
+            <UCLDrawBracket markets={leagueMarkets} onSelectMarket={onSelectMarket} />
+          </div>
+        ) : categorized.length > 0 ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-white/[0.04] mx-5 sm:mx-6 mt-4" style={{ gridAutoRows: "minmax(320px, auto)" }}>
             {categorized.map(({ category, markets: catMarkets }) => (
               <RaceCategorySection
@@ -1818,7 +1992,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
               />
             ))}
           </div>
-        )}
+        ) : null}
 
         {filteredUncategorized.length > 0 && (() => {
           const isMatchFn = (m: any) => {
