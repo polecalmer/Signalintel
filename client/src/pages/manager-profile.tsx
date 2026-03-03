@@ -94,7 +94,7 @@ function formatRank(rank: number): string {
   return rank.toString();
 }
 
-function Sparkline({ data, color, height = 28, invert = false }: { data: number[]; color: string; height?: number; invert?: boolean }) {
+function Sparkline({ data, color, height = 80, invert = false }: { data: number[]; color: string; height?: number; invert?: boolean }) {
   if (data.length < 2) return null;
   const filtered = data.filter(d => d > 0);
   if (filtered.length < 2) return null;
@@ -235,8 +235,8 @@ function GWPointsChart({ history }: { history: ManagerProfile["season_history"] 
           <span className="text-red-400/60">Worst: {minPts}</span>
         </div>
       </div>
-      <div className="px-4 py-3">
-        <div className="flex items-end gap-[2px] h-28">
+      <div className="px-4 py-4">
+        <div className="flex items-end gap-[2px] h-36">
           {history.map((gw) => {
             const height = ((gw.points - minPts) / range) * 100;
             const isGood = gw.points >= 50;
@@ -284,8 +284,8 @@ function OverallRankChart({ history }: { history: ManagerProfile["season_history
           <span className="text-white/40">Now: {formatRank(ranks[ranks.length - 1])}</span>
         </div>
       </div>
-      <div className="px-4 py-3">
-        <svg viewBox="0 0 100 50" className="w-full h-20" preserveAspectRatio="none">
+      <div className="px-4 py-4">
+        <svg viewBox="0 0 100 50" className="w-full h-36" preserveAspectRatio="none">
           <polyline points={points} fill="none" stroke="rgba(99,102,241,0.6)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         </svg>
         <div className="flex justify-between mt-1">
@@ -310,8 +310,8 @@ function TeamValueChart({ history }: { history: ManagerProfile["season_history"]
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Team Value</span>
         <span className="text-[9px] font-mono text-amber-400/60">£{current.toFixed(1)}m</span>
       </div>
-      <div className="px-4 py-3">
-        <Sparkline data={values} color="rgba(245,158,11,0.6)" height={40} />
+      <div className="px-4 py-4">
+        <Sparkline data={values} color="rgba(245,158,11,0.6)" height={100} />
         <div className="flex justify-between mt-1">
           <span className="text-[8px] font-mono text-white/15">£{min.toFixed(1)}m</span>
           <span className="text-[8px] font-mono text-white/15">£{max.toFixed(1)}m</span>
@@ -333,8 +333,8 @@ function BenchPointsChart({ history }: { history: ManagerProfile["season_history
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Bench Points</span>
         <span className="text-[9px] font-mono text-amber-400/60">{total} total</span>
       </div>
-      <div className="px-4 py-3">
-        <div className="flex items-end gap-[2px] h-10">
+      <div className="px-4 py-4">
+        <div className="flex items-end gap-[2px] h-28">
           {data.map((v, i) => (
             <div key={i} className="flex-1 min-w-0 group relative" style={{ height: "100%" }}>
               <div className="absolute bottom-0 w-full rounded-t-sm" style={{ height: `${max > 0 ? (v / max) * 100 : 0}%`, background: v > 5 ? "rgba(245,158,11,0.5)" : "rgba(255,255,255,0.1)" }} />
@@ -370,8 +370,8 @@ function TransferCostChart({ history }: { history: ManagerProfile["season_histor
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Hit Cost (Cumulative)</span>
         <span className="text-[9px] font-mono text-red-400/60">-{total}pts</span>
       </div>
-      <div className="px-4 py-3">
-        <Sparkline data={cumulative.map(v => v || 0.001)} color="rgba(239,68,68,0.6)" height={40} />
+      <div className="px-4 py-4">
+        <Sparkline data={cumulative.map(v => v || 0.001)} color="rgba(239,68,68,0.6)" height={100} />
         <div className="flex justify-between mt-1">
           <span className="text-[8px] font-mono text-white/15">GW1</span>
           <span className="text-[8px] font-mono text-white/15">GW{history[history.length - 1]?.event}</span>
@@ -392,8 +392,8 @@ function TransfersPerGWChart({ history }: { history: ManagerProfile["season_hist
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Transfers / GW</span>
         <span className="text-[9px] font-mono text-white/30">{data.reduce((a, b) => a + b, 0)} total</span>
       </div>
-      <div className="px-4 py-3">
-        <div className="flex items-end gap-[2px] h-8">
+      <div className="px-4 py-4">
+        <div className="flex items-end gap-[2px] h-24">
           {data.map((v, i) => (
             <div key={i} className="flex-1 min-w-0 group relative" style={{ height: "100%" }}>
               <div className="absolute bottom-0 w-full rounded-t-sm" style={{ height: `${max > 0 ? (v / max) * 100 : 0}%`, background: v > 1 ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.1)" }} />
@@ -418,8 +418,8 @@ function CumulativePointsChart({ history }: { history: ManagerProfile["season_hi
         <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Cumulative Points</span>
         <span className="text-[9px] font-mono text-indigo-400/60">{data[data.length - 1]?.toLocaleString()}</span>
       </div>
-      <div className="px-4 py-3">
-        <Sparkline data={data} color="rgba(99,102,241,0.6)" height={40} />
+      <div className="px-4 py-4">
+        <Sparkline data={data} color="rgba(99,102,241,0.6)" height={100} />
         <div className="flex justify-between mt-1">
           <span className="text-[8px] font-mono text-white/15">GW1</span>
           <span className="text-[8px] font-mono text-white/15">GW{history[history.length - 1]?.event}</span>
