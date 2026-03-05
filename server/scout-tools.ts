@@ -3,6 +3,115 @@ import { fetchSimulations } from "./simulations";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 import { fetchTeamSeasonPoints } from "./fpl";
 
+interface MarketImpact {
+  sizeUsd: number;
+  avgPrice: number;
+  sharesFilled: number;
+  worstPrice: number;
+  priceImpact: number;
+  fillPct: number;
+}
+
+function computeMarketBuyImpact(asks: Array<{ price: number; size: number }>, sizeUsd: number): MarketImpact {
+  const sortedAsks = [...asks].sort((a, b) => a.price - b.price);
+  let remaining = sizeUsd;
+  let sharesFilled = 0;
+  let totalCost = 0;
+  let worstPrice = 0;
+
+  for (const level of sortedAsks) {
+    if (remaining <= 0) break;
+    const levelCostPerShare = level.price;
+    const maxSharesAtLevel = level.size;
+    const maxCostAtLevel = levelCostPerShare * maxSharesAtLevel;
+
+    if (maxCostAtLevel <= remaining) {
+      sharesFilled += maxSharesAtLevel;
+      totalCost += maxCostAtLevel;
+      remaining -= maxCostAtLevel;
+      worstPrice = levelCostPerShare;
+    } else {
+      const sharesCanBuy = remaining / levelCostPerShare;
+      sharesFilled += sharesCanBuy;
+      totalCost += remaining;
+      worstPrice = levelCostPerShare;
+      remaining = 0;
+    }
+  }
+
+  const avgPrice = sharesFilled > 0 ? totalCost / sharesFilled : 0;
+  const bestAsk = sortedAsks.length > 0 ? sortedAsks[0].price : 0;
+  const priceImpact = bestAsk > 0 ? ((worstPrice - bestAsk) / bestAsk) * 100 : 0;
+  const fillPct = sizeUsd > 0 ? ((sizeUsd - remaining) / sizeUsd) * 100 : 0;
+
+  return { sizeUsd, avgPrice, sharesFilled, worstPrice, priceImpact, fillPct };
+}
+
+function computeMarketSellImpact(bids: Array<{ price: number; size: number }>, sizeUsd: number): MarketImpact {
+  const sortedBids = [...bids].sort((a, b) => b.price - a.price);
+  let remaining = sizeUsd;
+  let sharesFilled = 0;
+  let totalProceeds = 0;
+  let worstPrice = 0;
+
+  for (const level of sortedBids) {
+    if (remaining <= 0) break;
+    const levelPricePerShare = level.price;
+    const maxSharesAtLevel = level.size;
+    const maxProceedsAtLevel = levelPricePerShare * maxSharesAtLevel;
+
+    if (maxProceedsAtLevel <= remaining) {
+      sharesFilled += maxSharesAtLevel;
+      totalProceeds += maxProceedsAtLevel;
+      remaining -= maxProceedsAtLevel;
+      worstPrice = levelPricePerShare;
+    } else {
+      const sharesCanSell = remaining / levelPricePerShare;
+      sharesFilled += sharesCanSell;
+      totalProceeds += remaining;
+      worstPrice = levelPricePerShare;
+      remaining = 0;
+    }
+  }
+
+  const avgPrice = sharesFilled > 0 ? totalProceeds / sharesFilled : 0;
+  const bestBid = sortedBids.length > 0 ? sortedBids[0].price : 0;
+  const priceImpact = bestBid > 0 ? ((bestBid - worstPrice) / bestBid) * 100 : 0;
+  const fillPct = sizeUsd > 0 ? ((sizeUsd - remaining) / sizeUsd) * 100 : 0;
+
+  return { sizeUsd, avgPrice, sharesFilled, worstPrice, priceImpact, fillPct };
+}
+
+function formatImpactLine(impact: MarketImpact, bestPrice: number): string {
+  const sizeStr = `$${impact.sizeUsd.toLocaleString()}`;
+  if (impact.fillPct < 100) {
+    return `${sizeStr}: PARTIAL FILL — only ${impact.fillPct.toFixed(0)}% executable ($${((impact.sizeUsd * impact.fillPct / 100)).toFixed(0)} fills). Avg: ${(impact.avgPrice * 100).toFixed(1)}¢, worst: ${(impact.worstPrice * 100).toFixed(1)}¢, impact: ${impact.priceImpact.toFixed(1)}%`;
+  }
+  return `${sizeStr}: Avg ${(impact.avgPrice * 100).toFixed(1)}¢ (vs best ${(bestPrice * 100).toFixed(1)}¢), worst fill: ${(impact.worstPrice * 100).toFixed(1)}¢, impact: ${impact.priceImpact.toFixed(1)}%, ${impact.sharesFilled.toFixed(0)} shares`;
+}
+
+function formatCompactImpact(book: { bids: Array<{ price: number; size: number }>; asks: Array<{ price: number; size: number }>; topBid: number; topAsk: number }): string {
+  const sizes = [500, 1000, 2000];
+  const buyImpacts = sizes.map(s => computeMarketBuyImpact(book.asks, s));
+  const sellImpacts = sizes.map(s => computeMarketSellImpact(book.bids, s));
+
+  const buy1k = buyImpacts[1];
+  const sell1k = sellImpacts[1];
+
+  if (buy1k.fillPct < 50 && sell1k.fillPct < 50) {
+    return `ILLIQUID — $1K buy/sell <50% fillable`;
+  }
+
+  const buyImpactStr = buy1k.fillPct >= 100
+    ? `Buy$1K: ${buy1k.priceImpact.toFixed(1)}% impact`
+    : `Buy$1K: ${buy1k.fillPct.toFixed(0)}% fill`;
+  const sellImpactStr = sell1k.fillPct >= 100
+    ? `Sell$1K: ${sell1k.priceImpact.toFixed(1)}% impact`
+    : `Sell$1K: ${sell1k.fillPct.toFixed(0)}% fill`;
+
+  return `${buyImpactStr}, ${sellImpactStr}`;
+}
+
 function pearsonCorr(x: number[], y: number[]): number {
   const n = x.length;
   if (n === 0) return 0;
@@ -379,7 +488,7 @@ export const scoutToolDefinitions = [
   },
   {
     name: "get_orderbook_depth" as const,
-    description: "Fetch live orderbook depth and liquidity data for a specific Polymarket market. Returns bid/ask spread, depth in USD on each side, top-of-book levels, depth within 5% of best price, and number of price levels. Essential for sizing positions, assessing slippage risk, and identifying stale/illiquid markets. Use when analyzing market microstructure or before recommending trade sizing.",
+    description: "Fetch live orderbook and compute market impact for a Polymarket market. Returns: best bid/ask/spread, market buy/sell impact at $500/$1K/$2K (average fill price, worst fill, price impact %, partial fill warnings), top-of-book levels, and an executability verdict. Shows whether quoted prices are actually executable or phantom. Essential before recommending any trade.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -1367,17 +1476,8 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             const side = r.inverted ? (r.divergence < 0 ? "YES (relegation underpriced)" : "NO (relegation overpriced)") : (r.divergence < 0 ? "YES" : "NO");
             let line = `${direction} SIGNAL: ${r.team} ${r.marketType} "${r.marketName}" [ID:${r.marketId}] — Side: ${side} — price ${Math.abs(r.divergence).toFixed(2)}σ ${r.divergence < 0 ? "below" : "above"} form. Form: ${r.formTrend}. Current YES: ${r.price.toFixed(1)}%. Vol: $${r.volume.toLocaleString()}`;
             if (book) {
-              const depth5 = book.bidDepth5pct + book.askDepth5pct;
-              const spreadBps = (book.spread * 100).toFixed(1);
-              let liqTag: string;
-              if (depth5 > 5000 && book.levels > 20) liqTag = "HIGH-LIQ";
-              else if (depth5 > 1000 && book.levels > 10) liqTag = "MED-LIQ";
-              else if (depth5 > 200) liqTag = "LOW-LIQ";
-              else liqTag = "ILLIQUID";
-              line += ` | Spread: ${spreadBps}¢, Depth(5%): $${depth5.toFixed(0)}, Levels: ${book.levels} [${liqTag}]`;
-              if (liqTag === "ILLIQUID" || liqTag === "LOW-LIQ") {
-                line += ` ⚠ THIN BOOK — size with caution`;
-              }
+              const impactStr = formatCompactImpact(book);
+              line += ` | ${impactStr}`;
             }
             orderbookSummaries.push(line);
           }
@@ -1421,26 +1521,29 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         if (!book) return `No orderbook data available for market ${marketId}. The market may not have a CLOB token ID.`;
 
         const sections: string[] = [];
-        sections.push(`=== ORDERBOOK DEPTH: ${market?.name || marketId} ===`);
+        sections.push(`=== ORDERBOOK: ${market?.name || marketId} ===`);
         if (market) {
-          sections.push(`Volume (total): $${(market.volume || 0).toLocaleString()}`);
+          sections.push(`Total volume: $${(market.volume || 0).toLocaleString()}`);
         }
 
-        sections.push(`\n— SPREAD & MIDPOINT —`);
+        sections.push(`\n— BEST PRICES —`);
         sections.push(`Best Bid: ${(book.topBid * 100).toFixed(1)}¢ | Best Ask: ${(book.topAsk * 100).toFixed(1)}¢`);
-        sections.push(`Spread: ${(book.spread * 100).toFixed(2)}¢ (${((book.spread / book.midpoint) * 100).toFixed(1)}% of mid)`);
+        sections.push(`Spread: ${(book.spread * 100).toFixed(2)}¢ (${((book.spread / Math.max(book.midpoint, 0.01)) * 100).toFixed(1)}% of mid)`);
         sections.push(`Midpoint: ${(book.midpoint * 100).toFixed(1)}¢`);
 
-        sections.push(`\n— DEPTH SUMMARY —`);
-        sections.push(`Total book depth: $${book.totalDepthUsd.toFixed(0)}`);
-        sections.push(`Bid side: $${book.bidDepthUsd.toFixed(0)} (${book.bids.length} levels)`);
-        sections.push(`Ask side: $${book.askDepthUsd.toFixed(0)} (${book.asks.length} levels)`);
-        sections.push(`Depth within 5% of best: Bid $${book.bidDepth5pct.toFixed(0)} | Ask $${book.askDepth5pct.toFixed(0)}`);
+        const sizes = [500, 1000, 2000];
 
-        const imbalance = book.totalDepthUsd > 0 ? ((book.bidDepthUsd - book.askDepthUsd) / book.totalDepthUsd * 100) : 0;
-        sections.push(`\n— IMBALANCE —`);
-        sections.push(`Bid/Ask depth ratio: ${(book.bidDepthUsd / Math.max(book.askDepthUsd, 1)).toFixed(2)}`);
-        sections.push(`Imbalance: ${imbalance > 0 ? "+" : ""}${imbalance.toFixed(1)}% (${imbalance > 20 ? "BID-HEAVY — buying pressure" : imbalance < -20 ? "ASK-HEAVY — selling pressure" : "BALANCED"})`);
+        sections.push(`\n— MARKET BUY IMPACT (buying YES) —`);
+        const buyImpacts = sizes.map(s => computeMarketBuyImpact(book.asks, s));
+        for (const impact of buyImpacts) {
+          sections.push(formatImpactLine(impact, book.topAsk));
+        }
+
+        sections.push(`\n— MARKET SELL IMPACT (selling YES / buying NO) —`);
+        const sellImpacts = sizes.map(s => computeMarketSellImpact(book.bids, s));
+        for (const impact of sellImpacts) {
+          sections.push(formatImpactLine(impact, book.topBid));
+        }
 
         const topBids = book.bids.slice(0, 5);
         const topAsks = book.asks.slice(0, 5);
@@ -1454,23 +1557,17 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           sections.push(`${bidStr.padEnd(24)} ${askStr}`);
         }
 
-        sections.push(`\n— LIQUIDITY ASSESSMENT —`);
-        const totalLevels = book.levels;
-        const depth5pctTotal = book.bidDepth5pct + book.askDepth5pct;
-        let liquidityGrade: string;
-        if (depth5pctTotal > 5000 && totalLevels > 20 && book.spread < 0.02) {
-          liquidityGrade = "HIGH — safe for large orders, minimal slippage expected";
-        } else if (depth5pctTotal > 1000 && totalLevels > 10 && book.spread < 0.05) {
-          liquidityGrade = "MODERATE — fine for small/medium positions, watch slippage on >$500";
-        } else if (depth5pctTotal > 200 && totalLevels > 4) {
-          liquidityGrade = "LOW — thin book, significant slippage risk, use limit orders only";
+        const buy1k = buyImpacts[1];
+        const sell1k = sellImpacts[1];
+        sections.push(`\n— EXECUTABILITY VERDICT —`);
+        if (buy1k.fillPct < 50 || sell1k.fillPct < 50) {
+          sections.push(`⚠ PHANTOM MARKET — book cannot support $1K orders. Quoted prices are NOT executable. Limit orders only.`);
+        } else if (buy1k.priceImpact > 10 || sell1k.priceImpact > 10) {
+          sections.push(`⚠ SEVERE SLIPPAGE — $1K market order moves price >10%. Use limit orders, scale in small.`);
+        } else if (buy1k.priceImpact > 3 || sell1k.priceImpact > 3) {
+          sections.push(`CAUTION — $1K order has ${Math.max(buy1k.priceImpact, sell1k.priceImpact).toFixed(1)}% impact. Consider splitting or limit orders.`);
         } else {
-          liquidityGrade = "VERY LOW — stale/abandoned market, avoid market orders entirely";
-        }
-        sections.push(`Liquidity grade: ${liquidityGrade}`);
-        sections.push(`Price levels: ${totalLevels}`);
-        if (book.spread > 0.03) {
-          sections.push(`WARNING: Wide spread (${(book.spread * 100).toFixed(1)}¢) — market-maker activity low, entry/exit costs high`);
+          sections.push(`EXECUTABLE — $1K orders fill with <3% impact. Sufficient liquidity for normal sizing.`);
         }
 
         return sections.join("\n");
@@ -2061,16 +2158,26 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
           }
           if (book) {
             sections.push(`Spread: ${(book.spread * 100).toFixed(2)}¢ (${((book.spread / Math.max(book.midpoint, 0.01)) * 100).toFixed(1)}% of mid)`);
-            sections.push(`Book depth: $${book.totalDepthUsd.toFixed(0)} total (Bid: $${book.bidDepthUsd.toFixed(0)}, Ask: $${book.askDepthUsd.toFixed(0)})`);
-            sections.push(`Depth within 5%: Bid $${book.bidDepth5pct.toFixed(0)} | Ask $${book.askDepth5pct.toFixed(0)}`);
-            sections.push(`Price levels: ${book.levels} (Bid: ${book.bids.length}, Ask: ${book.asks.length})`);
-            const imbalance = book.totalDepthUsd > 0 ? ((book.bidDepthUsd - book.askDepthUsd) / book.totalDepthUsd * 100) : 0;
-            sections.push(`Depth imbalance: ${imbalance > 0 ? "+" : ""}${imbalance.toFixed(1)}% ${imbalance > 20 ? "(bid-heavy)" : imbalance < -20 ? "(ask-heavy)" : "(balanced)"}`);
-            const depth5 = book.bidDepth5pct + book.askDepth5pct;
-            if (depth5 < 200 || book.levels < 5) {
-              sections.push(`⚠ ILLIQUID MARKET — price stickiness may reflect absent market-makers, not genuine conviction. Size accordingly.`);
-            } else if (depth5 < 1000 || book.spread > 0.03) {
-              sections.push(`⚠ THIN BOOK — expect slippage on orders >$200. Use limit orders.`);
+
+            const sizes = [500, 1000, 2000];
+            sections.push(`\nMarket Buy Impact (buying YES):`);
+            const buyImpacts = sizes.map(s => computeMarketBuyImpact(book.asks, s));
+            for (const impact of buyImpacts) {
+              sections.push(`  ${formatImpactLine(impact, book.topAsk)}`);
+            }
+
+            sections.push(`Market Sell Impact (selling YES / buying NO):`);
+            const sellImpacts = sizes.map(s => computeMarketSellImpact(book.bids, s));
+            for (const impact of sellImpacts) {
+              sections.push(`  ${formatImpactLine(impact, book.topBid)}`);
+            }
+
+            const buy1k = buyImpacts[1];
+            const sell1k = sellImpacts[1];
+            if (buy1k.fillPct < 50 || sell1k.fillPct < 50) {
+              sections.push(`⚠ PHANTOM MARKET — $1K orders cannot fill. Quoted prices are NOT executable.`);
+            } else if (buy1k.priceImpact > 10 || sell1k.priceImpact > 10) {
+              sections.push(`⚠ SEVERE SLIPPAGE — $1K market order moves price >10%. Limit orders only.`);
             }
           } else {
             sections.push(`Orderbook data unavailable for this market.`);
