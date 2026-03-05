@@ -25,7 +25,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   ChevronLeft,
-  BarChart3,
   FileText,
   Users,
   Layers,
@@ -39,7 +38,6 @@ import { useUserProfile } from "@/hooks/use-user-profile";
 import { TeamIdModal } from "@/components/TeamIdModal";
 import { PromptPaywall } from "@/components/PromptPaywall";
 import { AgentSelector, type AgentConfig } from "@/components/intelligence/AgentSelector";
-import { DataPanel } from "@/components/intelligence/DataPanel";
 
 interface TradeIntent {
   type: string;
@@ -1255,8 +1253,6 @@ export default function Scout() {
   const [pendingImages, setPendingImages] = useState<Array<{ data: string; mediaType: string; preview: string }>>([]);
   const [mode, setMode] = useState<"scout" | "moneyball" | "coach">("scout");
   const [selectedAgent, setSelectedAgent] = useState<AgentConfig | null>(null);
-  const [dataPanelCollapsed, setDataPanelCollapsed] = useState(false);
-  const [mobileDataOpen, setMobileDataOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
 
   const extractedProposals = useMemo(() => extractProposalsFromMessages(localMessages), [localMessages]);
@@ -1447,22 +1443,6 @@ export default function Scout() {
   return (
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
-        <div className="hidden md:flex">
-          <DataPanel
-            collapsed={dataPanelCollapsed}
-            onToggle={() => setDataPanelCollapsed(!dataPanelCollapsed)}
-          />
-        </div>
-
-        {mobileDataOpen && (
-          <div className="fixed inset-0 z-40 md:hidden">
-            <div className="absolute inset-0 bg-black/60" onClick={() => setMobileDataOpen(false)} />
-            <div className="absolute left-0 top-0 bottom-0 w-72 bg-background border-r border-white/[0.06] z-50 animate-in slide-in-from-left duration-200">
-              <DataPanel collapsed={false} onToggle={() => setMobileDataOpen(false)} />
-            </div>
-          </div>
-        )}
-
         <div className="flex-1 flex flex-col min-w-0">
           <div className="h-10 border-b border-white/[0.04] flex items-center px-3 sm:px-4 justify-between">
             <div className="flex items-center gap-2">
@@ -1542,14 +1522,6 @@ export default function Scout() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                data-testid="btn-mobile-data"
-                onClick={() => setMobileDataOpen(true)}
-                className="md:hidden w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/60"
-                title="Open data panel"
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-              </button>
               <button
                 data-testid="btn-toggle-context-panels"
                 onClick={() => setRightPanelOpen(!rightPanelOpen)}
