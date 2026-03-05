@@ -988,15 +988,88 @@ function ProposalCardPanel({ proposals, mode, messages }: { proposals: Extracted
   );
 }
 
-function ContextMarketPanel({ mode }: { mode: string }) {
+function extractMarketIdsFromMessages(messages: Array<{ role: string; content: string }>, streamingContent: string): string[] {
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  const assistantMessages = messages.filter(m => m.role === "assistant").map(m => m.content);
+  if (streamingContent) assistantMessages.push(streamingContent);
+
+  for (const content of assistantMessages) {
+    const idPattern = /\[ID:\s*([a-zA-Z0-9_-]+)\]/g;
+    let match;
+    while ((match = idPattern.exec(content)) !== null) {
+      const id = match[1];
+      if (id && id.length >= 10 && !seen.has(id)) {
+        seen.add(id);
+        ordered.push(id);
+      }
+    }
+  }
+
+  if (ordered.length === 0) {
+    for (const content of assistantMessages) {
+      const hexPattern = /(?:market_?id|marketId|condition_?id)[:\s="']+([0-9a-fA-Fx]{20,})/gi;
+      let match;
+      while ((match = hexPattern.exec(content)) !== null) {
+        const id = match[1];
+        if (id && !seen.has(id)) {
+          seen.add(id);
+          ordered.push(id);
+        }
+      }
+    }
+  }
+
+  return ordered;
+}
+
+function MarketMiniChart({ priceHistory, color }: { priceHistory: Array<{ t: number; p: number }>; color: string }) {
+  if (!priceHistory || priceHistory.length < 2) return null;
+  const prices = priceHistory.map(p => p.p * 100);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+  const w = 280;
+  const h = 120;
+  const padding = 4;
+  const points = prices.map((p, i) => {
+    const x = padding + (i / (prices.length - 1)) * (w - padding * 2);
+    const y = h - padding - ((p - min) / range) * (h - padding * 2);
+    return `${x},${y}`;
+  }).join(" ");
+  const fillPoints = `${padding},${h - padding} ${points} ${w - padding},${h - padding}`;
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ height: h }}>
+      <defs>
+        <linearGradient id="mcg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.15" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={fillPoints} fill="url(#mcg)" />
+      <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
+      <line x1={padding} y1={h - padding} x2={w - padding} y2={h - padding} stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+    </svg>
+  );
+}
+
+function ContextMarketPanel({ mode, messages, streamingContent }: { mode: string; messages: Array<{ role: string; content: string }>; streamingContent: string }) {
   const modeColor = mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1";
-  const [markets, setMarkets] = useState<Array<{ id: string; question: string; yesPrice: number; volume: number }>>([]);
-  const [loading, setLoading] = useState(true);
+
+  const detectedIds = useMemo(() => extractMarketIdsFromMessages(messages, streamingContent), [messages, streamingContent]);
+  const activeMarketId = detectedIds.length > 0 ? detectedIds[detectedIds.length - 1] : null;
+
+  const [market, setMarket] = useState<any>(null);
+  const [priceHistory, setPriceHistory] = useState<Array<{ t: number; p: number }>>([]);
+  const [loading, setLoading] = useState(false);
+  const [fallbackMarkets, setFallbackMarkets] = useState<Array<{ id: string; question: string; yesPrice: number; volume: number }>>([]);
+  const [fallbackLoading, setFallbackLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/markets")
-      .then((r) => r.json())
-      .then((data) => {
+      .then(r => r.json())
+      .then(data => {
         const items = (data || []).slice(0, 12).map((m: any) => {
           let yesPrice = 0;
           if (m.outcomePrices) {
@@ -1007,37 +1080,45 @@ function ContextMarketPanel({ mode }: { mode: string }) {
           } else if (m.yes_price) {
             yesPrice = m.yes_price;
           }
-          return {
-            id: m.id || m.condition_id || "",
-            question: m.question || m.name || "",
-            yesPrice,
-            volume: parseFloat(m.volume) || 0,
-          };
+          return { id: m.id || m.condition_id || "", question: m.question || m.name || "", yesPrice, volume: parseFloat(m.volume) || 0 };
         });
-        setMarkets(items);
+        setFallbackMarkets(items);
       })
-      .catch(() => setMarkets([]))
-      .finally(() => setLoading(false));
+      .catch(() => setFallbackMarkets([]))
+      .finally(() => setFallbackLoading(false));
   }, []);
 
-  return (
+  useEffect(() => {
+    if (!activeMarketId) { setMarket(null); setPriceHistory([]); return; }
+    setLoading(true);
+    Promise.all([
+      fetch(`/api/markets/${activeMarketId}`).then(r => r.ok ? r.json() : null),
+      fetch(`/api/markets/${activeMarketId}/price-history?interval=ALL`).then(r => r.ok ? r.json() : []),
+    ]).then(([mData, phData]) => {
+      setMarket(mData);
+      setPriceHistory(Array.isArray(phData) ? phData : []);
+    }).catch(() => { setMarket(null); setPriceHistory([]); })
+    .finally(() => setLoading(false));
+  }, [activeMarketId]);
+
+  const renderFallbackList = () => (
     <div data-testid="panel-market-context" className="flex flex-col h-full">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
         <Layers className="w-3 h-3" style={{ color: modeColor }} />
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">Markets</span>
         <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: `${modeColor}15`, color: `${modeColor}aa` }}>
-          {markets.length}
+          {fallbackMarkets.length}
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {loading ? (
+        {fallbackLoading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-4 h-4 animate-spin text-white/20" />
           </div>
         ) : (
           <div className="divide-y divide-white/[0.03]">
-            {markets.map((m) => {
+            {fallbackMarkets.map((m) => {
               const pct = m.yesPrice > 1 ? m.yesPrice : m.yesPrice * 100;
               const volStr = m.volume >= 1e6 ? `$${(m.volume / 1e6).toFixed(1)}M` : m.volume >= 1e3 ? `$${(m.volume / 1e3).toFixed(0)}K` : `$${m.volume}`;
               return (
@@ -1060,6 +1141,95 @@ function ContextMarketPanel({ mode }: { mode: string }) {
           </div>
         )}
       </div>
+    </div>
+  );
+
+  if (!activeMarketId || (!loading && !market)) return renderFallbackList();
+
+  const yesPrice = market?.yes_price || 0;
+  const noPrice = market?.no_price || 0;
+  const yesPct = yesPrice > 1 ? yesPrice : Math.round(yesPrice * 100);
+  const noPct = noPrice > 1 ? noPrice : Math.round(noPrice * 100);
+  const volume = parseFloat(market?.volume) || 0;
+  const volStr = volume >= 1e6 ? `$${(volume / 1e6).toFixed(1)}M` : volume >= 1e3 ? `$${(volume / 1e3).toFixed(0)}K` : `$${Math.round(volume)}`;
+  const rawChange = market?.change_pct;
+  const changeVal = typeof rawChange === "number" ? rawChange : parseFloat(String(rawChange || "0").replace('%', '')) || 0;
+  const changeStr = `${changeVal > 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
+
+  return (
+    <div data-testid="panel-market-context" className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
+        <Layers className="w-3 h-3" style={{ color: modeColor }} />
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">Market</span>
+        <span className="ml-auto text-[8px] font-mono text-white/20">Auto-detected</span>
+      </div>
+
+      {loading ? (
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="w-4 h-4 animate-spin text-white/20" />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto">
+          <div className="px-3 pt-3 pb-2">
+            <div className="text-[11px] font-semibold text-white/80 leading-tight">{market.event_title || market.name}</div>
+            {market.event_title && market.name !== market.event_title && (
+              <div className="text-[9px] text-white/30 mt-0.5">{market.name}</div>
+            )}
+          </div>
+
+          <div className="px-3 pb-2 flex items-end gap-3">
+            <div>
+              <div className="text-[9px] text-white/25 uppercase">Yes</div>
+              <div className={cn("text-lg font-bold font-mono tabular-nums", yesPct >= 50 ? "text-emerald-400" : "text-white/70")}>{yesPct}¢</div>
+            </div>
+            <div>
+              <div className="text-[9px] text-white/25 uppercase">No</div>
+              <div className="text-sm font-mono tabular-nums text-white/40">{noPct}¢</div>
+            </div>
+            <div className="ml-auto text-right">
+              <div className={cn("text-[10px] font-mono font-bold", changeVal > 0 ? "text-emerald-400/70" : changeVal < 0 ? "text-red-400/70" : "text-white/30")}>
+                {changeStr}
+              </div>
+              <div className="text-[8px] font-mono text-white/15">{volStr} vol</div>
+            </div>
+          </div>
+
+          <div className="px-1">
+            <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
+          </div>
+
+          <div className="px-3 pt-2 flex items-center justify-between text-[8px] font-mono text-white/15">
+            <span>ALL</span>
+            <span>{priceHistory.length} data points</span>
+          </div>
+
+          {market.description && (
+            <div className="px-3 pt-3 pb-2 border-t border-white/[0.04] mt-2">
+              <div className="text-[9px] text-white/25 uppercase mb-1">Description</div>
+              <div className="text-[9px] text-white/40 leading-relaxed line-clamp-4">{market.description}</div>
+            </div>
+          )}
+
+          <div className="px-3 py-2 border-t border-white/[0.04]">
+            <a
+              href={`https://polymarket.com/event/${market.event_slug || market.condition_id || activeMarketId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[9px] font-mono text-indigo-400/60 hover:text-indigo-400 transition-colors"
+              data-testid="link-trade-polymarket"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Trade on Polymarket
+            </a>
+          </div>
+
+          {detectedIds.length > 1 && (
+            <div className="px-3 py-2 border-t border-white/[0.04]">
+              <div className="text-[8px] text-white/20 mb-1">{detectedIds.length - 1} other market{detectedIds.length > 2 ? "s" : ""} mentioned</div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1618,7 +1788,7 @@ export default function Scout() {
                 <ProposalCardPanel proposals={extractedProposals} mode={mode} messages={localMessages} />
               </div>
               <div className="flex-1 overflow-hidden">
-                <ContextMarketPanel mode={mode} />
+                <ContextMarketPanel mode={mode} messages={localMessages} streamingContent={streamingContent} />
               </div>
             </div>
           )}
