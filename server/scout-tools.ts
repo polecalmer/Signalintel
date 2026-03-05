@@ -404,6 +404,25 @@ export const scoutToolDefinitions = [
       required: []
     }
   },
+  {
+    name: "get_fpl_crowd_signals" as const,
+    description: "Compute FPL crowd intelligence signals for all Premier League teams. Based on the Bespoke Research finding that FPL ownership trajectory signals (ownership_slope, transfer_momentum, transfer_acceleration) carry independent predictive information for season-long outcomes (top-4, relegation) that may NOT be priced into futures markets. Returns per-team: ownership_slope (rate of crowd accumulation/dumping over recent GWs — the #1 predictive signal), transfer_momentum (net transfer flow direction), transfer_acceleration (is buying/selling accelerating?), squad_value_trend, and crowd_conviction (how concentrated is ownership in few players vs spread). These signals are most valuable for SEASON-LONG market analysis (top 4, relegation, title), NOT individual match prediction. Research shows FPL crowd captures ~72% of bookmaker skill for matches but adds genuinely independent signal for season arcs.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        focus_teams: {
+          type: "array" as const,
+          items: { type: "string" as const },
+          description: "Optional: specific teams to focus on. If empty, returns all 20 PL teams."
+        },
+        lookback_gws: {
+          type: "number" as const,
+          description: "Number of recent gameweeks to compute slope over (default: 8, range: 3-15)"
+        }
+      },
+      required: []
+    }
+  },
 ];
 
 export function findPlayers(bootstrap: any, names: string[]): any[] {
@@ -1640,6 +1659,236 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
       }
     }
 
+    case "get_fpl_crowd_signals": {
+      try {
+        const bootstrap = await getBootstrapData();
+        if (!bootstrap) return "FPL API unavailable for crowd signal computation.";
+
+        const focusTeams: string[] = input.focus_teams || [];
+        const lookbackGws = Math.min(Math.max(input.lookback_gws || 8, 3), 15);
+
+        const currentGw = bootstrap.events.find((e: any) => e.is_current)?.id || 1;
+        const startGw = Math.max(1, currentGw - lookbackGws + 1);
+
+        const teamMap: Record<number, string> = {};
+        for (const t of bootstrap.teams) {
+          teamMap[t.id] = t.name;
+        }
+
+        const teamData: Record<string, {
+          gwOwnership: Array<{ gw: number; totalSelected: number; netTransfers: number; avgValue: number; topPlayerPct: number; totalPts: number }>;
+        }> = {};
+
+        for (const teamName of Object.values(teamMap)) {
+          teamData[teamName] = { gwOwnership: [] };
+        }
+
+        const playerIds = bootstrap.elements
+          .filter((p: any) => p.minutes > 0 || p.total_points > 0)
+          .map((p: any) => ({ id: p.id, team: p.team, selected: parseFloat(p.selected_by_percent) || 0 }));
+
+        const topPlayersByTeam: Record<number, number[]> = {};
+        for (const p of playerIds) {
+          if (!topPlayersByTeam[p.team]) topPlayersByTeam[p.team] = [];
+          topPlayersByTeam[p.team].push(p.id);
+        }
+        for (const teamId of Object.keys(topPlayersByTeam)) {
+          const sorted = topPlayersByTeam[Number(teamId)]
+            .map(id => bootstrap.elements.find((e: any) => e.id === id))
+            .filter(Boolean)
+            .sort((a: any, b: any) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent));
+          topPlayersByTeam[Number(teamId)] = sorted.slice(0, 8).map((p: any) => p.id);
+        }
+
+        const samplePlayerIds: number[] = [];
+        for (const ids of Object.values(topPlayersByTeam)) {
+          samplePlayerIds.push(...ids);
+        }
+
+        const batchSize = 10;
+        const playerHistories: Record<number, any[]> = {};
+        for (let i = 0; i < samplePlayerIds.length; i += batchSize) {
+          const batch = samplePlayerIds.slice(i, i + batchSize);
+          const results = await Promise.all(
+            batch.map(async (pid) => {
+              try {
+                const res = await fetchWithTimeout(`${FPL_BASE}/element-summary/${pid}/`, 5000);
+                if (!res.ok) return { pid, history: [] };
+                const data = await res.json();
+                return { pid, history: data.history || [] };
+              } catch { return { pid, history: [] }; }
+            })
+          );
+          for (const r of results) {
+            playerHistories[r.pid] = r.history;
+          }
+        }
+
+        for (const [teamIdStr, pids] of Object.entries(topPlayersByTeam)) {
+          const teamId = Number(teamIdStr);
+          const teamName = teamMap[teamId];
+          if (!teamName) continue;
+
+          for (let gw = startGw; gw <= currentGw; gw++) {
+            let totalSelected = 0;
+            let netTransfers = 0;
+            let totalValue = 0;
+            let totalPts = 0;
+            let maxSelected = 0;
+            let playerCount = 0;
+
+            for (const pid of pids) {
+              const hist = playerHistories[pid];
+              if (!hist) continue;
+              const gwData = hist.find((h: any) => h.round === gw);
+              if (!gwData) continue;
+              totalSelected += gwData.selected || 0;
+              netTransfers += (gwData.transfers_in || 0) - (gwData.transfers_out || 0);
+              totalValue += gwData.value || 0;
+              totalPts += gwData.total_points || 0;
+              maxSelected = Math.max(maxSelected, gwData.selected || 0);
+              playerCount++;
+            }
+
+            if (playerCount > 0) {
+              teamData[teamName].gwOwnership.push({
+                gw,
+                totalSelected,
+                netTransfers,
+                avgValue: totalValue / playerCount,
+                topPlayerPct: totalSelected > 0 ? maxSelected / totalSelected : 0,
+                totalPts,
+              });
+            }
+          }
+        }
+
+        const linearSlope = (vals: number[]): number => {
+          const n = vals.length;
+          if (n < 2) return 0;
+          const xs = vals.map((_, i) => i);
+          const xMean = xs.reduce((a, b) => a + b, 0) / n;
+          const yMean = vals.reduce((a, b) => a + b, 0) / n;
+          let num = 0, den = 0;
+          for (let i = 0; i < n; i++) {
+            num += (xs[i] - xMean) * (vals[i] - yMean);
+            den += (xs[i] - xMean) ** 2;
+          }
+          return den > 0 ? num / den : 0;
+        };
+
+        const teamSignals: Array<{
+          team: string;
+          ownershipSlope: number;
+          ownershipSlopeLabel: string;
+          transferMomentum: number;
+          transferMomentumLabel: string;
+          transferAcceleration: number;
+          squadValueTrend: number;
+          crowdConviction: number;
+          recentPointsPerGw: number;
+          gwRange: string;
+          signal: string;
+        }> = [];
+
+        for (const [teamName, data] of Object.entries(teamData)) {
+          const gws = data.gwOwnership.sort((a, b) => a.gw - b.gw);
+          if (gws.length < 3) continue;
+
+          if (focusTeams.length > 0 && !focusTeams.some(ft => teamName.toLowerCase().includes(ft.toLowerCase()))) continue;
+
+          const ownershipVals = gws.map(g => g.totalSelected);
+          const ownershipSlope = linearSlope(ownershipVals);
+          const ownershipNorm = ownershipVals[0] > 0 ? ownershipSlope / ownershipVals[0] * 100 : 0;
+
+          const transferVals = gws.map(g => g.netTransfers);
+          const totalNetTransfers = transferVals.reduce((a, b) => a + b, 0);
+          const avgNetTransfers = totalNetTransfers / transferVals.length;
+
+          const halfLen = Math.floor(transferVals.length / 2);
+          const firstHalfAvg = transferVals.slice(0, halfLen).reduce((a, b) => a + b, 0) / halfLen;
+          const secondHalfAvg = transferVals.slice(halfLen).reduce((a, b) => a + b, 0) / (transferVals.length - halfLen);
+          const transferAccel = secondHalfAvg - firstHalfAvg;
+
+          const valueSlope = linearSlope(gws.map(g => g.avgValue));
+
+          const avgConviction = gws.reduce((a, g) => a + g.topPlayerPct, 0) / gws.length;
+
+          const recentPts = gws.slice(-5).map(g => g.totalPts);
+          const avgRecentPts = recentPts.length > 0 ? recentPts.reduce((a, b) => a + b, 0) / recentPts.length : 0;
+
+          let signal = "NEUTRAL";
+          if (ownershipNorm > 1.0 && avgNetTransfers > 0) signal = "STRONG ACCUMULATION";
+          else if (ownershipNorm > 0.5 && avgNetTransfers > 0) signal = "ACCUMULATING";
+          else if (ownershipNorm > 1.0) signal = "STRONG ACCUMULATION";
+          else if (ownershipNorm < -1.0 && avgNetTransfers < 0) signal = "HEAVY DISTRIBUTION";
+          else if (ownershipNorm < -0.5 && avgNetTransfers < 0) signal = "DISTRIBUTING";
+          else if (ownershipNorm < -1.0) signal = "HEAVY DISTRIBUTION";
+
+          teamSignals.push({
+            team: teamName,
+            ownershipSlope: Math.round(ownershipNorm * 1000) / 1000,
+            ownershipSlopeLabel: ownershipNorm > 1.0 ? "STRONG UP" : ownershipNorm > 0.3 ? "UP" : ownershipNorm < -1.0 ? "STRONG DOWN" : ownershipNorm < -0.3 ? "DOWN" : "FLAT",
+            transferMomentum: Math.round(avgNetTransfers),
+            transferMomentumLabel: avgNetTransfers > 50000 ? "STRONG INFLOW" : avgNetTransfers > 10000 ? "INFLOW" : avgNetTransfers < -50000 ? "STRONG OUTFLOW" : avgNetTransfers < -10000 ? "OUTFLOW" : "BALANCED",
+            transferAcceleration: Math.round(transferAccel),
+            squadValueTrend: Math.round(valueSlope * 10) / 10,
+            crowdConviction: Math.round(avgConviction * 1000) / 10,
+            recentPointsPerGw: Math.round(avgRecentPts * 10) / 10,
+            gwRange: `GW${gws[0].gw}-GW${gws[gws.length - 1].gw}`,
+            signal,
+          });
+        }
+
+        teamSignals.sort((a, b) => b.ownershipSlope - a.ownershipSlope);
+
+        const sections: string[] = [];
+        sections.push(`=== FPL CROWD INTELLIGENCE SIGNALS ===`);
+        sections.push(`Based on Bespoke Research methodology | ${lookbackGws}-GW lookback window`);
+        sections.push(`Methodology: aggregated GW-level selected/transfers data for top-8 owned players per team (proxy for team-level ownership trajectory)`);
+        sections.push(`Key finding: ownership_slope is the #1 predictive signal for season-long outcomes`);
+        sections.push(`FPL crowd captures ~72% of bookmaker skill; trajectory signals add INDEPENDENT value for top-4/relegation\n`);
+
+        sections.push(`Team             | Own.Slope | Label      | Transfer Mom.  | Transfer Accel | Value Trend | Signal`);
+        sections.push(`${"—".repeat(100)}`);
+
+        for (const ts of teamSignals) {
+          const name = ts.team.padEnd(17).slice(0, 17);
+          sections.push(
+            `${name}| ${String(ts.ownershipSlope).padStart(9)} | ${ts.ownershipSlopeLabel.padEnd(10)} | ${String(ts.transferMomentum).padStart(14)} | ${String(ts.transferAcceleration).padStart(14)} | ${String(ts.squadValueTrend).padStart(11)} | ${ts.signal}`
+          );
+        }
+
+        const accumulators = teamSignals.filter(t => t.signal.includes("ACCUMULATING"));
+        const distributors = teamSignals.filter(t => t.signal.includes("DISTRIBUTING") || t.signal.includes("DISTRIBUTION"));
+
+        if (accumulators.length > 0) {
+          sections.push(`\n🔺 ACCUMULATION TARGETS (crowd buying into these teams):`);
+          for (const t of accumulators) {
+            sections.push(`  ${t.team}: slope=${t.ownershipSlope}%, momentum=${t.transferMomentumLabel}, accel=${t.transferAcceleration > 0 ? "accelerating" : "decelerating"}`);
+          }
+        }
+        if (distributors.length > 0) {
+          sections.push(`\n🔻 DISTRIBUTION TARGETS (crowd dumping these teams):`);
+          for (const t of distributors) {
+            sections.push(`  ${t.team}: slope=${t.ownershipSlope}%, momentum=${t.transferMomentumLabel}, accel=${t.transferAcceleration < 0 ? "accelerating sell-off" : "sell-off slowing"}`);
+          }
+        }
+
+        sections.push(`\n--- INTERPRETATION GUIDE ---`);
+        sections.push(`• ownership_slope > 0: 11M managers collectively accumulating this team's players → bullish team quality signal`);
+        sections.push(`• ownership_slope < 0: crowd dumping → bearish signal for season outcome markets`);
+        sections.push(`• transfer_acceleration > 0 with positive slope: buying is ACCELERATING → strongest bullish signal`);
+        sections.push(`• High conviction (>25%): crowd concentrated in 1-2 star players → fragile to injury`);
+        sections.push(`• Compare these signals to market prices: if crowd is heavily accumulating but market price hasn't moved, potential edge`);
+        sections.push(`• CAUTION: For individual MATCH prediction, FPL signals do NOT beat bookmaker odds (BSS negative). Use for SEASON markets only.`);
+
+        return sections.join("\n");
+      } catch (e: any) {
+        return `Crowd signal computation failed: ${e.message}`;
+      }
+    }
+
     case "analyze_price_form_correlation": {
       try {
         const teamName = input.team_name;
@@ -2069,6 +2318,19 @@ export function runHallucinationFirewall(response: string, toolResults: string[]
         flags.push(`Fabricated model probability: ${match[1] || match[0]}% claimed without projection tool data`);
         break;
       }
+    }
+  }
+
+  const crowdSignalPatterns = [
+    /ownership[_\s]?slope\s*(?:of\s+)?[-+]?(\d+\.?\d*)\s*%/gi,
+    /(?:crowd|fpl\s+managers?)\s+(?:are\s+)?(?:accumulating|distributing|dumping|buying\s+into)/gi,
+    /transfer[_\s]?(?:momentum|acceleration)\s*(?:of\s+)?[-+]?(\d[\d,]*)/gi,
+  ];
+  const hasCrowdData = allToolData.includes("CROWD INTELLIGENCE") || allToolData.includes("ownership_slope") || allToolData.includes("get_fpl_crowd_signals");
+  for (const pattern of crowdSignalPatterns) {
+    if (pattern.test(response) && !hasCrowdData) {
+      flags.push(`Fabricated crowd signal data: ownership/transfer trajectory claimed without calling get_fpl_crowd_signals`);
+      break;
     }
   }
 
