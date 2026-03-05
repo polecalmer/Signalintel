@@ -796,6 +796,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
 export interface ContextPanelData {
   market_id: string | null;
   market_reason: string;
+  summary: string;
   tables: Array<{ type: "epl_standings" | "serie_a_standings" | "la_liga_standings" | "player_form" | "fixture_difficulty"; title: string }>;
   data_points: Array<{ label: string; value: string; trend?: "up" | "down" | "neutral" }>;
 }
@@ -807,6 +808,7 @@ export async function generateContextPanel(
   const defaultResult: ContextPanelData = {
     market_id: null,
     market_reason: "",
+    summary: "",
     tables: [{ type: "epl_standings", title: "Premier League" }],
     data_points: [],
   };
@@ -844,6 +846,7 @@ Return ONLY valid JSON:
 {
   "market_id": "most relevant market ID from conversation, or null",
   "market_reason": "1 sentence why this market is relevant",
+  "summary": "2-3 sentence key insight from this conversation capturing the main finding, edge, or recommendation discussed",
   "tables": [{"type": "TABLE_TYPE", "title": "Display Title"}],
   "data_points": [{"label": "Short Label", "value": "EXACT number/stat", "trend": "up|down|neutral"}]
 }
@@ -874,6 +877,7 @@ CRITICAL RULES for data_points:
     return {
       market_id: parsed.market_id || (foundIds.length > 0 ? foundIds[foundIds.length - 1] : null),
       market_reason: parsed.market_reason || "",
+      summary: parsed.summary || "",
       tables: Array.isArray(parsed.tables) ? parsed.tables.slice(0, 1) : defaultResult.tables,
       data_points: Array.isArray(parsed.data_points) ? parsed.data_points.slice(0, 3) : [],
     };

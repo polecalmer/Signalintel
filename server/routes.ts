@@ -874,6 +874,37 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
     }
   });
 
+  const fplCache: Record<string, { data: any; ts: number }> = {};
+  const FPL_CACHE_TTL = 5 * 60 * 1000;
+
+  app.get("/api/fpl/top-players", async (_req, res) => {
+    try {
+      if (fplCache["top-players"] && Date.now() - fplCache["top-players"].ts < FPL_CACHE_TTL) {
+        return res.json(fplCache["top-players"].data);
+      }
+      const data = await fetchFPLPlayers();
+      const topPlayers = data.players
+        .filter(p => p.minutes > 0)
+        .sort((a, b) => b.form - a.form)
+        .slice(0, 15)
+        .map(p => ({
+          name: p.name,
+          team: p.team_short,
+          position: p.position,
+          form: p.form,
+          total_points: p.total_points,
+          ownership_pct: p.ownership_pct,
+          price: p.price,
+          transfers_in_event: p.transfers_in,
+        }));
+      fplCache["top-players"] = { data: topPlayers, ts: Date.now() };
+      res.json(topPlayers);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching top players:", error.message);
+      res.status(500).json({ message: "Failed to fetch top FPL players" });
+    }
+  });
+
   app.get("/api/fpl/league/:id", async (req, res) => {
     try {
       const leagueId = parseInt(req.params.id);
@@ -970,6 +1001,82 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
       res.status(500).json({ message: "Failed to fetch FPL intelligence feed" });
     }
   });
+
+  app.get("/api/fpl/ownership-slopes", async (req, res) => {
+    try {
+      const teamsParam = req.query.teams as string | undefined;
+      const filterTeams = teamsParam ? teamsParam.split(",").map(t => t.trim()).filter(Boolean) : [];
+      const cacheKey = `slopes-${filterTeams.sort().join(",")}`;
+      if (fplCache[cacheKey] && Date.now() - fplCache[cacheKey].ts < FPL_CACHE_TTL) {
+        return res.json(fplCache[cacheKey].data);
+      }
+
+      const { players } = await fetchFPLPlayers();
+
+      const teamGroups: Record<string, typeof players> = {};
+      for (const p of players) {
+        const key = p.team_short;
+        if (!teamGroups[key]) teamGroups[key] = [];
+        teamGroups[key].push(p);
+      }
+
+      const result: Array<{
+        team: string;
+        ownership_slope: number;
+        transfer_momentum: number;
+        signal: string;
+        players: Array<{ name: string; ownership_pct: number; transfers_in: number; transfers_out: number }>;
+      }> = [];
+
+      for (const [teamShort, teamPlayers] of Object.entries(teamGroups)) {
+        if (filterTeams.length > 0 && !filterTeams.some(ft => ft.toUpperCase() === teamShort.toUpperCase())) continue;
+
+        const sorted = [...teamPlayers].sort((a, b) => b.ownership_pct - a.ownership_pct).slice(0, 8);
+
+        let totalTransfersIn = 0;
+        let totalTransfersOut = 0;
+        let totalOwnership = 0;
+
+        for (const p of sorted) {
+          totalTransfersIn += p.transfers_in;
+          totalTransfersOut += p.transfers_out;
+          totalOwnership += p.ownership_pct;
+        }
+
+        const netTransfers = totalTransfersIn - totalTransfersOut;
+        const transferRatio = totalTransfersOut > 0 ? totalTransfersIn / totalTransfersOut : totalTransfersIn > 0 ? 2 : 1;
+        const ownershipSlope = Math.round((transferRatio - 1) * 1000) / 1000;
+        const transferMomentum = netTransfers;
+
+        let signal = "NEUTRAL";
+        if (ownershipSlope > 0.5 && netTransfers > 0) signal = "STRONG ACCUMULATION";
+        else if (ownershipSlope > 0.2 && netTransfers > 0) signal = "ACCUMULATING";
+        else if (ownershipSlope < -0.5 && netTransfers < 0) signal = "HEAVY DISTRIBUTION";
+        else if (ownershipSlope < -0.2 && netTransfers < 0) signal = "DISTRIBUTING";
+
+        result.push({
+          team: teamShort,
+          ownership_slope: ownershipSlope,
+          transfer_momentum: transferMomentum,
+          signal,
+          players: sorted.slice(0, 5).map(p => ({
+            name: p.name,
+            ownership_pct: p.ownership_pct,
+            transfers_in: p.transfers_in,
+            transfers_out: p.transfers_out,
+          })),
+        });
+      }
+
+      result.sort((a, b) => b.ownership_slope - a.ownership_slope);
+      fplCache[cacheKey] = { data: result, ts: Date.now() };
+      res.json(result);
+    } catch (error: any) {
+      console.error("[fpl] Error fetching ownership slopes:", error.message);
+      res.status(500).json({ message: "Failed to fetch ownership slopes" });
+    }
+  });
+
 
   app.get("/api/fpl/research", async (_req, res) => {
     try {
