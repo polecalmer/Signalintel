@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { TerminalLayout } from "@/components/layout/TerminalLayout";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +10,6 @@ import {
   Loader2,
   MessageSquare,
   X,
-  Check,
   ArrowRight,
   TrendingUp,
   ExternalLink,
@@ -18,9 +17,6 @@ import {
   Lock,
   FlaskConical,
   Megaphone,
-  Target,
-  Crosshair,
-  Shield,
   AlertTriangle,
   ArrowUpRight,
   ArrowDownRight,
@@ -30,20 +26,11 @@ import {
   PanelRightClose,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { TeamIdModal } from "@/components/TeamIdModal";
 import { PromptPaywall } from "@/components/PromptPaywall";
 import { AgentSelector, type AgentConfig } from "@/components/intelligence/AgentSelector";
-
-interface TradeIntent {
-  type: string;
-  market: string;
-  confidence: string;
-  edge: string;
-  reasoning: string;
-}
 
 function parseIntentBlocks(text: string) {
   const parts: Array<{ type: "text"; content: string } | { type: "intent"; data: Record<string, string> }> = [];
@@ -74,482 +61,81 @@ function parseIntentBlocks(text: string) {
   return parts.length > 0 ? parts : [{ type: "text" as const, content: text }];
 }
 
-function TradePanel({
-  intent,
-  conversationId,
-  onClose,
-  onSuccess,
-}: {
-  intent: TradeIntent;
-  conversationId: number | null;
-  onClose: () => void;
-  onSuccess: (result: any) => void;
-}) {
-  const [amount, setAmount] = useState(100);
-  const [isExecuting, setIsExecuting] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const { toast } = useToast();
-
-  const intentType = intent.type.toUpperCase();
-  const side = intentType.includes("NO") || intentType === "SELL" ? "no" : "yes";
-  const price = 0.5;
-  const estPayout = side === "yes" ? amount / price : amount / (1 - price);
-
-  const handleExecute = async () => {
-    if (amount <= 0) return;
-    setIsExecuting(true);
-    try {
-      const res = await apiRequest("POST", "/api/scout/execute-trade", {
-        market_name: intent.market,
-        side,
-        amount,
-        edge: intent.edge,
-        confidence: intent.confidence,
-        source_conversation_id: conversationId,
-      });
-      const data = await res.json();
-      setResult(data);
-      onSuccess(data);
-      toast({ title: "Trade Executed", description: `${side.toUpperCase()} position opened on "${intent.market}" for $${amount}` });
-    } catch (error: any) {
-      toast({ title: "Trade Failed", description: error.message || "Could not execute trade", variant: "destructive" });
-    } finally {
-      setIsExecuting(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
-      <div
-        className="bg-white/[0.04] border border-white/[0.04] w-full max-w-md mx-4 flex flex-col rounded-xl backdrop-blur-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.04]">
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-foreground" />
-            <span className="text-xs font-bold text-foreground">Execute Trade</span>
-          </div>
-          <button data-testid="button-close-trade-panel" onClick={onClose} className="p-1 hover:bg-white/[0.06] transition-colors rounded-lg">
-            <X className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
-
-        {result ? (
-          <div className="p-6 space-y-4">
-            <div className="flex items-center gap-3 justify-center">
-              <div className="w-10 h-10 border-2 border-emerald-500 flex items-center justify-center bg-emerald-500/10">
-                <Check className="w-5 h-5 text-emerald-500" />
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-sm font-bold text-foreground mb-1">Trade Confirmed</div>
-              <div className="text-[10px] font-mono text-muted-foreground">ID: {result.trade?.id?.slice(0, 8) || "---"}</div>
-            </div>
-            <div className="space-y-2 bg-white/[0.04] border border-white/[0.04] p-3 rounded-lg">
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Market</span>
-                <span className="text-foreground font-medium truncate max-w-[60%] text-right">{result.market_name}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Side</span>
-                <span className={cn("font-bold uppercase", result.side === "yes" ? "text-emerald-400" : "text-red-400")}>{result.side}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="text-foreground font-medium font-mono tabular-nums">${result.amount}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Est. Payout</span>
-                <span className="text-emerald-400 font-bold font-mono tabular-nums">${result.est_payout}</span>
-              </div>
-              {result.edge && (
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-muted-foreground">Edge</span>
-                  <span className="text-foreground font-medium">{result.edge}</span>
-                </div>
-              )}
-            </div>
-            <Button
-              data-testid="button-trade-done"
-              className="w-full bg-foreground text-background hover:bg-foreground/90 text-xs h-9 rounded-lg"
-              onClick={onClose}
-            >
-              Done
-            </Button>
-          </div>
-        ) : (
-          <div className="p-4 space-y-4">
-            <div className={cn(
-              "border p-3 rounded-lg",
-              side === "yes" ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5"
-            )}>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] uppercase font-bold text-foreground">{intentType.replace("_", " ")}</span>
-                <span className={cn("text-[10px] font-bold",
-                  intent.confidence.toUpperCase() === "HIGH" ? "text-emerald-400" :
-                  intent.confidence.toUpperCase() === "MEDIUM" ? "text-yellow-400" : "text-red-400"
-                )}>
-                  {intent.confidence.toUpperCase()}
-                </span>
-              </div>
-              <div className="text-xs font-medium text-foreground">{intent.market}</div>
-              {intent.edge && (
-                <div className="text-[10px] text-muted-foreground mt-1">
-                  Edge: <span className="text-foreground font-bold">{intent.edge}</span>
-                </div>
-              )}
-              {intent.reasoning && (
-                <div className="text-[10px] text-muted-foreground mt-1 italic">{intent.reasoning}</div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-[11px] text-muted-foreground">
-                <span>Position Size</span>
-                <span>Balance: <span className="text-foreground font-mono tabular-nums">$2,450</span></span>
-              </div>
-              <div className="bg-white/[0.04] border border-white/[0.04] px-3 py-2.5 flex items-center justify-between rounded-lg">
-                <span className="text-sm font-mono text-foreground">$</span>
-                <input
-                  data-testid="input-trade-amount"
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="flex-1 bg-transparent text-right text-sm font-mono text-foreground outline-none ml-2"
-                />
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {[25, 50, 100, 250].map(amt => (
-                  <button
-                    key={amt}
-                    data-testid={`button-quick-amount-${amt}`}
-                    onClick={() => setAmount(amt)}
-                    className={cn(
-                      "py-1.5 text-[10px] font-mono tabular-nums border transition-colors rounded-lg",
-                      amount === amt
-                        ? "bg-foreground text-background border-foreground"
-                        : "bg-white/[0.03] text-muted-foreground border-white/[0.04] hover:bg-white/[0.06] hover:text-foreground"
-                    )}
-                  >
-                    ${amt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5 bg-white/[0.04] border border-white/[0.04] p-3 rounded-lg">
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Side</span>
-                <span className={cn("font-bold uppercase", side === "yes" ? "text-emerald-400" : "text-red-400")}>{side}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Est. Payout</span>
-                <span className="text-emerald-400 font-bold font-mono tabular-nums">${estPayout.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-muted-foreground">Potential Profit</span>
-                <span className="text-emerald-400 font-bold font-mono tabular-nums">+${(estPayout - amount).toFixed(2)}</span>
-              </div>
-            </div>
-
-            <Button
-              data-testid="button-execute-trade"
-              className={cn(
-                "w-full text-xs h-10 font-bold rounded-lg",
-                side === "yes"
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "bg-red-600 hover:bg-red-700 text-white"
-              )}
-              onClick={handleExecute}
-              disabled={isExecuting || amount <= 0}
-            >
-              {isExecuting ? (
-                <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> Executing...</>
-              ) : (
-                <>{side === "yes" ? "Buy YES" : "Buy NO"} — ${amount}</>
-              )}
-            </Button>
-
-            <p className="text-[8px] text-center text-muted-foreground">
-              Simulated trading. No real funds involved.
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function MarketCard({
-  data,
-  onExecute,
-}: {
-  data: Record<string, string>;
-  onExecute: (intent: TradeIntent) => void;
-}) {
+function SignalCard({ data }: { data: Record<string, string> }) {
   const intentType = (data.type || "").toUpperCase();
   const confidence = (data.confidence || "").toUpperCase();
   const yesPrice = parseFloat(data.yes_price) || 0;
   const noPrice = parseFloat(data.no_price) || 0;
-  const [betAmount, setBetAmount] = useState(100);
-  const [showBetPanel, setShowBetPanel] = useState<"yes" | "no" | null>(null);
-  const { toast } = useToast();
-  const [isExecuting, setIsExecuting] = useState(false);
+  const mispricingVerdict = (data.mispricing || "").toUpperCase();
 
   const isBullish = intentType.includes("YES") || intentType === "BUY";
   const isBearish = intentType.includes("NO") || intentType === "SELL";
   const isAvoid = intentType === "AVOID";
 
-  const signalIcon = isAvoid ? AlertTriangle : isBearish ? ArrowDownRight : isBullish ? ArrowUpRight : Target;
-  const SignalIcon = signalIcon;
+  const accentColor = isAvoid ? "#ef4444" : isBearish ? "#ef4444" : "#10b981";
+  const displayYes = yesPrice > 0 ? (yesPrice * 100).toFixed(0) : null;
+  const displayNo = noPrice > 0 ? (noPrice * 100).toFixed(0) : null;
 
-  const accentColor = isAvoid ? { h: 0, s: 80, l: 60 }
-    : isBearish ? { h: 0, s: 70, l: 55 }
-    : { h: 160, s: 70, l: 50 };
-
-  const accentHsl = `hsl(${accentColor.h}, ${accentColor.s}%, ${accentColor.l}%)`;
-  const accentGlow = `hsl(${accentColor.h}, ${accentColor.s}%, ${accentColor.l}%, 0.15)`;
-
-  const displayYes = yesPrice > 0 ? (yesPrice * 100).toFixed(0) : "—";
-  const displayNo = noPrice > 0 ? (noPrice * 100).toFixed(0) : "—";
-
-  const mispricingVerdict = (data.mispricing || "").toUpperCase();
-  const tradeType = (data.trade_type || "").replace(/_/g, " ");
   const entryPrice = data.entry_price ? parseFloat(data.entry_price) : null;
-  const stopLoss = data.stop_loss || "";
-  const exitTargets = data.exit_targets || "";
-  const catalysts = data.catalysts || "";
-
-  const handleBet = async (side: "yes" | "no") => {
-    if (betAmount <= 0) return;
-    setIsExecuting(true);
-    try {
-      const res = await apiRequest("POST", "/api/scout/execute-trade", {
-        market_name: data.market || "",
-        side,
-        amount: betAmount,
-        edge: data.edge || "",
-        confidence: data.confidence || "",
-        source_conversation_id: null,
-      });
-      await res.json();
-      toast({ title: "Trade Executed", description: `${side.toUpperCase()} position on "${data.market}" for $${betAmount}` });
-      onExecute({
-        type: side === "yes" ? "BUY_YES" : "BUY_NO",
-        market: data.market || "",
-        confidence: data.confidence || "",
-        edge: data.edge || "",
-        reasoning: data.reasoning || "",
-      });
-      setShowBetPanel(null);
-    } catch (error: any) {
-      toast({ title: "Trade Failed", description: error.message || "Could not execute", variant: "destructive" });
-    } finally {
-      setIsExecuting(false);
-    }
-  };
+  const marketId = data.market_id || "";
+  const eventSlug = marketId ? `https://polymarket.com/event/${marketId}` : null;
 
   return (
-    <div data-testid="market-card" className="my-3 max-w-full rounded-none overflow-hidden relative group" style={{
-      background: "rgba(255,255,255,0.02)",
-      border: "1px solid rgba(255,255,255,0.06)",
-    }}>
-      <div className="absolute top-0 left-0 w-full h-[2px]" style={{ background: `linear-gradient(90deg, ${accentHsl}, transparent 80%)` }} />
-
-      <div className="relative z-10">
-        <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 flex items-center justify-center" style={{
-              background: accentGlow,
-              border: `1px solid ${accentHsl}40`,
-            }}>
-              <SignalIcon className="w-3.5 h-3.5" style={{ color: accentHsl }} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-[0.15em]" style={{ color: accentHsl }}>
-                {intentType.replace("_", " ")}
-              </span>
-              {tradeType && (
-                <span className="text-[8px] font-mono uppercase tracking-wider text-foreground/30">{tradeType}</span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {data.edge && (
-              <div className="flex items-center gap-1 px-2 py-1" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                <Crosshair className="w-2.5 h-2.5 text-foreground/30" />
-                <span className="text-[9px] font-mono font-bold" style={{ color: accentHsl }}>{data.edge}</span>
-              </div>
-            )}
-            <div className={cn(
-              "text-[9px] font-bold px-2 py-1 font-mono",
-              confidence === "HIGH" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
-              confidence === "MEDIUM" ? "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20" :
-              "bg-red-500/10 text-red-400 border border-red-500/20"
-            )}>
-              {confidence}
-            </div>
-          </div>
+    <div data-testid="signal-card" className="my-3 rounded-lg overflow-hidden" style={{ background: "rgba(255,255,255,0.025)", border: "1px solid rgba(255,255,255,0.06)" }}>
+      <div className="px-3 py-2.5 flex items-center gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+        <div className="w-5 h-5 rounded flex items-center justify-center" style={{ background: `${accentColor}18` }}>
+          {isAvoid ? <AlertTriangle className="w-3 h-3" style={{ color: accentColor }} /> :
+           isBearish ? <ArrowDownRight className="w-3 h-3" style={{ color: accentColor }} /> :
+           <ArrowUpRight className="w-3 h-3" style={{ color: accentColor }} />}
         </div>
-
-        <div className="px-3 sm:px-4 py-3">
-          <div className="text-[13px] font-semibold text-foreground leading-snug tracking-tight">{data.market}</div>
-
-          {mispricingVerdict && (
-            <div className="mt-2 flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full" style={{
-                background: mispricingVerdict === "MISPRICED" ? "#10b981" : mispricingVerdict === "GENEROUS" ? "#f59e0b" : "#6b7280",
-                boxShadow: mispricingVerdict === "MISPRICED" ? "0 0 6px #10b981" : "none",
-              }} />
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider" style={{
-                color: mispricingVerdict === "MISPRICED" ? "#10b981" : mispricingVerdict === "GENEROUS" ? "#f59e0b" : "#6b7280",
-              }}>
-                {mispricingVerdict}
-              </span>
-            </div>
-          )}
-
-          {data.reasoning && (
-            <div className="text-[10px] mt-2 leading-relaxed text-foreground/40">{data.reasoning}</div>
-          )}
+        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: accentColor }}>
+          {intentType.replace("_", " ")}
+        </span>
+        {mispricingVerdict && (
+          <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded" style={{
+            color: mispricingVerdict === "MISPRICED" ? "#10b981" : mispricingVerdict === "GENEROUS" ? "#f59e0b" : "#6b7280",
+            background: mispricingVerdict === "MISPRICED" ? "rgba(16,185,129,0.1)" : mispricingVerdict === "GENEROUS" ? "rgba(245,158,11,0.1)" : "rgba(107,114,128,0.1)",
+          }}>{mispricingVerdict}</span>
+        )}
+        <div className="ml-auto flex items-center gap-1.5">
+          {data.edge && <span className="text-[9px] font-mono font-bold" style={{ color: accentColor }}>{data.edge}</span>}
+          <span className={cn("text-[8px] font-bold px-1.5 py-0.5 rounded font-mono",
+            confidence === "HIGH" ? "bg-emerald-500/10 text-emerald-400" :
+            confidence === "MEDIUM" ? "bg-yellow-500/10 text-yellow-400" :
+            "bg-red-500/10 text-red-400"
+          )}>{confidence}</span>
         </div>
+      </div>
 
-        <div className="px-3 sm:px-4 pb-3">
-          <div className="flex gap-[1px] mb-3">
-            <div className="flex-1 py-2.5 px-3 text-center" style={{
-              background: "rgba(16,185,129,0.06)",
-              borderLeft: "2px solid rgba(16,185,129,0.3)",
-            }}>
-              <div className="text-[7px] font-bold uppercase tracking-[0.25em] text-emerald-400/50 mb-1">Yes</div>
-              <div className="text-xl font-black text-emerald-400 font-mono tabular-nums leading-none">
-                {displayYes}<span className="text-[9px] font-normal text-emerald-400/40 ml-0.5">¢</span>
-              </div>
-            </div>
-            <div className="flex-1 py-2.5 px-3 text-center" style={{
-              background: "rgba(239,68,68,0.06)",
-              borderLeft: "2px solid rgba(239,68,68,0.3)",
-            }}>
-              <div className="text-[7px] font-bold uppercase tracking-[0.25em] text-red-400/50 mb-1">No</div>
-              <div className="text-xl font-black text-red-400 font-mono tabular-nums leading-none">
-                {displayNo}<span className="text-[9px] font-normal text-red-400/40 ml-0.5">¢</span>
-              </div>
-            </div>
+      <div className="px-3 py-2">
+        <div className="text-[12px] font-semibold text-white/80 leading-snug">{data.market}</div>
+      </div>
+
+      <div className="px-3 pb-2.5 flex items-center gap-3">
+        {displayYes && (
+          <div className="flex items-center gap-1">
+            <span className="text-[8px] text-white/25 uppercase">Yes</span>
+            <span className="text-sm font-bold font-mono tabular-nums text-emerald-400">{displayYes}¢</span>
           </div>
-
-          {(entryPrice || stopLoss || exitTargets || catalysts) && (
-            <div className="mb-3 space-y-1.5 py-2.5 px-3" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
-              {entryPrice && (
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-foreground/30 font-mono">ENTRY</span>
-                  <span className="text-foreground font-mono font-bold">{(entryPrice * 100).toFixed(0)}¢</span>
-                </div>
-              )}
-              {exitTargets && (
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-foreground/30 font-mono">EXIT</span>
-                  <span className="text-emerald-400/80 font-mono text-[9px]">{exitTargets}</span>
-                </div>
-              )}
-              {stopLoss && (
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-foreground/30 font-mono flex items-center gap-1"><Shield className="w-2.5 h-2.5" />STOP</span>
-                  <span className="text-red-400/80 font-mono text-[9px]">{stopLoss}</span>
-                </div>
-              )}
-              {catalysts && (
-                <div className="flex items-start justify-between text-[10px] pt-1" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
-                  <span className="text-foreground/30 font-mono">CATALYSTS</span>
-                  <span className="text-foreground/50 font-mono text-[9px] text-right max-w-[70%]">{catalysts}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {showBetPanel === null ? (
-            <div className="flex gap-[1px]">
-              <button
-                data-testid="button-bet-yes"
-                className="flex-1 py-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-400 transition-all duration-150 flex items-center justify-center gap-1.5 hover:bg-emerald-500/10 active:scale-[0.98]"
-                style={{ background: "rgba(16,185,129,0.05)", borderTop: "1px solid rgba(16,185,129,0.15)" }}
-                onClick={() => setShowBetPanel("yes")}
-              >
-                <ArrowUpRight className="w-3 h-3" /> Buy Yes
-              </button>
-              <button
-                data-testid="button-bet-no"
-                className="flex-1 py-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-red-400 transition-all duration-150 flex items-center justify-center gap-1.5 hover:bg-red-500/10 active:scale-[0.98]"
-                style={{ background: "rgba(239,68,68,0.05)", borderTop: "1px solid rgba(239,68,68,0.15)" }}
-                onClick={() => setShowBetPanel("no")}
-              >
-                <ArrowDownRight className="w-3 h-3" /> Buy No
-              </button>
-            </div>
-          ) : (
-            <div className="p-3 space-y-2.5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
-              <div className="flex items-center justify-between">
-                <span className={cn("text-[10px] font-bold uppercase tracking-[0.15em] font-mono", showBetPanel === "yes" ? "text-emerald-400" : "text-red-400")}>
-                  {showBetPanel === "yes" ? "Buy Yes" : "Buy No"}
-                </span>
-                <button onClick={() => setShowBetPanel(null)} className="w-5 h-5 flex items-center justify-center text-foreground/20 hover:text-foreground/50 transition-colors">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="flex-1 flex items-center px-2.5 py-1.5" style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                  <span className="text-[10px] font-mono text-foreground/20">$</span>
-                  <input
-                    data-testid="input-bet-amount"
-                    type="number"
-                    value={betAmount}
-                    onChange={(e) => setBetAmount(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="flex-1 bg-transparent text-right text-sm font-mono font-bold text-foreground outline-none ml-1 w-16"
-                  />
-                </div>
-                {[25, 50, 100].map(amt => (
-                  <button
-                    key={amt}
-                    data-testid={`button-quick-bet-${amt}`}
-                    onClick={() => setBetAmount(amt)}
-                    className={cn(
-                      "px-2 py-1.5 text-[9px] font-mono font-bold transition-all",
-                      betAmount === amt
-                        ? "bg-foreground text-background"
-                        : "text-foreground/30 hover:text-foreground/60 border border-white/[0.06] hover:bg-white/[0.04]"
-                    )}
-                  >
-                    ${amt}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center justify-between text-[9px] font-mono px-0.5 text-foreground/25">
-                <span>EST. PAYOUT</span>
-                <span className="text-foreground/60 font-bold">
-                  ${showBetPanel === "yes"
-                    ? (yesPrice > 0 ? (betAmount / yesPrice).toFixed(2) : "—")
-                    : (noPrice > 0 ? (betAmount / noPrice).toFixed(2) : "—")}
-                </span>
-              </div>
-              <button
-                data-testid="button-confirm-bet"
-                className={cn(
-                  "w-full py-2 text-[10px] font-bold uppercase tracking-[0.15em] text-white transition-all duration-150 flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.99]",
-                  isExecuting && "opacity-60 cursor-not-allowed"
-                )}
-                style={{
-                  background: showBetPanel === "yes"
-                    ? "linear-gradient(90deg, #059669, #10b981)"
-                    : "linear-gradient(90deg, #dc2626, #ef4444)",
-                }}
-                onClick={() => handleBet(showBetPanel)}
-                disabled={isExecuting || betAmount <= 0}
-              >
-                {isExecuting ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-                {isExecuting ? "Executing..." : `Confirm — $${betAmount}`}
-              </button>
-              <p className="text-[7px] text-center font-mono text-foreground/15 uppercase tracking-wider">Simulated trading</p>
-            </div>
-          )}
-        </div>
+        )}
+        {displayNo && (
+          <div className="flex items-center gap-1">
+            <span className="text-[8px] text-white/25 uppercase">No</span>
+            <span className="text-sm font-bold font-mono tabular-nums text-red-400">{displayNo}¢</span>
+          </div>
+        )}
+        {entryPrice && (
+          <div className="flex items-center gap-1">
+            <span className="text-[8px] text-white/25 uppercase">Entry</span>
+            <span className="text-[11px] font-mono font-bold text-white/60">{(entryPrice * 100).toFixed(0)}¢</span>
+          </div>
+        )}
+        {eventSlug && (
+          <a href={eventSlug} target="_blank" rel="noopener noreferrer"
+            className="ml-auto flex items-center gap-1 text-[9px] font-medium text-white/30 hover:text-white/60 transition-colors" data-testid="link-polymarket-signal">
+            <ExternalLink className="w-3 h-3" /> Polymarket
+          </a>
+        )}
       </div>
     </div>
   );
@@ -756,11 +342,9 @@ function FplScoutActionCards({ content }: { content: string }) {
 function MessageBubble({
   msg,
   isStreaming,
-  onExecuteIntent,
 }: {
   msg: { role: string; content: string; images?: string[] };
   isStreaming?: boolean;
-  onExecuteIntent: (intent: TradeIntent) => void;
 }) {
   const cleanContent = msg.role === "assistant" ? stripThinkingMarkers(msg.content) : msg.content;
   const thinkingStatus = isStreaming && msg.role === "assistant" ? extractThinkingStatus(msg.content) : null;
@@ -792,7 +376,7 @@ function MessageBubble({
           <div className="space-y-0.5">
             {hasVisibleContent && parsed.map((part, i) =>
               part.type === "intent" ? (
-                <MarketCard key={i} data={part.data} onExecute={onExecuteIntent} />
+                <SignalCard key={i} data={part.data} />
               ) : part.content.trim() ? (
                 <div key={i}>{renderMarkdown(part.content)}</div>
               ) : null
@@ -1143,7 +727,6 @@ export default function Scout() {
   const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [localMessages, setLocalMessages] = useState<Array<{ role: string; content: string; images?: string[] }>>([]);
-  const [tradeIntent, setTradeIntent] = useState<TradeIntent | null>(null);
   const [pendingImages, setPendingImages] = useState<Array<{ data: string; mediaType: string; preview: string }>>([]);
   const [mode, setMode] = useState<"scout" | "moneyball" | "coach">("scout");
   const [selectedAgent, setSelectedAgent] = useState<AgentConfig | null>(null);
@@ -1268,9 +851,6 @@ export default function Scout() {
     }
   }, [isStreaming, localMessages, pendingImages, canPrompt, incrementPrompt, linkedTeamId, toast, mode]);
 
-  const handleExecuteIntent = useCallback((intent: TradeIntent) => {
-    setTradeIntent(intent);
-  }, []);
 
   const effectiveTeamId = linkedTeamId || localStorage.getItem("bespoke-fpl-team-id");
   const [quickPrompts, setQuickPrompts] = useState<string[]>([]);
@@ -1553,11 +1133,11 @@ export default function Scout() {
             )}
 
             {localMessages.map((msg, i) => (
-              <MessageBubble key={i} msg={msg} onExecuteIntent={handleExecuteIntent} />
+              <MessageBubble key={i} msg={msg} />
             ))}
 
             {isStreaming && streamingContent && (
-              <MessageBubble msg={{ role: "assistant", content: streamingContent }} isStreaming onExecuteIntent={handleExecuteIntent} />
+              <MessageBubble msg={{ role: "assistant", content: streamingContent }} isStreaming />
             )}
 
             {isStreaming && !streamingContent && (
@@ -1656,19 +1236,6 @@ export default function Scout() {
         </div>
       </div>
 
-      {tradeIntent && (
-        <TradePanel
-          intent={tradeIntent}
-          conversationId={null}
-          onClose={() => setTradeIntent(null)}
-          onSuccess={(result) => {
-            setLocalMessages(prev => [...prev, {
-              role: "assistant",
-              content: `Trade executed: **${result.side.toUpperCase()}** on "${result.market_name}" for **$${result.amount}**. Est. payout: **$${result.est_payout}**. Position tracked in Portfolio.`
-            }]);
-          }}
-        />
-      )}
     </TerminalLayout>
   );
 }

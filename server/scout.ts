@@ -833,29 +833,34 @@ export async function generateContextPanel(
       messages: [
         {
           role: "user",
-          content: `You are a context panel agent for a sports intelligence platform. Analyze this conversation and return JSON specifying what data to show the user.
+          content: `You are a context panel agent for a sports intelligence platform. Extract KEY NUMBERS and STATS from this conversation to display in a data sidebar.
 
 CONVERSATION:
 ${conversationSummary}
 
 MARKET IDS FOUND IN CONVERSATION: ${foundIds.length > 0 ? foundIds.join(", ") : "none"}
 
-Return ONLY valid JSON with this exact structure:
+Return ONLY valid JSON:
 {
-  "market_id": "the single most relevant market ID from the conversation, or null if none found",
+  "market_id": "most relevant market ID from conversation, or null",
   "market_reason": "1 sentence why this market is relevant",
   "tables": [{"type": "TABLE_TYPE", "title": "Display Title"}],
-  "data_points": [{"label": "Key stat", "value": "Value", "trend": "up|down|neutral"}]
+  "data_points": [{"label": "Short Label", "value": "EXACT number/stat", "trend": "up|down|neutral"}]
 }
 
 TABLE_TYPE options: "epl_standings", "serie_a_standings", "la_liga_standings", "player_form", "fixture_difficulty"
-Rules:
-- Pick AT MOST 1 table that's most relevant to the conversation topic
-- Pick AT MOST 3 data_points — key stats mentioned or implied
-- If the conversation is about EPL/FPL, use "epl_standings"
-- If about Serie A, use "serie_a_standings"; La Liga use "la_liga_standings"
-- For market_id, ALWAYS prefer an ID from the conversation. Use the LAST mentioned one as most relevant
-- Keep it minimal — quality over quantity`
+
+CRITICAL RULES for data_points:
+- Extract REAL numbers from the conversation (prices, percentages, points, probabilities, edges)
+- value MUST be a specific number or short stat, NEVER "Check standings" or "See table" or vague phrases
+- Good examples: "55.0%", "+16pp", "39¢", "3rd", "62 pts", "$335K"
+- Bad examples: "Check standings", "Key contenders", "See table"
+- Pick 3 data_points maximum — the most important quantitative facts
+- If a Monte Carlo probability is mentioned, include it
+- If a market price is mentioned, include it
+- If an edge/mispricing is mentioned, include it
+- For market_id, use the LAST mentioned ID from conversation
+- Pick AT MOST 1 table`
         }
       ],
     });
