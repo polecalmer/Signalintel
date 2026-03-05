@@ -820,7 +820,7 @@ function ContextStandingsTable({ league }: { league: string }) {
   const [standings, setStandings] = useState<Array<{ position: number; name: string; played: number; won: number; drawn: number; lost: number; points: number }>>([]);
   const [loading, setLoading] = useState(true);
 
-  const leagueSlug = league === "serie_a_standings" ? "serie-a" : league === "la_liga_standings" ? "la-liga" : "premier-league";
+  const leagueSlug = league === "serie_a_standings" ? "seriea" : league === "la_liga_standings" ? "laliga" : "epl";
 
   useEffect(() => {
     fetch(`/api/league-standings/${leagueSlug}`)

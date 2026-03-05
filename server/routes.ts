@@ -298,8 +298,12 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
 
       let ended = false;
       const safeEnd = () => {
-        if (!ended) { ended = true; try { res.end(); } catch {} }
+        if (!ended) { ended = true; clearInterval(mktKeepalive); try { res.end(); } catch {} }
       };
+
+      const mktKeepalive = setInterval(() => {
+        if (!ended) { try { res.write(":keepalive\n\n"); } catch {} }
+      }, 8000);
 
       await streamScoutResponse(
         0,
@@ -322,6 +326,7 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
           safeEnd();
         }
       );
+      clearInterval(mktKeepalive);
       safeEnd();
     } catch (error: any) {
       console.error("[market-analysis] Error:", error.message);
@@ -1171,26 +1176,39 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders();
+
+      const keepalive = setInterval(() => {
+        try { res.write(":keepalive\n\n"); } catch {}
+      }, 8000);
 
       const scoutMode = mode === "moneyball" ? "moneyball" as const : mode === "coach" ? "coach" as const : "scout" as const;
 
       await streamScoutResponse(
         0,
         safeContent || "",
-        (text) => res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`),
+        (text) => { try { res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`); } catch {} },
         (fullText) => {
-          res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
-          res.end();
+          clearInterval(keepalive);
+          try {
+            res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
+            res.end();
+          } catch {}
         },
         (error) => {
-          res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
-          res.end();
+          clearInterval(keepalive);
+          try {
+            res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
+            res.end();
+          } catch {}
         },
         parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined,
         validatedImages,
         clientHistory,
         scoutMode
       );
+      clearInterval(keepalive);
     } catch (error: any) {
       if (!res.headersSent) {
         res.status(500).json({ message: "Failed to process chat" });
