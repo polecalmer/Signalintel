@@ -25,8 +25,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   ChevronLeft,
-  FileText,
-  Users,
   Layers,
   PanelRightOpen,
   PanelRightClose,
@@ -862,10 +860,19 @@ function extractProposalsFromMessages(messages: Array<{ role: string; content: s
   return proposals.slice(-8);
 }
 
-function ProposalCardPanel({ proposals, mode, messages }: { proposals: ExtractedProposal[]; mode: string; messages: Array<{ role: string; content: string }> }) {
+function UnifiedContextPanel({ proposals, mode, messages, streamingContent }: { proposals: ExtractedProposal[]; mode: string; messages: Array<{ role: string; content: string }>; streamingContent: string }) {
   const modeColor = mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1";
   const [topPlayers, setTopPlayers] = useState<Array<{ name: string; team: string; form: number; price: number; position: string; points: number }>>([]);
-  const [loading, setLoading] = useState(true);
+  const [playersLoading, setPlayersLoading] = useState(true);
+
+  const detectedIds = useMemo(() => extractMarketIdsFromMessages(messages, streamingContent), [messages, streamingContent]);
+  const activeMarketId = detectedIds.length > 0 ? detectedIds[detectedIds.length - 1] : null;
+
+  const [market, setMarket] = useState<any>(null);
+  const [priceHistory, setPriceHistory] = useState<Array<{ t: number; p: number }>>([]);
+  const [marketLoading, setMarketLoading] = useState(false);
+  const [fallbackMarkets, setFallbackMarkets] = useState<Array<{ id: string; question: string; yesPrice: number; volume: number }>>([]);
+  const [fallbackLoading, setFallbackLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/fpl/players")
@@ -883,102 +890,255 @@ function ProposalCardPanel({ proposals, mode, messages }: { proposals: Extracted
             points: p.total_points || 0,
           }))
           .sort((a: any, b: any) => b.form - a.form)
-          .slice(0, 10);
+          .slice(0, 8);
         setTopPlayers(items);
       })
       .catch(() => setTopPlayers([]))
-      .finally(() => setLoading(false));
+      .finally(() => setPlayersLoading(false));
   }, []);
 
+  useEffect(() => {
+    fetch("/api/markets")
+      .then(r => r.json())
+      .then(data => {
+        const items = (data || []).slice(0, 8).map((m: any) => {
+          let yesPrice = 0;
+          if (m.outcomePrices) {
+            try {
+              const prices = typeof m.outcomePrices === "string" ? JSON.parse(m.outcomePrices) : m.outcomePrices;
+              yesPrice = parseFloat(prices[0]) || 0;
+            } catch { yesPrice = 0; }
+          } else if (m.yes_price) {
+            yesPrice = m.yes_price;
+          }
+          return { id: m.id || m.condition_id || "", question: m.question || m.name || "", yesPrice, volume: parseFloat(m.volume) || 0 };
+        });
+        setFallbackMarkets(items);
+      })
+      .catch(() => setFallbackMarkets([]))
+      .finally(() => setFallbackLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (!activeMarketId) { setMarket(null); setPriceHistory([]); return; }
+    setMarketLoading(true);
+    Promise.all([
+      fetch(`/api/markets/${activeMarketId}`).then(r => r.ok ? r.json() : null),
+      fetch(`/api/markets/${activeMarketId}/price-history?interval=ALL`).then(r => r.ok ? r.json() : []),
+    ]).then(([mData, phData]) => {
+      setMarket(mData);
+      setPriceHistory(Array.isArray(phData) ? phData : []);
+    }).catch(() => { setMarket(null); setPriceHistory([]); })
+    .finally(() => setMarketLoading(false));
+  }, [activeMarketId]);
+
   const hasProposals = proposals.length > 0;
+  const hasDetectedMarket = activeMarketId && !marketLoading && market;
 
   return (
-    <div data-testid="panel-proposals" className="flex flex-col h-full">
+    <div data-testid="context-panel" className="flex flex-col h-full">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
-        <FileText className="w-3 h-3" style={{ color: modeColor }} />
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">
-          {hasProposals ? "Proposals" : "Top Form"}
-        </span>
-        <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: `${modeColor}15`, color: `${modeColor}aa` }}>
-          {hasProposals ? proposals.length : topPlayers.length}
+        <Layers className="w-3 h-3" style={{ color: modeColor }} />
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">Context</span>
+        <span className="ml-auto flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/60 animate-pulse" />
+          <span className="text-[8px] font-mono text-white/25">LIVE</span>
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {hasProposals ? (
-          <div className="p-2 space-y-1.5">
-            {proposals.map((proposal, i) => (
-              <div
-                key={i}
-                data-testid={`proposal-card-${i}`}
-                className="group relative overflow-hidden transition-all duration-200 hover:bg-white/[0.03]"
-                style={{
-                  background: "rgba(255,255,255,0.02)",
-                  border: "1px solid rgba(255,255,255,0.04)",
-                  borderRadius: "0.5rem",
-                }}
-              >
-                <div className="absolute top-0 left-0 w-full h-[2px]" style={{ background: `linear-gradient(90deg, ${proposal.accentColor}60, transparent 70%)` }} />
-                <div className="px-3 py-2">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[8px] font-bold uppercase tracking-[0.15em]" style={{ color: `${proposal.accentColor}cc` }}>
-                      {proposal.type}
-                    </span>
-                    {proposal.confidence && (
-                      <span className={cn(
-                        "text-[7px] font-bold px-1.5 py-0.5 font-mono ml-auto",
-                        proposal.confidence.toUpperCase() === "HIGH" ? "text-emerald-400/70 bg-emerald-500/10" :
-                        proposal.confidence.toUpperCase() === "MEDIUM" ? "text-yellow-400/70 bg-yellow-500/10" :
-                        "text-red-400/70 bg-red-500/10"
-                      )}>
-                        {proposal.confidence}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] font-semibold text-white/80 leading-snug truncate">{proposal.title}</p>
-                  {(proposal.yesPrice || proposal.edge) && (
-                    <div className="flex items-center gap-2 mt-1">
-                      {proposal.yesPrice && (
-                        <span className="text-[9px] font-mono text-emerald-400/60">{proposal.yesPrice}</span>
-                      )}
-                      {proposal.edge && (
-                        <span className="text-[8px] font-mono text-white/30">{proposal.edge}</span>
-                      )}
+        {hasDetectedMarket && (
+          <div className="border-b border-white/[0.04]">
+            <div className="px-3 pt-3 pb-2">
+              <div className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/25 mb-1.5">Detected Market</div>
+              <div className="text-[11px] font-semibold text-white/80 leading-tight">{market.event_title || market.name}</div>
+              {market.event_title && market.name !== market.event_title && (
+                <div className="text-[9px] text-white/30 mt-0.5">{market.name}</div>
+              )}
+            </div>
+
+            {(() => {
+              const yesPrice = market?.yes_price || 0;
+              const noPrice = market?.no_price || 0;
+              const yesPct = yesPrice > 1 ? yesPrice : Math.round(yesPrice * 100);
+              const noPct = noPrice > 1 ? noPrice : Math.round(noPrice * 100);
+              const volume = parseFloat(market?.volume) || 0;
+              const volStr = volume >= 1e6 ? `$${(volume / 1e6).toFixed(1)}M` : volume >= 1e3 ? `$${(volume / 1e3).toFixed(0)}K` : `$${Math.round(volume)}`;
+              const rawChange = market?.change_pct;
+              const changeVal = typeof rawChange === "number" ? rawChange : parseFloat(String(rawChange || "0").replace('%', '')) || 0;
+              const changeStr = `${changeVal > 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
+
+              return (
+                <>
+                  <div className="px-3 pb-2 flex items-end gap-3">
+                    <div>
+                      <div className="text-[9px] text-white/25 uppercase">Yes</div>
+                      <div className={cn("text-lg font-bold font-mono tabular-nums", yesPct >= 50 ? "text-emerald-400" : "text-white/70")}>{yesPct}¢</div>
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
+                    <div>
+                      <div className="text-[9px] text-white/25 uppercase">No</div>
+                      <div className="text-sm font-mono tabular-nums text-white/40">{noPct}¢</div>
+                    </div>
+                    <div className="ml-auto text-right">
+                      <div className={cn("text-[10px] font-mono font-bold", changeVal > 0 ? "text-emerald-400/70" : changeVal < 0 ? "text-red-400/70" : "text-white/30")}>
+                        {changeStr}
+                      </div>
+                      <div className="text-[8px] font-mono text-white/15">{volStr} vol</div>
+                    </div>
+                  </div>
+
+                  <div className="px-1">
+                    <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
+                  </div>
+
+                  <div className="px-3 py-2">
+                    <a
+                      href={`https://polymarket.com/event/${market.event_slug || market.condition_id || activeMarketId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 text-[9px] font-mono text-indigo-400/60 hover:text-indigo-400 transition-colors"
+                      data-testid="link-trade-polymarket"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      Trade on Polymarket
+                    </a>
+                  </div>
+                </>
+              );
+            })()}
           </div>
-        ) : loading ? (
-          <div className="flex items-center justify-center py-8">
+        )}
+
+        {marketLoading && activeMarketId && (
+          <div className="border-b border-white/[0.04] py-6 flex items-center justify-center">
             <Loader2 className="w-4 h-4 animate-spin text-white/20" />
           </div>
-        ) : (
-          <div className="divide-y divide-white/[0.03]">
-            {topPlayers.map((p, i) => (
-              <div key={i} className="px-3 py-2 hover:bg-white/[0.02] transition-colors flex items-center gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-medium text-white/70 truncate">{p.name}</span>
-                    <span className="text-[8px] font-mono text-white/20 shrink-0">{p.team}</span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[8px] font-mono text-white/20">{p.position}</span>
-                    <span className="text-[8px] font-mono text-white/20">£{p.price.toFixed(1)}m</span>
+        )}
+
+        {hasProposals && (
+          <div className="border-b border-white/[0.04]">
+            <div className="px-3 pt-3 pb-1">
+              <div className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/25">Proposals</div>
+            </div>
+            <div className="p-2 space-y-1.5">
+              {proposals.map((proposal, i) => (
+                <div
+                  key={i}
+                  data-testid={`proposal-card-${i}`}
+                  className="group relative overflow-hidden transition-all duration-200 hover:bg-white/[0.03]"
+                  style={{
+                    background: "rgba(255,255,255,0.02)",
+                    border: "1px solid rgba(255,255,255,0.04)",
+                    borderRadius: "0.5rem",
+                  }}
+                >
+                  <div className="absolute top-0 left-0 w-full h-[2px]" style={{ background: `linear-gradient(90deg, ${proposal.accentColor}60, transparent 70%)` }} />
+                  <div className="px-3 py-2">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[8px] font-bold uppercase tracking-[0.15em]" style={{ color: `${proposal.accentColor}cc` }}>
+                        {proposal.type}
+                      </span>
+                      {proposal.confidence && (
+                        <span className={cn(
+                          "text-[7px] font-bold px-1.5 py-0.5 font-mono ml-auto",
+                          proposal.confidence.toUpperCase() === "HIGH" ? "text-emerald-400/70 bg-emerald-500/10" :
+                          proposal.confidence.toUpperCase() === "MEDIUM" ? "text-yellow-400/70 bg-yellow-500/10" :
+                          "text-red-400/70 bg-red-500/10"
+                        )}>
+                          {proposal.confidence}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] font-semibold text-white/80 leading-snug truncate">{proposal.title}</p>
+                    {(proposal.yesPrice || proposal.edge) && (
+                      <div className="flex items-center gap-2 mt-1">
+                        {proposal.yesPrice && (
+                          <span className="text-[9px] font-mono text-emerald-400/60">{proposal.yesPrice}</span>
+                        )}
+                        {proposal.edge && (
+                          <span className="text-[8px] font-mono text-white/30">{proposal.edge}</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className={cn(
-                    "text-[10px] font-mono font-bold tabular-nums",
-                    p.form >= 7 ? "text-emerald-400/80" : p.form >= 5 ? "text-yellow-400/80" : "text-white/40"
-                  )}>
-                    {p.form.toFixed(1)}
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!hasDetectedMarket && !hasProposals && !playersLoading && topPlayers.length > 0 && (
+          <div className="border-b border-white/[0.04]">
+            <div className="px-3 pt-3 pb-1">
+              <div className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/25">Top Form</div>
+            </div>
+            <div className="divide-y divide-white/[0.03]">
+              {topPlayers.map((p, i) => (
+                <div key={i} className="px-3 py-2 hover:bg-white/[0.02] transition-colors flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-medium text-white/70 truncate">{p.name}</span>
+                      <span className="text-[8px] font-mono text-white/20 shrink-0">{p.team}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[8px] font-mono text-white/20">{p.position}</span>
+                      <span className="text-[8px] font-mono text-white/20">£{p.price.toFixed(1)}m</span>
+                    </div>
                   </div>
-                  <div className="text-[8px] font-mono text-white/20">{p.points}pts</div>
+                  <div className="text-right shrink-0">
+                    <div className={cn(
+                      "text-[10px] font-mono font-bold tabular-nums",
+                      p.form >= 7 ? "text-emerald-400/80" : p.form >= 5 ? "text-yellow-400/80" : "text-white/40"
+                    )}>
+                      {p.form.toFixed(1)}
+                    </div>
+                    <div className="text-[8px] font-mono text-white/20">{p.points}pts</div>
+                  </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!hasDetectedMarket && (
+          <div>
+            <div className="px-3 pt-3 pb-1">
+              <div className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/25">Markets</div>
+            </div>
+            {fallbackLoading ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="w-4 h-4 animate-spin text-white/20" />
               </div>
-            ))}
+            ) : (
+              <div className="divide-y divide-white/[0.03]">
+                {fallbackMarkets.map((m) => {
+                  const pct = m.yesPrice > 1 ? m.yesPrice : m.yesPrice * 100;
+                  const volStr = m.volume >= 1e6 ? `$${(m.volume / 1e6).toFixed(1)}M` : m.volume >= 1e3 ? `$${(m.volume / 1e3).toFixed(0)}K` : `$${m.volume}`;
+                  return (
+                    <div key={m.id} className="px-3 py-2 hover:bg-white/[0.02] transition-colors cursor-pointer">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[10px] text-white/60 leading-tight flex-1 truncate">
+                          {m.question.length > 50 ? m.question.slice(0, 50) + "..." : m.question}
+                        </span>
+                        <span className={cn(
+                          "text-[10px] font-mono font-bold shrink-0 tabular-nums",
+                          pct >= 50 ? "text-emerald-400/80" : "text-red-400/80"
+                        )}>
+                          {pct.toFixed(0)}¢
+                        </span>
+                      </div>
+                      <span className="text-[8px] font-mono text-white/15">{volStr} vol</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {playersLoading && !hasProposals && !hasDetectedMarket && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-4 h-4 animate-spin text-white/20" />
           </div>
         )}
       </div>
@@ -1052,185 +1212,6 @@ function MarketMiniChart({ priceHistory, color }: { priceHistory: Array<{ t: num
   );
 }
 
-function ContextMarketPanel({ mode, messages, streamingContent }: { mode: string; messages: Array<{ role: string; content: string }>; streamingContent: string }) {
-  const modeColor = mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1";
-
-  const detectedIds = useMemo(() => extractMarketIdsFromMessages(messages, streamingContent), [messages, streamingContent]);
-  const activeMarketId = detectedIds.length > 0 ? detectedIds[detectedIds.length - 1] : null;
-
-  const [market, setMarket] = useState<any>(null);
-  const [priceHistory, setPriceHistory] = useState<Array<{ t: number; p: number }>>([]);
-  const [loading, setLoading] = useState(false);
-  const [fallbackMarkets, setFallbackMarkets] = useState<Array<{ id: string; question: string; yesPrice: number; volume: number }>>([]);
-  const [fallbackLoading, setFallbackLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/markets")
-      .then(r => r.json())
-      .then(data => {
-        const items = (data || []).slice(0, 12).map((m: any) => {
-          let yesPrice = 0;
-          if (m.outcomePrices) {
-            try {
-              const prices = typeof m.outcomePrices === "string" ? JSON.parse(m.outcomePrices) : m.outcomePrices;
-              yesPrice = parseFloat(prices[0]) || 0;
-            } catch { yesPrice = 0; }
-          } else if (m.yes_price) {
-            yesPrice = m.yes_price;
-          }
-          return { id: m.id || m.condition_id || "", question: m.question || m.name || "", yesPrice, volume: parseFloat(m.volume) || 0 };
-        });
-        setFallbackMarkets(items);
-      })
-      .catch(() => setFallbackMarkets([]))
-      .finally(() => setFallbackLoading(false));
-  }, []);
-
-  useEffect(() => {
-    if (!activeMarketId) { setMarket(null); setPriceHistory([]); return; }
-    setLoading(true);
-    Promise.all([
-      fetch(`/api/markets/${activeMarketId}`).then(r => r.ok ? r.json() : null),
-      fetch(`/api/markets/${activeMarketId}/price-history?interval=ALL`).then(r => r.ok ? r.json() : []),
-    ]).then(([mData, phData]) => {
-      setMarket(mData);
-      setPriceHistory(Array.isArray(phData) ? phData : []);
-    }).catch(() => { setMarket(null); setPriceHistory([]); })
-    .finally(() => setLoading(false));
-  }, [activeMarketId]);
-
-  const renderFallbackList = () => (
-    <div data-testid="panel-market-context" className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
-        <Layers className="w-3 h-3" style={{ color: modeColor }} />
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">Markets</span>
-        <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: `${modeColor}15`, color: `${modeColor}aa` }}>
-          {fallbackMarkets.length}
-        </span>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {fallbackLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-4 h-4 animate-spin text-white/20" />
-          </div>
-        ) : (
-          <div className="divide-y divide-white/[0.03]">
-            {fallbackMarkets.map((m) => {
-              const pct = m.yesPrice > 1 ? m.yesPrice : m.yesPrice * 100;
-              const volStr = m.volume >= 1e6 ? `$${(m.volume / 1e6).toFixed(1)}M` : m.volume >= 1e3 ? `$${(m.volume / 1e3).toFixed(0)}K` : `$${m.volume}`;
-              return (
-                <div key={m.id} className="px-3 py-2 hover:bg-white/[0.02] transition-colors cursor-pointer">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] text-white/60 leading-tight flex-1 truncate">
-                      {m.question.length > 50 ? m.question.slice(0, 50) + "..." : m.question}
-                    </span>
-                    <span className={cn(
-                      "text-[10px] font-mono font-bold shrink-0 tabular-nums",
-                      pct >= 50 ? "text-emerald-400/80" : "text-red-400/80"
-                    )}>
-                      {pct.toFixed(0)}¢
-                    </span>
-                  </div>
-                  <span className="text-[8px] font-mono text-white/15">{volStr} vol</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-
-  if (!activeMarketId || (!loading && !market)) return renderFallbackList();
-
-  const yesPrice = market?.yes_price || 0;
-  const noPrice = market?.no_price || 0;
-  const yesPct = yesPrice > 1 ? yesPrice : Math.round(yesPrice * 100);
-  const noPct = noPrice > 1 ? noPrice : Math.round(noPrice * 100);
-  const volume = parseFloat(market?.volume) || 0;
-  const volStr = volume >= 1e6 ? `$${(volume / 1e6).toFixed(1)}M` : volume >= 1e3 ? `$${(volume / 1e3).toFixed(0)}K` : `$${Math.round(volume)}`;
-  const rawChange = market?.change_pct;
-  const changeVal = typeof rawChange === "number" ? rawChange : parseFloat(String(rawChange || "0").replace('%', '')) || 0;
-  const changeStr = `${changeVal > 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
-
-  return (
-    <div data-testid="panel-market-context" className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.04]">
-        <Layers className="w-3 h-3" style={{ color: modeColor }} />
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">Market</span>
-        <span className="ml-auto text-[8px] font-mono text-white/20">Auto-detected</span>
-      </div>
-
-      {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-4 h-4 animate-spin text-white/20" />
-        </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-3 pt-3 pb-2">
-            <div className="text-[11px] font-semibold text-white/80 leading-tight">{market.event_title || market.name}</div>
-            {market.event_title && market.name !== market.event_title && (
-              <div className="text-[9px] text-white/30 mt-0.5">{market.name}</div>
-            )}
-          </div>
-
-          <div className="px-3 pb-2 flex items-end gap-3">
-            <div>
-              <div className="text-[9px] text-white/25 uppercase">Yes</div>
-              <div className={cn("text-lg font-bold font-mono tabular-nums", yesPct >= 50 ? "text-emerald-400" : "text-white/70")}>{yesPct}¢</div>
-            </div>
-            <div>
-              <div className="text-[9px] text-white/25 uppercase">No</div>
-              <div className="text-sm font-mono tabular-nums text-white/40">{noPct}¢</div>
-            </div>
-            <div className="ml-auto text-right">
-              <div className={cn("text-[10px] font-mono font-bold", changeVal > 0 ? "text-emerald-400/70" : changeVal < 0 ? "text-red-400/70" : "text-white/30")}>
-                {changeStr}
-              </div>
-              <div className="text-[8px] font-mono text-white/15">{volStr} vol</div>
-            </div>
-          </div>
-
-          <div className="px-1">
-            <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
-          </div>
-
-          <div className="px-3 pt-2 flex items-center justify-between text-[8px] font-mono text-white/15">
-            <span>ALL</span>
-            <span>{priceHistory.length} data points</span>
-          </div>
-
-          {market.description && (
-            <div className="px-3 pt-3 pb-2 border-t border-white/[0.04] mt-2">
-              <div className="text-[9px] text-white/25 uppercase mb-1">Description</div>
-              <div className="text-[9px] text-white/40 leading-relaxed line-clamp-4">{market.description}</div>
-            </div>
-          )}
-
-          <div className="px-3 py-2 border-t border-white/[0.04]">
-            <a
-              href={`https://polymarket.com/event/${market.event_slug || market.condition_id || activeMarketId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-[9px] font-mono text-indigo-400/60 hover:text-indigo-400 transition-colors"
-              data-testid="link-trade-polymarket"
-            >
-              <ExternalLink className="w-3 h-3" />
-              Trade on Polymarket
-            </a>
-          </div>
-
-          {detectedIds.length > 1 && (
-            <div className="px-3 py-2 border-t border-white/[0.04]">
-              <div className="text-[8px] text-white/20 mb-1">{detectedIds.length - 1} other market{detectedIds.length > 2 ? "s" : ""} mentioned</div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function Scout() {
   const { toast } = useToast();
@@ -1755,13 +1736,8 @@ export default function Scout() {
           </div>
 
           {rightPanelOpen && (
-            <div className="hidden lg:flex flex-col w-[320px] border-l border-white/[0.04] shrink-0" data-testid="context-panels">
-              <div className="flex-1 border-b border-white/[0.04] overflow-hidden">
-                <ProposalCardPanel proposals={extractedProposals} mode={mode} messages={localMessages} />
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <ContextMarketPanel mode={mode} messages={localMessages} streamingContent={streamingContent} />
-              </div>
+            <div className="hidden lg:flex flex-col w-[320px] border-l border-white/[0.04] shrink-0 overflow-hidden" data-testid="context-panels">
+              <UnifiedContextPanel proposals={extractedProposals} mode={mode} messages={localMessages} streamingContent={streamingContent} />
             </div>
           )}
           </div>
