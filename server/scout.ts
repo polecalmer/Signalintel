@@ -792,3 +792,91 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
     onError(error.message || "Failed to generate response");
   }
 }
+
+export interface ContextPanelData {
+  market_id: string | null;
+  market_reason: string;
+  tables: Array<{ type: "epl_standings" | "serie_a_standings" | "la_liga_standings" | "player_form" | "fixture_difficulty"; title: string }>;
+  data_points: Array<{ label: string; value: string; trend?: "up" | "down" | "neutral" }>;
+}
+
+export async function generateContextPanel(
+  messages: Array<{ role: string; content: string }>,
+  mode: string
+): Promise<ContextPanelData> {
+  const defaultResult: ContextPanelData = {
+    market_id: null,
+    market_reason: "",
+    tables: [{ type: "epl_standings", title: "Premier League" }],
+    data_points: [],
+  };
+
+  if (messages.length < 2) return defaultResult;
+
+  const recentMessages = messages.slice(-6);
+  const conversationSummary = recentMessages.map(m => `${m.role}: ${m.content.slice(0, 500)}`).join("\n");
+
+  const marketIdPattern = /\[ID:\s*([a-zA-Z0-9_-]{10,})\]/g;
+  const foundIds: string[] = [];
+  for (const m of messages) {
+    if (m.role !== "assistant") continue;
+    let match;
+    while ((match = marketIdPattern.exec(m.content)) !== null) {
+      foundIds.push(match[1]);
+    }
+  }
+
+  try {
+    const response = await anthropic.messages.create({
+      model: "claude-opus-4-6",
+      max_tokens: 600,
+      messages: [
+        {
+          role: "user",
+          content: `You are a context panel agent for a sports intelligence platform. Analyze this conversation and return JSON specifying what data to show the user.
+
+CONVERSATION:
+${conversationSummary}
+
+MARKET IDS FOUND IN CONVERSATION: ${foundIds.length > 0 ? foundIds.join(", ") : "none"}
+
+Return ONLY valid JSON with this exact structure:
+{
+  "market_id": "the single most relevant market ID from the conversation, or null if none found",
+  "market_reason": "1 sentence why this market is relevant",
+  "tables": [{"type": "TABLE_TYPE", "title": "Display Title"}],
+  "data_points": [{"label": "Key stat", "value": "Value", "trend": "up|down|neutral"}]
+}
+
+TABLE_TYPE options: "epl_standings", "serie_a_standings", "la_liga_standings", "player_form", "fixture_difficulty"
+Rules:
+- Pick AT MOST 1 table that's most relevant to the conversation topic
+- Pick AT MOST 3 data_points — key stats mentioned or implied
+- If the conversation is about EPL/FPL, use "epl_standings"
+- If about Serie A, use "serie_a_standings"; La Liga use "la_liga_standings"
+- For market_id, ALWAYS prefer an ID from the conversation. Use the LAST mentioned one as most relevant
+- Keep it minimal — quality over quantity`
+        }
+      ],
+    });
+
+    const text = response.content[0]?.type === "text" ? response.content[0].text : "";
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return defaultResult;
+
+    const parsed = JSON.parse(jsonMatch[0]);
+
+    return {
+      market_id: parsed.market_id || (foundIds.length > 0 ? foundIds[foundIds.length - 1] : null),
+      market_reason: parsed.market_reason || "",
+      tables: Array.isArray(parsed.tables) ? parsed.tables.slice(0, 1) : defaultResult.tables,
+      data_points: Array.isArray(parsed.data_points) ? parsed.data_points.slice(0, 3) : [],
+    };
+  } catch (error: any) {
+    console.error("[context-panel] Agent error:", error.message);
+    if (foundIds.length > 0) {
+      return { ...defaultResult, market_id: foundIds[foundIds.length - 1], market_reason: "Referenced in conversation" };
+    }
+    return defaultResult;
+  }
+}

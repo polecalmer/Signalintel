@@ -23,6 +23,7 @@ import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
 import {
   streamScoutResponse,
+  generateContextPanel,
 } from "./scout";
 import { trackVisitor, heartbeat, getStatus } from "./status";
 import { insertTradeSchema } from "@shared/schema";
@@ -1194,6 +1195,24 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
       if (!res.headersSent) {
         res.status(500).json({ message: "Failed to process chat" });
       }
+    }
+  });
+
+  app.post("/api/scout/context-panel", async (req, res) => {
+    try {
+      const { messages, mode } = req.body;
+      if (!Array.isArray(messages) || messages.length < 2) {
+        return res.json({ market_id: null, market_reason: "", tables: [{ type: "epl_standings", title: "Premier League" }], data_points: [] });
+      }
+      const safeMessages = messages.slice(-8).map((m: any) => ({
+        role: String(m.role || "user"),
+        content: String(m.content || "").slice(0, 2000),
+      }));
+      const result = await generateContextPanel(safeMessages, mode || "scout");
+      res.json(result);
+    } catch (error: any) {
+      console.error("[context-panel] Error:", error.message);
+      res.json({ market_id: null, market_reason: "", tables: [{ type: "epl_standings", title: "Premier League" }], data_points: [] });
     }
   });
 
