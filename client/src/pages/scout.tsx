@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfile } from "@/hooks/use-user-profile";
+import { usePolymarketTrading } from "@/hooks/use-polymarket-trading";
 import { TeamIdModal } from "@/components/TeamIdModal";
 import { PromptPaywall } from "@/components/PromptPaywall";
 import { AgentSelector, type AgentConfig } from "@/components/intelligence/AgentSelector";
@@ -505,8 +506,228 @@ function ContextPlayerForm() {
 interface ContextPanelAgentData {
   market_id: string | null;
   market_reason: string;
+  summary: string;
   tables: Array<{ type: string; title: string }>;
   data_points: Array<{ label: string; value: string; trend?: string }>;
+}
+
+function OwnershipSlopesSection() {
+  const [slopes, setSlopes] = useState<Array<{ team: string; ownership_slope: number; transfer_momentum: number; signal: string }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/fpl/ownership-slopes")
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setSlopes(Array.isArray(data) ? data.slice(0, 10) : []))
+      .catch(() => setSlopes([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="py-3 flex justify-center"><Loader2 className="w-3 h-3 animate-spin text-white/20" /></div>;
+  if (slopes.length === 0) return null;
+
+  const maxSlope = Math.max(...slopes.map(s => Math.abs(s.ownership_slope)), 0.1);
+
+  return (
+    <div className="space-y-1.5">
+      {slopes.map((s, i) => {
+        const isPositive = s.ownership_slope > 0;
+        const barWidth = Math.min(Math.abs(s.ownership_slope) / maxSlope * 100, 100);
+        const signalColor = s.signal.includes("STRONG") && isPositive ? "#10b981" :
+          isPositive ? "#34d399" :
+          s.signal.includes("HEAVY") ? "#ef4444" :
+          s.ownership_slope < 0 ? "#f87171" : "#6b7280";
+
+        return (
+          <div key={i} className="flex items-center gap-2">
+            <span className="text-[9px] font-mono text-white/40 w-8 shrink-0">{s.team}</span>
+            <div className="flex-1 h-3 bg-white/[0.02] rounded-sm overflow-hidden relative">
+              <div
+                className="h-full rounded-sm transition-all duration-500"
+                style={{
+                  width: `${barWidth}%`,
+                  background: `linear-gradient(90deg, ${signalColor}40, ${signalColor})`,
+                  marginLeft: isPositive ? "0" : "auto",
+                  marginRight: isPositive ? "auto" : "0",
+                }}
+              />
+            </div>
+            <span className="text-[8px] font-mono tabular-nums w-10 text-right" style={{ color: signalColor }}>
+              {isPositive ? "+" : ""}{s.ownership_slope.toFixed(2)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TopPlayersSection() {
+  const [players, setPlayers] = useState<Array<{ name: string; team: string; position: string; form: number; total_points: number; ownership_pct: number }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/fpl/top-players")
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setPlayers(Array.isArray(data) ? data.slice(0, 10) : []))
+      .catch(() => setPlayers([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="py-3 flex justify-center"><Loader2 className="w-3 h-3 animate-spin text-white/20" /></div>;
+  if (players.length === 0) return null;
+
+  return (
+    <table className="w-full text-[9px] font-mono">
+      <thead>
+        <tr className="text-white/25 border-b border-white/[0.04]">
+          <th className="text-left py-1 px-1">Player</th>
+          <th className="text-center py-1 px-1 w-7">Pos</th>
+          <th className="text-right py-1 px-1 w-8">Form</th>
+          <th className="text-right py-1 px-1 w-8">Pts</th>
+          <th className="text-right py-1 px-1 w-10">Own%</th>
+        </tr>
+      </thead>
+      <tbody>
+        {players.map((p, i) => (
+          <tr key={i} className="hover:bg-white/[0.02] transition-colors">
+            <td className="py-1 px-1 text-white/60 truncate max-w-[80px]">
+              {p.name} <span className="text-white/20">{p.team}</span>
+            </td>
+            <td className="py-1 px-1 text-center text-white/25">{p.position.slice(0, 3)}</td>
+            <td className="py-1 px-1 text-right font-bold text-emerald-400">{p.form.toFixed(1)}</td>
+            <td className="py-1 px-1 text-right text-white/40">{p.total_points}</td>
+            <td className="py-1 px-1 text-right text-white/30">{p.ownership_pct.toFixed(1)}%</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ExecutableMarketCard({ market, priceHistory, modeColor }: {
+  market: any;
+  priceHistory: Array<{ t: number; p: number }>;
+  modeColor: string;
+}) {
+  const { isReady, placeOrder, loading: tradingLoading, error: tradingError, setupStep } = usePolymarketTrading();
+  const { toast } = useToast();
+  const [amount, setAmount] = useState(10);
+  const [executing, setExecuting] = useState(false);
+
+  const yesPrice = market?.yes_price || 0;
+  const noPrice = market?.no_price || 0;
+  const yesPct = yesPrice > 1 ? yesPrice : Math.round(yesPrice * 100);
+  const noPct = noPrice > 1 ? noPrice : Math.round(noPrice * 100);
+  const volume = parseFloat(market?.volume) || 0;
+  const volStr = volume >= 1e6 ? `$${(volume / 1e6).toFixed(1)}M` : volume >= 1e3 ? `$${(volume / 1e3).toFixed(0)}K` : `$${Math.round(volume)}`;
+  const rawChange = market?.change_pct;
+  const changeVal = typeof rawChange === "number" ? rawChange : parseFloat(String(rawChange || "0").replace('%', '')) || 0;
+  const changeStr = `${changeVal > 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
+
+  const yesTokenId = market?.clobTokenIds?.[0];
+  const noTokenId = market?.clobTokenIds?.[1];
+  const negRisk = market?.negRisk ?? false;
+
+  const canTrade = isReady && !!yesTokenId && yesPct > 0 && noPct > 0;
+
+  const handleTrade = async (side: "yes" | "no") => {
+    const tokenId = side === "yes" ? yesTokenId : noTokenId;
+    const price = side === "yes" ? (yesPct / 100) : (noPct / 100);
+    if (!tokenId || amount <= 0 || price <= 0 || price > 1) {
+      toast({ title: "Invalid Trade", description: "Missing token data or invalid price", variant: "destructive" });
+      return;
+    }
+
+    setExecuting(true);
+    try {
+      const size = Math.max(1, Math.floor(amount / price));
+      await placeOrder({
+        tokenId,
+        side: "BUY",
+        price: Math.round(price * 100) / 100,
+        size,
+        orderType: "FOK",
+        negRisk,
+      });
+      toast({ title: "Order Placed", description: `Bought ${side.toUpperCase()} for $${amount} on "${market.name}"` });
+    } catch (err: any) {
+      toast({ title: "Trade Failed", description: err.message || "Could not execute", variant: "destructive" });
+    } finally {
+      setExecuting(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-end gap-3 mb-2">
+        <div>
+          <div className="text-[8px] text-white/25 uppercase">Yes</div>
+          <div className={cn("text-lg font-bold font-mono tabular-nums", yesPct >= 50 ? "text-emerald-400" : "text-white/70")}>{yesPct}¢</div>
+        </div>
+        <div>
+          <div className="text-[8px] text-white/25 uppercase">No</div>
+          <div className="text-sm font-mono tabular-nums text-white/40">{noPct}¢</div>
+        </div>
+        <div className="ml-auto text-right">
+          <div className={cn("text-[10px] font-mono font-bold", changeVal > 0 ? "text-emerald-400/70" : changeVal < 0 ? "text-red-400/70" : "text-white/30")}>
+            {changeStr}
+          </div>
+          <div className="text-[8px] font-mono text-white/20">{volStr} vol</div>
+        </div>
+      </div>
+
+      <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
+
+      {canTrade ? (
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center gap-1">
+            <span className="text-[9px] text-white/25 font-mono">$</span>
+            <input
+              data-testid="input-context-trade-amount"
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(Math.max(1, parseInt(e.target.value) || 1))}
+              className="w-12 bg-white/[0.04] border border-white/[0.06] rounded px-1.5 py-1 text-[10px] font-mono text-white/70 outline-none text-right"
+            />
+            {[10, 25, 50, 100].map(a => (
+              <button key={a} data-testid={`button-ctx-amount-${a}`} onClick={() => setAmount(a)}
+                className={cn("px-1.5 py-1 text-[8px] font-mono rounded transition-colors",
+                  amount === a ? "bg-white/10 text-white/70" : "text-white/20 hover:text-white/40")}>
+                ${a}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              data-testid="button-ctx-buy-yes"
+              onClick={() => handleTrade("yes")}
+              disabled={executing || tradingLoading}
+              className="flex-1 py-2 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all disabled:opacity-40"
+            >
+              {executing ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : `Buy Yes ${yesPct}¢`}
+            </button>
+            <button
+              data-testid="button-ctx-buy-no"
+              onClick={() => handleTrade("no")}
+              disabled={executing || tradingLoading}
+              className="flex-1 py-2 rounded text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all disabled:opacity-40"
+            >
+              {executing ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : `Buy No ${noPct}¢`}
+            </button>
+          </div>
+          {tradingError && <div className="text-[8px] text-red-400/60 font-mono">{tradingError}</div>}
+        </div>
+      ) : (
+        <div className="mt-2">
+          <a href="/markets" className="flex items-center justify-center gap-1.5 w-full py-2 rounded text-[10px] font-semibold text-white/30 bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] transition-all" data-testid="link-setup-trading">
+            <Zap className="w-3 h-3" />
+            {setupStep === "ready" ? "No token data" : "Set up trading wallet"}
+          </a>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function AIContextPanel({ mode, messages, isStreaming }: { mode: string; messages: Array<{ role: string; content: string }>; isStreaming: boolean }) {
@@ -551,6 +772,10 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
     .finally(() => setMarketLoading(false));
   }, [agentData?.market_id]);
 
+  const SectionHeader = ({ children }: { children: React.ReactNode }) => (
+    <div className="text-[8px] font-bold uppercase tracking-[0.15em] text-white/25 mb-2">{children}</div>
+  );
+
   return (
     <div data-testid="context-panel" className="flex flex-col h-full">
       <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.04]">
@@ -558,20 +783,27 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
         <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/60">Context</span>
         <span className="ml-auto flex items-center gap-1.5">
           {agentLoading && <Loader2 className="w-3 h-3 animate-spin text-white/20" />}
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/60 animate-pulse" />
-          <span className="text-[8px] font-mono text-white/25">AI</span>
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: `${modeColor}90` }} />
+          <span className="text-[8px] font-mono text-white/25">Live Data</span>
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto">
+        {agentData?.summary && (
+          <div className="px-4 py-3 border-b border-white/[0.04]">
+            <SectionHeader>AI Summary</SectionHeader>
+            <div className="text-[10px] leading-relaxed text-white/50">{agentData.summary}</div>
+          </div>
+        )}
+
         {agentData?.data_points && agentData.data_points.length > 0 && (
           <div className="px-4 py-3 border-b border-white/[0.04]">
             <div className="grid grid-cols-3 gap-2">
               {agentData.data_points.map((dp, i) => (
-                <div key={i} className="bg-white/[0.02] rounded-lg px-2.5 py-2 border border-white/[0.04]">
-                  <div className="text-[8px] text-white/25 uppercase truncate">{dp.label}</div>
+                <div key={i} className="bg-white/[0.02] rounded px-2 py-1.5 border border-white/[0.04]">
+                  <div className="text-[7px] text-white/20 uppercase truncate">{dp.label}</div>
                   <div className={cn(
-                    "text-[13px] font-bold font-mono tabular-nums mt-0.5",
+                    "text-[12px] font-bold font-mono tabular-nums mt-0.5",
                     dp.trend === "up" ? "text-emerald-400" : dp.trend === "down" ? "text-red-400" : "text-white/70"
                   )}>
                     {dp.value}
@@ -583,80 +815,35 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
         )}
 
         {market && !marketLoading && (
-          <div className="border-b border-white/[0.04]">
-            <div className="px-4 pt-3 pb-1">
-              <div className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/25 mb-1">Relevant Market</div>
-              <div className="text-[12px] font-semibold text-white/80 leading-tight">{market.event_title || market.name}</div>
-              {agentData?.market_reason && (
-                <div className="text-[9px] text-white/30 mt-0.5 italic">{agentData.market_reason}</div>
-              )}
-            </div>
-
-            {(() => {
-              const yesPrice = market?.yes_price || 0;
-              const noPrice = market?.no_price || 0;
-              const yesPct = yesPrice > 1 ? yesPrice : Math.round(yesPrice * 100);
-              const noPct = noPrice > 1 ? noPrice : Math.round(noPrice * 100);
-              const volume = parseFloat(market?.volume) || 0;
-              const volStr = volume >= 1e6 ? `$${(volume / 1e6).toFixed(1)}M` : volume >= 1e3 ? `$${(volume / 1e3).toFixed(0)}K` : `$${Math.round(volume)}`;
-              const rawChange = market?.change_pct;
-              const changeVal = typeof rawChange === "number" ? rawChange : parseFloat(String(rawChange || "0").replace('%', '')) || 0;
-              const changeStr = `${changeVal > 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
-
-              return (
-                <>
-                  <div className="px-4 py-2 flex items-end gap-4">
-                    <div>
-                      <div className="text-[9px] text-white/25 uppercase">Yes</div>
-                      <div className={cn("text-xl font-bold font-mono tabular-nums", yesPct >= 50 ? "text-emerald-400" : "text-white/70")}>{yesPct}¢</div>
-                    </div>
-                    <div>
-                      <div className="text-[9px] text-white/25 uppercase">No</div>
-                      <div className="text-base font-mono tabular-nums text-white/40">{noPct}¢</div>
-                    </div>
-                    <div className="ml-auto text-right">
-                      <div className={cn("text-[11px] font-mono font-bold", changeVal > 0 ? "text-emerald-400/70" : changeVal < 0 ? "text-red-400/70" : "text-white/30")}>
-                        {changeStr}
-                      </div>
-                      <div className="text-[9px] font-mono text-white/20">{volStr} vol</div>
-                    </div>
-                  </div>
-
-                  <div className="px-2">
-                    <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
-                  </div>
-
-                  <div className="px-4 py-2.5">
-                    <a
-                      href={`https://polymarket.com/event/${market.event_slug || market.condition_id || agentData?.market_id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-2 w-full py-2 rounded-lg text-[11px] font-semibold transition-all"
-                      style={{ background: `${modeColor}20`, color: modeColor, border: `1px solid ${modeColor}30` }}
-                      data-testid="link-trade-polymarket"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Trade on Polymarket
-                    </a>
-                  </div>
-                </>
-              );
-            })()}
+          <div className="px-4 py-3 border-b border-white/[0.04]">
+            <SectionHeader>Market</SectionHeader>
+            <div className="text-[11px] font-semibold text-white/80 leading-tight mb-2">{market.event_title || market.name}</div>
+            <ExecutableMarketCard market={market} priceHistory={priceHistory} modeColor={modeColor} />
           </div>
         )}
 
         {marketLoading && (
-          <div className="border-b border-white/[0.04] py-8 flex items-center justify-center">
-            <Loader2 className="w-4 h-4 animate-spin text-white/20" />
+          <div className="border-b border-white/[0.04] py-6 flex items-center justify-center">
+            <Loader2 className="w-3 h-3 animate-spin text-white/20" />
           </div>
         )}
 
-        {agentData?.tables && agentData.tables.length > 0 && (
-          <div className="px-4 pt-3 pb-2">
-            {agentData.tables.map((t, i) => (
-              <div key={i}>
-                <div className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/25 mb-2">{t.title}</div>
-                {(t.type === "epl_standings" || t.type === "serie_a_standings" || t.type === "la_liga_standings") && (
+        <div className="px-4 py-3 border-b border-white/[0.04]">
+          <SectionHeader>Ownership Slopes</SectionHeader>
+          <OwnershipSlopesSection />
+        </div>
+
+        <div className="px-4 py-3 border-b border-white/[0.04]">
+          <SectionHeader>Premier League</SectionHeader>
+          <ContextStandingsTable league="epl_standings" />
+        </div>
+
+        {agentData?.tables && agentData.tables.filter(t => t.type !== "epl_standings").length > 0 && (
+          <div className="px-4 py-3 border-b border-white/[0.04]">
+            {agentData.tables.filter(t => t.type !== "epl_standings").map((t, i) => (
+              <div key={i} className="mb-2">
+                <SectionHeader>{t.title}</SectionHeader>
+                {(t.type === "serie_a_standings" || t.type === "la_liga_standings") && (
                   <ContextStandingsTable league={t.type} />
                 )}
                 {t.type === "player_form" && <ContextPlayerForm />}
@@ -665,10 +852,15 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
           </div>
         )}
 
-        {!agentData && !agentLoading && (
+        <div className="px-4 py-3 border-b border-white/[0.04]">
+          <SectionHeader>Top Players by Form</SectionHeader>
+          <TopPlayersSection />
+        </div>
+
+        {agentLoading && !agentData && (
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="text-center">
-              <Layers className="w-6 h-6 text-white/10 mx-auto mb-2" />
+              <Loader2 className="w-5 h-5 animate-spin text-white/15 mx-auto mb-2" />
               <div className="text-[10px] text-white/20">Analyzing conversation...</div>
             </div>
           </div>
