@@ -2252,8 +2252,8 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
         ) : categorized.length > 0 ? (
           <div className="mx-5 sm:mx-6 mt-4">
             {(leagueId === "epl" || leagueId === "seriea" || leagueId === "laliga") ? (
-              <div className="flex flex-col lg:flex-row gap-4">
-                <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(320px, auto)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 280px", gap: "16px" }}>
+                <div className="min-w-0 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-white/[0.04]" style={{ gridAutoRows: "minmax(320px, auto)" }}>
                   {categorized.map(({ category, markets: catMarkets }) => (
                     <RaceCategorySection
                       key={category.id}
@@ -2266,7 +2266,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                     />
                   ))}
                 </div>
-                <div className="w-full lg:w-[280px] shrink-0 overflow-hidden">
+                <div className="overflow-hidden" style={{ width: 280 }}>
                   <LeagueStandingsTable leagueId={leagueId} />
                 </div>
               </div>
