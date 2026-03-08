@@ -1325,17 +1325,17 @@ export default function Scout() {
   const [promptsKey, setPromptsKey] = useState(0);
 
   const MONEYBALL_PROMPTS = [
-    "Scan Polymarket EPL markets for mispricings — where does the price not reflect actual form?",
-    "Calculate the EV and Kelly stake size for Arsenal to win the league at current Polymarket odds",
-    "Walk the orderbook on the top 4 finish markets — which ones have real liquidity vs phantom depth?",
-    "Run a Monte Carlo simulation of the remaining PL season and compare with Polymarket prices — who's mispriced?",
+    "Which teams are the betting markets getting wrong right now? Show me the best value bets",
+    "Is Arsenal a good bet to win the league at these odds? How much should I stake?",
+    "If I wanted to bet on a top 4 finish, which team gives me the best return for my money?",
+    "Which markets look good on paper but would be hard to actually trade at a decent price?",
   ];
 
   const COACH_PROMPTS = [
-    "Which teams have real momentum right now and which are about to hit a wall?",
-    "Audit my squad like a manager — where's the balance off and who's at rotation risk?",
-    "Who are the form players that the eye test says will keep delivering?",
-    "Break down the next 5 fixtures tactically — where are the matchup advantages?",
+    "Which teams are on a hot streak and which ones are about to collapse?",
+    "Look at my squad — who's likely to get rotated or benched soon?",
+    "Who are the in-form players that will keep scoring, not just a lucky run?",
+    "Which players have easy fixtures coming up that I should target?",
   ];
 
   useEffect(() => {
@@ -1351,10 +1351,10 @@ export default function Scout() {
       .then(r => r.json())
       .then(data => setQuickPrompts(data.prompts || []))
       .catch(() => setQuickPrompts([
-        "Which prediction markets have edge right now?",
-        "Best differentials under 10% ownership to target?",
-        "Compare the top premium midfielders for the next 3 GWs",
-        "Build me a wildcard team for the next 5 GWs",
+        "Who should I captain this gameweek and why?",
+        "Which cheap players are worth bringing in right now?",
+        "Compare Salah vs Saka — who's the better pick for the next few weeks?",
+        "I'm thinking of using my wildcard — build me a strong team",
       ]));
   }, [promptsKey, effectiveTeamId, mode]);
 
@@ -1516,10 +1516,10 @@ export default function Scout() {
                     </h1>
                     <p className="text-[14px] text-white/35 mt-3 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                       {mode === "moneyball"
-                        ? "EV calculations, Kelly sizing, Monte Carlo projections"
+                        ? "Find value bets, spot mispricings, and size your trades"
                         : mode === "coach"
-                        ? "Momentum shifts, tactical matchups, form trajectories"
-                        : "Player analysis, prediction markets, transfer strategy"}
+                        ? "Read form, spot rotation risks, and find tactical edges"
+                        : "Get transfer advice, captain picks, and squad analysis"}
                     </p>
                   </div>
 
