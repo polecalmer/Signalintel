@@ -508,10 +508,19 @@ function ContextPlayerForm() {
   );
 }
 
+interface IntelCard {
+  type: "finding" | "alert" | "recommendation" | "edge" | "comparison";
+  title: string;
+  body: string;
+  metrics?: Array<{ label: string; value: string; trend?: string }>;
+  severity?: "high" | "medium" | "low";
+}
+
 interface ContextPanelAgentData {
   market_id: string | null;
   market_reason: string;
   summary: string;
+  intel: IntelCard[];
   tables: Array<{ type: string; title: string }>;
   data_points: Array<{ label: string; value: string; trend?: string }>;
 }
@@ -904,16 +913,54 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
         {activeTab === "intel" && (
           <div className="p-3 space-y-3 animate-in fade-in duration-300">
             {agentData?.summary && (
-              <HudCard glow={modeColor} className="p-3">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Radar className="w-3 h-3" style={{ color: `${modeColor}80` }} />
-                  <span className="text-[8px] font-mono text-white/25 uppercase tracking-wider">Intelligence Brief</span>
+              <div className="px-1 pb-1">
+                <div className="text-[10px] leading-[1.5] text-white/45 italic border-l-2 pl-2.5" style={{ borderColor: `${modeColor}40` }}>
+                  {agentData.summary}
                 </div>
-                <div className="text-[10px] leading-[1.6] text-white/55">{agentData.summary}</div>
-              </HudCard>
+              </div>
             )}
 
-            {agentData?.data_points && agentData.data_points.length > 0 && (
+            {agentData?.intel && agentData.intel.length > 0 && agentData.intel.map((card, i) => {
+              const typeConfig: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
+                finding: { icon: <Radar className="w-3 h-3" />, color: "#6366f1", label: "FINDING" },
+                alert: { icon: <AlertTriangle className="w-3 h-3" />, color: card.severity === "high" ? "#ef4444" : "#f59e0b", label: card.severity === "high" ? "ALERT" : "WARNING" },
+                recommendation: { icon: <ArrowUpRight className="w-3 h-3" />, color: "#10b981", label: "ACTION" },
+                edge: { icon: <Zap className="w-3 h-3" />, color: "#f59e0b", label: "EDGE" },
+                comparison: { icon: <BarChart3 className="w-3 h-3" />, color: "#a855f7", label: "COMPARE" },
+              };
+              const config = typeConfig[card.type] || typeConfig.finding;
+
+              return (
+                <HudCard key={i} glow={config.color} className="p-0 overflow-hidden">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5" style={{ background: `${config.color}08`, borderBottom: `1px solid ${config.color}12` }}>
+                    <span style={{ color: config.color }}>{config.icon}</span>
+                    <span className="text-[7px] font-mono font-bold uppercase tracking-[0.15em]" style={{ color: `${config.color}90` }}>{config.label}</span>
+                    {card.severity === "high" && (
+                      <span className="ml-auto w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: config.color }} />
+                    )}
+                  </div>
+                  <div className="px-3 py-2.5">
+                    <div className="text-[11px] font-bold text-white/80 leading-tight mb-1.5">{card.title}</div>
+                    <div className="text-[9px] leading-[1.6] text-white/40">{card.body}</div>
+                    {card.metrics && card.metrics.length > 0 && (
+                      <div className="flex gap-2 mt-2.5 pt-2 border-t border-white/[0.04]">
+                        {card.metrics.map((m, j) => {
+                          const mColor = m.trend === "up" ? "#10b981" : m.trend === "down" ? "#ef4444" : config.color;
+                          return (
+                            <div key={j} className="flex-1">
+                              <div className="text-[7px] text-white/20 uppercase tracking-wider truncate">{m.label}</div>
+                              <div className="text-[12px] font-black font-mono tabular-nums mt-0.5" style={{ color: mColor }}>{m.value}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </HudCard>
+              );
+            })}
+
+            {agentData?.data_points && agentData.data_points.length > 0 && (!agentData?.intel || agentData.intel.length === 0) && (
               <div className="grid grid-cols-3 gap-2">
                 {agentData.data_points.map((dp, i) => {
                   const trendColor = dp.trend === "up" ? "#10b981" : dp.trend === "down" ? "#ef4444" : modeColor;
@@ -929,16 +976,23 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
               </div>
             )}
 
-            <TopPlayersView />
+            {!agentData && !agentLoading && (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center space-y-2">
+                  <Radar className="w-6 h-6 mx-auto" style={{ color: `${modeColor}15` }} />
+                  <div className="text-[9px] font-mono text-white/20">Start a conversation to generate intel</div>
+                </div>
+              </div>
+            )}
 
-            {agentLoading && !agentData && (
+            {agentLoading && (
               <div className="flex items-center justify-center py-16">
                 <div className="text-center space-y-3">
                   <div className="relative w-10 h-10 mx-auto">
                     <div className="absolute inset-0 rounded-full border-2 border-transparent animate-spin" style={{ borderTopColor: modeColor, borderRightColor: `${modeColor}40` }} />
                     <div className="absolute inset-2 rounded-full border border-transparent animate-spin" style={{ borderBottomColor: `${modeColor}60`, animationDirection: "reverse", animationDuration: "1.5s" }} />
                   </div>
-                  <div className="text-[9px] font-mono text-white/20 uppercase tracking-wider">Analyzing</div>
+                  <div className="text-[9px] font-mono uppercase tracking-wider" style={{ color: `${modeColor}40` }}>Generating intel briefing</div>
                 </div>
               </div>
             )}
