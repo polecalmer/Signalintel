@@ -3014,7 +3014,7 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
               </button>
               {market?.icon && (
               <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl overflow-hidden shrink-0" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                 <img src={market.icon} className="w-5 h-5 sm:w-5 sm:h-5 object-contain" alt="market icon" />
+                 <img src={market.icon} className="w-5 h-5 sm:w-5 sm:h-5 object-contain" alt="" onError={(e) => { (e.currentTarget.parentElement as HTMLElement).style.display = 'none'; }} />
               </div>
               )}
               <div className="min-w-0 flex-1">
