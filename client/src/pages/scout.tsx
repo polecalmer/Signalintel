@@ -174,7 +174,7 @@ function renderMarkdown(text: string) {
       elements.push(
         <ul key={`list-${elements.length}`} className="space-y-1.5 my-2.5 pl-1" style={{ fontFamily: mdFont }}>
           {listItems.map((item, i) => (
-            <li key={i} className="text-[13px] text-white/70 flex items-start gap-2.5">
+            <li key={i} className="text-[11px] text-white/70 flex items-start gap-2.5">
               <span className="text-white/20 mt-[7px] shrink-0 w-1 h-1 rounded-full bg-white/25" />
               <span className="leading-[1.6]">{renderInlineFormatting(item)}</span>
             </li>
@@ -189,7 +189,7 @@ function renderMarkdown(text: string) {
     if (tableHeaders.length > 0 && tableRows.length > 0) {
       elements.push(
         <div key={`table-${elements.length}`} className="my-3 overflow-x-auto rounded-xl border border-white/[0.06]" style={{ fontFamily: mdFont }}>
-          <table className="w-full text-[12px]" style={{ borderCollapse: "collapse" }}>
+          <table className="w-full text-[10px]" style={{ borderCollapse: "collapse" }}>
             <thead>
               <tr className="bg-white/[0.02]">
                 {tableHeaders.map((h, j) => (
@@ -253,7 +253,7 @@ function renderMarkdown(text: string) {
 
     if (headerMatch) {
       const level = headerMatch[1].length;
-      const size = level === 1 ? "text-[15px]" : level === 2 ? "text-[14px]" : "text-[13px]";
+      const size = level === 1 ? "text-[12px]" : level === 2 ? "text-[11px]" : "text-[11px]";
       elements.push(
         <h3 key={i} className={cn(size, "font-semibold text-white mt-4 mb-1.5")} style={{ fontFamily: mdFont }}>
           {renderInlineFormatting(headerMatch[2])}
@@ -265,7 +265,7 @@ function renderMarkdown(text: string) {
       elements.push(<div key={i} className="h-2" />);
     } else {
       elements.push(
-        <p key={i} className="text-[13px] text-white/65 leading-[1.7]" style={{ fontFamily: mdFont }}>
+        <p key={i} className="text-[11px] text-white/65 leading-[1.7]" style={{ fontFamily: mdFont }}>
           {renderInlineFormatting(line)}
         </p>
       );
@@ -364,8 +364,8 @@ function MessageBubble({
           </div>
         )}
         <div className="flex items-start gap-2">
-          <span className="text-emerald-400/50 text-[11px] select-none shrink-0 leading-[1.7]" style={mono}>$</span>
-          <span className="text-[13px] text-white/80 leading-[1.7]" style={mono}>{msg.content}</span>
+          <span className="text-emerald-400/50 text-[10px] select-none shrink-0 leading-[1.7]" style={mono}>$</span>
+          <span className="text-[11px] text-white/80 leading-[1.7]" style={mono}>{msg.content}</span>
         </div>
       </div>
     );
@@ -374,8 +374,8 @@ function MessageBubble({
   return (
     <div data-testid="message-assistant" className="mb-6 pl-0">
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-indigo-400/40 text-[9px] select-none" style={mono}>▸</span>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-400/30" style={mono}>output</span>
+        <span className="text-indigo-400/40 text-[8px] select-none" style={mono}>▸</span>
+        <span className="text-[8px] font-bold uppercase tracking-wider text-indigo-400/30" style={mono}>output</span>
       </div>
       <div className="pl-3" style={{ borderLeft: '1px solid rgba(99,102,241,0.1)' }}>
         <div className="space-y-1">
@@ -389,7 +389,7 @@ function MessageBubble({
           {isStreaming && thinkingStatus && (
             <div className="flex items-center gap-2 py-1.5">
               <Loader2 className="w-3 h-3 animate-spin text-indigo-400/40" />
-              <span className="text-[11px] text-white/30" style={mono}>{thinkingStatus}</span>
+              <span className="text-[10px] text-white/30" style={mono}>{thinkingStatus}</span>
             </div>
           )}
           {isStreaming && !thinkingStatus && (
@@ -1601,11 +1601,11 @@ export default function Scout() {
                   background: "rgba(255,255,255,0.02)",
                   border: "1px solid rgba(255,255,255,0.06)",
                 }}>
-                  <span className="text-emerald-400/40 text-[12px] select-none shrink-0">$</span>
+                  <span className="text-emerald-400/40 text-[10px] select-none shrink-0">$</span>
                   <input
                     ref={inputRef}
                     data-testid="input-chat-message"
-                    className="flex-1 bg-transparent text-[12px] text-white/80 outline-none placeholder:text-white/20"
+                    className="flex-1 bg-transparent text-[11px] text-white/80 outline-none placeholder:text-white/20"
                     style={{ fontFamily: "'JetBrains Mono', monospace" }}
                     placeholder={pendingImages.length > 0 ? "describe query..." : mode === "moneyball" ? "query --ev --kelly --projections" : mode === "coach" ? "query --momentum --form --matchups" : "query --players --markets --transfers"}
                     value={input}
