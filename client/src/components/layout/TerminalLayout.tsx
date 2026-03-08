@@ -56,9 +56,8 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavIte
 
 const MAIN_NAV_ITEMS = [
   { href: "/scout", icon: Radar, label: "Intelligence" },
-  { href: "/markets", icon: TrendingUp, label: "Markets" },
+  { href: "/markets", icon: TrendingUp, label: "Trade Now" },
   { href: "/", icon: LayoutDashboard, label: "FPL Analytics" },
-  { href: "/vaults", icon: Trophy, label: "Mini-Leagues" },
   { href: "/portfolio", icon: Wallet, label: "Portfolio" },
 ];
 
@@ -75,7 +74,7 @@ const FPL_PAGES = ["/", "/research", "/simulations", "/history"];
 const MOBILE_TAB_ITEMS = [
   { href: "/", icon: LayoutDashboard, label: "FPL" },
   { href: "/scout", icon: Radar, label: "Scout" },
-  { href: "/markets", icon: TrendingUp, label: "Markets" },
+  { href: "/markets", icon: TrendingUp, label: "Trade" },
   { href: "/simulations", icon: Calculator, label: "Transfers" },
   { href: "/settings", icon: Settings, label: "More" },
 ];

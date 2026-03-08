@@ -44,23 +44,27 @@ function LeagueSelector({ leagues, activeLeagueId, leagueName, onSelect }: {
 
   if (!leagues || leagues.length <= 1) {
     return (
-      <h2 className="text-xs font-bold flex items-center gap-2 text-foreground" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <Link href="/vaults" className="text-xs font-bold flex items-center gap-2 text-foreground hover:text-primary transition-colors no-underline" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="link-mini-league-title">
         <Crown className="w-3 h-3 text-foreground" /> {leagueName}
-      </h2>
+      </Link>
     );
   }
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        data-testid="button-league-selector"
-        onClick={() => setOpen(!open)}
-        className="text-xs font-bold flex items-center gap-1.5 text-foreground hover:text-primary transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
-      >
-        <Crown className="w-3 h-3" />
-        <span className="max-w-[140px] truncate">{leagueName}</span>
-        <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
-      </button>
+      <div className="flex items-center gap-2">
+        <Link href="/vaults" className="text-xs font-bold flex items-center gap-1.5 text-foreground hover:text-primary transition-colors no-underline" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="link-mini-league-title">
+          <Crown className="w-3 h-3" />
+          <span className="max-w-[140px] truncate">{leagueName}</span>
+        </Link>
+        <button
+          data-testid="button-league-selector"
+          onClick={() => setOpen(!open)}
+          className="text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
+        </button>
+      </div>
       {open && (
         <div className="absolute left-0 top-full mt-1 z-50 w-56 bg-background/95 backdrop-blur-xl shadow-xl shadow-black/40 rounded-xl max-h-60 overflow-y-auto overflow-hidden">
           {leagues.map((league) => (
