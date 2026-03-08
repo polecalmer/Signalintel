@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import {
   TrendingUp,
@@ -10,10 +10,11 @@ import {
   Check,
   Brain,
   Wallet,
-  MessageSquare,
-  Target,
   Shield,
   ChevronRight,
+  MessageSquare,
+  LineChart,
+  LayoutDashboard,
 } from "lucide-react";
 
 const WORDS = [
@@ -97,137 +98,102 @@ function LiveTicker() {
   );
 }
 
-function ScoutMockup() {
+function BrowserFrame({ title, children, accent = "#818cf8" }: { title: string; children: React.ReactNode; accent?: string }) {
   return (
-    <div className="rounded-lg overflow-hidden border border-white/[0.08]" style={{ background: "#0a0a12" }}>
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]" style={{ background: "rgba(0,0,0,0.4)" }}>
-        <div className="w-2 h-2 rounded-full bg-red-500/60" />
-        <div className="w-2 h-2 rounded-full bg-yellow-500/60" />
-        <div className="w-2 h-2 rounded-full bg-green-500/60" />
-        <span className="ml-2 text-[9px] text-white/20" style={{ fontFamily: "'JetBrains Mono', monospace" }}>scout — signal terminal</span>
+    <div className="rounded-lg overflow-hidden border border-white/[0.08] group hover:border-white/[0.12] transition-all duration-500" style={{ background: "#0a0a12" }}>
+      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]" style={{ background: "rgba(0,0,0,0.5)" }}>
+        <div className="w-2 h-2 rounded-full bg-red-500/50" />
+        <div className="w-2 h-2 rounded-full bg-yellow-500/50" />
+        <div className="w-2 h-2 rounded-full bg-green-500/50" />
+        <span className="ml-2 text-[9px] text-white/20" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{title}</span>
+        <div className="ml-auto w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: accent, opacity: 0.4 }} />
       </div>
-      <div className="p-4 space-y-3">
-        <div className="flex items-start gap-3">
-          <div className="w-6 h-6 rounded bg-indigo-500/20 flex items-center justify-center shrink-0 mt-0.5">
-            <MessageSquare className="w-3 h-3 text-indigo-400" />
-          </div>
-          <div className="flex-1">
-            <div className="text-[10px] text-indigo-400/60 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>SCOUT</div>
-            <div className="text-[11px] text-white/50 leading-relaxed">Should I captain Salah or Haaland this week?</div>
-          </div>
-        </div>
-        <div className="flex items-start gap-3">
-          <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
-            <Brain className="w-3 h-3 text-emerald-400" />
-          </div>
-          <div className="flex-1 space-y-2">
-            <div className="text-[10px] text-emerald-400/60 mb-1" style={{ fontFamily: "'JetBrains Mono', monospace" }}>AI RESPONSE</div>
-            <div className="text-[11px] text-white/40 leading-relaxed">Based on fixture difficulty and recent form:</div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="p-2 border border-white/[0.06] bg-white/[0.02]">
-                <div className="text-[9px] text-white/25 mb-1">SALAH vs WHU</div>
-                <div className="text-[14px] font-bold text-emerald-400 tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace" }}>8.4 xPts</div>
-              </div>
-              <div className="p-2 border border-white/[0.06] bg-white/[0.02]">
-                <div className="text-[9px] text-white/25 mb-1">HAALAND vs EVE</div>
-                <div className="text-[14px] font-bold text-amber-400 tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace" }}>7.1 xPts</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 p-2 border border-emerald-400/20 bg-emerald-400/5">
-              <Target className="w-3 h-3 text-emerald-400" />
-              <span className="text-[10px] text-emerald-400/80 font-semibold">Recommendation: Captain Salah — higher ceiling, weaker opposition</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      {children}
     </div>
   );
 }
 
-function MarketsMockup() {
-  return (
-    <div className="rounded-lg overflow-hidden border border-white/[0.08]" style={{ background: "#0a0a12" }}>
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]" style={{ background: "rgba(0,0,0,0.4)" }}>
-        <div className="w-2 h-2 rounded-full bg-red-500/60" />
-        <div className="w-2 h-2 rounded-full bg-yellow-500/60" />
-        <div className="w-2 h-2 rounded-full bg-green-500/60" />
-        <span className="ml-2 text-[9px] text-white/20" style={{ fontFamily: "'JetBrains Mono', monospace" }}>markets — epl title race</span>
-      </div>
-      <div className="p-4 space-y-2">
-        {[
-          { team: "Liverpool", price: 52, change: +1.2, bar: 52 },
-          { team: "Arsenal", price: 28, change: +2.1, bar: 28 },
-          { team: "Man City", price: 15, change: -3.4, bar: 15 },
-          { team: "Chelsea", price: 3, change: +0.5, bar: 3 },
-        ].map((t) => (
-          <div key={t.team} className="flex items-center gap-3 p-2 border border-white/[0.04] bg-white/[0.01]">
-            <div className="w-[80px] text-[11px] text-white/50 font-medium">{t.team}</div>
-            <div className="flex-1 h-4 bg-white/[0.03] rounded-sm overflow-hidden relative">
-              <div
-                className="h-full rounded-sm"
-                style={{
-                  width: `${t.bar}%`,
-                  background: t.change > 0 ? "linear-gradient(90deg, rgba(16,185,129,0.3), rgba(16,185,129,0.15))" : "linear-gradient(90deg, rgba(239,68,68,0.3), rgba(239,68,68,0.15))",
-                }}
-              />
-            </div>
-            <span className="text-[12px] font-bold text-white/60 tabular-nums w-[36px] text-right" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{t.price}¢</span>
-            <span className={`text-[10px] font-bold tabular-nums w-[40px] text-right ${t.change > 0 ? "text-emerald-400" : "text-red-400"}`} style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-              {t.change > 0 ? "+" : ""}{t.change}%
-            </span>
-          </div>
-        ))}
-        <div className="flex items-center gap-2 pt-2">
-          <div className="flex-1 grid grid-cols-5 gap-1">
-            {[48, 50, 49, 51, 52].map((p, i) => (
-              <div key={i} className="text-center">
-                <div className="h-[20px] bg-indigo-400/10 rounded-sm flex items-end justify-center" style={{ height: `${8 + (p - 47) * 3}px` }}>
-                  <div className="text-[7px] text-indigo-400/40 tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{p}¢</div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <span className="text-[8px] text-white/15" style={{ fontFamily: "'JetBrains Mono', monospace" }}>7D</span>
-        </div>
-      </div>
-    </div>
-  );
-}
+function ScreenshotShowcase({ onLogin }: { onLogin: () => void }) {
+  const [activeTab, setActiveTab] = useState(0);
+  const tabs = [
+    { label: "Terminal", icon: LayoutDashboard, accent: "#818cf8", screenshot: "/screenshot-terminal.png", title: "signal — terminal dashboard", description: "Live squad view, mini-league rankings, top projections, xStats leaderboard, and intelligence feed — all in one screen." },
+    { label: "Markets", icon: TrendingUp, accent: "#34d399", screenshot: "/screenshot-markets.png", title: "signal — markets & trading", description: "Real Polymarket integration with live charts, orderbook, trade execution, and position tracking." },
+    { label: "Analytics", icon: LineChart, accent: "#fbbf24", screenshot: "/screenshot-analytics.png", title: "signal — mini-league analytics", description: "Win probability charts, GW points comparison, and season-long performance tracking across your league." },
+    { label: "Scout AI", icon: MessageSquare, accent: "#818cf8", screenshot: "/screenshot-scout.png", title: "signal — scout intelligence", description: "Natural language FPL analysis. Captain picks, transfer advice, and fixture breakdowns with projected points." },
+    { label: "Quant", icon: BarChart3, accent: "#fbbf24", screenshot: "/screenshot-quant.png", title: "signal — quant moneyball", description: "Monte Carlo simulations, edge detection, crowd signals, ownership slopes, and Kelly-sized trade recommendations." },
+  ];
 
-function QuantMockup() {
   return (
-    <div className="rounded-lg overflow-hidden border border-white/[0.08]" style={{ background: "#0a0a12" }}>
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]" style={{ background: "rgba(0,0,0,0.4)" }}>
-        <div className="w-2 h-2 rounded-full bg-red-500/60" />
-        <div className="w-2 h-2 rounded-full bg-yellow-500/60" />
-        <div className="w-2 h-2 rounded-full bg-green-500/60" />
-        <span className="ml-2 text-[9px] text-white/20" style={{ fontFamily: "'JetBrains Mono', monospace" }}>quant — market analysis</span>
-      </div>
-      <div className="p-4 space-y-3">
-        <div className="flex items-center gap-2 mb-1">
-          <BarChart3 className="w-3.5 h-3.5 text-amber-400/50" />
-          <span className="text-[9px] font-bold text-amber-400/60 uppercase tracking-wider" style={{ fontFamily: "'JetBrains Mono', monospace" }}>EDGE DETECTED</span>
+    <section className="border-t border-white/[0.04] py-20 sm:py-28" id="features">
+      <div className="max-w-7xl mx-auto px-6 sm:px-10">
+        <div className="flex items-center gap-3 mb-4">
+          <span className="text-[9px] font-bold text-white/15 uppercase tracking-[0.2em]" style={{ fontFamily: "'JetBrains Mono', monospace" }}>PRODUCT</span>
+          <div className="h-px flex-1 bg-white/[0.04]" />
         </div>
-        <div className="text-[12px] text-white/50 font-medium mb-2">Arsenal Top 4 Finish — Underpriced</div>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { label: "Monte Carlo", value: "84.2%", color: "text-white/60" },
-            { label: "Market Price", value: "71.8%", color: "text-white/40" },
-            { label: "Edge", value: "+12.4pp", color: "text-emerald-400" },
-            { label: "Kelly Size", value: "4.8%", color: "text-amber-400" },
-          ].map(r => (
-            <div key={r.label} className="p-2 border border-white/[0.05] bg-white/[0.02]">
-              <div className="text-[8px] text-white/20 uppercase mb-0.5" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{r.label}</div>
-              <div className={`text-[15px] font-black tabular-nums ${r.color}`} style={{ fontFamily: "'JetBrains Mono', monospace" }}>{r.value}</div>
-            </div>
+        <h2 className="text-2xl sm:text-3xl font-bold text-white/90 mb-3">See it in action</h2>
+        <p className="text-[14px] text-white/25 max-w-lg mb-10">Every screen designed for data density and speed. No fluff, just signal.</p>
+
+        <div className="flex items-center gap-1 mb-6 overflow-x-auto pb-2 -mx-1 px-1">
+          {tabs.map((tab, i) => (
+            <button
+              key={tab.label}
+              onClick={() => setActiveTab(i)}
+              className="shrink-0 flex items-center gap-2 px-4 py-2 text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer"
+              data-testid={`tab-showcase-${tab.label.toLowerCase().replace(/\s/g, "-")}`}
+              style={{
+                fontFamily: "'JetBrains Mono', monospace",
+                color: activeTab === i ? tab.accent : "rgba(255,255,255,0.2)",
+                background: activeTab === i ? `${tab.accent}08` : "transparent",
+                borderBottom: activeTab === i ? `2px solid ${tab.accent}60` : "2px solid transparent",
+              }}
+            >
+              <tab.icon className="w-3.5 h-3.5" />
+              {tab.label}
+            </button>
           ))}
         </div>
-        <div className="p-2 border border-emerald-400/15 bg-emerald-400/5 flex items-center gap-2">
-          <TrendingUp className="w-3 h-3 text-emerald-400" />
-          <span className="text-[10px] text-emerald-400/80">Buy YES @ 72¢ — put 4.8% of bankroll</span>
+
+        <div className="relative">
+          <BrowserFrame title={tabs[activeTab].title} accent={tabs[activeTab].accent}>
+            <div className="relative overflow-hidden" style={{ maxHeight: "520px" }}>
+              <img
+                src={tabs[activeTab].screenshot}
+                alt={tabs[activeTab].label}
+                className="w-full h-auto object-cover object-top transition-opacity duration-500"
+                style={{ minHeight: "300px" }}
+              />
+              <div className="absolute bottom-0 left-0 right-0 h-24" style={{
+                background: "linear-gradient(transparent, #0a0a12)",
+              }} />
+            </div>
+          </BrowserFrame>
+
+          <div className="mt-6 flex items-start justify-between gap-6">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-2 h-2 rounded-full" style={{ background: tabs[activeTab].accent }} />
+                <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: tabs[activeTab].accent, fontFamily: "'JetBrains Mono', monospace" }}>{tabs[activeTab].label}</span>
+              </div>
+              <p className="text-[13px] text-white/30 leading-relaxed max-w-xl">{tabs[activeTab].description}</p>
+            </div>
+            <button
+              onClick={onLogin}
+              className="shrink-0 flex items-center gap-2 px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer hover:brightness-110"
+              data-testid="button-try-feature"
+              style={{
+                background: `${tabs[activeTab].accent}15`,
+                color: tabs[activeTab].accent,
+                border: `1px solid ${tabs[activeTab].accent}25`,
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            >
+              Try it
+              <ChevronRight className="w-3 h-3" />
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -399,7 +365,7 @@ export default function LandingPage() {
             />
             <div className="hidden sm:flex items-center gap-0.5 border-l border-white/[0.06] pl-4">
               {[
-                { label: "Markets", href: "#features" },
+                { label: "Product", href: "#features" },
                 { label: "Pricing", href: "#pricing" },
               ].map((item) => (
                 <a
@@ -432,7 +398,7 @@ export default function LandingPage() {
         <LiveTicker />
 
         <main>
-          <section className="max-w-7xl mx-auto px-6 sm:px-10 pt-20 sm:pt-32 pb-20 sm:pb-28">
+          <section className="max-w-7xl mx-auto px-6 sm:px-10 pt-20 sm:pt-32 pb-12 sm:pb-16">
             <div className="text-center max-w-3xl mx-auto fade-up">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/[0.06] mb-8" style={{ background: "rgba(0,0,0,0.3)" }}>
                 <Shield className="w-3 h-3 text-indigo-400/50" />
@@ -478,7 +444,23 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="mt-16 sm:mt-24 grid grid-cols-4 gap-px border border-white/[0.06] fade-up-3" style={{ background: "rgba(255,255,255,0.03)" }}>
+            <div className="mt-14 sm:mt-20 fade-up-3">
+              <BrowserFrame title="signal — terminal dashboard" accent="#818cf8">
+                <div className="relative overflow-hidden" style={{ maxHeight: "480px" }}>
+                  <img
+                    src="/screenshot-terminal.png"
+                    alt="Signal Terminal Dashboard"
+                    className="w-full h-auto object-cover object-top"
+                    data-testid="img-hero-screenshot"
+                  />
+                  <div className="absolute bottom-0 left-0 right-0 h-32" style={{
+                    background: "linear-gradient(transparent, #0a0a12)",
+                  }} />
+                </div>
+              </BrowserFrame>
+            </div>
+
+            <div className="mt-12 grid grid-cols-4 gap-px border border-white/[0.06]" style={{ background: "rgba(255,255,255,0.03)" }}>
               {[
                 { label: "Markets", value: "200+", icon: TrendingUp },
                 { label: "AI Personas", value: "3", icon: Brain },
@@ -496,48 +478,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          <section className="border-t border-white/[0.04] py-20 sm:py-28" id="features">
-            <div className="max-w-7xl mx-auto px-6 sm:px-10">
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-[9px] font-bold text-white/15 uppercase tracking-[0.2em]" style={{ fontFamily: "'JetBrains Mono', monospace" }}>PRODUCT</span>
-                <div className="h-px flex-1 bg-white/[0.04]" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white/90 mb-3">Three AI personas. One terminal.</h2>
-              <p className="text-[14px] text-white/25 max-w-lg mb-14">Each persona brings a different analytical lens to the same markets and data.</p>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full" style={{ background: "#818cf8" }} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "#818cf8", fontFamily: "'JetBrains Mono', monospace" }}>SCOUT</span>
-                    <span className="text-[10px] text-white/20 ml-1">FPL Intelligence</span>
-                  </div>
-                  <ScoutMockup />
-                  <p className="text-[12px] text-white/25 leading-relaxed px-1">Player analysis, fixture difficulty, transfer suggestions, captain picks. Your sharpest FPL advisor.</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full" style={{ background: "#fbbf24" }} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "#fbbf24", fontFamily: "'JetBrains Mono', monospace" }}>QUANT</span>
-                    <span className="text-[10px] text-white/20 ml-1">Market Analysis</span>
-                  </div>
-                  <QuantMockup />
-                  <p className="text-[12px] text-white/25 leading-relaxed px-1">Monte Carlo simulations, Kelly criterion, orderbook depth. PhD-level math, plain English output.</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full" style={{ background: "#34d399" }} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "#34d399", fontFamily: "'JetBrains Mono', monospace" }}>MARKETS</span>
-                    <span className="text-[10px] text-white/20 ml-1">Live Prices</span>
-                  </div>
-                  <MarketsMockup />
-                  <p className="text-[12px] text-white/25 leading-relaxed px-1">Real Polymarket data across EPL, UCL, La Liga, Serie A, NBA, and NFL. Spot mispricings in real time.</p>
-                </div>
-              </div>
-            </div>
-          </section>
+          <ScreenshotShowcase onLogin={login} />
 
           <section className="border-t border-white/[0.04] py-16 sm:py-20">
             <div className="max-w-7xl mx-auto px-6 sm:px-10">
@@ -546,11 +487,11 @@ export default function LandingPage() {
                 <div className="h-px flex-1 bg-white/[0.04]" />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 {[
                   { step: "01", title: "Query", desc: "Ask about any market, player, or scenario across six leagues. Natural language.", color: "#818cf8", icon: MessageSquare },
                   { step: "02", title: "Analyze", desc: "AI runs simulations, scans orderbooks, detects crowd signals, and calculates edge.", color: "#34d399", icon: Zap },
-                  { step: "03", title: "Execute", desc: "Get clear trade recommendations with position sizing. Direct Polymarket link.", color: "#fbbf24", icon: TrendingUp },
+                  { step: "03", title: "Execute", desc: "Clear trade recommendations with position sizing. Direct Polymarket link.", color: "#fbbf24", icon: TrendingUp },
                 ].map((s) => (
                   <div key={s.step} className="group p-5 border border-white/[0.04] hover:border-white/[0.08] transition-all" style={{ background: "rgba(5,5,8,0.6)" }}>
                     <div className="flex items-center gap-3 mb-4">
