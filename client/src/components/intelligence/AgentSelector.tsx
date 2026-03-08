@@ -92,18 +92,6 @@ export function AgentSelector({ onSelectAgent }: { onSelectAgent: (agent: AgentC
 
           <div className="p-5 sm:p-6">
 
-            <div className="mb-6">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-emerald-400/70 text-xs" style={m}>~</span>
-                <span className="text-white/50 text-xs" style={m}>signal</span>
-                <span className="text-white/20 text-xs" style={m}>$</span>
-                <span className="text-white/80 text-xs" style={m}>agents --list</span>
-              </div>
-              <p className="text-white/20 text-[10px] ml-4 mt-1" style={m}>
-                4 agents registered · 1 online · 3 coming soon
-              </p>
-            </div>
-
             <div className="space-y-2">
               {AGENTS.map((agent, idx) => {
                 const isHovered = hoveredId === agent.id;
