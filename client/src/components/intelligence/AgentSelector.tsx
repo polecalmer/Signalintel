@@ -1,14 +1,4 @@
 import React from "react";
-import {
-  Trophy,
-  Dribbble,
-  Swords,
-  Lock,
-  Zap,
-  Brain,
-  ChevronRight,
-  Activity,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface AgentConfig {
@@ -30,11 +20,11 @@ const AGENTS: AgentConfig[] = [
     name: "FPL Agent",
     sport: "Fantasy Premier League",
     description: "Player analytics, transfer planning, market edges, and live GW simulation powered by real data.",
-    capabilities: ["Player & Team Analysis", "Prediction Markets", "Transfer Planning", "GW Simulator"],
-    icon: <Trophy className="w-4 h-4" />,
+    capabilities: ["player-stats", "transfer-planner", "market-analysis", "gw-simulator"],
+    icon: null,
     accentColor: "#6366f1",
     accentGlow: "rgba(99,102,241,0.15)",
-    gradient: "linear-gradient(145deg, #0f0f2e 0%, #131340 40%, #0d1030 100%)",
+    gradient: "",
     available: true,
   },
   {
@@ -42,11 +32,11 @@ const AGENTS: AgentConfig[] = [
     name: "NBA Agent",
     sport: "National Basketball Association",
     description: "Player props, game predictions, injury impact analysis, and market intelligence across the NBA.",
-    capabilities: ["Player Props", "Game Predictions", "Injury Analysis", "Prop Markets"],
-    icon: <Dribbble className="w-4 h-4" />,
+    capabilities: ["player-props", "game-predictions", "injury-analysis"],
+    icon: null,
     accentColor: "#f97316",
     accentGlow: "rgba(249,115,22,0.15)",
-    gradient: "linear-gradient(145deg, #1a1008 0%, #2a1a0a 40%, #1f1208 100%)",
+    gradient: "",
     available: false,
   },
   {
@@ -54,11 +44,11 @@ const AGENTS: AgentConfig[] = [
     name: "NFL Agent",
     sport: "National Football League",
     description: "Fantasy projections, waiver wire intelligence, matchup analysis, and DFS lineup optimization.",
-    capabilities: ["Fantasy Projections", "Waiver Analysis", "Matchup Grades", "DFS Optimizer"],
-    icon: <Swords className="w-4 h-4" />,
+    capabilities: ["fantasy-projections", "waiver-analysis", "matchup-grades"],
+    icon: null,
     accentColor: "#22c55e",
     accentGlow: "rgba(34,197,94,0.15)",
-    gradient: "linear-gradient(145deg, #081a0e 0%, #0a2a14 40%, #081f0e 100%)",
+    gradient: "",
     available: false,
   },
   {
@@ -66,152 +56,151 @@ const AGENTS: AgentConfig[] = [
     name: "F1 Agent",
     sport: "Formula 1",
     description: "Race strategy simulation, driver performance models, constructor analysis, and futures market edges.",
-    capabilities: ["Race Strategy", "Driver Models", "Constructor Analysis", "Futures Markets"],
-    icon: <Zap className="w-4 h-4" />,
+    capabilities: ["race-strategy", "driver-models", "constructor-analysis"],
+    icon: null,
     accentColor: "#ef4444",
     accentGlow: "rgba(239,68,68,0.15)",
-    gradient: "linear-gradient(145deg, #1a0808 0%, #2a0a0a 40%, #1f0808 100%)",
+    gradient: "",
     available: false,
   },
 ];
 
-const sf = { fontFamily: "system-ui, -apple-system, sans-serif" } as const;
-const mono = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" } as const;
+const m = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
 
 export function AgentSelector({ onSelectAgent }: { onSelectAgent: (agent: AgentConfig) => void }) {
+  const [hoveredId, setHoveredId] = React.useState<string | null>(null);
+
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10 overflow-y-auto"
-      style={{ background: "radial-gradient(ellipse 60% 40% at 50% 30%, rgba(99,102,241,0.04) 0%, transparent 70%)" }}
+      style={{ background: 'radial-gradient(ellipse 50% 30% at 50% 40%, rgba(99,102,241,0.03) 0%, transparent 70%)' }}
     >
-      <div className="max-w-3xl w-full">
-        <div className="text-center mb-8 sm:mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-md" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <Activity className="w-3 h-3 text-indigo-400/60" />
-            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/30" style={mono}>Intelligence Hub</span>
+      <div className="w-full max-w-2xl">
+
+        <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 25px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03)' }}>
+
+          <div className="flex items-center px-4 h-10" style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="flex items-center gap-2 mr-4">
+              <div className="w-3 h-3 rounded-full" style={{ background: '#ff5f57' }} />
+              <div className="w-3 h-3 rounded-full" style={{ background: '#febc2e' }} />
+              <div className="w-3 h-3 rounded-full" style={{ background: '#28c840' }} />
+            </div>
+            <div className="flex-1 flex justify-center">
+              <span className="text-[11px] text-white/25" style={m}>signal — intelligence</span>
+            </div>
+            <div className="w-16" />
           </div>
-          <h1
-            data-testid="text-intelligence-title"
-            className="font-bold text-white text-xl sm:text-2xl mb-2"
-            style={{ ...sf, letterSpacing: "-0.02em" }}
-          >
-            Select Agent
-          </h1>
-          <p className="text-white/25 text-xs max-w-sm mx-auto" style={sf}>
-            Specialized research environments with real-time data and execution.
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {AGENTS.map((agent) => (
-            <div
-              key={agent.id}
-              data-testid={`agent-card-${agent.id}`}
-              onClick={agent.available ? () => onSelectAgent(agent) : undefined}
-              role={agent.available ? "button" : undefined}
-              tabIndex={agent.available ? 0 : undefined}
-              onKeyDown={agent.available ? (e) => { if (e.key === 'Enter') onSelectAgent(agent); } : undefined}
-              className={cn(
-                "group relative overflow-hidden transition-all duration-300",
-                agent.available ? "cursor-pointer" : "cursor-default opacity-60"
-              )}
-              style={{
-                borderRadius: '12px',
-                background: 'rgba(255,255,255,0.015)',
-                border: `1px solid ${agent.available ? agent.accentColor + '18' : 'rgba(255,255,255,0.04)'}`,
-              }}
-              onMouseEnter={(e) => {
-                if (!agent.available) return;
-                e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-                e.currentTarget.style.borderColor = agent.accentColor + '30';
-                e.currentTarget.style.boxShadow = `0 4px 24px ${agent.accentColor}10, 0 0 0 1px ${agent.accentColor}08`;
-              }}
-              onMouseLeave={(e) => {
-                if (!agent.available) return;
-                e.currentTarget.style.background = 'rgba(255,255,255,0.015)';
-                e.currentTarget.style.borderColor = agent.accentColor + '18';
-                e.currentTarget.style.boxShadow = 'none';
-              }}
-            >
-              <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 flex items-center justify-center rounded-lg shrink-0"
-                      style={{ background: `${agent.accentColor}12`, border: `1px solid ${agent.accentColor}20`, color: agent.accentColor }}
-                    >
-                      {agent.icon}
-                    </div>
-                    <div>
-                      <h2 className="text-[13px] font-bold leading-tight text-white/90" data-testid={`text-agent-name-${agent.id}`} style={sf}>
-                        {agent.name}
-                      </h2>
-                      <p className="text-[9px] text-white/25 font-medium" style={mono}>{agent.sport}</p>
-                    </div>
-                  </div>
-                  {!agent.available ? (
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-md" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                      <Lock className="w-2.5 h-2.5 text-white/20" />
-                      <span className="text-[8px] font-bold uppercase tracking-wider text-white/20" style={mono}>Soon</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-md" style={{ background: `${agent.accentColor}08`, border: `1px solid ${agent.accentColor}15` }}>
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: agent.accentColor, boxShadow: `0 0 4px ${agent.accentColor}60` }} />
-                      <span className="text-[8px] font-bold uppercase tracking-wider" style={{ ...mono, color: `${agent.accentColor}90` }}>Live</span>
-                    </div>
-                  )}
-                </div>
+          <div className="p-5 sm:p-6">
 
-                <p className="text-[10px] leading-relaxed text-white/30 mb-3 line-clamp-2" style={sf}>
-                  {agent.description}
-                </p>
+            <div className="mb-6">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-emerald-400/70 text-xs" style={m}>~</span>
+                <span className="text-white/50 text-xs" style={m}>signal</span>
+                <span className="text-white/20 text-xs" style={m}>$</span>
+                <span className="text-white/80 text-xs" style={m}>agents --list</span>
+              </div>
+              <p className="text-white/20 text-[10px] ml-4 mt-1" style={m}>
+                4 agents registered · 1 online · 3 coming soon
+              </p>
+            </div>
 
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {agent.capabilities.slice(0, 3).map((cap) => (
-                    <span
-                      key={cap}
-                      className="text-[8px] font-medium px-1.5 py-0.5 rounded"
-                      style={{
-                        ...mono,
-                        background: `${agent.accentColor}06`,
-                        border: `1px solid ${agent.accentColor}10`,
-                        color: `${agent.accentColor}70`,
-                      }}
-                    >
-                      {cap}
-                    </span>
-                  ))}
-                  {agent.capabilities.length > 3 && (
-                    <span className="text-[8px] font-medium px-1.5 py-0.5 rounded text-white/15" style={mono}>
-                      +{agent.capabilities.length - 3}
-                    </span>
-                  )}
-                </div>
-
-                {agent.available && (
+            <div className="space-y-2">
+              {AGENTS.map((agent, idx) => {
+                const isHovered = hoveredId === agent.id;
+                return (
                   <div
-                    className="flex items-center justify-between pt-2.5 transition-colors"
-                    style={{ borderTop: `1px solid ${agent.accentColor}10` }}
+                    key={agent.id}
+                    data-testid={`agent-card-${agent.id}`}
+                    onClick={agent.available ? () => onSelectAgent(agent) : undefined}
+                    role={agent.available ? "button" : undefined}
+                    tabIndex={agent.available ? 0 : undefined}
+                    onKeyDown={agent.available ? (e) => { if (e.key === 'Enter') onSelectAgent(agent); } : undefined}
+                    onMouseEnter={() => setHoveredId(agent.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    className={cn("transition-all duration-200", agent.available ? "cursor-pointer" : "cursor-default")}
+                    style={{
+                      padding: '12px 16px',
+                      borderRadius: 8,
+                      background: isHovered && agent.available ? 'rgba(255,255,255,0.03)' : 'transparent',
+                      border: isHovered && agent.available ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
+                    }}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1">
-                        <div className="w-1 h-1 rounded-full bg-emerald-400/60" />
-                        <span className="text-[8px] text-white/20" style={mono}>4 tools</span>
+                    <div className="flex items-start gap-3">
+                      <div className="shrink-0 mt-0.5">
+                        <span className="text-[10px]" style={{ ...m, color: agent.available ? '#34d399' : 'rgba(255,255,255,0.12)' }}>
+                          {agent.available ? '▸' : '▹'}
+                        </span>
                       </div>
-                      <span className="text-[8px] text-white/15" style={mono}>Claude 4.6</span>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-1">
+                          <span
+                            className="text-[13px] font-bold"
+                            style={{ ...m, color: agent.available ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.25)' }}
+                            data-testid={`text-agent-name-${agent.id}`}
+                          >
+                            {agent.name.toLowerCase().replace(/\s/g, '-')}
+                          </span>
+                          {agent.available ? (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded" style={{ ...m, color: '#34d399', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.12)' }}>
+                              online
+                            </span>
+                          ) : (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded" style={{ ...m, color: 'rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
+                              soon
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-[10px] leading-relaxed mb-2" style={{ ...m, color: agent.available ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.12)' }}>
+                          # {agent.description}
+                        </p>
+
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {agent.capabilities.map((cap) => (
+                            <span
+                              key={cap}
+                              className="text-[9px]"
+                              style={{ ...m, color: agent.available ? `${agent.accentColor}80` : 'rgba(255,255,255,0.08)' }}
+                            >
+                              --{cap}
+                            </span>
+                          ))}
+                        </div>
+
+                        {agent.available && isHovered && (
+                          <div className="mt-3 flex items-center gap-2">
+                            <span className="text-emerald-400/50 text-[10px]" style={m}>$</span>
+                            <span className="text-white/70 text-[10px]" style={m}>connect {agent.id}-agent</span>
+                            <span className="text-[10px] animate-pulse" style={{ ...m, color: '#34d399' }}>█</span>
+                            <span
+                              className="ml-auto text-[10px] font-bold"
+                              style={{ ...m, color: agent.accentColor }}
+                              data-testid={`button-enter-agent-${agent.id}`}
+                            >
+                              enter →
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <span
-                      className="flex items-center gap-0.5 text-[10px] font-bold transition-all group-hover:gap-1.5"
-                      style={{ color: agent.accentColor }}
-                      data-testid={`button-enter-agent-${agent.id}`}
-                    >
-                      Enter
-                      <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
-                    </span>
                   </div>
-                )}
+                );
+              })}
+            </div>
+
+            <div className="mt-6 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-400/40 text-[10px]" style={m}>~</span>
+                <span className="text-white/20 text-[10px]" style={m}>signal</span>
+                <span className="text-white/10 text-[10px]" style={m}>$</span>
+                <span className="text-white/15 text-[10px] animate-pulse" style={m}>█</span>
               </div>
             </div>
-          ))}
+
+          </div>
         </div>
+
       </div>
     </div>
   );
