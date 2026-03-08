@@ -7,6 +7,7 @@ const WORDS = [
   { text: "EPL", color: "#818cf8" },
   { text: "NBA", color: "#60a5fa" },
   { text: "NFL", color: "#34d399" },
+  { text: "Formula 1", color: "#f87171" },
   { text: "Your Favourite Sport", color: "#a78bfa" },
 ];
 
