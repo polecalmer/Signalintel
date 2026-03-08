@@ -3,20 +3,60 @@ import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
+  const w = 120, h = 102;
+  const T  = [60, 0];
+  const UR = [120, 29];
+  const LR = [120, 73];
+  const B  = [60, 102];
+  const LL = [0, 73];
+  const UL = [0, 29];
+
+  const M1 = [30, 14.5];
+  const M2 = [90, 14.5];
+  const M3 = [120, 51];
+  const M4 = [90, 87.5];
+  const M5 = [30, 87.5];
+  const M6 = [0, 51];
+
+  const edges: [number[], number[]][] = [
+    [T, UR], [UR, LR], [LR, B], [B, LL], [LL, UL], [UL, T],
+    [T, B], [UL, LR], [UR, LL],
+    [M1, M2], [M2, M3], [M3, M4], [M4, M5], [M5, M6], [M6, M1],
+  ];
+
   return (
-    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-      <div className="logo-draw" style={{ height: size * 0.85, width: size * 0.85, position: "relative" }}>
-        <img
-          src="/signal-logo.png"
-          alt="Signal"
-          style={{
-            height: "100%",
-            width: "100%",
-            objectFit: "contain",
-            filter: "invert(1) brightness(2)",
-          }}
+    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        width={size * 0.85}
+        height={size * 0.85 * (h / w)}
+        fill="none"
+      >
+        {edges.map(([a, b], i) => {
+          const dx = b[0] - a[0], dy = b[1] - a[1];
+          const len = Math.sqrt(dx * dx + dy * dy);
+          const delay = i * 0.12;
+          return (
+            <line
+              key={i}
+              x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
+              stroke="rgba(255,255,255,0.55)"
+              strokeWidth={1.2}
+              strokeLinecap="round"
+              strokeDasharray={len}
+              strokeDashoffset={len}
+              className="logo-line"
+              style={{ "--len": len, "--d": `${delay}s` } as React.CSSProperties}
+            />
+          );
+        })}
+
+        <circle
+          cx={60} cy={51} r={3.5}
+          fill="white"
+          className="logo-dot"
         />
-      </div>
+      </svg>
     </div>
   );
 }
@@ -165,21 +205,32 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes logo-draw {
-          0% { clip-path: inset(50% 50% 50% 50%); opacity: 1; }
-          25% { clip-path: inset(0% 0% 0% 0%); opacity: 1; }
-          55% { clip-path: inset(0% 0% 0% 0%); opacity: 1; }
-          58% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(2.5); }
-          61% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(1); }
-          64% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(2); }
-          67% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(1); }
-          72% { clip-path: inset(0% 0% 0% 0%); opacity: 0.6; filter: blur(4px); }
-          80% { clip-path: inset(0% 0% 0% 0%); opacity: 0; filter: blur(10px); }
-          100% { clip-path: inset(50% 50% 50% 50%); opacity: 0; }
+        @keyframes line-draw {
+          0% { stroke-dashoffset: var(--len); opacity: 0; }
+          5% { opacity: 0.55; }
+          30% { stroke-dashoffset: 0; opacity: 0.55; }
+          55% { stroke-dashoffset: 0; opacity: 0.55; }
+          65% { stroke-dashoffset: 0; opacity: 0.15; filter: blur(2px); }
+          75% { stroke-dashoffset: 0; opacity: 0; filter: blur(5px); }
+          100% { stroke-dashoffset: var(--len); opacity: 0; }
+        }
+        @keyframes dot-beep {
+          0%, 38% { opacity: 0; r: 0; }
+          42% { opacity: 1; r: 5; }
+          46% { opacity: 0.7; r: 2; }
+          50% { opacity: 1; r: 4; }
+          54% { opacity: 1; r: 3.5; }
+          60% { opacity: 1; r: 3.5; }
+          70% { opacity: 0.2; r: 6; filter: blur(3px); }
+          78% { opacity: 0; r: 8; filter: blur(6px); }
+          100% { opacity: 0; r: 0; }
         }
 
-        .logo-draw {
-          animation: logo-draw 6s cubic-bezier(0.22,1,0.36,1) infinite;
+        .logo-line {
+          animation: line-draw 6s ease-in-out var(--d) infinite;
+        }
+        .logo-dot {
+          animation: dot-beep 6s ease-in-out infinite;
         }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
