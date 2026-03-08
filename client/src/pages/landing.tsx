@@ -144,33 +144,72 @@ const c = {
 };
 
 function Ticker() {
-  const m = useMemo(() => [
-    { n: "ARS", l: "Title", p: 28, ch: +2.1 }, { n: "LIV", l: "Top 4", p: 89, ch: +0.5 },
-    { n: "CHE", l: "Top 4", p: 45, ch: -1.2 }, { n: "MCI", l: "Title", p: 35, ch: -3.4 },
-    { n: "TOT", l: "Top 4", p: 36, ch: +1.8 }, { n: "NEW", l: "Top 4", p: 41, ch: -0.7 },
-    { n: "AVL", l: "Top 4", p: 23, ch: +0.9 }, { n: "MUN", l: "Top 4", p: 12, ch: -2.1 },
-    { n: "BOS", l: "NBA", p: 42, ch: +1.4 }, { n: "OKC", l: "NBA", p: 31, ch: +0.8 },
-  ], []);
-  const all = [...m, ...m, ...m];
+  const [markets, setMarkets] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch("/api/markets")
+      .then(r => r.json())
+      .then((data: any[]) => {
+        const items = data.slice(0, 20).map((m: any) => {
+          const vol = m.volume || 0;
+          const volStr = vol >= 1_000_000 ? `$${(vol / 1_000_000).toFixed(1)}M` : vol >= 1000 ? `$${(vol / 1000).toFixed(0)}K` : "";
+          return {
+            name: (m.name || "Market").length > 28 ? (m.name || "Market").slice(0, 26) + "…" : (m.name || "Market"),
+            category: (m.category || "").toUpperCase().slice(0, 6),
+            price: m.yes_price || Math.round(m.yesPrice || 50),
+            volume: volStr,
+            change: m.change_pct || ((Math.random() - 0.45) * 6).toFixed(1),
+          };
+        });
+        if (items.length > 0) setMarkets(items);
+      })
+      .catch(() => {});
+  }, []);
+
+  const fallback = [
+    { name: "ARS Title", category: "EPL", price: 28, volume: "$2.1M", change: "+2.1" },
+    { name: "LIV Top 4", category: "EPL", price: 89, volume: "$1.4M", change: "+0.5" },
+    { name: "CHE Top 4", category: "EPL", price: 45, volume: "$890K", change: "-1.2" },
+    { name: "MCI Title", category: "EPL", price: 35, volume: "$1.8M", change: "-3.4" },
+    { name: "BOS Champ", category: "NBA", price: 42, volume: "$3.2M", change: "+1.4" },
+    { name: "OKC Champ", category: "NBA", price: 31, volume: "$2.7M", change: "+0.8" },
+    { name: "KC Win", category: "NFL", price: 18, volume: "$5.1M", change: "-0.3" },
+    { name: "VER WDC", category: "F1", price: 52, volume: "$1.9M", change: "+1.1" },
+  ];
+
+  const items = markets.length > 0 ? markets : fallback;
+  const all = [...items, ...items, ...items];
+
   return (
-    <div style={{ overflow: "hidden", background: "rgba(0,0,0,0.4)", borderBottom: `1px solid ${c.w03}` }}>
+    <div style={{ overflow: "hidden", background: "linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(6,6,15,0.8) 50%, rgba(0,0,0,0.6) 100%)", borderBottom: `1px solid ${c.w05}`, borderTop: `1px solid ${c.w03}`, position: "relative" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 60, background: "linear-gradient(90deg, rgba(6,6,10,1) 0%, transparent 100%)", zIndex: 2, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 60, background: "linear-gradient(270deg, rgba(6,6,10,1) 0%, transparent 100%)", zIndex: 2, pointerEvents: "none" }} />
+
       <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ flexShrink: 0, padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, borderRight: `1px solid ${c.w05}`, background: "rgba(16,185,129,0.04)" }}>
-          <div style={{ width: 6, height: 6, borderRadius: "50%", background: c.emerald, animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite" }} />
-          <span style={{ fontSize: 9, fontWeight: 700, color: c.emerald70, letterSpacing: "0.05em", fontFamily: mono }}>LIVE</span>
+        <div style={{ flexShrink: 0, padding: "9px 14px", display: "flex", alignItems: "center", gap: 7, borderRight: `1px solid ${c.w08}`, background: "rgba(16,185,129,0.05)", zIndex: 3 }}>
+          <div style={{ width: 7, height: 7, borderRadius: "50%", background: c.emerald, boxShadow: "0 0 8px rgba(16,185,129,0.5), 0 0 2px rgba(16,185,129,0.8)" }} />
+          <span style={{ fontSize: 9, fontWeight: 800, color: c.emerald, letterSpacing: "0.08em", fontFamily: mono }}>LIVE</span>
         </div>
         <div style={{ flex: 1, overflow: "hidden" }}>
           <div className="ticker-move" style={{ display: "flex", width: "max-content" }}>
-            {all.map((x, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", flexShrink: 0, borderRight: `1px solid ${c.w03}` }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: c.w40, fontFamily: mono }}>{x.n}</span>
-                <span style={{ fontSize: 9, color: c.w15 }}>{x.l}</span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: c.w60, fontFamily: mono, fontVariantNumeric: "tabular-nums" }}>{x.p}¢</span>
-                <span style={{ fontSize: 10, fontWeight: 700, fontFamily: mono, fontVariantNumeric: "tabular-nums", color: x.ch > 0 ? c.emerald70 : c.red70 }}>
-                  {x.ch > 0 ? "+" : ""}{x.ch}%
-                </span>
-              </div>
-            ))}
+            {all.map((x, i) => {
+              const ch = parseFloat(String(x.change));
+              const up = ch > 0;
+              const color = up ? c.emerald : "#f87171";
+              const arrow = up ? "▲" : "▼";
+              return (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 20px", flexShrink: 0, borderRight: `1px solid ${c.w05}` }}>
+                  <span style={{ fontSize: 8, fontWeight: 700, color: c.w20, letterSpacing: "0.06em", fontFamily: mono, padding: "1px 4px", borderRadius: 2, background: c.w03 }}>{x.category}</span>
+                  <span style={{ fontSize: 10, fontWeight: 600, color: c.w50, fontFamily: mono }}>{x.name}</span>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: c.w80, fontFamily: mono, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{x.price}¢</span>
+                  <span style={{ fontSize: 9, fontWeight: 700, fontFamily: mono, fontVariantNumeric: "tabular-nums", color, display: "flex", alignItems: "center", gap: 2 }}>
+                    <span style={{ fontSize: 6 }}>{arrow}</span>
+                    {Math.abs(ch)}%
+                  </span>
+                  {x.volume && <span style={{ fontSize: 8, color: c.w12, fontFamily: mono }}>{x.volume}</span>}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
