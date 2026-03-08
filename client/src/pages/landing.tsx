@@ -3,24 +3,18 @@ import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
-  const w = 120, h = 102;
+  const w = 120, h = 100;
   const T  = [60, 0];
-  const UR = [120, 29];
-  const LR = [120, 73];
-  const B  = [60, 102];
-  const LL = [0, 73];
-  const UL = [0, 29];
-  const M1 = [30, 14.5];
-  const M2 = [90, 14.5];
-  const M3 = [120, 51];
-  const M4 = [90, 87.5];
-  const M5 = [30, 87.5];
-  const M6 = [0, 51];
+  const UR = [120, 30];
+  const LR = [120, 70];
+  const B  = [60, 100];
+  const LL = [0, 70];
+  const UL = [0, 30];
 
   const edges: [number[], number[]][] = [
-    [T, UR], [UR, LR], [LR, B], [B, LL], [LL, UL], [UL, T],
+    [T, UL], [T, UR], [UL, LL], [UR, LR], [LL, B], [LR, B],
     [T, B], [UL, LR], [UR, LL],
-    [M1, M2], [M2, M3], [M3, M4], [M4, M5], [M5, M6], [M6, M1],
+    [UL, UR], [UL, B], [UR, B],
   ];
 
   const lens = edges.map(([a, b]) => {
@@ -90,7 +84,7 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
         ))}
 
         <circle
-          cx={60} cy={51}
+          cx={60} cy={50}
           r={phase === "beep1" ? 5 : phase === "beep2" ? 4.5 : 3}
           fill="white"
           style={{
