@@ -44,7 +44,7 @@ const AGENTS: AgentConfig[] = [
     id: "nba",
     name: "NBA Agent",
     sport: "National Basketball Association",
-    description: "Player props, game predictions, injury impact analysis, and betting market intelligence across the NBA season.",
+    description: "Player props, game predictions, injury impact analysis, and prediction market intelligence across the NBA season.",
     capabilities: ["Player Props", "Game Predictions", "Injury Analysis", "Prop Markets"],
     icon: <Dribbble className="w-6 h-6" />,
     accentColor: "#f97316",
