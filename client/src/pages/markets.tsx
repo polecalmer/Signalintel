@@ -1968,222 +1968,176 @@ function PortalLanding({ markets, onSelectLeague }: { markets: any[]; onSelectLe
     return `$${v}`;
   };
 
-  const monoFont = "'JetBrains Mono', 'Fira Code', monospace";
-  const sansFont = "system-ui, -apple-system, sans-serif";
-
   return (
-    <div className="flex flex-col h-full overflow-hidden" style={{ background: 'linear-gradient(180deg, rgba(6,8,16,1) 0%, rgba(4,6,12,1) 100%)' }}>
+    <div className="flex flex-col h-full bg-background overflow-hidden">
       <div className="flex-1 overflow-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5">
+          <div className="flex items-center gap-1 mb-6 p-1 rounded-xl w-fit" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)" }} data-testid="tabs-markets">
+            {[
+              { id: "overview", label: "Overview" },
+              ...LEAGUES.filter(l => !(l as any).locked).map(l => ({ id: l.id, label: l.shortName })),
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  if (tab.id === "overview") setOverviewTab("overview");
+                  else onSelectLeague(tab.id);
+                }}
+                data-testid={`tab-${tab.id}`}
+                className={cn(
+                  "px-4 py-2 text-[13px] font-medium rounded-lg transition-all cursor-pointer",
+                  overviewTab === tab.id && tab.id === "overview"
+                    ? "bg-white/[0.08] text-white"
+                    : "text-white/30 hover:text-white/60 hover:bg-white/[0.03]"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }} data-testid="tabs-markets">
-              {[
-                { id: "overview", label: "Overview" },
-                ...LEAGUES.filter(l => !(l as any).locked).map(l => ({ id: l.id, label: l.shortName })),
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    if (tab.id === "overview") setOverviewTab("overview");
-                    else onSelectLeague(tab.id);
-                  }}
-                  data-testid={`tab-${tab.id}`}
-                  className="px-3 py-1.5 text-[11px] font-semibold rounded-md transition-all duration-200 cursor-pointer"
-                  style={{
-                    fontFamily: monoFont,
-                    ...(overviewTab === tab.id && tab.id === "overview"
-                      ? { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.9)', boxShadow: '0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06)' }
-                      : { color: 'rgba(255,255,255,0.25)' })
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#10b981', boxShadow: '0 0 6px rgba(16,185,129,0.6)' }} />
-              <span className="text-[9px] font-bold uppercase tracking-wider" style={{ fontFamily: monoFont, color: 'rgba(16,185,129,0.5)' }}>{markets.length} Live</span>
+          <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
+            <div className="p-6 sm:p-8">
+              <div className="flex items-start justify-between mb-1">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-white/25 mb-2" style={{ fontFamily: "'JetBrains Mono', monospace" }}>TOTAL VOLUME</p>
+                  <p className="text-3xl sm:text-4xl font-bold text-white/95 tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace" }} data-testid="text-total-volume">
+                    {formatVolume(totalVolume)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="text-[10px] text-white/30">{markets.length} live markets</span>
+                </div>
+              </div>
+
+              <div className="mt-6 -mx-2" style={{ height: 280 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                    <defs>
+                      <linearGradient id="volumeGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#818cf8" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#818cf8" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" vertical={false} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10, fill: "rgba(255,255,255,0.2)", fontFamily: "'JetBrains Mono', monospace" }}
+                      tickLine={false}
+                      axisLine={{ stroke: "rgba(255,255,255,0.05)" }}
+                      interval="preserveStartEnd"
+                      minTickGap={60}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: "rgba(255,255,255,0.2)", fontFamily: "'JetBrains Mono', monospace" }}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v: number) => formatVolume(v)}
+                      width={65}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        background: "rgba(10,10,18,0.95)",
+                        border: "1px solid rgba(255,255,255,0.08)",
+                        borderRadius: 8,
+                        fontSize: 12,
+                        fontFamily: "'JetBrains Mono', monospace",
+                        color: "rgba(255,255,255,0.8)",
+                      }}
+                      formatter={(value: number) => [formatVolume(value), "Volume"]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="value"
+                      stroke="#818cf8"
+                      strokeWidth={1.5}
+                      fill="url(#volumeGrad)"
+                      dot={false}
+                      animationDuration={1200}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-12 gap-3">
-
-            <div className="col-span-12 lg:col-span-8 rounded-xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.04)' }}>
-              <div className="p-5">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <p className="text-[8px] font-bold uppercase tracking-[0.15em] mb-1.5" style={{ fontFamily: monoFont, color: 'rgba(129,140,248,0.5)' }}>Total Volume</p>
-                    <p className="text-2xl sm:text-3xl font-black tabular-nums" style={{ fontFamily: monoFont, color: 'rgba(255,255,255,0.95)', letterSpacing: '-0.02em', textShadow: '0 0 30px rgba(129,140,248,0.1)' }} data-testid="text-total-volume">
-                      {formatVolume(totalVolume)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1 p-0.5 rounded-md" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }} data-testid="chart-range-selector">
-                    {(["1w", "1m", "6m", "1y", "All"] as const).map((r) => (
-                      <button
-                        key={r}
-                        onClick={() => setChartRange(r)}
-                        data-testid={`button-range-${r}`}
-                        className="px-2 py-0.5 text-[9px] font-semibold rounded transition-all duration-200 cursor-pointer"
-                        style={{
-                          fontFamily: monoFont,
-                          ...(chartRange === r
-                            ? { background: 'rgba(255,255,255,0.08)', color: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }
-                            : { color: 'rgba(255,255,255,0.2)' })
-                        }}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="-mx-2" style={{ height: 220 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                      <defs>
-                        <linearGradient id="volumeGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#818cf8" stopOpacity={0.15} />
-                          <stop offset="50%" stopColor="#818cf8" stopOpacity={0.05} />
-                          <stop offset="100%" stopColor="#818cf8" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke="rgba(255,255,255,0.02)" vertical={false} />
-                      <XAxis
-                        dataKey="date"
-                        tick={{ fontSize: 9, fill: "rgba(255,255,255,0.15)", fontFamily: monoFont }}
-                        tickLine={false}
-                        axisLine={false}
-                        interval="preserveStartEnd"
-                        minTickGap={60}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 9, fill: "rgba(255,255,255,0.15)", fontFamily: monoFont }}
-                        tickLine={false}
-                        axisLine={false}
-                        tickFormatter={(v: number) => formatVolume(v)}
-                        width={55}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "rgba(6,8,16,0.95)",
-                          border: "1px solid rgba(255,255,255,0.08)",
-                          borderRadius: 8,
-                          fontSize: 11,
-                          fontFamily: monoFont,
-                          color: "rgba(255,255,255,0.8)",
-                          backdropFilter: "blur(12px)",
-                          boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-                        }}
-                        formatter={(value: number) => [formatVolume(value), "Volume"]}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="value"
-                        stroke="#818cf8"
-                        strokeWidth={1.5}
-                        fill="url(#volumeGrad)"
-                        dot={false}
-                        animationDuration={1200}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            {[
+              { label: "Total Volume", value: formatVolume(totalVolume) },
+              { label: "Active Markets", value: markets.length.toString() },
+              { label: "Total Signals", value: totalSignals.toLocaleString() },
+              { label: "Competitions", value: activeLeagues.toString() },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-xl px-4 py-3 flex items-center gap-3"
+                style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}
+                data-testid={`stat-${stat.label.toLowerCase().replace(/\s/g, "-")}`}
+              >
+                <span className="text-[11px] text-white/30">{stat.label}</span>
+                <span className="text-[14px] font-bold text-white/80 tabular-nums ml-auto" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                  {stat.value}
+                </span>
               </div>
-            </div>
+            ))}
+          </div>
 
-            <div className="col-span-12 lg:col-span-4 flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { label: "Volume", value: formatVolume(totalVolume), color: "#818cf8" },
-                  { label: "Markets", value: markets.length.toString(), color: "#34d399" },
-                  { label: "Signals", value: totalSignals.toLocaleString(), color: "#f59e0b" },
-                  { label: "Leagues", value: activeLeagues.toString(), color: "#fb7185" },
-                ].map((stat) => (
+          <div className="mt-8">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-white/25 mb-4" style={{ fontFamily: "'JetBrains Mono', monospace" }}>TOP MOVERS</h3>
+            <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
+              {topMovers.map((m: any, i: number) => {
+                const change = m.change_pct || "+0%";
+                const isUp = !change.startsWith("-");
+                return (
                   <div
-                    key={stat.label}
-                    className="rounded-lg p-3 flex flex-col"
-                    style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.04)' }}
-                    data-testid={`stat-${stat.label.toLowerCase().replace(/\s/g, "-")}`}
+                    key={m.id}
+                    onClick={() => onSelectLeague(LEAGUES.find(l => l.categories.includes(m.category))?.id || "epl")}
+                    className="flex items-center px-5 py-3.5 cursor-pointer hover:bg-white/[0.02] transition-colors"
+                    style={{ borderBottom: i < topMovers.length - 1 ? "1px solid rgba(255,255,255,0.03)" : "none" }}
+                    data-testid={`row-mover-${m.id}`}
                   >
-                    <span className="text-[7px] font-bold uppercase tracking-[0.15em] mb-1" style={{ fontFamily: monoFont, color: `${stat.color}60` }}>{stat.label}</span>
-                    <span className="text-lg font-black tabular-nums" style={{ fontFamily: monoFont, color: 'rgba(255,255,255,0.9)', letterSpacing: '-0.02em' }}>
-                      {stat.value}
+                    <span className="text-[13px] text-white/70 flex-1 truncate">{m.name}</span>
+                    <span className="text-[12px] text-white/25 mx-4 shrink-0" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                      {m.yes_price || 0}%
+                    </span>
+                    <span
+                      className={cn("text-[12px] font-bold tabular-nums shrink-0", isUp ? "text-emerald-400" : "text-rose-400")}
+                      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                    >
+                      {change}
                     </span>
                   </div>
-                ))}
-              </div>
-
-              <div className="flex-1 rounded-lg overflow-hidden" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.04)' }}>
-                <div className="px-3 py-2 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                  <span className="text-[8px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: monoFont, color: 'rgba(244,63,94,0.5)' }}>Top Movers</span>
-                  <span className="text-[8px]" style={{ fontFamily: monoFont, color: 'rgba(255,255,255,0.15)' }}>24h</span>
-                </div>
-                <div>
-                  {topMovers.map((m: any, i: number) => {
-                    const change = m.change_pct || "+0%";
-                    const isUp = !change.startsWith("-");
-                    return (
-                      <div
-                        key={m.id}
-                        onClick={() => onSelectLeague(LEAGUES.find(l => l.categories.includes(m.category))?.id || "epl")}
-                        className="flex items-center px-3 py-2 cursor-pointer transition-all duration-200"
-                        style={{ borderBottom: i < topMovers.length - 1 ? '1px solid rgba(255,255,255,0.02)' : 'none' }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-                        data-testid={`row-mover-${m.id}`}
-                      >
-                        <span className="text-[11px] text-white/60 flex-1 truncate pr-2" style={{ fontFamily: sansFont }}>{m.name}</span>
-                        <span className="text-[10px] font-semibold tabular-nums shrink-0 mr-2" style={{ fontFamily: monoFont, color: 'rgba(255,255,255,0.35)' }}>
-                          {m.yes_price || 0}%
-                        </span>
-                        <span
-                          className="text-[9px] font-bold tabular-nums shrink-0 px-1.5 py-0.5 rounded"
-                          style={{ fontFamily: monoFont, color: isUp ? '#34d399' : '#fb7185', background: isUp ? 'rgba(16,185,129,0.06)' : 'rgba(244,63,94,0.06)' }}
-                        >
-                          {change}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                );
+              })}
             </div>
-
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-5">
-            {LEAGUES.filter(l => !(l as any).locked).map((league) => {
-              const stats = leagueStats[league.id];
-              const Icon = league.icon;
-              return (
-                <div
-                  key={league.id}
-                  onClick={() => onSelectLeague(league.id)}
-                  className="rounded-lg p-3 cursor-pointer transition-all duration-200 group"
-                  style={{ background: 'rgba(255,255,255,0.015)', border: `1px solid ${league.accentColor || '#818cf8'}10` }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = `${league.accentColor || '#818cf8'}25`; e.currentTarget.style.boxShadow = `0 4px 16px ${league.accentColor || '#818cf8'}08`; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.015)'; e.currentTarget.style.borderColor = `${league.accentColor || '#818cf8'}10`; e.currentTarget.style.boxShadow = 'none'; }}
-                  data-testid={`league-card-${league.id}`}
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: `${league.accentColor || '#818cf8'}10`, color: league.accentColor || '#818cf8' }}>
-                      <Icon className="w-3 h-3" />
+          <div className="mt-8">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-white/25 mb-4" style={{ fontFamily: "'JetBrains Mono', monospace" }}>LEAGUES</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {LEAGUES.filter(l => !(l as any).locked).map((league) => {
+                const stats = leagueStats[league.id];
+                const Icon = league.icon;
+                return (
+                  <div
+                    key={league.id}
+                    onClick={() => onSelectLeague(league.id)}
+                    className="rounded-xl p-4 cursor-pointer hover:bg-white/[0.04] transition-all group"
+                    style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}
+                    data-testid={`league-card-${league.id}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <Icon className="w-4 h-4 text-white/30" />
+                      <span className="text-[12px] font-semibold text-white/70">{league.shortName}</span>
                     </div>
-                    <span className="text-[11px] font-bold text-white/80" style={{ fontFamily: sansFont }}>{league.shortName}</span>
+                    <p className="text-lg font-bold text-white/90 tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{stats?.count || 0}</p>
+                    <p className="text-[10px] text-white/20">markets · {formatVolume(stats?.volume || 0)} vol</p>
                   </div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-black tabular-nums text-white/80" style={{ fontFamily: monoFont }}>{stats?.count || 0}</span>
-                    <span className="text-[8px] text-white/20" style={{ fontFamily: monoFont }}>markets</span>
-                  </div>
-                  <div className="text-[8px] tabular-nums mt-1" style={{ fontFamily: monoFont, color: 'rgba(255,255,255,0.2)' }}>
-                    {formatVolume(stats?.volume || 0)}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-
         </div>
       </div>
     </div>
