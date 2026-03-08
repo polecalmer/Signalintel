@@ -431,9 +431,8 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <footer style={{ padding: "32px 24px", borderTop: `1px solid ${c.w03}`, display: "flex", alignItems: "center", justifyContent: "space-between", maxWidth: 900, margin: "0 auto" }}>
-          <img src="/signal-logo.png" alt="Signal" style={{ height: 20, width: "auto", objectFit: "contain", filter: "invert(1) brightness(2)", opacity: 0.15 }} />
-          <p style={{ fontSize: 10, color: c.w08, letterSpacing: "0.05em", fontFamily: mono }}>NOT FINANCIAL ADVICE</p>
+        <footer style={{ padding: "32px 24px", borderTop: `1px solid ${c.w03}`, display: "flex", alignItems: "center", justifyContent: "center", maxWidth: 900, margin: "0 auto" }}>
+          <p style={{ fontSize: 10, color: c.w08, letterSpacing: "0.05em", fontFamily: mono }}>© 2026 SIGNAL. ALL RIGHTS RESERVED. SIGNAL™ IS A TRADEMARK OF SIGNAL TECHNOLOGIES LTD.</p>
         </footer>
       </div>
     </div>
