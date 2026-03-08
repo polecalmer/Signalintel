@@ -76,7 +76,7 @@ function HeroDemo() {
   const m = "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace";
   const blue = "#60a5fa";
 
-  type Step = { type: "cmd" | "out" | "card" | "trade" | "fpl" | "pause"; text?: string; delay: number };
+  type Step = { type: "cmd" | "out" | "card" | "trade" | "fpl" | "league" | "pause"; text?: string; delay: number };
 
   const scenes: Array<{ title: string; steps: Step[]; duration: number }> = [
     {
@@ -98,7 +98,7 @@ function HeroDemo() {
     },
     {
       title: "scout — fpl advisor",
-      duration: 14000,
+      duration: 20000,
       steps: [
         { type: "cmd", text: "Should I captain Salah or Haaland this GW?", delay: 0 },
         { type: "pause", delay: 2000 },
@@ -108,12 +108,18 @@ function HeroDemo() {
         { type: "out", text: "Salah EO: 78% | Haaland EO: 112% — captaining Salah is a differential", delay: 4600 },
         { type: "fpl", text: "CAPTAIN", delay: 5600 },
         { type: "pause", delay: 7200 },
-        { type: "cmd", text: "Who should I transfer in for Saka? Budget: 10.2m", delay: 7400 },
+        { type: "cmd", text: "Show me my mini-league rivals — who's a threat?", delay: 7400 },
         { type: "pause", delay: 9000 },
-        { type: "out", text: "Scanning 312 midfielders under 10.2m...", delay: 9200 },
-        { type: "out", text: "Palmer (9.8m): form 8.2, FDR 2.3, ownership +4.1% trending", delay: 10000 },
-        { type: "out", text: "Son (9.5m): form 7.1, FDR 2.8, 3 DGW fixtures in next 5", delay: 10800 },
-        { type: "out", text: "Recommendation: Palmer — best xGI/90 in budget, fixture-proof", delay: 11600 },
+        { type: "out", text: "Fetching mini-league 'Office Legends' (8 managers)...", delay: 9200 },
+        { type: "league", text: "RIVALS", delay: 10200 },
+        { type: "pause", delay: 12400 },
+        { type: "cmd", text: "Who should I transfer in for Saka? Budget: 10.2m", delay: 12600 },
+        { type: "pause", delay: 14200 },
+        { type: "out", text: "Scanning 312 midfielders under 10.2m...", delay: 14400 },
+        { type: "out", text: "Palmer (9.8m): form 8.2, FDR 2.3, ownership +4.1% trending", delay: 15200 },
+        { type: "out", text: "Son (9.5m): form 7.1, FDR 2.8, 3 DGW fixtures in next 5", delay: 16000 },
+        { type: "out", text: "⚠ Rival 'DaveFC' just transferred Palmer in — ownership rising", delay: 16800 },
+        { type: "out", text: "Recommendation: Palmer — best xGI/90, fixture-proof, covers rival move", delay: 17600 },
       ],
     },
   ];
@@ -206,6 +212,42 @@ function HeroDemo() {
                   <span>Arsenal to win EPL</span>
                   <span>Polymarket</span>
                   <span>Polygon</span>
+                </div>
+              </div>
+            );
+          }
+          if (step.type === "league") {
+            const rivals = [
+              { rank: 1, name: "You", pts: 1847, gw: 67, chip: "", trend: "—" },
+              { rank: 2, name: "DaveFC", pts: 1832, gw: 72, chip: "BB", trend: "↑" },
+              { rank: 3, name: "KingKev", pts: 1819, gw: 58, chip: "", trend: "↓" },
+              { rank: 4, name: "FplMaster99", pts: 1801, gw: 61, chip: "TC", trend: "↑" },
+            ];
+            return (
+              <div key={i} style={{ margin: "16px 0 16px 16px", background: "rgba(99,102,241,0.03)", border: "1px solid rgba(99,102,241,0.1)" }}>
+                <div style={{ padding: "10px 14px", borderBottom: "1px solid rgba(99,102,241,0.06)", display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "rgba(99,102,241,0.4)", fontSize: 9 }}>▸</span>
+                  <span style={{ color: "#818cf8", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>MINI-LEAGUE</span>
+                  <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 10, marginLeft: 4 }}>Office Legends</span>
+                  <span style={{ marginLeft: "auto", color: "rgba(255,255,255,0.2)", fontSize: 9 }}>GW29</span>
+                </div>
+                <div style={{ padding: "0 14px" }}>
+                  {rivals.map((r, ri) => (
+                    <div key={ri} style={{
+                      display: "flex", alignItems: "center", gap: 10, padding: "6px 0",
+                      borderBottom: ri < rivals.length - 1 ? "1px solid rgba(255,255,255,0.03)" : "none",
+                    }}>
+                      <span style={{ color: r.rank === 1 ? "#f59e0b" : "rgba(255,255,255,0.2)", fontSize: 10, width: 14, textAlign: "right", fontWeight: 700 }}>{r.rank}</span>
+                      <span style={{ color: r.name === "You" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: r.name === "You" ? 700 : 400, flex: 1 }}>{r.name}</span>
+                      {r.chip && <span style={{ fontSize: 8, fontWeight: 700, color: "#f59e0b", background: "rgba(245,158,11,0.1)", padding: "1px 4px", letterSpacing: "0.05em" }}>{r.chip}</span>}
+                      <span style={{ color: r.trend === "↑" ? "#34d399" : r.trend === "↓" ? "#f87171" : "rgba(255,255,255,0.15)", fontSize: 10 }}>{r.trend}</span>
+                      <span style={{ color: "rgba(255,255,255,0.25)", fontSize: 9, width: 28, textAlign: "right" }}>{r.gw}</span>
+                      <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 10, fontWeight: 700, width: 36, textAlign: "right" }}>{r.pts}</span>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ padding: "8px 14px", borderTop: "1px solid rgba(99,102,241,0.06)", display: "flex", gap: 16, fontSize: 9, color: "rgba(255,255,255,0.2)" }}>
+                  <span>⚠ DaveFC gaining — 15pts in 3 GWs, played Bench Boost</span>
                 </div>
               </div>
             );
