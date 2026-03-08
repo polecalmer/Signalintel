@@ -1691,7 +1691,7 @@ export default function Scout() {
           </div>
 
           {rightPanelOpen && localMessages.length > 0 && (
-            <div className="hidden lg:flex flex-col w-1/2 border-l border-white/[0.04] shrink-0 overflow-hidden min-h-0" data-testid="context-panels">
+            <div className="hidden lg:flex flex-col border-l border-white/[0.06] overflow-hidden min-h-0" style={{ width: "380px", minWidth: "380px" }} data-testid="context-panels">
               <AIContextPanel mode={mode} messages={localMessages} isStreaming={isStreaming} />
             </div>
           )}
