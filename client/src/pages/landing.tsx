@@ -3,95 +3,25 @@ import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
-  const A = [50, 2] as const;
-  const B = [88, 22] as const;
-  const C = [88, 52] as const;
-  const D = [50, 72] as const;
-  const E = [12, 52] as const;
-  const F = [12, 22] as const;
-  const M = [50, 37] as const;
-
-  const G = [69, 12] as const;
-  const H = [31, 12] as const;
-  const I2 = [69, 44.5] as const;
-  const J = [31, 44.5] as const;
-  const K = [50, 57] as const;
-  const L = [50, 17] as const;
-
-  const lines: [readonly [number, number], readonly [number, number]][] = [
-    [A, B], [B, C], [C, D], [D, E], [E, F], [F, A],
-    [A, M], [M, C], [M, E],
-    [F, I2], [B, J],
-    [H, G], [J, I2],
-    [H, M], [G, M],
-    [L, J], [L, I2],
-    [M, K], [H, K], [G, K],
-  ];
-
-  const totalLines = lines.length;
-  const drawDuration = 0.4;
-  const stagger = 0.08;
-  const totalDraw = stagger * totalLines + drawDuration;
-
   return (
-    <div style={{ position: "relative", width: size, height: size, margin: "0 auto" }}>
-      <div className="logo-glow" style={{ position: "absolute", inset: -40, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%)", pointerEvents: "none" }} />
+    <div style={{ position: "relative", width: size, height: size + 30, margin: "0 auto" }}>
+      <div className="logo-glow" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -60%)", width: size * 1.5, height: size * 1.5, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
 
-      <svg viewBox="0 0 100 80" width={size} height={size * 0.8} style={{ display: "block", margin: "0 auto", position: "relative", zIndex: 2 }}>
-        <defs>
-          <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(165,180,252,0.9)" />
-            <stop offset="100%" stopColor="rgba(129,140,248,0.6)" />
-          </linearGradient>
-        </defs>
-
-        {lines.map(([from, to], i) => {
-          const dx = to[0] - from[0];
-          const dy = to[1] - from[1];
-          const len = Math.sqrt(dx * dx + dy * dy);
-          return (
-            <line
-              key={i}
-              x1={from[0]} y1={from[1]}
-              x2={to[0]} y2={to[1]}
-              stroke="url(#logoGrad)"
-              strokeWidth={1.2}
-              strokeLinecap="round"
-              style={{
-                strokeDasharray: len,
-                strokeDashoffset: len,
-                animation: `draw-line ${drawDuration}s ease-out ${i * stagger}s forwards`,
-              }}
-            />
-          );
-        })}
-
-        <circle
-          cx={M[0]} cy={M[1]} r={2.5}
-          fill="rgba(129,140,248,0.9)"
+      <div className="logo-reveal" style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", height: size }}>
+        <img
+          src="/signal-logo.png"
+          alt="Signal"
+          className="logo-img"
           style={{
-            opacity: 0,
-            transform: "scale(0)",
-            transformOrigin: `${M[0]}px ${M[1]}px`,
-            animation: `dot-pop 0.5s cubic-bezier(0.34,1.56,0.64,1) ${totalDraw}s forwards`,
+            height: size * 0.65,
+            width: "auto",
+            objectFit: "contain",
+            filter: "invert(1) brightness(2) drop-shadow(0 0 20px rgba(129,140,248,0.4)) drop-shadow(0 0 60px rgba(99,102,241,0.15))",
           }}
         />
+      </div>
 
-        <circle
-          cx={M[0]} cy={M[1]} r={2.5}
-          fill="none"
-          stroke="rgba(129,140,248,0.3)"
-          strokeWidth={1}
-          style={{
-            opacity: 0,
-            transform: "scale(1)",
-            transformOrigin: `${M[0]}px ${M[1]}px`,
-            animation: `dot-ring ${2}s ease-out ${totalDraw + 0.3}s infinite`,
-          }}
-        />
-      </svg>
-
-      <div style={{ textAlign: "center", marginTop: 8, opacity: 0, animation: `fade-up 0.6s ease-out ${totalDraw + 0.2}s forwards` }}>
+      <div className="logo-text-fade" style={{ textAlign: "center", marginTop: 4 }}>
         <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.2em", color: "rgba(255,255,255,0.35)", fontFamily: mono }}>SIGNAL</span>
       </div>
     </div>
@@ -240,18 +170,40 @@ export default function LandingPage() {
         .ticker-move { animation: tm 28s linear infinite; }
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
-        @keyframes draw-line { to{stroke-dashoffset:0} }
-        @keyframes dot-pop { to{opacity:1;transform:scale(1)} }
-        @keyframes dot-ring { 0%{opacity:0.6;transform:scale(1)} 100%{opacity:0;transform:scale(4)} }
-        @keyframes fade-up { 0%{opacity:0;transform:translateY(8px)} 100%{opacity:1;transform:translateY(0)} }
-        @keyframes logo-glow-pulse { 0%,100%{opacity:0.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.05)} }
-        .logo-glow { animation: logo-glow-pulse 4s ease-in-out 2.5s infinite; }
+
+        @keyframes logo-scale-in {
+          0% { opacity:0; transform: scale(0.3) rotate(-8deg); filter: invert(1) brightness(2) blur(12px) drop-shadow(0 0 40px rgba(129,140,248,0.8)); }
+          40% { opacity:1; filter: invert(1) brightness(2.5) blur(0px) drop-shadow(0 0 50px rgba(129,140,248,0.6)); }
+          70% { transform: scale(1.06) rotate(1deg); }
+          100% { opacity:1; transform: scale(1) rotate(0deg); filter: invert(1) brightness(2) drop-shadow(0 0 20px rgba(129,140,248,0.4)) drop-shadow(0 0 60px rgba(99,102,241,0.15)); }
+        }
+        @keyframes logo-breathe {
+          0%,100% { filter: invert(1) brightness(2) drop-shadow(0 0 15px rgba(129,140,248,0.3)) drop-shadow(0 0 50px rgba(99,102,241,0.1)); }
+          50% { filter: invert(1) brightness(2.3) drop-shadow(0 0 30px rgba(129,140,248,0.5)) drop-shadow(0 0 80px rgba(99,102,241,0.2)); }
+        }
+        @keyframes logo-glow-in {
+          0% { opacity:0; transform: translate(-50%,-60%) scale(0.5); }
+          50% { opacity:1; transform: translate(-50%,-60%) scale(1.2); }
+          100% { opacity:0.7; transform: translate(-50%,-60%) scale(1); }
+        }
+        @keyframes logo-glow-pulse { 0%,100%{opacity:0.5;transform:translate(-50%,-60%) scale(1)} 50%{opacity:1;transform:translate(-50%,-60%) scale(1.08)} }
+        @keyframes text-reveal { 0%{opacity:0;letter-spacing:0.6em;filter:blur(4px)} 100%{opacity:1;letter-spacing:0.2em;filter:blur(0)} }
+
+        .logo-img {
+          animation: logo-scale-in 1.4s cubic-bezier(0.16,1,0.3,1) both, logo-breathe 4s ease-in-out 2s infinite;
+        }
+        .logo-glow {
+          animation: logo-glow-in 1.2s ease-out 0.3s both, logo-glow-pulse 4s ease-in-out 2s infinite;
+        }
+        .logo-text-fade {
+          opacity: 0;
+          animation: text-reveal 0.8s ease-out 1.2s forwards;
+        }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
-        .hero-d1 { animation-delay: 2.2s; }
-        .hero-d2 { animation-delay: 2.4s; }
-        .hero-d3 { animation-delay: 2.6s; }
-        .hero-d4 { animation-delay: 2.8s; }
-        .hero-d5 { animation-delay: 0.9s; }
+        .hero-d1 { animation-delay: 1.6s; }
+        .hero-d2 { animation-delay: 1.8s; }
+        .hero-d3 { animation-delay: 2.0s; }
+        .hero-d4 { animation-delay: 2.2s; }
         .cta-hover:hover { transform: translateY(-2px); box-shadow: 0 0 80px rgba(99,102,241,0.25), 0 8px 32px rgba(99,102,241,0.3) !important; }
         .link-hover:hover { color: rgba(255,255,255,0.7) !important; }
       `}</style>
