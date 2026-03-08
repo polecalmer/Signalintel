@@ -10,7 +10,6 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
   const B  = [60, 102];
   const LL = [0, 73];
   const UL = [0, 29];
-
   const M1 = [30, 14.5];
   const M2 = [90, 14.5];
   const M3 = [120, 51];
@@ -24,6 +23,42 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
     [M1, M2], [M2, M3], [M3, M4], [M4, M5], [M5, M6], [M6, M1],
   ];
 
+  const lens = edges.map(([a, b]) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    return Math.sqrt(dx * dx + dy * dy);
+  });
+
+  const [phase, setPhase] = useState<"draw" | "hold" | "beep1" | "beep2" | "evaporate" | "hidden">("hidden");
+
+  useEffect(() => {
+    const seq: [typeof phase, number][] = [
+      ["draw", 2200],
+      ["hold", 600],
+      ["beep1", 200],
+      ["beep2", 200],
+      ["hold", 800],
+      ["evaporate", 1200],
+      ["hidden", 1500],
+    ];
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const step = () => {
+      setPhase(seq[i][0]);
+      timer = setTimeout(() => {
+        i = (i + 1) % seq.length;
+        step();
+      }, seq[i][1]);
+    };
+    step();
+    return () => clearTimeout(timer);
+  }, []);
+
+  const drawn = phase === "draw" || phase === "hold" || phase === "beep1" || phase === "beep2";
+  const evaporating = phase === "evaporate";
+  const hidden = phase === "hidden";
+  const beeping = phase === "beep1" || phase === "beep2";
+  const dotVisible = phase === "hold" || beeping || phase === "evaporate";
+
   return (
     <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <svg
@@ -31,30 +66,40 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
         width={size * 0.85}
         height={size * 0.85 * (h / w)}
         fill="none"
+        style={{
+          opacity: hidden ? 0 : evaporating ? 0 : 1,
+          filter: evaporating ? "blur(6px)" : "none",
+          transition: evaporating ? "opacity 1.2s ease-out, filter 1.2s ease-out" : hidden ? "none" : "opacity 0.3s ease-in",
+        }}
       >
-        {edges.map(([a, b], i) => {
-          const dx = b[0] - a[0], dy = b[1] - a[1];
-          const len = Math.sqrt(dx * dx + dy * dy);
-          const delay = i * 0.12;
-          return (
-            <line
-              key={i}
-              x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-              stroke="rgba(255,255,255,0.55)"
-              strokeWidth={1.2}
-              strokeLinecap="round"
-              strokeDasharray={len}
-              strokeDashoffset={len}
-              className="logo-line"
-              style={{ "--len": len, "--d": `${delay}s` } as React.CSSProperties}
-            />
-          );
-        })}
+        {edges.map(([a, b], i) => (
+          <line
+            key={i}
+            x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
+            stroke="rgba(255,255,255,0.55)"
+            strokeWidth={1.2}
+            strokeLinecap="round"
+            strokeDasharray={lens[i]}
+            strokeDashoffset={drawn || evaporating ? 0 : lens[i]}
+            style={{
+              transition: drawn
+                ? `stroke-dashoffset 0.5s ease-out ${i * 0.1}s`
+                : "none",
+            }}
+          />
+        ))}
 
         <circle
-          cx={60} cy={51} r={3.5}
+          cx={60} cy={51}
+          r={phase === "beep1" ? 5 : phase === "beep2" ? 4.5 : 3}
           fill="white"
-          className="logo-dot"
+          style={{
+            opacity: dotVisible ? 1 : 0,
+            filter: phase === "beep1" ? "brightness(2)" : phase === "beep2" ? "brightness(1.8)" : "none",
+            transition: phase === "beep1" || phase === "beep2"
+              ? "r 0.15s ease-out, opacity 0.15s, filter 0.15s"
+              : "opacity 0.3s ease-out",
+          }}
         />
       </svg>
     </div>
@@ -205,33 +250,6 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes line-draw {
-          0% { stroke-dashoffset: var(--len); opacity: 0; }
-          5% { opacity: 0.55; }
-          30% { stroke-dashoffset: 0; opacity: 0.55; }
-          55% { stroke-dashoffset: 0; opacity: 0.55; }
-          65% { stroke-dashoffset: 0; opacity: 0.15; filter: blur(2px); }
-          75% { stroke-dashoffset: 0; opacity: 0; filter: blur(5px); }
-          100% { stroke-dashoffset: var(--len); opacity: 0; }
-        }
-        @keyframes dot-beep {
-          0%, 38% { opacity: 0; r: 0; }
-          42% { opacity: 1; r: 5; }
-          46% { opacity: 0.7; r: 2; }
-          50% { opacity: 1; r: 4; }
-          54% { opacity: 1; r: 3.5; }
-          60% { opacity: 1; r: 3.5; }
-          70% { opacity: 0.2; r: 6; filter: blur(3px); }
-          78% { opacity: 0; r: 8; filter: blur(6px); }
-          100% { opacity: 0; r: 0; }
-        }
-
-        .logo-line {
-          animation: line-draw 6s ease-in-out var(--d) infinite;
-        }
-        .logo-dot {
-          animation: dot-beep 6s ease-in-out infinite;
-        }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
         .hero-d2 { animation-delay: 1.8s; }
