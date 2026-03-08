@@ -321,9 +321,7 @@ export default function LandingPage() {
                   </a>
                 </div>
 
-                <p className="hero-anim hero-d4" style={{ fontSize: 11, color: c.w10, marginTop: 14 }}>
-                  Free to start · Wallet auto-created · No credit card
-                </p>
+
               </div>
             </div>
           </div>
