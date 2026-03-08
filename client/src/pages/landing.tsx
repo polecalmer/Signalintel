@@ -5,38 +5,40 @@ import { ArrowRight, Check, ChevronRight } from "lucide-react";
 function AnimatedLogo({ size = 160 }: { size?: number }) {
   const s = size;
   const cx = s / 2, cy = s / 2;
-  const rx = s * 0.38, ry = s * 0.22;
+  const dx = s * 0.3;
+  const dy = s * 0.17;
+  const h = s * 0.34;
 
-  const top = { x: cx, y: cy - ry * 2 };
-  const right = { x: cx + rx, y: cy - ry };
-  const left = { x: cx - rx, y: cy - ry };
-  const front = { x: cx, y: cy };
-  const backRight = { x: cx + rx, y: cy + ry };
-  const backLeft = { x: cx - rx, y: cy + ry };
-  const bottom = { x: cx, y: cy + ry * 2 };
+  const T = { x: cx, y: cy - h };
+  const TR = { x: cx + dx, y: cy - h + dy };
+  const TL = { x: cx - dx, y: cy - h + dy };
+  const F = { x: cx, y: cy - h + dy * 2 };
+  const BR = { x: cx + dx, y: cy - h + dy + h };
+  const BL = { x: cx - dx, y: cy - h + dy + h };
+  const B = { x: cx, y: cy - h + dy * 2 + h };
 
   const edges = [
-    [top, right], [top, left], [right, front], [left, front],
-    [right, backRight], [left, backLeft],
-    [front, backRight], [front, backLeft],
-    [backRight, bottom], [backLeft, bottom],
-    [top, { x: cx, y: cy }],
-    [bottom, { x: cx, y: cy }],
+    [T, TR], [T, TL], [TR, F], [TL, F],
+    [TR, BR], [TL, BL],
+    [F, BR], [F, BL], [F, B],
+    [BR, B], [BL, B],
   ];
+
+  const verts = [T, TR, TL, F, BR, BL, B];
 
   return (
     <div style={{ width: s, height: s, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} fill="none">
         {edges.map(([a, b], i) => {
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const len = Math.sqrt(dx * dx + dy * dy);
-          const delay = i * 0.08;
+          const edx = b.x - a.x, edy = b.y - a.y;
+          const len = Math.sqrt(edx * edx + edy * edy);
+          const delay = i * 0.07;
           return (
             <line
               key={i}
               x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-              stroke="rgba(255,255,255,0.5)"
-              strokeWidth={1.2}
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth={1}
               strokeDasharray={len}
               strokeDashoffset={len}
               className="logo-edge"
@@ -45,18 +47,18 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
           );
         })}
 
-        {[top, right, left, front, backRight, backLeft, bottom].map((p, i) => (
+        {verts.map((p, i) => (
           <circle
             key={`v${i}`}
             cx={p.x} cy={p.y} r={1.5}
-            fill="rgba(255,255,255,0.4)"
+            fill="rgba(255,255,255,0.35)"
             className="logo-vertex"
-            style={{ animationDelay: `${0.3 + i * 0.1}s` }}
+            style={{ animationDelay: `${0.2 + i * 0.08}s` }}
           />
         ))}
 
         <circle
-          cx={cx} cy={cy} r={3.5}
+          cx={F.x} cy={F.y} r={3}
           fill="white"
           className="logo-dot"
         />
