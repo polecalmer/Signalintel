@@ -4,25 +4,21 @@ import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
   return (
-    <div style={{ position: "relative", width: size, height: size + 30, margin: "0 auto" }}>
-      <div className="logo-glow" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -60%)", width: size * 1.5, height: size * 1.5, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
+    <div style={{ position: "relative", width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div className="logo-glow" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: size * 1.6, height: size * 1.6, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
 
-      <div className="logo-reveal" style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", height: size }}>
+      <div className="logo-reveal" style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <img
           src="/signal-logo.png"
           alt="Signal"
           className="logo-img"
           style={{
-            height: size * 0.65,
+            height: size * 0.85,
             width: "auto",
             objectFit: "contain",
             filter: "invert(1) brightness(2) drop-shadow(0 0 20px rgba(129,140,248,0.4)) drop-shadow(0 0 60px rgba(99,102,241,0.15))",
           }}
         />
-      </div>
-
-      <div className="logo-text-fade" style={{ textAlign: "center", marginTop: 4 }}>
-        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.2em", color: "rgba(255,255,255,0.35)", fontFamily: mono }}>SIGNAL</span>
       </div>
     </div>
   );
@@ -243,40 +239,44 @@ export default function LandingPage() {
 
         <Ticker />
 
-        <section style={{ paddingTop: 56, paddingBottom: 24, textAlign: "center", position: "relative" }}>
-          <div style={{ maxWidth: 680, margin: "0 auto", padding: "0 24px" }}>
-            <div style={{ marginBottom: 32 }}>
-              <AnimatedLogo size={120} />
+        <section style={{ paddingTop: 56, paddingBottom: 24, position: "relative" }}>
+          <div style={{ maxWidth: 780, margin: "0 auto", padding: "0 24px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
+              <div className="hero-anim hero-d1" style={{ flexShrink: 0 }}>
+                <AnimatedLogo size={140} />
+              </div>
+
+              <div>
+                <h1 className="hero-anim hero-d1" style={{ fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1, marginBottom: 16, fontFamily: sans }}>
+                  <span style={{ display: "block", color: c.w95, fontSize: 42 }}>Find the edge.</span>
+                  <span style={{ display: "block", fontSize: 42, marginTop: 2 }}>
+                    <span style={{ color: c.w12 }}>Trade </span>
+                    <span style={{ display: "inline-block", minWidth: 60 }}>
+                      <span style={{ color: tw.color, fontWeight: 700 }}>{tw.text}</span>
+                      <span style={{ color: tw.color, fontWeight: 200, animation: "blink 1s step-end infinite" }}>_</span>
+                    </span>
+                  </span>
+                </h1>
+
+                <p className="hero-anim hero-d2" style={{ fontSize: 15, color: c.w25, maxWidth: 400, lineHeight: 1.7, fontWeight: 300, marginBottom: 28 }}>
+                  AI analysis meets live prediction markets. Three analytical personas. Real orderbook data.
+                </p>
+
+                <div className="hero-anim hero-d3" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <button onClick={() => login()} className="cta-hover" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 600, color: c.w100, cursor: "pointer", borderRadius: 10, background: `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})`, boxShadow: `0 0 60px rgba(99,102,241,0.12), 0 4px 20px rgba(99,102,241,0.2)`, border: "none", transition: "all 0.3s" }} data-testid="button-create-wallet">
+                    Launch Terminal
+                    <ArrowRight size={14} />
+                  </button>
+                  <a href="#pricing" className="link-hover" style={{ fontSize: 14, color: c.w25, textDecoration: "none", padding: "12px 20px", fontWeight: 400, transition: "color 0.2s" }}>
+                    View pricing
+                  </a>
+                </div>
+
+                <p className="hero-anim hero-d4" style={{ fontSize: 11, color: c.w10, marginTop: 14 }}>
+                  Free to start · Wallet auto-created · No credit card
+                </p>
+              </div>
             </div>
-
-            <h1 className="hero-anim hero-d1" style={{ fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1, marginBottom: 16, fontFamily: sans }}>
-              <span style={{ display: "block", color: c.w95, fontSize: 42 }}>Find the edge.</span>
-              <span style={{ display: "block", fontSize: 42, marginTop: 2 }}>
-                <span style={{ color: c.w12 }}>Trade </span>
-                <span style={{ display: "inline-block", minWidth: 60 }}>
-                  <span style={{ color: tw.color, fontWeight: 700 }}>{tw.text}</span>
-                  <span style={{ color: tw.color, fontWeight: 200, animation: "blink 1s step-end infinite" }}>_</span>
-                </span>
-              </span>
-            </h1>
-
-            <p className="hero-anim hero-d2" style={{ fontSize: 15, color: c.w25, maxWidth: 400, margin: "0 auto 28px", lineHeight: 1.7, fontWeight: 300 }}>
-              AI analysis meets live prediction markets. Three analytical personas. Real orderbook data.
-            </p>
-
-            <div className="hero-anim hero-d3" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12 }}>
-              <button onClick={() => login()} className="cta-hover" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 600, color: c.w100, cursor: "pointer", borderRadius: 10, background: `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})`, boxShadow: `0 0 60px rgba(99,102,241,0.12), 0 4px 20px rgba(99,102,241,0.2)`, border: "none", transition: "all 0.3s" }} data-testid="button-create-wallet">
-                Launch Terminal
-                <ArrowRight size={14} />
-              </button>
-              <a href="#pricing" className="link-hover" style={{ fontSize: 14, color: c.w25, textDecoration: "none", padding: "12px 20px", fontWeight: 400, transition: "color 0.2s" }}>
-                View pricing
-              </a>
-            </div>
-
-            <p className="hero-anim hero-d4" style={{ fontSize: 11, color: c.w10, marginTop: 14 }}>
-              Free to start · Wallet auto-created · No credit card
-            </p>
           </div>
         </section>
 
