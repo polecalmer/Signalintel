@@ -3,66 +3,19 @@ import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
-  const s = size;
-  const cx = s / 2, cy = s / 2;
-  const dx = s * 0.3;
-  const dy = s * 0.17;
-  const h = s * 0.34;
-
-  const T = { x: cx, y: cy - h };
-  const TR = { x: cx + dx, y: cy - h + dy };
-  const TL = { x: cx - dx, y: cy - h + dy };
-  const F = { x: cx, y: cy - h + dy * 2 };
-  const BR = { x: cx + dx, y: cy - h + dy + h };
-  const BL = { x: cx - dx, y: cy - h + dy + h };
-  const B = { x: cx, y: cy - h + dy * 2 + h };
-
-  const edges = [
-    [T, TR], [T, TL], [TR, F], [TL, F],
-    [TR, BR], [TL, BL],
-    [F, BR], [F, BL], [F, B],
-    [BR, B], [BL, B],
-  ];
-
-  const verts = [T, TR, TL, F, BR, BL, B];
-
   return (
-    <div style={{ width: s, height: s, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} fill="none">
-        {edges.map(([a, b], i) => {
-          const edx = b.x - a.x, edy = b.y - a.y;
-          const len = Math.sqrt(edx * edx + edy * edy);
-          const delay = i * 0.07;
-          return (
-            <line
-              key={i}
-              x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth={1}
-              strokeDasharray={len}
-              strokeDashoffset={len}
-              className="logo-edge"
-              style={{ "--len": len, animationDelay: `${delay}s` } as React.CSSProperties}
-            />
-          );
-        })}
-
-        {verts.map((p, i) => (
-          <circle
-            key={`v${i}`}
-            cx={p.x} cy={p.y} r={1.5}
-            fill="rgba(255,255,255,0.35)"
-            className="logo-vertex"
-            style={{ animationDelay: `${0.2 + i * 0.08}s` }}
-          />
-        ))}
-
-        <circle
-          cx={F.x} cy={F.y} r={3}
-          fill="white"
-          className="logo-dot"
-        />
-      </svg>
+    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <img
+        src="/signal-logo.png"
+        alt="Signal"
+        className="logo-cycle"
+        style={{
+          height: size * 0.85,
+          width: "auto",
+          objectFit: "contain",
+          filter: "invert(1) brightness(2)",
+        }}
+      />
     </div>
   );
 }
@@ -211,46 +164,23 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes edge-assemble {
-          0% { stroke-dashoffset: var(--len); opacity: 0; }
-          5% { opacity: 0.3; }
-          25% { stroke-dashoffset: 0; opacity: 0.5; }
-          40% { stroke-dashoffset: 0; opacity: 0.5; }
-          48% { stroke-dashoffset: 0; opacity: 0.5; }
-          58% { stroke-dashoffset: 0; opacity: 0.08; filter: blur(2px); }
-          65% { stroke-dashoffset: 0; opacity: 0; filter: blur(6px); }
-          100% { stroke-dashoffset: var(--len); opacity: 0; }
-        }
-        @keyframes vertex-assemble {
-          0% { opacity: 0; transform: scale(0); }
-          15% { opacity: 0.5; transform: scale(1.4); }
-          25% { opacity: 0.4; transform: scale(1); }
-          48% { opacity: 0.4; transform: scale(1); }
-          58% { opacity: 0.1; transform: scale(2); filter: blur(3px); }
-          65% { opacity: 0; transform: scale(3); }
-          100% { opacity: 0; transform: scale(0); }
-        }
-        @keyframes dot-beep {
-          0%, 30% { opacity: 0; r: 0; }
-          34% { opacity: 1; r: 7; }
-          38% { opacity: 0.9; r: 2.5; }
-          42% { opacity: 1; r: 5; }
-          46% { opacity: 1; r: 3; }
-          50% { opacity: 1; r: 3; }
-          58% { opacity: 0.3; r: 8; filter: blur(2px); }
-          65% { opacity: 0; r: 12; filter: blur(6px); }
-          100% { opacity: 0; r: 0; }
+        @keyframes logo-cycle {
+          0% { opacity: 0; transform: scale(0.7); filter: invert(1) brightness(2) blur(8px); }
+          12% { opacity: 0.9; transform: scale(1.02); filter: invert(1) brightness(2) blur(0px); }
+          18% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
+          38% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
+          42% { opacity: 1; transform: scale(1.06); filter: invert(1) brightness(3); }
+          46% { opacity: 1; transform: scale(0.98); filter: invert(1) brightness(2); }
+          50% { opacity: 1; transform: scale(1.04); filter: invert(1) brightness(2.8); }
+          54% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
+          62% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
+          72% { opacity: 0.4; transform: scale(1.08); filter: invert(1) brightness(2) blur(3px); }
+          82% { opacity: 0; transform: scale(1.15); filter: invert(1) brightness(2) blur(10px); }
+          100% { opacity: 0; transform: scale(0.7); filter: invert(1) brightness(2) blur(8px); }
         }
 
-        .logo-edge {
-          animation: edge-assemble 5s ease-in-out infinite;
-        }
-        .logo-vertex {
-          transform-origin: center;
-          animation: vertex-assemble 5s ease-in-out infinite;
-        }
-        .logo-dot {
-          animation: dot-beep 5s ease-in-out infinite;
+        .logo-cycle {
+          animation: logo-cycle 5s ease-in-out infinite;
         }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
