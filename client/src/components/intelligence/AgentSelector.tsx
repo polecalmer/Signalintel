@@ -17,8 +17,8 @@ export interface AgentConfig {
 const AGENTS: AgentConfig[] = [
   {
     id: "fpl",
-    name: "FPL Agent",
-    sport: "Fantasy Premier League",
+    name: "EPL Agent",
+    sport: "English Premier League (FPL Agent)",
     description: "Player analytics, transfer planning, market edges, and live GW simulation powered by real data.",
     capabilities: ["player-stats", "transfer-planner", "market-analysis", "gw-simulator"],
     icon: null,
@@ -26,18 +26,6 @@ const AGENTS: AgentConfig[] = [
     accentGlow: "rgba(99,102,241,0.15)",
     gradient: "",
     available: true,
-  },
-  {
-    id: "epl",
-    name: "EPL Agent",
-    sport: "English Premier League",
-    description: "Match predictions, title race analysis, relegation odds, and real-time market intelligence across the Premier League.",
-    capabilities: ["match-predictions", "title-race", "relegation-odds"],
-    icon: null,
-    accentColor: "#f97316",
-    accentGlow: "rgba(249,115,22,0.15)",
-    gradient: "",
-    available: false,
   },
   {
     id: "nfl",
@@ -159,7 +147,7 @@ export function AgentSelector({ onSelectAgent }: { onSelectAgent: (agent: AgentC
                         {agent.available && isHovered && (
                           <div className="mt-3 flex items-center gap-2">
                             <span className="text-emerald-400/50 text-[10px]" style={m}>$</span>
-                            <span className="text-white/70 text-[10px]" style={m}>connect {agent.id}-agent</span>
+                            <span className="text-white/70 text-[10px]" style={m}>connect {agent.name.toLowerCase().replace(/\s/g, '-')}</span>
                             <span className="text-[10px] animate-pulse" style={{ ...m, color: '#34d399' }}>█</span>
                             <span
                               className="ml-auto text-[10px] font-bold"
