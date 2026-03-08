@@ -21,14 +21,12 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   ChevronLeft,
-  Layers,
   PanelRightOpen,
   PanelRightClose,
   Activity,
   BarChart3,
   Users,
   Trophy,
-  DollarSign,
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -715,6 +713,7 @@ function MarketTradeView({ market, priceHistory, modeColor }: {
   priceHistory: Array<{ t: number; p: number }>;
   modeColor: string;
 }) {
+  const m = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
   const { isReady, placeOrder, loading: tradingLoading, error: tradingError, setupStep } = usePolymarketTrading();
   const { toast } = useToast();
   const [amount, setAmount] = useState(10);
@@ -754,48 +753,55 @@ function MarketTradeView({ market, priceHistory, modeColor }: {
   };
 
   return (
-    <div className="p-3 space-y-3">
-      <HudCard glow={modeColor} className="p-3">
-        <div className="text-[11px] font-semibold text-white/80 leading-tight mb-3">{market.event_title || market.name}</div>
-        <div className="flex items-stretch gap-3 mb-3">
-          <div className="flex-1 rounded-lg p-2.5 text-center" style={{ background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.12)" }}>
-            <div className="text-[8px] text-emerald-400/50 uppercase tracking-wider font-medium mb-0.5">Yes</div>
-            <div className="text-2xl font-black tabular-nums text-emerald-400">{yesPct}<span className="text-xs text-emerald-400/50">¢</span></div>
-          </div>
-          <div className="flex-1 rounded-lg p-2.5 text-center" style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.12)" }}>
-            <div className="text-[8px] text-red-400/50 uppercase tracking-wider font-medium mb-0.5">No</div>
-            <div className="text-2xl font-black tabular-nums text-red-400">{noPct}<span className="text-xs text-red-400/50">¢</span></div>
-          </div>
-        </div>
+    <div className="p-4 space-y-3" style={m}>
+      <div className="flex items-center gap-2 mb-1">
+        <span className="text-emerald-400/50 text-[10px]">$</span>
+        <span className="text-white/40 text-[10px]">market --inspect</span>
+      </div>
 
-        <div className="flex items-center justify-between text-[8px] text-white/25 mb-2 px-1">
-          <span>{volStr} volume</span>
-          <span className={cn(changeVal > 0 ? "text-emerald-400/60" : changeVal < 0 ? "text-red-400/60" : "text-white/25")}>
-            {changeVal > 0 ? "+" : ""}{changeVal.toFixed(1)}% 24h
-          </span>
-        </div>
+      <div className="text-[11px] text-white/70 leading-relaxed"># {market.event_title || market.name}</div>
 
-        <div className="rounded-lg overflow-hidden bg-white/[0.01] border border-white/[0.04] p-1">
-          <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
+      <div className="flex items-center gap-4 py-2" style={{ borderTop: '1px solid rgba(255,255,255,0.04)', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+        <div>
+          <span className="text-[8px] text-emerald-400/40">YES</span>
+          <div className="text-lg font-bold text-emerald-400 tabular-nums">{yesPct}%</div>
         </div>
-      </HudCard>
+        <div>
+          <span className="text-[8px] text-rose-400/40">NO</span>
+          <div className="text-lg font-bold text-rose-400 tabular-nums">{noPct}%</div>
+        </div>
+        <div className="ml-auto text-right">
+          <span className="text-[8px] text-white/20">vol</span>
+          <div className="text-[11px] text-white/40">{volStr}</div>
+        </div>
+        <div className="text-right">
+          <span className="text-[8px] text-white/20">24h</span>
+          <div className={cn("text-[11px] tabular-nums", changeVal > 0 ? "text-emerald-400/60" : changeVal < 0 ? "text-rose-400/60" : "text-white/25")}>
+            {changeVal > 0 ? "+" : ""}{changeVal.toFixed(1)}%
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.04)' }}>
+        <MarketMiniChart priceHistory={priceHistory} color={yesPct >= 50 ? "#10b981" : "#ef4444"} />
+      </div>
 
       {canTrade ? (
-        <HudCard glow={modeColor} className="p-3">
-          <div className="flex items-center gap-1.5 mb-2.5">
-            <DollarSign className="w-3 h-3 text-white/20" />
-            <span className="text-[9px] font-medium text-white/30 uppercase tracking-wider">Trade Amount</span>
+        <div className="pt-2 space-y-2" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+          <div className="flex items-center gap-2">
+            <span className="text-emerald-400/50 text-[10px]">$</span>
+            <span className="text-white/30 text-[10px]">trade --amount</span>
           </div>
-          <div className="flex items-center gap-1 mb-3">
+          <div className="flex items-center gap-1">
             {[10, 25, 50, 100].map(a => (
               <button key={a} data-testid={`button-ctx-amount-${a}`} onClick={() => setAmount(a)}
-                className={cn(
-                  "flex-1 py-1.5 rounded text-[10px] font-semibold transition-all",
-                  amount === a
-                    ? "text-white/80 border"
-                    : "text-white/20 bg-white/[0.02] border border-white/[0.04] hover:bg-white/[0.05] hover:text-white/40"
-                )}
-                style={amount === a ? { background: `${modeColor}12`, borderColor: `${modeColor}30`, color: modeColor } : undefined}
+                className="flex-1 py-1 text-[10px] font-semibold transition-all"
+                style={{
+                  ...m,
+                  background: amount === a ? `${modeColor}12` : 'transparent',
+                  border: amount === a ? `1px solid ${modeColor}30` : '1px solid rgba(255,255,255,0.04)',
+                  color: amount === a ? modeColor : 'rgba(255,255,255,0.2)',
+                }}
               >
                 ${a}
               </button>
@@ -805,32 +811,33 @@ function MarketTradeView({ market, priceHistory, modeColor }: {
               type="number"
               value={amount}
               onChange={(e) => setAmount(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-14 py-1.5 bg-white/[0.04] border border-white/[0.06] rounded px-2 text-[10px] text-white/60 outline-none text-center"
+              className="w-14 py-1 bg-transparent outline-none text-center text-[10px] text-white/50"
+              style={{ ...m, border: '1px solid rgba(255,255,255,0.06)' }}
             />
           </div>
           <div className="flex gap-2">
             <button data-testid="button-ctx-buy-yes" onClick={() => handleTrade("yes")} disabled={executing || tradingLoading}
-              className="flex-1 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-30 hover:scale-[1.02] active:scale-[0.98]"
-              style={{ background: "linear-gradient(135deg, rgba(16,185,129,0.15), rgba(16,185,129,0.08))", border: "1px solid rgba(16,185,129,0.2)", color: "#10b981" }}
+              className="flex-1 py-2 text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-30"
+              style={{ ...m, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.15)', color: '#10b981' }}
             >
-              {executing ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : <>Buy Yes {yesPct}¢</>}
+              {executing ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : `buy yes ${yesPct}%`}
             </button>
             <button data-testid="button-ctx-buy-no" onClick={() => handleTrade("no")} disabled={executing || tradingLoading}
-              className="flex-1 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-30 hover:scale-[1.02] active:scale-[0.98]"
-              style={{ background: "linear-gradient(135deg, rgba(239,68,68,0.15), rgba(239,68,68,0.08))", border: "1px solid rgba(239,68,68,0.2)", color: "#ef4444" }}
+              className="flex-1 py-2 text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-30"
+              style={{ ...m, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)', color: '#ef4444' }}
             >
-              {executing ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : <>Buy No {noPct}¢</>}
+              {executing ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : `buy no ${noPct}%`}
             </button>
           </div>
-          {tradingError && <div className="text-[9px] text-red-400/60 mt-2">{tradingError}</div>}
-        </HudCard>
+          {tradingError && <div className="text-[9px] text-rose-400/60 mt-1">{tradingError}</div>}
+        </div>
       ) : (
-        <HudCard className="p-3">
-          <a href="/markets" className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-[10px] font-semibold text-white/30 hover:text-white/50 transition-all" data-testid="link-setup-trading">
-            <Zap className="w-3.5 h-3.5" />
-            {setupStep === "ready" ? "No token data available" : "Set up trading wallet to trade"}
+        <div className="pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+          <a href="/markets" className="flex items-center gap-2 py-2 text-[10px] text-white/20 hover:text-white/40 transition-all no-underline" style={m} data-testid="link-setup-trading">
+            <span className="text-white/10">▹</span>
+            {setupStep === "ready" ? "no token data available" : "set up trading wallet to trade"}
           </a>
-        </HudCard>
+        </div>
       )}
     </div>
   );
@@ -838,7 +845,8 @@ function MarketTradeView({ market, priceHistory, modeColor }: {
 
 function AIContextPanel({ mode, messages, isStreaming }: { mode: string; messages: Array<{ role: string; content: string }>; isStreaming: boolean }) {
   const modeColor = mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1";
-  const modeName = mode === "moneyball" ? "Quant" : mode === "coach" ? "Coach" : "Scout";
+  const modeName = mode === "moneyball" ? "quant" : mode === "coach" ? "coach" : "scout";
+  const m = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
 
   const [agentData, setAgentData] = useState<ContextPanelAgentData | null>(null);
   const [agentLoading, setAgentLoading] = useState(false);
@@ -888,50 +896,47 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
     }
   }, [market, marketLoading, agentData?.players]);
 
-  const tabs: Array<{ id: HudTab; icon: React.ReactNode; label: string }> = [
-    { id: "intel", icon: <Activity className="w-3.5 h-3.5" />, label: "Intel" },
-    { id: "market", icon: <BarChart3 className="w-3.5 h-3.5" />, label: "Trade" },
-    { id: "players", icon: <Users className="w-3.5 h-3.5" />, label: "Players" },
-    { id: "table", icon: <Trophy className="w-3.5 h-3.5" />, label: "Data" },
+  const tabs: Array<{ id: HudTab; label: string }> = [
+    { id: "intel", label: "intel" },
+    { id: "market", label: "trade" },
+    { id: "players", label: "players" },
+    { id: "table", label: "data" },
   ];
 
   return (
-    <div data-testid="context-panel" className="flex flex-col h-full min-h-0 relative" style={{ fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
-      <style>{`
-        @keyframes scanline { 0%,100%{transform:translateX(-100%)} 50%{transform:translateX(100%)} }
-        @keyframes hudPulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
-      `}</style>
+    <div data-testid="context-panel" className="flex flex-col h-full min-h-0 relative" style={{ ...m, background: 'rgba(0,0,0,0.2)' }}>
 
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.06]">
-        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: `${modeColor}15` }}>
-          <Layers className="w-3.5 h-3.5" style={{ color: modeColor }} />
+      <div className="flex items-center px-4 h-9" style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="flex items-center gap-1.5 mr-3">
+          <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#ff5f57' }} />
+          <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#febc2e' }} />
+          <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#28c840' }} />
         </div>
-        <div className="flex-1">
-          <div className="text-[12px] font-semibold text-white/70" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Context</div>
+        <div className="flex-1 text-center">
+          <span className="text-[10px] text-white/20">{modeName} — context</span>
         </div>
         <div className="flex items-center gap-1.5">
-          {agentLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: `${modeColor}60` }} />}
-          <span className="w-2 h-2 rounded-full" style={{ background: modeColor, animation: "hudPulse 2s ease-in-out infinite" }} />
-          <span className="text-[10px] font-medium text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Live</span>
+          {agentLoading && <Loader2 className="w-3 h-3 animate-spin" style={{ color: `${modeColor}60` }} />}
+          <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#28c840' }} />
         </div>
       </div>
 
-      <div className="flex border-b border-white/[0.06] bg-white/[0.01]">
+      <div className="flex" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         {tabs.map(tab => (
           <button
             key={tab.id}
             data-testid={`button-hud-tab-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-medium transition-all relative",
-              activeTab === tab.id ? "text-white/80" : "text-white/25 hover:text-white/45"
-            )}
-            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+            className="flex-1 py-2 text-[10px] transition-all relative"
+            style={{
+              ...m,
+              color: activeTab === tab.id ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.2)',
+              background: activeTab === tab.id ? 'rgba(255,255,255,0.02)' : 'transparent',
+            }}
           >
-            <span style={activeTab === tab.id ? { color: modeColor } : undefined}>{tab.icon}</span>
-            <span>{tab.label}</span>
+            {tab.label}
             {activeTab === tab.id && (
-              <div className="absolute bottom-0 left-[20%] right-[20%] h-0.5 rounded-full" style={{ background: modeColor }} />
+              <div className="absolute bottom-0 left-[25%] right-[25%] h-px" style={{ background: modeColor }} />
             )}
           </button>
         ))}
@@ -939,45 +944,49 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {activeTab === "intel" && (
-          <div className="p-3 space-y-3 animate-in fade-in duration-300">
+          <div className="p-4 space-y-3 animate-in fade-in duration-300">
             {agentData?.summary && (
-              <div className="px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                <div className="text-[12px] leading-relaxed text-white/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                  {agentData.summary}
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span style={{ color: `${modeColor}60` }} className="text-[10px]">$</span>
+                  <span className="text-[10px] text-white/30">briefing --summary</span>
+                </div>
+                <div className="text-[11px] leading-relaxed text-white/40 pl-4">
+                  # {agentData.summary}
                 </div>
               </div>
             )}
 
             {agentData?.intel && agentData.intel.length > 0 && agentData.intel.map((card, i) => {
-              const typeConfig: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
-                finding: { icon: <Radar className="w-3 h-3" />, color: "#6366f1", label: "FINDING" },
-                alert: { icon: <AlertTriangle className="w-3 h-3" />, color: card.severity === "high" ? "#ef4444" : "#f59e0b", label: card.severity === "high" ? "ALERT" : "WARNING" },
-                recommendation: { icon: <ArrowUpRight className="w-3 h-3" />, color: "#10b981", label: "ACTION" },
-                edge: { icon: <Zap className="w-3 h-3" />, color: "#f59e0b", label: "EDGE" },
-                comparison: { icon: <BarChart3 className="w-3 h-3" />, color: "#a855f7", label: "COMPARE" },
+              const typeConfig: Record<string, { prefix: string; color: string }> = {
+                finding: { prefix: "finding", color: "#6366f1" },
+                alert: { prefix: card.severity === "high" ? "alert" : "warn", color: card.severity === "high" ? "#ef4444" : "#f59e0b" },
+                recommendation: { prefix: "action", color: "#10b981" },
+                edge: { prefix: "edge", color: "#f59e0b" },
+                comparison: { prefix: "compare", color: "#a855f7" },
               };
               const config = typeConfig[card.type] || typeConfig.finding;
 
               return (
-                <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" style={{ animationDelay: `${i * 100}ms` }}>
-                  <div className="flex items-center gap-2 px-3.5 py-2" style={{ background: `${config.color}06`, borderBottom: `1px solid ${config.color}10` }}>
-                    <span style={{ color: config.color }}>{config.icon}</span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: `${config.color}80`, fontFamily: "system-ui, -apple-system, sans-serif" }}>{config.label}</span>
+                <div key={i} className="animate-in fade-in slide-in-from-bottom-2 duration-500" style={{ animationDelay: `${i * 100}ms` }}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px]" style={{ color: `${config.color}70` }}>▸</span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: `${config.color}60` }}>{config.prefix}</span>
                     {card.severity === "high" && (
-                      <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: config.color }} />
+                      <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: config.color }} />
                     )}
                   </div>
-                  <div className="px-3.5 py-2.5">
-                    <div className="text-[12px] font-semibold text-white/80 leading-tight mb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{card.title}</div>
-                    <div className="text-[11px] leading-relaxed text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{card.body}</div>
+                  <div className="pl-4 pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                    <div className="text-[11px] font-semibold text-white/70 leading-tight mb-1">{card.title}</div>
+                    <div className="text-[10px] leading-relaxed text-white/30">{card.body}</div>
                     {card.metrics && card.metrics.length > 0 && (
-                      <div className="flex gap-2 mt-2.5 pt-2 border-t border-white/[0.04]">
-                        {card.metrics.map((m, j) => {
-                          const mColor = m.trend === "up" ? "#10b981" : m.trend === "down" ? "#ef4444" : config.color;
+                      <div className="flex gap-3 mt-2 pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.03)' }}>
+                        {card.metrics.map((mt, j) => {
+                          const mColor = mt.trend === "up" ? "#10b981" : mt.trend === "down" ? "#ef4444" : config.color;
                           return (
-                            <div key={j} className="flex-1">
-                              <div className="text-[8px] text-white/25 uppercase tracking-wider truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{m.label}</div>
-                              <div className="text-[13px] font-bold tabular-nums mt-0.5" style={{ color: mColor }}>{m.value}</div>
+                            <div key={j}>
+                              <div className="text-[8px] text-white/20 uppercase tracking-wider truncate">{mt.label}</div>
+                              <div className="text-[12px] font-bold tabular-nums mt-0.5" style={{ color: mColor }}>{mt.value}</div>
                             </div>
                           );
                         })}
@@ -989,38 +998,38 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
             })}
 
             {agentData?.data_points && agentData.data_points.length > 0 && (!agentData?.intel || agentData.intel.length === 0) && (
-              <div className="grid grid-cols-3 gap-2">
-                {agentData.data_points.map((dp, i) => {
-                  const trendColor = dp.trend === "up" ? "#10b981" : dp.trend === "down" ? "#ef4444" : modeColor;
-                  return (
-                    <HudCard key={i} glow={trendColor} className="p-2.5" animate={false}>
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span style={{ color: `${modeColor}60` }} className="text-[10px]">$</span>
+                  <span className="text-[10px] text-white/30">data --points</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pl-4">
+                  {agentData.data_points.map((dp, i) => (
+                    <div key={i} className="py-1.5">
                       <div className="text-[7px] text-white/20 uppercase tracking-wider truncate mb-1">{dp.label}</div>
-                      <div className="text-[13px] font-black tabular-nums" style={{ color: dp.trend === "up" ? "#10b981" : dp.trend === "down" ? "#ef4444" : "rgba(255,255,255,0.7)" }}>
+                      <div className="text-[12px] font-bold tabular-nums" style={{ color: dp.trend === "up" ? "#10b981" : dp.trend === "down" ? "#ef4444" : "rgba(255,255,255,0.6)" }}>
                         {dp.value}
                       </div>
-                    </HudCard>
-                  );
-                })}
-              </div>
-            )}
-
-            {!agentData && !agentLoading && (
-              <div className="flex items-center justify-center py-12">
-                <div className="text-center space-y-2">
-                  <Radar className="w-6 h-6 mx-auto" style={{ color: `${modeColor}15` }} />
-                  <div className="text-[9px] text-white/25">Start a conversation to generate intel</div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
+            {!agentData && !agentLoading && (
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/15 mb-2">~ {modeName} $</div>
+                <div className="text-[10px] text-white/20">start a conversation to generate intel</div>
+                <div className="text-[10px] text-white/10 animate-pulse mt-2">█</div>
+              </div>
+            )}
+
             {agentLoading && (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center space-y-3">
-                  <div className="relative w-10 h-10 mx-auto">
-                    <div className="absolute inset-0 rounded-full border-2 border-transparent animate-spin" style={{ borderTopColor: modeColor, borderRightColor: `${modeColor}40` }} />
-                    <div className="absolute inset-2 rounded-full border border-transparent animate-spin" style={{ borderBottomColor: `${modeColor}60`, animationDirection: "reverse", animationDuration: "1.5s" }} />
-                  </div>
-                  <div className="text-[9px] font-medium uppercase tracking-wider" style={{ color: `${modeColor}40` }}>Generating intel briefing</div>
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/25 mb-2">~ {modeName} $ generate --briefing</div>
+                <div className="flex items-center justify-center gap-1">
+                  <span className="text-[10px] text-white/15">processing</span>
+                  <span className="text-[10px] animate-pulse" style={{ color: `${modeColor}60` }}>█</span>
                 </div>
               </div>
             )}
@@ -1032,119 +1041,113 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
             {market && !marketLoading ? (
               <MarketTradeView market={market} priceHistory={priceHistory} modeColor={modeColor} />
             ) : marketLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="w-4 h-4 animate-spin" style={{ color: `${modeColor}60` }} />
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/20">fetching market data...</div>
+                <div className="text-[10px] animate-pulse mt-1" style={{ color: `${modeColor}60` }}>█</div>
               </div>
             ) : (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center space-y-2">
-                  <BarChart3 className="w-6 h-6 text-white/10 mx-auto" />
-                  <div className="text-[9px] text-white/25">No market detected yet</div>
-                  <div className="text-[8px] text-white/10">Markets appear as they come up in conversation</div>
-                </div>
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/15 mb-1">~ {modeName} $ market --detect</div>
+                <div className="text-[10px] text-white/20">no market detected yet</div>
+                <div className="text-[8px] text-white/10 mt-1">markets appear as they come up in conversation</div>
               </div>
             )}
           </div>
         )}
 
         {activeTab === "players" && (
-          <div className="p-3 space-y-2.5 animate-in fade-in duration-300">
+          <div className="p-4 space-y-2 animate-in fade-in duration-300">
             {agentData?.players && agentData.players.length > 0 ? (
-              agentData.players.map((player, i) => {
-                const verdictConfig: Record<string, { color: string; bg: string; label: string }> = {
-                  captain: { color: "#f59e0b", bg: "rgba(245,158,11,0.12)", label: "CAPTAIN" },
-                  buy: { color: "#10b981", bg: "rgba(16,185,129,0.12)", label: "BUY" },
-                  sell: { color: "#ef4444", bg: "rgba(239,68,68,0.12)", label: "SELL" },
-                  hold: { color: "#6366f1", bg: "rgba(99,102,241,0.12)", label: "HOLD" },
-                  avoid: { color: "#ef4444", bg: "rgba(239,68,68,0.12)", label: "AVOID" },
-                  monitor: { color: "#8b5cf6", bg: "rgba(139,92,246,0.12)", label: "WATCH" },
-                };
-                const vc = verdictConfig[player.verdict || "monitor"] || verdictConfig.monitor;
-                return (
-                  <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" style={{ animationDelay: `${i * 80}ms` }}>
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold" style={{ background: vc.bg, color: vc.color }}>
-                          {player.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="text-[13px] font-semibold text-white/85" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{player.name}</div>
-                          <div className="text-[10px] text-white/35 leading-tight mt-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{player.reason}</div>
-                        </div>
-                      </div>
-                      <div className="px-2 py-0.5 rounded-md text-[9px] font-bold tracking-wider" style={{ background: vc.bg, color: vc.color }}>
-                        {vc.label}
-                      </div>
-                    </div>
-                    {player.stats && player.stats.length > 0 && (
-                      <div className="flex gap-px border-t border-white/[0.04]">
-                        {player.stats.map((s, j) => (
-                          <div key={j} className="flex-1 px-2.5 py-2 text-center" style={{ borderRight: j < (player.stats?.length || 0) - 1 ? "1px solid rgba(255,255,255,0.04)" : "none" }}>
-                            <div className="text-[8px] text-white/25 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{s.label}</div>
-                            <div className="text-[12px] font-bold text-white/70 mt-0.5 tabular-nums">{s.value}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            ) : agentLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center space-y-3">
-                  <Loader2 className="w-5 h-5 animate-spin mx-auto" style={{ color: `${modeColor}50` }} />
-                  <div className="text-[11px] text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Extracting player context...</div>
+              <>
+                <div className="flex items-center gap-2 mb-2">
+                  <span style={{ color: `${modeColor}60` }} className="text-[10px]">$</span>
+                  <span className="text-[10px] text-white/30">players --context</span>
                 </div>
+                {agentData.players.map((player, i) => {
+                  const verdictConfig: Record<string, { color: string; label: string }> = {
+                    captain: { color: "#f59e0b", label: "CAPTAIN" },
+                    buy: { color: "#10b981", label: "BUY" },
+                    sell: { color: "#ef4444", label: "SELL" },
+                    hold: { color: "#6366f1", label: "HOLD" },
+                    avoid: { color: "#ef4444", label: "AVOID" },
+                    monitor: { color: "#8b5cf6", label: "WATCH" },
+                  };
+                  const vc = verdictConfig[player.verdict || "monitor"] || verdictConfig.monitor;
+                  return (
+                    <div key={i} className="animate-in fade-in slide-in-from-bottom-2 duration-500 pb-2" style={{ animationDelay: `${i * 80}ms`, borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px]" style={{ color: vc.color }}>▸</span>
+                          <span className="text-[12px] font-bold text-white/80">{player.name}</span>
+                        </div>
+                        <span className="text-[8px] font-bold tracking-wider px-1.5 py-0.5" style={{ color: vc.color, background: `${vc.color}10`, border: `1px solid ${vc.color}15` }}>
+                          {vc.label}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-white/30 pl-4 mb-1.5"># {player.reason}</div>
+                      {player.stats && player.stats.length > 0 && (
+                        <div className="flex gap-3 pl-4">
+                          {player.stats.map((s, j) => (
+                            <div key={j}>
+                              <div className="text-[7px] text-white/20 uppercase tracking-wider">{s.label}</div>
+                              <div className="text-[11px] font-bold text-white/60 tabular-nums">{s.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </>
+            ) : agentLoading ? (
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/20">extracting player context...</div>
+                <div className="text-[10px] animate-pulse mt-1" style={{ color: `${modeColor}60` }}>█</div>
               </div>
             ) : (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center space-y-2">
-                  <Users className="w-6 h-6 text-white/10 mx-auto" />
-                  <div className="text-[11px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Players will appear as they're discussed</div>
-                </div>
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/15 mb-1">~ {modeName} $ players --watch</div>
+                <div className="text-[10px] text-white/20">players will appear as they're discussed</div>
               </div>
             )}
           </div>
         )}
 
         {activeTab === "table" && (
-          <div className="p-3 space-y-3 animate-in fade-in duration-300">
+          <div className="p-4 space-y-3 animate-in fade-in duration-300">
             {agentData?.tables && agentData.tables.length > 0 ? (
               agentData.tables.map((t, i) => (
-                <HudCard key={i} glow={modeColor} className="p-3">
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <Trophy className="w-3 h-3" style={{ color: `${modeColor}60` }} />
-                    <span className="text-[9px] font-semibold text-white/30 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{t.title}</span>
+                <div key={i}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span style={{ color: `${modeColor}60` }} className="text-[10px]">$</span>
+                    <span className="text-[10px] text-white/30">{t.title.toLowerCase().replace(/\s/g, '-')}</span>
                   </div>
-                  {(t.type === "epl_standings" || t.type === "serie_a_standings" || t.type === "la_liga_standings") && <ContextStandingsTable league={t.type} />}
-                  {t.type === "player_form" && <ContextPlayerForm />}
-                </HudCard>
+                  <div className="pl-2">
+                    {(t.type === "epl_standings" || t.type === "serie_a_standings" || t.type === "la_liga_standings") && <ContextStandingsTable league={t.type} />}
+                    {t.type === "player_form" && <ContextPlayerForm />}
+                  </div>
+                </div>
               ))
             ) : agentLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center space-y-3">
-                  <Loader2 className="w-5 h-5 animate-spin mx-auto" style={{ color: `${modeColor}50` }} />
-                  <div className="text-[11px] text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Analyzing conversation...</div>
-                </div>
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/20">analyzing conversation...</div>
+                <div className="text-[10px] animate-pulse mt-1" style={{ color: `${modeColor}60` }}>█</div>
               </div>
             ) : (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center space-y-2">
-                  <Trophy className="w-6 h-6 text-white/10 mx-auto" />
-                  <div className="text-[11px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Relevant data will appear based on conversation</div>
-                </div>
+              <div className="py-12 text-center">
+                <div className="text-[10px] text-white/15 mb-1">~ {modeName} $ data --fetch</div>
+                <div className="text-[10px] text-white/20">relevant data will appear based on conversation</div>
               </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="border-t border-white/[0.06] px-4 py-2 flex items-center justify-between">
-        <div className="text-[10px] text-white/15" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal Intelligence</div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/40" />
-          <span className="text-[10px] text-white/20" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Active</span>
-        </div>
+      <div className="px-4 py-2 flex items-center gap-2" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+        <span className="text-emerald-400/30 text-[10px]">~</span>
+        <span className="text-white/15 text-[10px]">signal</span>
+        <span className="text-white/10 text-[10px]">$</span>
+        <span className="text-white/10 text-[10px] animate-pulse">█</span>
       </div>
     </div>
   );
