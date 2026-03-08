@@ -852,17 +852,27 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
         </div>
       ) : (
         <div className="flex-1 overflow-auto">
-          <table className="w-full text-[9px] font-mono" data-testid="table-league-standings">
+          <table className="w-full table-fixed" style={{ fontSize: '8px', fontFamily: "'JetBrains Mono', monospace" }} data-testid="table-league-standings">
+            <colgroup>
+              <col style={{ width: '18px' }} />
+              <col />
+              <col style={{ width: '20px' }} />
+              <col style={{ width: '20px' }} />
+              <col style={{ width: '20px' }} />
+              <col style={{ width: '20px' }} />
+              <col className="hidden sm:table-column" style={{ width: '26px' }} />
+              <col style={{ width: '24px' }} />
+            </colgroup>
             <thead>
               <tr className="text-white/30 border-b border-white/[0.04]">
-                <th className="text-left py-1.5 px-2 w-5">#</th>
-                <th className="text-left py-1.5 px-1">Team</th>
-                <th className="text-center py-1.5 px-1 w-6">P</th>
-                <th className="text-center py-1.5 px-1 w-6">W</th>
-                <th className="text-center py-1.5 px-1 w-6">D</th>
-                <th className="text-center py-1.5 px-1 w-6">L</th>
-                <th className="text-center py-1.5 px-1 w-8 hidden sm:table-cell">GD</th>
-                <th className="text-right py-1.5 px-2 w-8 font-bold">Pts</th>
+                <th className="text-left py-1 px-1">#</th>
+                <th className="text-left py-1 px-1">Team</th>
+                <th className="text-center py-1 px-0.5">P</th>
+                <th className="text-center py-1 px-0.5">W</th>
+                <th className="text-center py-1 px-0.5">D</th>
+                <th className="text-center py-1 px-0.5">L</th>
+                <th className="text-center py-1 px-0.5 hidden sm:table-cell">GD</th>
+                <th className="text-right py-1 px-1 font-bold">Pts</th>
               </tr>
             </thead>
             <tbody>
@@ -875,6 +885,8 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
 
                 const teamColor = CLUB_COLORS[t.name] || CLUB_COLORS[t.name.split(" ")[0]] || undefined;
 
+                const shortName = t.name.length > 10 ? t.name.split(' ').map(w => w.slice(0, 3)).join(' ').slice(0, 12) : t.name;
+
                 return (
                   <tr
                     key={t.position}
@@ -884,21 +896,21 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
                     )}
                     data-testid={`row-standing-${t.position}`}
                   >
-                    <td className="py-1 px-2 text-white/25">{t.position}</td>
-                    <td className="py-1 px-1 text-white/70 truncate max-w-[90px]">
-                      <span className="flex items-center gap-1.5">
+                    <td className="py-0.5 px-1 text-white/25">{t.position}</td>
+                    <td className="py-0.5 px-1 text-white/70 overflow-hidden">
+                      <span className="flex items-center gap-1 truncate">
                         {teamColor && (
                           <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: teamColor }} />
                         )}
-                        {t.name}
+                        <span className="truncate">{shortName}</span>
                       </span>
                     </td>
-                    <td className="py-1 px-1 text-center text-white/25">{t.played}</td>
-                    <td className="py-1 px-1 text-center text-white/40">{t.won}</td>
-                    <td className="py-1 px-1 text-center text-white/25">{t.drawn}</td>
-                    <td className="py-1 px-1 text-center text-white/25">{t.lost}</td>
-                    <td className="py-1 px-1 text-center text-white/30 hidden sm:table-cell">{t.gd > 0 ? `+${t.gd}` : t.gd}</td>
-                    <td className="py-1 px-2 text-right font-bold text-white/60">{t.points}</td>
+                    <td className="py-0.5 px-0.5 text-center text-white/25">{t.played}</td>
+                    <td className="py-0.5 px-0.5 text-center text-white/40">{t.won}</td>
+                    <td className="py-0.5 px-0.5 text-center text-white/25">{t.drawn}</td>
+                    <td className="py-0.5 px-0.5 text-center text-white/25">{t.lost}</td>
+                    <td className="py-0.5 px-0.5 text-center text-white/30 hidden sm:table-cell">{t.gd > 0 ? `+${t.gd}` : t.gd}</td>
+                    <td className="py-0.5 px-1 text-right font-bold text-white/60">{t.points}</td>
                   </tr>
                 );
               })}
