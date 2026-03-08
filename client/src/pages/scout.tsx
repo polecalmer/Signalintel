@@ -1320,8 +1320,6 @@ export default function Scout() {
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
               <div className="w-px h-4 bg-white/[0.06] hidden sm:block" />
-              <Zap className="w-4 h-4 text-cyan-400" />
-              <span className="font-bold text-sm text-foreground hidden lg:inline">Signal</span>
             </div>
             <div className="flex items-center gap-2">
               <button
