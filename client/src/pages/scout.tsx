@@ -74,8 +74,8 @@ function SignalCard({ data }: { data: Record<string, string> }) {
   const noPrice = parseFloat(data.no_price) || 0;
   const mispricingVerdict = (data.mispricing || "").toUpperCase();
 
-  const displayYes = yesPrice > 0 ? (yesPrice * 100).toFixed(0) : null;
-  const displayNo = noPrice > 0 ? (noPrice * 100).toFixed(0) : null;
+  const displayYes = yesPrice > 0 ? (yesPrice > 1 ? yesPrice.toFixed(0) : (yesPrice * 100).toFixed(0)) : null;
+  const displayNo = noPrice > 0 ? (noPrice > 1 ? noPrice.toFixed(0) : (noPrice * 100).toFixed(0)) : null;
   const entryPrice = data.entry_price ? parseFloat(data.entry_price) : null;
   const marketId = data.market_id || "";
   const eventSlug = marketId ? `https://polymarket.com/event/${marketId}` : null;
@@ -125,7 +125,7 @@ function SignalCard({ data }: { data: Record<string, string> }) {
         {entryPrice && (
           <div className="flex items-baseline gap-1">
             <span className="text-[9px] text-white/25 uppercase">entry</span>
-            <span className="text-[12px] font-bold text-white/40 tabular-nums">{(entryPrice * 100).toFixed(0)}%</span>
+            <span className="text-[12px] font-bold text-white/40 tabular-nums">{(entryPrice > 1 ? entryPrice : entryPrice * 100).toFixed(0)}%</span>
           </div>
         )}
         {eventSlug && (
@@ -394,9 +394,6 @@ function MessageBubble({
           )}
           {isStreaming && !thinkingStatus && (
             <span className="inline-block text-[11px] animate-pulse text-indigo-400/60" style={mono}>█</span>
-          )}
-          {!isStreaming && msg.role === "assistant" && (
-            <FplScoutActionCards content={cleanContent} />
           )}
         </div>
       </div>
