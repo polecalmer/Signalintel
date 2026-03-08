@@ -563,8 +563,8 @@ async function runSingleAgentNonStreaming(
   mode: "scout" | "moneyball" | "coach",
   chatMessages: Array<{ role: string; content: any }>,
   allTools: any[],
-  maxLoops: number = 8,
-  timeoutMs: number = 55000
+  maxLoops: number = 5,
+  timeoutMs: number = 120000
 ): Promise<{ text: string; intents: string[] }> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -742,7 +742,7 @@ export async function streamSynthesizedResponse(
     const history = clientHistory || [];
     const seedContext = await buildMinimalSeedContext(teamId);
 
-    onChunk(`\n[[THINKING:Consulting Scout, Coach & Quant agents in parallel...]]\n`);
+    onChunk(`\n[[THINKING:Deploying 3 agents in parallel — this takes 30-60s...]]\n`);
 
     const agentOutputs = await runParallelAgents(userContent, seedContext, history, teamId, images);
 
