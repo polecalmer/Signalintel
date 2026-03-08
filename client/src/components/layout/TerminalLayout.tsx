@@ -57,7 +57,7 @@ const NavItem = ({ href, icon: Icon, label, active, collapsed, onClick }: NavIte
 const MAIN_NAV_ITEMS = [
   { href: "/scout", icon: Radar, label: "Intelligence" },
   { href: "/markets", icon: TrendingUp, label: "Markets" },
-  { href: "/", icon: LayoutDashboard, label: "Terminal" },
+  { href: "/", icon: LayoutDashboard, label: "FPL Analytics" },
   { href: "/vaults", icon: Trophy, label: "Mini-Leagues" },
   { href: "/portfolio", icon: Wallet, label: "Portfolio" },
 ];
@@ -70,8 +70,10 @@ const SECONDARY_NAV_ITEMS = [
 
 const ALL_NAV_ITEMS = [...MAIN_NAV_ITEMS, ...SECONDARY_NAV_ITEMS];
 
+const FPL_PAGES = ["/", "/research", "/simulations", "/history"];
+
 const MOBILE_TAB_ITEMS = [
-  { href: "/", icon: LayoutDashboard, label: "Terminal" },
+  { href: "/", icon: LayoutDashboard, label: "FPL" },
   { href: "/scout", icon: Radar, label: "Scout" },
   { href: "/markets", icon: TrendingUp, label: "Markets" },
   { href: "/simulations", icon: Calculator, label: "Transfers" },
@@ -264,7 +266,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
               <FeedbackWidget />
             </div>
 
-            <div className="hidden md:flex h-10 bg-white/[0.02] backdrop-blur-xl shrink-0 items-center justify-center gap-1.5 px-3">
+            {FPL_PAGES.includes(location) && <div className="hidden md:flex h-10 bg-white/[0.02] backdrop-blur-xl shrink-0 items-center justify-center gap-1.5 px-3">
               {SECONDARY_NAV_ITEMS.map(item => {
                 const Icon = item.icon;
                 const isActive = location === item.href;
@@ -285,7 +287,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
-            </div>
+            </div>}
         </main>
       </div>
 
