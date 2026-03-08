@@ -852,16 +852,16 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
         </div>
       ) : (
         <div className="flex-1 overflow-auto">
-          <table className="w-full table-fixed" style={{ fontSize: '10px', fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="table-league-standings">
+          <table className="w-full table-fixed" style={{ fontSize: '9px', fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="table-league-standings">
             <colgroup>
-              <col style={{ width: '18px' }} />
+              <col style={{ width: '16px' }} />
               <col />
-              <col style={{ width: '20px' }} />
-              <col style={{ width: '20px' }} />
-              <col style={{ width: '20px' }} />
-              <col style={{ width: '20px' }} />
-              <col className="hidden sm:table-column" style={{ width: '26px' }} />
-              <col style={{ width: '24px' }} />
+              <col style={{ width: '18px' }} />
+              <col style={{ width: '18px' }} />
+              <col style={{ width: '18px' }} />
+              <col style={{ width: '18px' }} />
+              <col className="hidden sm:table-column" style={{ width: '24px' }} />
+              <col style={{ width: '22px' }} />
             </colgroup>
             <thead>
               <tr className="text-white/30 border-b border-white/[0.04]">
@@ -2266,7 +2266,7 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
                     />
                   ))}
                 </div>
-                <div className="w-full lg:w-[280px] shrink-0">
+                <div className="w-full lg:w-[280px] shrink-0 overflow-hidden">
                   <LeagueStandingsTable leagueId={leagueId} />
                 </div>
               </div>
