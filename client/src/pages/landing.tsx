@@ -121,12 +121,9 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
 
 const WORDS = [
   { text: "EPL", color: "#818cf8" },
-  { text: "UCL", color: "#a78bfa" },
-  { text: "FIFA World Cup", color: "#c084fc" },
-  { text: "La Liga", color: "#f87171" },
-  { text: "Serie A", color: "#34d399" },
   { text: "NBA", color: "#60a5fa" },
-  { text: "Any Sport", color: "#818cf8" },
+  { text: "NFL", color: "#34d399" },
+  { text: "Your Favourite Sport", color: "#a78bfa" },
 ];
 
 function useTypewriter(words: { text: string; color: string }[]) {
