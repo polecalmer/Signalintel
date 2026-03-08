@@ -84,6 +84,9 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isLoading: authLoading, isAuthenticated: isLoggedIn, logout } = useAuth();
   const { login } = usePrivy();
+
+  const isEmbed = location.startsWith("/embed/");
+
   useEffect(() => {
     document.documentElement.classList.add('dark');
   }, []);
@@ -93,6 +96,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   useEffect(() => {
+    if (isEmbed) return;
     const sid = getSessionId();
     fetch("/api/status/track", {
       method: "POST",
@@ -109,7 +113,7 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
     }, 60000);
 
     return () => clearInterval(interval);
-  }, [location]);
+  }, [location, isEmbed]);
 
   useEffect(() => {
     if (mobileMenuOpen) {
@@ -119,6 +123,14 @@ export function TerminalLayout({ children }: { children: React.ReactNode }) {
     }
     return () => { document.body.style.overflow = ''; };
   }, [mobileMenuOpen]);
+
+  if (isEmbed) {
+    return (
+      <div className="min-h-screen bg-background text-foreground overflow-auto" style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)" }}>
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen text-foreground selection:bg-primary/20 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-300 md:pb-0 pb-14" style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #0d0d18 40%, #0f0a1a 70%, #0a0a0f 100%)" }}>
