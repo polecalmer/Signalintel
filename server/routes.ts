@@ -23,6 +23,7 @@ import { fetchSimulations } from "./simulations";
 import { computeEdgeSignals } from "./edge-engine";
 import {
   streamScoutResponse,
+  streamSynthesizedResponse,
   generateContextPanel,
 } from "./scout";
 import { trackVisitor, heartbeat, getStatus } from "./status";
@@ -1290,31 +1291,48 @@ Bloomberg terminal tone. Call trade_signal with your structured recommendation.`
         try { res.write(":keepalive\n\n"); } catch {}
       }, 8000);
 
-      const scoutMode = mode === "moneyball" ? "moneyball" as const : mode === "coach" ? "coach" as const : "scout" as const;
+      const onChunk = (text: string) => { try { res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`); } catch {} };
+      const onDone = (fullText: string) => {
+        clearInterval(keepalive);
+        try {
+          res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
+          res.end();
+        } catch {}
+      };
+      const onError = (error: string) => {
+        clearInterval(keepalive);
+        try {
+          res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
+          res.end();
+        } catch {}
+      };
+      const validTeamId = parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined;
 
-      await streamScoutResponse(
-        0,
-        safeContent || "",
-        (text) => { try { res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`); } catch {} },
-        (fullText) => {
-          clearInterval(keepalive);
-          try {
-            res.write(`data: ${JSON.stringify({ type: "done", text: fullText })}\n\n`);
-            res.end();
-          } catch {}
-        },
-        (error) => {
-          clearInterval(keepalive);
-          try {
-            res.write(`data: ${JSON.stringify({ type: "error", text: error })}\n\n`);
-            res.end();
-          } catch {}
-        },
-        parsedTeamId && !isNaN(parsedTeamId) ? parsedTeamId : undefined,
-        validatedImages,
-        clientHistory,
-        scoutMode
-      );
+      if (mode === "signal") {
+        await streamSynthesizedResponse(
+          0,
+          safeContent || "",
+          onChunk,
+          onDone,
+          onError,
+          validTeamId,
+          validatedImages,
+          clientHistory
+        );
+      } else {
+        const scoutMode = mode === "moneyball" ? "moneyball" as const : mode === "coach" ? "coach" as const : "scout" as const;
+        await streamScoutResponse(
+          0,
+          safeContent || "",
+          onChunk,
+          onDone,
+          onError,
+          validTeamId,
+          validatedImages,
+          clientHistory,
+          scoutMode
+        );
+      }
       clearInterval(keepalive);
     } catch (error: any) {
       if (!res.headersSent) {

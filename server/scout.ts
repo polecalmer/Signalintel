@@ -559,6 +559,270 @@ Your tool results returned the following EXACT data. You MUST use these numbers 
   return anchor;
 }
 
+async function runSingleAgentNonStreaming(
+  mode: "scout" | "moneyball" | "coach",
+  chatMessages: Array<{ role: string; content: any }>,
+  allTools: any[],
+  maxLoops: number = 8,
+  timeoutMs: number = 55000
+): Promise<{ text: string; intents: string[] }> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      console.warn(`[signal] ${mode} agent timed out after ${timeoutMs}ms`);
+      resolve({ text: accumulatedText || `[${mode} agent timed out]`, intents: accumulatedIntents });
+    }, timeoutMs);
+
+    let accumulatedText = "";
+    const accumulatedIntents: string[] = [];
+
+    (async () => {
+      try {
+        let loopMessages = [...chatMessages];
+
+        for (let loop = 0; loop < maxLoops; loop++) {
+          const response = await anthropic.messages.create({
+            model: "claude-opus-4-6",
+            max_tokens: 8000,
+            system: buildSystemPrompt(mode),
+            messages: loopMessages as any,
+            tools: allTools,
+          });
+
+          let textContent = "";
+          const toolUses: Array<{ id: string; name: string; input: any }> = [];
+
+          for (const block of response.content) {
+            if (block.type === "text") {
+              textContent += block.text;
+            } else if (block.type === "tool_use") {
+              if (block.name === "trade_signal") {
+                try {
+                  const parsed = block.input as any;
+                  let intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}`;
+                  if (parsed.mispricing_verdict) intentBlock += `\nmispricing: ${parsed.mispricing_verdict}`;
+                  if (parsed.reasoning) intentBlock += `\nreasoning: ${parsed.reasoning}`;
+                  intentBlock += `\n---END_INTENT---\n`;
+                  accumulatedIntents.push(intentBlock);
+                } catch {}
+              }
+              toolUses.push({ id: block.id, name: block.name, input: block.input });
+            }
+          }
+
+          const cleaned = cleanThinkingPatterns(textContent);
+          if (cleaned) accumulatedText += cleaned;
+
+          if (response.stop_reason === "end_turn" || toolUses.length === 0 || response.stop_reason === "max_tokens") {
+            break;
+          }
+
+          const assistantContent: any[] = [];
+          if (textContent.trim()) assistantContent.push({ type: "text", text: textContent });
+          for (const tu of toolUses) {
+            assistantContent.push({ type: "tool_use", id: tu.id, name: tu.name, input: tu.input });
+          }
+          loopMessages.push({ role: "assistant", content: assistantContent });
+
+          const toolResults: any[] = [];
+          for (const tu of toolUses) {
+            let result: string;
+            if (tu.name === "trade_signal") {
+              result = "Trade signal rendered to user.";
+            } else {
+              result = await executeScoutTool(tu.name, tu.input);
+            }
+            toolResults.push({ type: "tool_result", tool_use_id: tu.id, content: result });
+          }
+          loopMessages.push({ role: "user", content: toolResults } as any);
+        }
+
+        clearTimeout(timer);
+        resolve({ text: accumulatedText, intents: accumulatedIntents });
+      } catch (error: any) {
+        clearTimeout(timer);
+        console.error(`[signal] ${mode} agent error:`, error.message);
+        resolve({ text: accumulatedText || `[${mode} agent encountered an error]`, intents: accumulatedIntents });
+      }
+    })();
+  });
+}
+
+async function runParallelAgents(
+  userContent: string,
+  seedContext: string,
+  clientHistory: Array<{ role: string; content: string }>,
+  teamId?: number,
+  images?: Array<{ data: string; mediaType: string }>
+): Promise<{ scout: string; coach: string; moneyball: string; intents: string[] }> {
+
+  type TextBlock = { type: "text"; text: string };
+  type ImageBlock = { type: "image"; source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/gif" | "image/webp"; data: string } };
+  type ContentBlock = TextBlock | ImageBlock;
+
+  const chatMessages: Array<{ role: string; content: any }> = [];
+
+  if (seedContext) {
+    chatMessages.push({
+      role: "user",
+      content: `[SEED CONTEXT — User's current state]\n${seedContext}`,
+    });
+    chatMessages.push({
+      role: "assistant",
+      content: teamId
+        ? "Context loaded. I have your team summary. I'll use tools to fetch detailed data as needed. Ready."
+        : "Context loaded. I'll use tools to fetch live FPL data as needed. Ready.",
+    });
+  }
+
+  for (const msg of clientHistory) {
+    chatMessages.push({ role: msg.role, content: msg.content });
+  }
+
+  if (images && images.length > 0) {
+    const contentBlocks: ContentBlock[] = [];
+    for (const img of images) {
+      contentBlocks.push({
+        type: "image",
+        source: { type: "base64", media_type: img.mediaType as any, data: img.data },
+      });
+    }
+    contentBlocks.push({ type: "text", text: userContent || "Analyze this." });
+    chatMessages.push({ role: "user", content: contentBlocks });
+  } else {
+    chatMessages.push({ role: "user", content: userContent });
+  }
+
+  const allTools = scoutToolDefinitions;
+
+  const modes: Array<"scout" | "coach" | "moneyball"> = ["scout", "coach", "moneyball"];
+  console.log(`[signal] Launching 3 parallel agents for: "${userContent.slice(0, 80)}..."`);
+  const startTime = Date.now();
+
+  const results = await Promise.allSettled(
+    modes.map(mode => runSingleAgentNonStreaming(mode, chatMessages, allTools))
+  );
+
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  console.log(`[signal] All 3 agents completed in ${elapsed}s`);
+
+  const allIntents: string[] = [];
+  const outputs: Record<string, string> = { scout: "", coach: "", moneyball: "" };
+
+  results.forEach((result, i) => {
+    const mode = modes[i];
+    if (result.status === "fulfilled") {
+      outputs[mode] = result.value.text;
+      allIntents.push(...result.value.intents);
+      console.log(`[signal] ${mode}: ${result.value.text.length} chars`);
+    } else {
+      outputs[mode] = `[${mode} agent encountered an error]`;
+      console.error(`[signal] ${mode} failed:`, result.reason?.message || result.reason);
+    }
+  });
+
+  return {
+    scout: outputs.scout,
+    coach: outputs.coach,
+    moneyball: outputs.moneyball,
+    intents: allIntents,
+  };
+}
+
+export async function streamSynthesizedResponse(
+  _conversationId: number,
+  userContent: string,
+  onChunk: (text: string) => void,
+  onDone: (fullText: string) => void,
+  onError: (error: string) => void,
+  teamId?: number,
+  images?: Array<{ data: string; mediaType: string }>,
+  clientHistory?: Array<{ role: string; content: string }>
+) {
+  try {
+    const history = clientHistory || [];
+    const seedContext = await buildMinimalSeedContext(teamId);
+
+    onChunk(`\n[[THINKING:Consulting Scout, Coach & Quant agents in parallel...]]\n`);
+
+    const agentOutputs = await runParallelAgents(userContent, seedContext, history, teamId, images);
+
+    onChunk(`\n[[THINKING:Synthesizing intelligence from all 3 perspectives...]]\n`);
+
+    for (const intent of agentOutputs.intents) {
+      onChunk(intent);
+    }
+
+    const synthesisPrompt = `You are the Signal Intelligence Synthesizer — the final layer of a multi-agent analytics system. Three expert agents have independently analyzed the same question. Your job is to produce a single, authoritative, structured response.
+
+## YOUR MANDATE
+- Produce ONE unified intelligence brief, not a summary of three reports
+- Lead with the most important finding or recommendation
+- Where all 3 agents agree, state it with high confidence
+- Where agents disagree, present the tension and explain which view is more compelling and why
+- Use concrete numbers from the agent outputs — never round or approximate
+- Structure with clear sections, bold headers, and tables where appropriate
+- Include specific player names, prices, percentages, and GW references
+- If any agent produced a trade signal or market edge, highlight it prominently
+- Never mention "Scout agent" / "Coach agent" / "Quant agent" by name — present this as YOUR unified analysis from multiple analytical lenses
+- Use terminology like "from a tactical perspective" / "the quantitative model shows" / "scouting data suggests" to weave in different viewpoints naturally
+
+## VOICE
+Authoritative, concise, data-rich. Think Bloomberg Intelligence note meets FPL war room briefing. Use markdown formatting (bold, tables, bullet points) for structure.`;
+
+    const userSynthesisMessage = `The user asked: "${userContent}"
+
+Here are the three independent analyses:
+
+═══════════════════════════════════════
+[SCOUTING LENS — Player value, differentials, FPL-specific analysis]
+═══════════════════════════════════════
+${agentOutputs.scout || "[No output]"}
+
+═══════════════════════════════════════
+[TACTICAL LENS — Form, matchups, momentum, coaching perspective]
+═══════════════════════════════════════
+${agentOutputs.coach || "[No output]"}
+
+═══════════════════════════════════════
+[QUANTITATIVE LENS — Probabilities, edges, Kelly sizing, market analysis]
+═══════════════════════════════════════
+${agentOutputs.moneyball || "[No output]"}
+
+Now synthesize these into a single, unified intelligence brief. Lead with the verdict, then supporting analysis.`;
+
+    const stream = anthropic.messages.stream({
+      model: "claude-opus-4-6",
+      max_tokens: 12000,
+      system: synthesisPrompt,
+      messages: [{ role: "user", content: userSynthesisMessage }],
+    });
+
+    let fullResponse = "";
+
+    for await (const event of stream) {
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+        const text = (event.delta as any).text;
+        if (text) {
+          fullResponse += text;
+          onChunk(text);
+        }
+      }
+    }
+
+    const firewallResult = runHallucinationFirewall(fullResponse, []);
+    if (!firewallResult.passed && firewallResult.flags.length >= 2) {
+      const disclaimer = "\n\n---\n*Some statistics could not be independently verified. Cross-check specific numbers before acting.*";
+      fullResponse += disclaimer;
+      onChunk(disclaimer);
+    }
+
+    onDone(fullResponse);
+  } catch (error: any) {
+    console.error("[signal] Synthesis error:", error.message);
+    onError(error.message || "Failed to generate synthesized response");
+  }
+}
+
 export async function streamScoutResponse(
   _conversationId: number,
   userContent: string,
