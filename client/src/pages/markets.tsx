@@ -2167,13 +2167,12 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
   ), [priceHistoryMap, signalAggs, userVoteMap, handleSignal, onSelectMarket]);
 
   const filteredUncategorized = useMemo(() => {
-    const allMarkets = leagueMarkets;
-    if (!searchTerm) return allMarkets;
+    if (!searchTerm) return uncategorized;
     const term = searchTerm.toLowerCase();
-    return allMarkets.filter((m: any) =>
+    return uncategorized.filter((m: any) =>
       (m.name || '').toLowerCase().includes(term) || (m.event_title || '').toLowerCase().includes(term)
     );
-  }, [leagueMarkets, searchTerm]);
+  }, [uncategorized, searchTerm]);
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
