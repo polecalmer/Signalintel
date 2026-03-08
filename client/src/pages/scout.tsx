@@ -29,6 +29,7 @@ import {
   Users,
   Trophy,
   DollarSign,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -360,19 +361,19 @@ function MessageBubble({
   return (
     <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-5", msg.role === "user" ? "flex-row-reverse" : "")}>
       <div className={cn(
-        "w-7 h-7 flex items-center justify-center shrink-0 border",
-        msg.role === "assistant" ? "bg-white/[0.03] text-white/60 border-white/[0.06]" : "bg-white/90 text-black border-white/20"
+        "w-8 h-8 rounded-xl flex items-center justify-center shrink-0",
+        msg.role === "assistant" ? "bg-indigo-500/10 text-indigo-400" : "bg-white/[0.08] text-white/60"
       )}>
-        {msg.role === "assistant" ? <Bot className="w-3.5 h-3.5" /> : <span className="text-[9px] font-mono font-bold">YOU</span>}
+        {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
       </div>
 
       <div className={cn("flex-1 max-w-full md:max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
         {msg.role === "user" ? (
-          <div className="bg-white/[0.03] border border-white/[0.06] text-[12px] font-mono p-3 inline-block text-left text-white/80">
+          <div className="bg-white/[0.06] text-[13px] px-4 py-2.5 inline-block text-left text-white/85 rounded-2xl rounded-tr-md" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
             {msg.images && msg.images.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2">
                 {msg.images.map((src, i) => (
-                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-white/[0.06] object-contain" />
+                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] rounded-lg border border-white/[0.06] object-contain" />
                 ))}
               </div>
             )}
@@ -388,13 +389,13 @@ function MessageBubble({
               ) : null
             )}
             {isStreaming && thinkingStatus && (
-              <div className="flex items-center gap-2 py-2 border-l-2 border-white/[0.06] pl-3">
-                <Loader2 className="w-3 h-3 animate-spin text-white/25" />
-                <span className="text-[10px] font-mono text-white/25 tracking-wide">{thinkingStatus}</span>
+              <div className="flex items-center gap-2 py-2 px-3 bg-white/[0.02] rounded-lg">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400/50" />
+                <span className="text-[12px] text-white/35" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{thinkingStatus}</span>
               </div>
             )}
             {isStreaming && !thinkingStatus && (
-              <span className="inline-block w-1.5 h-4 bg-white/60 animate-pulse ml-0.5" />
+              <span className="inline-block w-1.5 h-5 bg-indigo-400/60 rounded-sm animate-pulse ml-0.5" />
             )}
             {!isStreaming && msg.role === "assistant" && (
               <FplScoutActionCards content={cleanContent} />
@@ -1299,61 +1300,63 @@ export default function Scout() {
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="h-11 border-b border-white/[0.06] flex items-center px-4 justify-between bg-white/[0.01]">
-            <div className="flex items-center gap-3">
+          <div className="h-12 border-b border-white/[0.06] flex items-center px-4 sm:px-5 justify-between">
+            <div className="flex items-center gap-2.5">
               <button
                 data-testid="btn-back-to-agents"
                 onClick={() => setSelectedAgent(null)}
-                className="w-7 h-7 flex items-center justify-center hover:bg-white/[0.06] transition-colors text-white/40 hover:text-white/70"
+                className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white/[0.06] transition-colors text-white/40 hover:text-white/70"
                 title="Back to agents"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <div className="w-px h-5 bg-white/[0.08]" />
               <div
                 data-testid="toggle-mode"
-                className="flex items-center gap-px bg-white/[0.03] border border-white/[0.06] p-0.5"
+                className="flex items-center bg-white/[0.04] rounded-xl p-1 gap-0.5"
               >
                 <button
                   className={cn(
-                    "px-3 py-1 text-[10px] font-mono font-semibold tracking-wider transition-all duration-150",
-                    mode === "scout" ? "bg-white/[0.10] text-white border border-white/[0.12]" : "text-white/30 hover:text-white/50 border border-transparent"
+                    "px-3.5 py-1.5 text-[11px] font-semibold rounded-lg transition-all duration-200",
+                    mode === "scout" ? "bg-white/[0.12] text-white shadow-sm" : "text-white/40 hover:text-white/60"
                   )}
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                   onClick={() => {
                     if (mode !== "scout") { setMode("scout"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
                   }}
                 >
-                  SCOUT
+                  Scout
                 </button>
                 <button
                   className={cn(
-                    "px-3 py-1 text-[10px] font-mono font-semibold tracking-wider transition-all duration-150",
-                    mode === "coach" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "text-white/30 hover:text-white/50 border border-transparent"
+                    "px-3.5 py-1.5 text-[11px] font-semibold rounded-lg transition-all duration-200",
+                    mode === "coach" ? "bg-emerald-500/20 text-emerald-400 shadow-sm" : "text-white/40 hover:text-white/60"
                   )}
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                   onClick={() => {
                     if (mode !== "coach") { setMode("coach"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
                   }}
                 >
-                  COACH
+                  Coach
                 </button>
                 <button
                   className={cn(
-                    "px-3 py-1 text-[10px] font-mono font-semibold tracking-wider transition-all duration-150",
-                    mode === "moneyball" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" : "text-white/30 hover:text-white/50 border border-transparent"
+                    "px-3.5 py-1.5 text-[11px] font-semibold rounded-lg transition-all duration-200",
+                    mode === "moneyball" ? "bg-amber-500/20 text-amber-400 shadow-sm" : "text-white/40 hover:text-white/60"
                   )}
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                   onClick={() => {
                     if (mode !== "moneyball") { setMode("moneyball"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
                   }}
                 >
-                  QUANT
+                  Quant
                 </button>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 data-testid="btn-toggle-context-panels"
                 onClick={() => setRightPanelOpen(!rightPanelOpen)}
-                className="hidden lg:flex w-7 h-7 items-center justify-center hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/60"
+                className="hidden lg:flex w-8 h-8 items-center justify-center rounded-xl hover:bg-white/[0.06] transition-colors text-white/35 hover:text-white/60"
                 title={rightPanelOpen ? "Hide context panels" : "Show context panels"}
               >
                 {rightPanelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
@@ -1361,15 +1364,16 @@ export default function Scout() {
               {localMessages.length > 0 && (
                 <button
                   data-testid="button-new-chat"
-                  className="h-7 px-3 text-[10px] font-mono font-semibold tracking-wider text-white/30 hover:text-white/60 hover:bg-white/[0.04] border border-white/[0.06] transition-all"
+                  className="h-8 px-3 text-[11px] font-semibold text-white/40 hover:text-white/70 hover:bg-white/[0.06] rounded-xl transition-all"
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
                   onClick={() => { setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }}
                 >
-                  + NEW
+                  <Plus className="w-3.5 h-3.5 inline mr-1" />New
                 </button>
               )}
-              <div className="flex items-center gap-1.5 text-[10px] font-mono text-white/30 tracking-wider">
-                <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
-                LIVE
+              <div className="flex items-center gap-1.5 text-[11px] text-white/30 font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Live
               </div>
             </div>
           </div>
@@ -1382,15 +1386,18 @@ export default function Scout() {
           >
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full px-4">
-                <div className="max-w-2xl w-full">
-                  <div className="text-center mb-10 sm:mb-16">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 border border-white/[0.06] bg-white/[0.02] mb-6">
-                      <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
-                      <span className="text-[10px] font-mono text-white/40 tracking-widest uppercase">
-                        {mode === "scout" ? "Intelligence Terminal" : mode === "coach" ? "Tactical Analysis" : "Quantitative Engine"}
-                      </span>
+                <div className="max-w-xl w-full">
+                  <div className="text-center mb-8 sm:mb-12">
+                    <div className={cn(
+                      "w-14 h-14 rounded-2xl mx-auto mb-5 flex items-center justify-center",
+                      mode === "moneyball" ? "bg-amber-500/10" : mode === "coach" ? "bg-emerald-500/10" : "bg-indigo-500/10"
+                    )}>
+                      <Bot className={cn(
+                        "w-7 h-7",
+                        mode === "moneyball" ? "text-amber-400" : mode === "coach" ? "text-emerald-400" : "text-indigo-400"
+                      )} />
                     </div>
-                    <h1 className="font-mono font-bold text-white/90 text-xl sm:text-2xl md:text-3xl tracking-tight leading-tight">
+                    <h1 className="font-semibold text-white text-2xl sm:text-3xl tracking-tight leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                       {mode === "moneyball" ? (
                         <>Where's the edge?</>
                       ) : mode === "coach" ? (
@@ -1399,27 +1406,29 @@ export default function Scout() {
                         <>What do you want to know?</>
                       )}
                     </h1>
-                    <p className="font-mono text-[11px] text-white/25 mt-3 tracking-wide">
+                    <p className="text-[13px] text-white/40 mt-2.5 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                       {mode === "moneyball"
-                        ? "EV calculations / Kelly sizing / Monte Carlo projections / correlation scans"
+                        ? "EV calculations, Kelly sizing, Monte Carlo projections"
                         : mode === "coach"
-                        ? "Momentum shifts / tactical matchups / form trajectories / squad dynamics"
-                        : "Player analysis / prediction markets / transfer strategy / FPL intelligence"}
+                        ? "Momentum shifts, tactical matchups, form trajectories"
+                        : "Player analysis, prediction markets, transfer strategy"}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {quickPrompts.map((prompt, i) => {
-                      const accentColor = mode === "moneyball" ? "rgba(245,158,11," : mode === "coach" ? "rgba(16,185,129," : "rgba(99,102,241,";
+                      const modeColor = mode === "moneyball" ? "hover:border-amber-500/20 hover:bg-amber-500/[0.04]" : mode === "coach" ? "hover:border-emerald-500/20 hover:bg-emerald-500/[0.04]" : "hover:border-indigo-500/20 hover:bg-indigo-500/[0.04]";
                       return (
                         <button
                           key={i}
                           data-testid={`quick-prompt-${i}`}
-                          className="text-left px-4 py-3 transition-all duration-150 group cursor-pointer hover:bg-white/[0.04] border border-white/[0.04] hover:border-white/[0.08] relative"
+                          className={cn(
+                            "text-left px-4 py-3.5 transition-all duration-200 group cursor-pointer bg-white/[0.03] border border-white/[0.06] rounded-xl",
+                            modeColor
+                          )}
                           onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                         >
-                          <div className="absolute left-0 top-0 bottom-0 w-px transition-opacity duration-150 opacity-0 group-hover:opacity-100" style={{ background: `${accentColor}0.5)` }} />
-                          <p className="text-[11px] font-mono text-white/35 group-hover:text-white/70 transition-colors duration-150 leading-relaxed">
+                          <p className="text-[13px] text-white/45 group-hover:text-white/75 transition-colors duration-200 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                             {prompt}
                           </p>
                         </button>
@@ -1440,12 +1449,12 @@ export default function Scout() {
 
             {isStreaming && !streamingContent && (
               <div className="flex gap-3 mb-5">
-                <div className="w-7 h-7 flex items-center justify-center shrink-0 border border-white/[0.06] bg-white/[0.03]">
-                  <Bot className="w-3.5 h-3.5 text-white/60" />
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-indigo-500/10">
+                  <Bot className="w-4 h-4 text-indigo-400" />
                 </div>
-                <div className="flex items-center gap-2 border-l-2 border-white/[0.06] pl-3">
-                  <Loader2 className="w-3 h-3 animate-spin text-white/25" />
-                  <span className="text-[10px] font-mono text-white/25 tracking-wide">
+                <div className="flex items-center gap-2.5 py-2 px-3 bg-white/[0.02] rounded-lg">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400/50" />
+                  <span className="text-[12px] text-white/35" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                     {mode === "moneyball" ? "Running quantitative analysis..." : mode === "coach" ? "Reading the game..." : "Analyzing data..."}
                   </span>
                 </div>
@@ -1455,23 +1464,23 @@ export default function Scout() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-3 pb-[calc(0.75rem+56px)] md:pb-3 border-t border-white/[0.06] bg-white/[0.01]">
+          <div className="p-3 sm:p-4 pb-[calc(0.75rem+56px)] md:pb-4">
             <div className="max-w-3xl mx-auto">
               {pendingImages.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2 p-2 border border-white/[0.04] bg-white/[0.03] rounded-xl">
+                <div className="flex flex-wrap gap-2 mb-2.5 p-2.5 bg-white/[0.03] rounded-2xl border border-white/[0.06]">
                   {pendingImages.map((img, i) => (
                     <div key={i} className="relative group">
-                      <img src={img.preview} alt="Upload" className="h-16 w-auto border border-white/[0.04] rounded-lg object-contain" />
+                      <img src={img.preview} alt="Upload" className="h-16 w-auto rounded-xl border border-white/[0.06] object-contain" />
                       <button
                         data-testid={`button-remove-image-${i}`}
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-white/[0.04] border border-white/[0.04] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:border-red-500 hover:text-white"
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white shadow-lg"
                         onClick={() => setPendingImages(prev => prev.filter((_, j) => j !== i))}
                       >
-                        <X className="w-2.5 h-2.5" />
+                        <X className="w-3 h-3" />
                       </button>
                     </div>
                   ))}
-                  <span className="text-[9px] text-muted-foreground self-end pb-1">{pendingImages.length} screenshot{pendingImages.length > 1 ? "s" : ""}</span>
+                  <span className="text-[11px] text-white/30 self-end pb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{pendingImages.length} screenshot{pendingImages.length > 1 ? "s" : ""}</span>
                 </div>
               )}
               <div className="relative">
@@ -1490,8 +1499,9 @@ export default function Scout() {
                 <input
                   ref={inputRef}
                   data-testid="input-chat-message"
-                  className="w-full bg-white/[0.02] border border-white/[0.06] py-3 md:py-2.5 pl-10 pr-10 text-[12px] font-mono text-white/80 outline-none focus:border-white/15 transition-colors placeholder:text-white/20 tracking-wide"
-                  placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : mode === "moneyball" ? "Ask about EV, Kelly sizing, correlations, Monte Carlo projections..." : mode === "coach" ? "Ask about momentum, form shifts, tactical matchups, squad balance..." : "Ask about players, markets, or paste/upload a screenshot..."}
+                  className="w-full bg-white/[0.04] border border-white/[0.08] rounded-2xl py-3.5 pl-12 pr-12 text-[14px] text-white/80 outline-none focus:border-white/20 focus:bg-white/[0.06] transition-all placeholder:text-white/25"
+                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                  placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss..." : mode === "moneyball" ? "Ask about EV, Kelly sizing, projections..." : mode === "coach" ? "Ask about momentum, form, matchups..." : "Ask about players, markets, transfers..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
@@ -1500,18 +1510,18 @@ export default function Scout() {
                 />
                 <button
                   data-testid="button-upload-image"
-                  className="absolute left-2.5 top-2 p-1.5 transition-colors text-white/20 hover:text-white/50"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 p-1 transition-colors text-white/25 hover:text-white/50 rounded-lg"
                   onClick={() => fileInputRef.current?.click()}
-                  title="Upload FPL screenshot"
+                  title="Upload screenshot"
                 >
-                  <ImagePlus className="w-3.5 h-3.5" />
+                  <ImagePlus className="w-4.5 h-4.5" />
                 </button>
                 <button
                   data-testid="button-send-message"
                   className={cn(
-                    "absolute right-2 top-1.5 p-2 transition-all",
+                    "absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl flex items-center justify-center transition-all",
                     (input.trim() || pendingImages.length > 0) && !isStreaming
-                      ? "bg-white/90 text-black hover:bg-white"
+                      ? "bg-indigo-500 text-white hover:bg-indigo-400 shadow-lg shadow-indigo-500/20"
                       : "bg-white/[0.04] text-white/15 cursor-not-allowed"
                   )}
                   onClick={() => sendMessage(input)}
@@ -1520,9 +1530,9 @@ export default function Scout() {
                   <Send className="w-3.5 h-3.5" />
                 </button>
               </div>
-            </div>
-            <div className="text-[9px] text-center font-mono text-white/15 mt-1.5 tracking-wider">
-              UPLOAD SCREENSHOTS OR PASTE IMAGES TO DISCUSS TRANSFERS
+              <p className="text-[11px] text-center text-white/20 mt-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                Upload screenshots or paste images to discuss transfers
+              </p>
             </div>
           </div>
           </div>
