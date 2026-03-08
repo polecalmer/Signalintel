@@ -1401,81 +1401,81 @@ export default function Scout() {
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="h-13 border-b border-white/[0.06] flex items-center px-4 sm:px-5 justify-between" style={{ background: "linear-gradient(to bottom, rgba(255,255,255,0.02) 0%, transparent 100%)" }}>
-            <div className="flex items-center gap-2">
+          <div className="flex items-center px-4 h-9" style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="flex items-center gap-1.5 mr-3">
               <button
                 data-testid="btn-back-to-agents"
                 onClick={() => setSelectedAgent(null)}
-                className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white/[0.06] transition-colors text-white/40 hover:text-white/70"
+                className="w-2.5 h-2.5 rounded-full hover:brightness-125 transition-all"
+                style={{ background: '#ff5f57' }}
                 title="Back to agents"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{
-                background: mode === "moneyball"
-                  ? "linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.08))"
-                  : mode === "coach"
-                  ? "linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.08))"
-                  : "linear-gradient(135deg, rgba(99,102,241,0.15), rgba(79,70,229,0.08))",
-              }}>
-                <Radar className={cn("w-3.5 h-3.5", mode === "moneyball" ? "text-amber-400" : mode === "coach" ? "text-emerald-400" : "text-indigo-400")} />
-              </div>
-              <span className="text-[13px] font-semibold text-white/80 hidden sm:inline" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Intelligence</span>
-              <div
-                data-testid="toggle-mode"
-                className="flex items-center rounded-xl p-0.5 gap-0.5 ml-1"
-                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}
-              >
-                {(["scout", "coach", "moneyball"] as const).map((m) => {
-                  const label = m === "moneyball" ? "Quant" : m.charAt(0).toUpperCase() + m.slice(1);
-                  const activeColor = m === "moneyball" ? "rgba(245,158,11," : m === "coach" ? "rgba(16,185,129," : "rgba(99,102,241,";
-                  const isActive = mode === m;
-                  return (
-                    <button
-                      key={m}
-                      className={cn(
-                        "px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all duration-200",
-                        isActive ? "text-white shadow-sm" : "text-white/35 hover:text-white/55"
-                      )}
-                      style={{
-                        fontFamily: "system-ui, -apple-system, sans-serif",
-                        ...(isActive ? {
-                          background: `${activeColor}0.12)`,
-                          border: `1px solid ${activeColor}0.15)`,
-                        } : { border: "1px solid transparent" }),
-                      }}
-                      onClick={() => {
-                        if (mode !== m) { setMode(m); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
-                      }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+              />
+              <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#febc2e' }} />
+              <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#28c840' }} />
+            </div>
+            <div className="flex-1 flex items-center justify-center gap-2">
+              <span className="text-[10px] text-white/20" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                {mode === "moneyball" ? "quant" : mode} — intelligence
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 data-testid="btn-toggle-context-panels"
                 onClick={() => setRightPanelOpen(!rightPanelOpen)}
-                className="hidden lg:flex w-8 h-8 items-center justify-center rounded-xl hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/55"
+                className="hidden lg:flex w-6 h-6 items-center justify-center rounded hover:bg-white/[0.06] transition-colors text-white/20 hover:text-white/50"
                 title={rightPanelOpen ? "Hide context panels" : "Show context panels"}
               >
-                {rightPanelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+                {rightPanelOpen ? <PanelRightClose className="w-3 h-3" /> : <PanelRightOpen className="w-3 h-3" />}
               </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between px-4 h-9" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div
+              data-testid="toggle-mode"
+              className="flex items-center gap-0.5"
+            >
+              {(["scout", "coach", "moneyball"] as const).map((m) => {
+                const label = m === "moneyball" ? "Quant" : m.charAt(0).toUpperCase() + m.slice(1);
+                const activeColor = m === "moneyball" ? "rgba(245,158,11," : m === "coach" ? "rgba(16,185,129," : "rgba(99,102,241,";
+                const isActive = mode === m;
+                return (
+                  <button
+                    key={m}
+                    className={cn(
+                      "px-3 py-1.5 text-[10px] font-semibold transition-all duration-200",
+                      isActive ? "text-white" : "text-white/25 hover:text-white/50"
+                    )}
+                    style={{
+                      fontFamily: "'JetBrains Mono', monospace",
+                      ...(isActive ? {
+                        background: `${activeColor}0.08)`,
+                        borderBottom: `1px solid ${activeColor}0.4)`,
+                      } : {}),
+                    }}
+                    onClick={() => {
+                      if (mode !== m) { setMode(m); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
               {localMessages.length > 0 && (
                 <button
                   data-testid="button-new-chat"
-                  className="h-8 px-3 text-[11px] font-semibold text-white/35 hover:text-white/65 hover:bg-white/[0.06] rounded-xl transition-all flex items-center gap-1"
-                  style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
+                  className="text-[10px] text-white/25 hover:text-white/55 transition-colors flex items-center gap-1"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
                   onClick={() => { setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }}
                 >
-                  <Plus className="w-3.5 h-3.5" />New
+                  <Plus className="w-3 h-3" />+ New
                 </button>
               )}
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg" style={{ background: "rgba(16,185,129,0.06)" }}>
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-semibold text-emerald-400/60" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Live</span>
+              <div className="flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-[9px] text-emerald-400/50" style={{ fontFamily: "'JetBrains Mono', monospace" }}>Live</span>
               </div>
             </div>
           </div>
