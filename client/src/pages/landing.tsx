@@ -211,42 +211,46 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes edge-draw-loop {
+        @keyframes edge-assemble {
           0% { stroke-dashoffset: var(--len); opacity: 0; }
-          8% { opacity: 0.6; }
+          5% { opacity: 0.3; }
           25% { stroke-dashoffset: 0; opacity: 0.5; }
-          70% { stroke-dashoffset: 0; opacity: 0.5; }
-          85% { stroke-dashoffset: var(--len); opacity: 0.2; }
+          40% { stroke-dashoffset: 0; opacity: 0.5; }
+          48% { stroke-dashoffset: 0; opacity: 0.5; }
+          58% { stroke-dashoffset: 0; opacity: 0.08; filter: blur(2px); }
+          65% { stroke-dashoffset: 0; opacity: 0; filter: blur(6px); }
           100% { stroke-dashoffset: var(--len); opacity: 0; }
         }
-        @keyframes vertex-loop {
+        @keyframes vertex-assemble {
           0% { opacity: 0; transform: scale(0); }
-          20% { opacity: 0.5; transform: scale(1.3); }
-          30% { opacity: 0.4; transform: scale(1); }
-          70% { opacity: 0.4; transform: scale(1); }
-          85% { opacity: 0; transform: scale(0); }
+          15% { opacity: 0.5; transform: scale(1.4); }
+          25% { opacity: 0.4; transform: scale(1); }
+          48% { opacity: 0.4; transform: scale(1); }
+          58% { opacity: 0.1; transform: scale(2); filter: blur(3px); }
+          65% { opacity: 0; transform: scale(3); }
           100% { opacity: 0; transform: scale(0); }
         }
-        @keyframes dot-beam-loop {
-          0%, 25% { opacity: 0; r: 0; }
-          35% { opacity: 1; r: 6; }
-          42% { r: 3; }
-          48% { r: 5; opacity: 1; }
-          55% { r: 3.5; opacity: 1; }
-          70% { r: 3.5; opacity: 1; }
-          82% { r: 0; opacity: 0; }
-          100% { r: 0; opacity: 0; }
+        @keyframes dot-beep {
+          0%, 30% { opacity: 0; r: 0; }
+          34% { opacity: 1; r: 7; }
+          38% { opacity: 0.9; r: 2.5; }
+          42% { opacity: 1; r: 5; }
+          46% { opacity: 1; r: 3; }
+          50% { opacity: 1; r: 3; }
+          58% { opacity: 0.3; r: 8; filter: blur(2px); }
+          65% { opacity: 0; r: 12; filter: blur(6px); }
+          100% { opacity: 0; r: 0; }
         }
 
         .logo-edge {
-          animation: edge-draw-loop 4s ease-in-out infinite;
+          animation: edge-assemble 5s ease-in-out infinite;
         }
         .logo-vertex {
           transform-origin: center;
-          animation: vertex-loop 4s ease-in-out infinite;
+          animation: vertex-assemble 5s ease-in-out infinite;
         }
         .logo-dot {
-          animation: dot-beam-loop 4s ease-in-out infinite;
+          animation: dot-beep 5s ease-in-out infinite;
         }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
