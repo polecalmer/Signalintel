@@ -21,7 +21,9 @@ async function validateTradeSignalPrices(parsed: any): Promise<any> {
       const aiNo = parsed.no_price || 0;
       const realYes = realMarket.yes_price;
       const realNo = realMarket.no_price;
-      if (Math.abs(aiYes - realYes) > 0.03 || Math.abs(aiNo - realNo) > 0.03) {
+      const normalizedAiYes = aiYes <= 1 ? aiYes * 100 : aiYes;
+      const normalizedAiNo = aiNo <= 1 ? aiNo * 100 : aiNo;
+      if (Math.abs(normalizedAiYes - realYes) > 3 || Math.abs(normalizedAiNo - realNo) > 3) {
         console.log(`[scout] Price override: AI said YES=${aiYes}/NO=${aiNo}, real is YES=${realYes}/NO=${realNo} for ${parsed.market}`);
         parsed.yes_price = realYes;
         parsed.no_price = realNo;
@@ -114,9 +116,11 @@ ANTI-HALLUCINATION (NON-NEGOTIABLE — VIOLATIONS WILL BE BLOCKED):
 - DO NOT use narrative filler. Replace "historically strong" with actual data from tools.
 - BEFORE citing ANY statistic, verify it appears in your tool results. If it doesn't, DELETE it from your response.
 
-CRITICAL — TRADE SIGNAL PRICES:
-- When calling trade_signal, the yes_price and no_price MUST be copied EXACTLY from get_prediction_markets output. If it says "YES: 44.5%", use 0.445.
-- NEVER invent or estimate market prices. If you haven't fetched the market data, don't output a trade signal.
+CRITICAL — MARKET PRICES:
+- Market prices from get_prediction_markets are PERCENTAGES (0-100). "YES: 45.0%" means the price is 45 cents / 45%.
+- When calling trade_signal, copy the yes_price and no_price EXACTLY from get_prediction_markets output as decimals (e.g., "YES: 45.0%" → use 0.45).
+- When writing market prices in text/tables, use the EXACT values from tool output. If get_prediction_markets says "YES: 45.0%", write "45¢" or "45%", NOT any other number.
+- NEVER invent, round, or estimate market prices. If you haven't fetched the market data, don't cite prices.
 - Price fabrication leads users to make real financial decisions on fake data — this is the most dangerous hallucination.
 
 SPECIFIC PROHIBITIONS (common fabrication patterns):
@@ -460,10 +464,11 @@ WORKFLOW:
 6. Call trade_signal with ALL structured fields filled — yes_price and no_price MUST match the EXACT values returned by get_prediction_markets. DO NOT round, estimate, or modify these prices.
 7. Output your analysis referencing ONLY numbers from tool results
 
-CRITICAL — TRADE SIGNAL PRICES:
-- The yes_price and no_price in trade_signal MUST be copied EXACTLY from the get_prediction_markets tool output. If get_prediction_markets says "YES: 44.5%", you MUST use 0.445 — not 0.31, not 0.28, not any other number.
-- If you haven't called get_prediction_markets for a specific market, DO NOT call trade_signal for it.
-- Price fabrication in trade signals is the MOST DANGEROUS form of hallucination — it leads users to make real financial decisions on fake data.
+CRITICAL — MARKET PRICES:
+- Market prices from tools are PERCENTAGES (0-100). "YES: 45.0%" = 45 cents.
+- In trade_signal, convert to decimal: "YES: 45.0%" → yes_price: 0.45. In text/tables, use exact tool values: write "45¢" or "45%".
+- If get_prediction_markets hasn't been called for a market, DO NOT cite its price or call trade_signal.
+- Price fabrication is the MOST DANGEROUS hallucination — users make real financial decisions on these numbers.
 
 VOLUME & ORDERBOOK DEPTH RULES:
 - ALWAYS factor volume and orderbook depth into your analysis. A divergence signal in an illiquid market is NOT the same as one in a liquid market.
