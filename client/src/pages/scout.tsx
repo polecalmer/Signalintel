@@ -517,6 +517,13 @@ interface IntelCard {
   severity?: "high" | "medium" | "low";
 }
 
+interface PlayerContextCard {
+  name: string;
+  reason: string;
+  verdict?: "buy" | "sell" | "hold" | "captain" | "avoid" | "monitor";
+  stats?: Array<{ label: string; value: string }>;
+}
+
 interface ContextPanelAgentData {
   market_id: string | null;
   market_reason: string;
@@ -524,9 +531,10 @@ interface ContextPanelAgentData {
   intel: IntelCard[];
   tables: Array<{ type: string; title: string }>;
   data_points: Array<{ label: string; value: string; trend?: string }>;
+  players: PlayerContextCard[];
 }
 
-type HudTab = "intel" | "market" | "flows" | "table";
+type HudTab = "intel" | "market" | "players" | "table";
 
 function HudCard({ children, glow, className, animate = true }: { children: React.ReactNode; glow?: string; className?: string; animate?: boolean }) {
   return (
@@ -854,14 +862,18 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
   }, [agentData?.market_id]);
 
   useEffect(() => {
-    if (market && !marketLoading) setActiveTab("market");
-  }, [market, marketLoading]);
+    if (market && !marketLoading) {
+      setActiveTab("market");
+    } else if (agentData?.players && agentData.players.length > 0 && !market) {
+      setActiveTab("players");
+    }
+  }, [market, marketLoading, agentData?.players]);
 
   const tabs: Array<{ id: HudTab; icon: React.ReactNode; label: string }> = [
     { id: "intel", icon: <Activity className="w-3.5 h-3.5" />, label: "Intel" },
     { id: "market", icon: <BarChart3 className="w-3.5 h-3.5" />, label: "Trade" },
-    { id: "flows", icon: <Users className="w-3.5 h-3.5" />, label: "Flows" },
-    { id: "table", icon: <Trophy className="w-3.5 h-3.5" />, label: "Tables" },
+    { id: "players", icon: <Users className="w-3.5 h-3.5" />, label: "Players" },
+    { id: "table", icon: <Trophy className="w-3.5 h-3.5" />, label: "Data" },
   ];
 
   return (
@@ -871,40 +883,36 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
         @keyframes hudPulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
       `}</style>
 
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.04] relative overflow-hidden">
-        <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${modeColor}04, transparent 60%)` }} />
-        <div className="relative flex items-center gap-2 flex-1">
-          <div className="w-5 h-5 rounded flex items-center justify-center" style={{ background: `${modeColor}15`, border: `1px solid ${modeColor}20` }}>
-            <Layers className="w-3 h-3" style={{ color: modeColor }} />
-          </div>
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.15em]" style={{ color: modeColor }}>{modeName} HUD</div>
-          </div>
+      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.06]">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: `${modeColor}15` }}>
+          <Layers className="w-3.5 h-3.5" style={{ color: modeColor }} />
         </div>
-        <div className="relative flex items-center gap-1.5">
-          {agentLoading && <Loader2 className="w-3 h-3 animate-spin" style={{ color: `${modeColor}60` }} />}
-          <span className="w-1.5 h-1.5 rounded-full" style={{ background: modeColor, animation: "hudPulse 2s ease-in-out infinite" }} />
-          <span className="text-[7px] font-mono uppercase tracking-wider" style={{ color: `${modeColor}60` }}>Live</span>
+        <div className="flex-1">
+          <div className="text-[12px] font-semibold text-white/70" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Context</div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {agentLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: `${modeColor}60` }} />}
+          <span className="w-2 h-2 rounded-full" style={{ background: modeColor, animation: "hudPulse 2s ease-in-out infinite" }} />
+          <span className="text-[10px] font-medium text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Live</span>
         </div>
       </div>
 
-      <HudScanline color={modeColor} />
-
-      <div className="flex border-b border-white/[0.04]">
+      <div className="flex border-b border-white/[0.06] bg-white/[0.01]">
         {tabs.map(tab => (
           <button
             key={tab.id}
             data-testid={`button-hud-tab-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 py-2 text-[9px] font-mono uppercase tracking-wider transition-all relative",
-              activeTab === tab.id ? "text-white/80" : "text-white/20 hover:text-white/40"
+              "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-medium transition-all relative",
+              activeTab === tab.id ? "text-white/80" : "text-white/25 hover:text-white/45"
             )}
+            style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
           >
             <span style={activeTab === tab.id ? { color: modeColor } : undefined}>{tab.icon}</span>
             <span>{tab.label}</span>
             {activeTab === tab.id && (
-              <div className="absolute bottom-0 left-1/4 right-1/4 h-px" style={{ background: `linear-gradient(90deg, transparent, ${modeColor}, transparent)` }} />
+              <div className="absolute bottom-0 left-[20%] right-[20%] h-0.5 rounded-full" style={{ background: modeColor }} />
             )}
           </button>
         ))}
@@ -914,8 +922,8 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
         {activeTab === "intel" && (
           <div className="p-3 space-y-3 animate-in fade-in duration-300">
             {agentData?.summary && (
-              <div className="px-1 pb-1">
-                <div className="text-[10px] leading-[1.5] text-white/45 italic border-l-2 pl-2.5" style={{ borderColor: `${modeColor}40` }}>
+              <div className="px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+                <div className="text-[12px] leading-relaxed text-white/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                   {agentData.summary}
                 </div>
               </div>
@@ -932,32 +940,32 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
               const config = typeConfig[card.type] || typeConfig.finding;
 
               return (
-                <HudCard key={i} glow={config.color} className="p-0 overflow-hidden">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5" style={{ background: `${config.color}08`, borderBottom: `1px solid ${config.color}12` }}>
+                <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" style={{ animationDelay: `${i * 100}ms` }}>
+                  <div className="flex items-center gap-2 px-3.5 py-2" style={{ background: `${config.color}06`, borderBottom: `1px solid ${config.color}10` }}>
                     <span style={{ color: config.color }}>{config.icon}</span>
-                    <span className="text-[7px] font-mono font-bold uppercase tracking-[0.15em]" style={{ color: `${config.color}90` }}>{config.label}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: `${config.color}80`, fontFamily: "system-ui, -apple-system, sans-serif" }}>{config.label}</span>
                     {card.severity === "high" && (
-                      <span className="ml-auto w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: config.color }} />
+                      <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: config.color }} />
                     )}
                   </div>
-                  <div className="px-3 py-2.5">
-                    <div className="text-[11px] font-bold text-white/80 leading-tight mb-1.5">{card.title}</div>
-                    <div className="text-[9px] leading-[1.6] text-white/40">{card.body}</div>
+                  <div className="px-3.5 py-2.5">
+                    <div className="text-[12px] font-semibold text-white/80 leading-tight mb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{card.title}</div>
+                    <div className="text-[11px] leading-relaxed text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{card.body}</div>
                     {card.metrics && card.metrics.length > 0 && (
                       <div className="flex gap-2 mt-2.5 pt-2 border-t border-white/[0.04]">
                         {card.metrics.map((m, j) => {
                           const mColor = m.trend === "up" ? "#10b981" : m.trend === "down" ? "#ef4444" : config.color;
                           return (
                             <div key={j} className="flex-1">
-                              <div className="text-[7px] text-white/20 uppercase tracking-wider truncate">{m.label}</div>
-                              <div className="text-[12px] font-black font-mono tabular-nums mt-0.5" style={{ color: mColor }}>{m.value}</div>
+                              <div className="text-[8px] text-white/25 uppercase tracking-wider truncate" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{m.label}</div>
+                              <div className="text-[13px] font-bold font-mono tabular-nums mt-0.5" style={{ color: mColor }}>{m.value}</div>
                             </div>
                           );
                         })}
                       </div>
                     )}
                   </div>
-                </HudCard>
+                </div>
               );
             })}
 
@@ -1020,41 +1028,103 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
           </div>
         )}
 
-        {activeTab === "flows" && (
-          <div className="animate-in fade-in duration-300">
-            <OwnershipFlowsView />
+        {activeTab === "players" && (
+          <div className="p-3 space-y-2.5 animate-in fade-in duration-300">
+            {agentData?.players && agentData.players.length > 0 ? (
+              agentData.players.map((player, i) => {
+                const verdictConfig: Record<string, { color: string; bg: string; label: string }> = {
+                  captain: { color: "#f59e0b", bg: "rgba(245,158,11,0.12)", label: "CAPTAIN" },
+                  buy: { color: "#10b981", bg: "rgba(16,185,129,0.12)", label: "BUY" },
+                  sell: { color: "#ef4444", bg: "rgba(239,68,68,0.12)", label: "SELL" },
+                  hold: { color: "#6366f1", bg: "rgba(99,102,241,0.12)", label: "HOLD" },
+                  avoid: { color: "#ef4444", bg: "rgba(239,68,68,0.12)", label: "AVOID" },
+                  monitor: { color: "#8b5cf6", bg: "rgba(139,92,246,0.12)", label: "WATCH" },
+                };
+                const vc = verdictConfig[player.verdict || "monitor"] || verdictConfig.monitor;
+                return (
+                  <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" style={{ animationDelay: `${i * 80}ms` }}>
+                    <div className="flex items-center justify-between px-3.5 py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold" style={{ background: vc.bg, color: vc.color }}>
+                          {player.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="text-[13px] font-semibold text-white/85" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{player.name}</div>
+                          <div className="text-[10px] text-white/35 leading-tight mt-0.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{player.reason}</div>
+                        </div>
+                      </div>
+                      <div className="px-2 py-0.5 rounded-md text-[9px] font-bold tracking-wider" style={{ background: vc.bg, color: vc.color }}>
+                        {vc.label}
+                      </div>
+                    </div>
+                    {player.stats && player.stats.length > 0 && (
+                      <div className="flex gap-px border-t border-white/[0.04]">
+                        {player.stats.map((s, j) => (
+                          <div key={j} className="flex-1 px-2.5 py-2 text-center" style={{ borderRight: j < (player.stats?.length || 0) - 1 ? "1px solid rgba(255,255,255,0.04)" : "none" }}>
+                            <div className="text-[8px] text-white/25 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{s.label}</div>
+                            <div className="text-[12px] font-bold text-white/70 mt-0.5 font-mono tabular-nums">{s.value}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            ) : agentLoading ? (
+              <div className="flex items-center justify-center py-16">
+                <div className="text-center space-y-3">
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto" style={{ color: `${modeColor}50` }} />
+                  <div className="text-[11px] text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Extracting player context...</div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center py-16">
+                <div className="text-center space-y-2">
+                  <Users className="w-6 h-6 text-white/10 mx-auto" />
+                  <div className="text-[11px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Players will appear as they're discussed</div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === "table" && (
           <div className="p-3 space-y-3 animate-in fade-in duration-300">
-            <HudCard glow="#6366f1" className="p-3">
-              <div className="flex items-center gap-1.5 mb-2">
-                <Trophy className="w-3 h-3 text-indigo-400/60" />
-                <span className="text-[8px] font-mono text-white/25 uppercase tracking-wider">Premier League</span>
-              </div>
-              <ContextStandingsTable league="epl_standings" />
-            </HudCard>
-
-            {agentData?.tables && agentData.tables.filter(t => t.type !== "epl_standings").map((t, i) => (
-              <HudCard key={i} glow="#6366f1" className="p-3">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Trophy className="w-3 h-3 text-indigo-400/60" />
-                  <span className="text-[8px] font-mono text-white/25 uppercase tracking-wider">{t.title}</span>
+            {agentData?.tables && agentData.tables.length > 0 ? (
+              agentData.tables.map((t, i) => (
+                <HudCard key={i} glow={modeColor} className="p-3">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Trophy className="w-3 h-3" style={{ color: `${modeColor}60` }} />
+                    <span className="text-[9px] font-semibold text-white/30 uppercase tracking-wider" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{t.title}</span>
+                  </div>
+                  {(t.type === "epl_standings" || t.type === "serie_a_standings" || t.type === "la_liga_standings") && <ContextStandingsTable league={t.type} />}
+                  {t.type === "player_form" && <ContextPlayerForm />}
+                </HudCard>
+              ))
+            ) : agentLoading ? (
+              <div className="flex items-center justify-center py-16">
+                <div className="text-center space-y-3">
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto" style={{ color: `${modeColor}50` }} />
+                  <div className="text-[11px] text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Analyzing conversation...</div>
                 </div>
-                {(t.type === "serie_a_standings" || t.type === "la_liga_standings") && <ContextStandingsTable league={t.type} />}
-                {t.type === "player_form" && <ContextPlayerForm />}
-              </HudCard>
-            ))}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center py-16">
+                <div className="text-center space-y-2">
+                  <Trophy className="w-6 h-6 text-white/10 mx-auto" />
+                  <div className="text-[11px] text-white/25" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Relevant data will appear based on conversation</div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <div className="border-t border-white/[0.04] px-3 py-1.5 flex items-center justify-between">
-        <div className="text-[7px] font-mono text-white/10 uppercase tracking-wider">Signal Intelligence System v2.1</div>
-        <div className="flex items-center gap-1">
-          <span className="w-1 h-1 rounded-full bg-emerald-400/40" />
-          <span className="text-[7px] font-mono text-white/15">4 feeds active</span>
+      <div className="border-t border-white/[0.06] px-4 py-2 flex items-center justify-between">
+        <div className="text-[10px] text-white/15" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Signal Intelligence</div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/40" />
+          <span className="text-[10px] text-white/20" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Active</span>
         </div>
       </div>
     </div>
