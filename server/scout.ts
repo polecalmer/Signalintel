@@ -5,7 +5,7 @@ import { eq, desc } from "drizzle-orm";
 import { isOptaEnabled } from "./opta";
 import { scoutToolDefinitions, executeScoutTool, classifyIntent, getModelForIntent, runHallucinationFirewall } from "./scout-tools";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
-import { fetchPolymarketMarketById } from "./polymarket";
+import { fetchPolymarketMarketById, fetchPolymarketSports } from "./polymarket";
 
 const anthropic = new Anthropic({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
@@ -1134,14 +1134,36 @@ export async function generateContextPanel(
   const recentMessages = messages.slice(-6);
   const conversationSummary = recentMessages.map(m => `${m.role}: ${m.content.slice(0, 600)}`).join("\n");
 
-  const marketIdPattern = /\[ID:\s*([a-zA-Z0-9_-]{10,})\]/g;
   const foundIds: string[] = [];
   for (const m of messages) {
     if (m.role !== "assistant") continue;
     let match;
-    while ((match = marketIdPattern.exec(m.content)) !== null) {
+    const idPattern = /\[ID:\s*([a-zA-Z0-9_-]{10,})\]/g;
+    while ((match = idPattern.exec(m.content)) !== null) {
       foundIds.push(match[1]);
     }
+    const intentPattern = /---INTENT---[\s\S]*?market_id:\s*([a-zA-Z0-9_-]{10,})/g;
+    while ((match = intentPattern.exec(m.content)) !== null) {
+      if (!foundIds.includes(match[1])) foundIds.push(match[1]);
+    }
+  }
+
+  let searchMarketId: string | null = null;
+  if (foundIds.length === 0) {
+    try {
+      const markets = await fetchPolymarketSports();
+      const allText = messages.map(m => m.content.toLowerCase()).join(" ");
+      const scored = markets
+        .map(m => {
+          const name = (m.name || "").toLowerCase();
+          const words = name.split(/\s+/).filter(w => w.length > 3);
+          const matchCount = words.filter(w => allText.includes(w)).length;
+          return { id: m.id, score: matchCount / Math.max(words.length, 1), name };
+        })
+        .filter(m => m.score >= 0.5)
+        .sort((a, b) => b.score - a.score);
+      if (scored.length > 0) searchMarketId = scored[0].id;
+    } catch {}
   }
 
   const modeContext = mode === "moneyball"
@@ -1164,7 +1186,7 @@ Analyze this conversation and produce a TARGETED intelligence briefing — not a
 CONVERSATION:
 ${conversationSummary}
 
-MARKET IDS FOUND: ${foundIds.length > 0 ? foundIds.join(", ") : "none"}
+MARKET IDS FOUND: ${foundIds.length > 0 ? foundIds.join(", ") : (searchMarketId ? `${searchMarketId} (auto-detected from market name matching)` : "none")}
 
 Return ONLY valid JSON:
 {
@@ -1258,7 +1280,7 @@ RULES:
     }
 
     return {
-      market_id: parsed.market_id || (foundIds.length > 0 ? foundIds[foundIds.length - 1] : null),
+      market_id: parsed.market_id || (foundIds.length > 0 ? foundIds[foundIds.length - 1] : searchMarketId),
       market_reason: parsed.market_reason || "",
       summary: parsed.summary || "",
       intel,
@@ -1268,8 +1290,9 @@ RULES:
     };
   } catch (error: any) {
     console.error("[context-panel] Agent error:", error.message);
-    if (foundIds.length > 0) {
-      return { ...defaultResult, market_id: foundIds[foundIds.length - 1], market_reason: "Referenced in conversation" };
+    const fallbackId = foundIds.length > 0 ? foundIds[foundIds.length - 1] : searchMarketId;
+    if (fallbackId) {
+      return { ...defaultResult, market_id: fallbackId, market_reason: "Referenced in conversation" };
     }
     return defaultResult;
   }
