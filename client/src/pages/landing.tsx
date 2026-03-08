@@ -165,18 +165,17 @@ export default function LandingPage() {
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
         @keyframes logo-cycle {
-          0% { opacity: 0; transform: scale(0.7); filter: invert(1) brightness(2) blur(8px); }
-          12% { opacity: 0.9; transform: scale(1.02); filter: invert(1) brightness(2) blur(0px); }
-          18% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
-          38% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
-          42% { opacity: 1; transform: scale(1.06); filter: invert(1) brightness(3); }
-          46% { opacity: 1; transform: scale(0.98); filter: invert(1) brightness(2); }
-          50% { opacity: 1; transform: scale(1.04); filter: invert(1) brightness(2.8); }
-          54% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
-          62% { opacity: 1; transform: scale(1); filter: invert(1) brightness(2); }
-          72% { opacity: 0.4; transform: scale(1.08); filter: invert(1) brightness(2) blur(3px); }
-          82% { opacity: 0; transform: scale(1.15); filter: invert(1) brightness(2) blur(10px); }
-          100% { opacity: 0; transform: scale(0.7); filter: invert(1) brightness(2) blur(8px); }
+          0% { opacity: 0; filter: invert(1) brightness(2) blur(6px); }
+          10% { opacity: 1; filter: invert(1) brightness(2) blur(0px); }
+          15% { opacity: 1; filter: invert(1) brightness(2); }
+          40% { opacity: 1; filter: invert(1) brightness(2); }
+          43% { opacity: 1; filter: invert(1) brightness(4); }
+          46% { opacity: 1; filter: invert(1) brightness(1.5); }
+          49% { opacity: 1; filter: invert(1) brightness(3.5); }
+          52% { opacity: 1; filter: invert(1) brightness(2); }
+          60% { opacity: 1; filter: invert(1) brightness(2); }
+          75% { opacity: 0; filter: invert(1) brightness(2) blur(8px); }
+          100% { opacity: 0; filter: invert(1) brightness(2) blur(6px); }
         }
 
         .logo-cycle {
