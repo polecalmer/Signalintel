@@ -187,6 +187,147 @@ function useScrollReveal() {
   return { ref, style: { opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(40px)", transition: "opacity 0.8s ease-out, transform 0.8s ease-out" } };
 }
 
+function HeroDemo() {
+  const [step, setStep] = useState(0);
+  const [aiText, setAiText] = useState("");
+  const [cursorPos, setCursorPos] = useState({ x: 60, y: 70 });
+
+  const fullAnalysis = `Arsenal's title odds at 28¢ look underpriced. Monte Carlo simulation across 10,000 scenarios gives them a 34.2% implied probability — a 6.2% edge over the current market.
+
+Key signals:
+• xG differential: +1.42/90 (league best)
+• Form momentum: W7 in last 8, only loss to MCI away
+• Fixture difficulty (next 5 GWs): 2.1 avg — softest in top 4
+• Crowd conviction: 73% buy-side pressure, ownership trending ↑4.2% this week
+
+Risk factors: Saka injury concern (70% match fitness), North London Derby GW31. But the Kelly Criterion suggests a 12.4% allocation at these odds.
+
+Verdict: STRONG BUY at current price. Target exit: 38-42¢.`;
+
+  useEffect(() => {
+    const timeline = [
+      { delay: 1200, action: () => { setCursorPos({ x: 75, y: 45 }); } },
+      { delay: 2000, action: () => { setStep(1); setCursorPos({ x: 82, y: 55 }); } },
+      { delay: 2800, action: () => { setCursorPos({ x: 70, y: 62 }); } },
+      { delay: 3600, action: () => { setStep(2); setCursorPos({ x: 55, y: 35 }); } },
+      { delay: 4200, action: () => { setStep(3); } },
+    ];
+
+    const timers = timeline.map(t => setTimeout(t.action, t.delay));
+
+    let charTimer: ReturnType<typeof setTimeout>;
+    const typeOut = (i: number) => {
+      if (i <= fullAnalysis.length) {
+        setAiText(fullAnalysis.slice(0, i));
+        charTimer = setTimeout(() => typeOut(i + 1), 12 + Math.random() * 8);
+      }
+    };
+    const startTyping = setTimeout(() => typeOut(0), 4800);
+
+    return () => { timers.forEach(clearTimeout); clearTimeout(startTyping); clearTimeout(charTimer); };
+  }, []);
+
+  const m = "'JetBrains Mono', monospace";
+
+  return (
+    <div style={{ width: "100%", aspectRatio: "16/9", background: "#08080e", borderRadius: 12, overflow: "hidden", position: "relative", fontFamily: m }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 32, background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", padding: "0 12px", gap: 6 }}>
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,0.08)" }} />
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,0.08)" }} />
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,0.08)" }} />
+        <div style={{ flex: 1, textAlign: "center", fontSize: 9, color: "rgba(255,255,255,0.2)", letterSpacing: "0.05em" }}>SIGNAL · MARKETS</div>
+      </div>
+
+      <div style={{ display: "flex", height: "calc(100% - 32px)", marginTop: 32 }}>
+        <div style={{ flex: step >= 2 ? "0 0 45%" : "1", transition: "flex 0.6s cubic-bezier(0.16,1,0.3,1)", padding: "16px 14px", overflow: "hidden", borderRight: step >= 2 ? "1px solid rgba(255,255,255,0.06)" : "none" }}>
+          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em", marginBottom: 10, fontWeight: 600 }}>EPL MARKETS</div>
+
+          {[
+            { team: "ARS", label: "Arsenal to win EPL", yes: 28, no: 72, vol: "$2.1M", hot: true },
+            { team: "LIV", label: "Liverpool to win EPL", yes: 35, no: 65, vol: "$1.8M", hot: false },
+            { team: "MCI", label: "Man City Top 4", yes: 67, no: 33, vol: "$890K", hot: false },
+          ].map((mkt, i) => (
+            <div key={i} style={{
+              padding: "10px 12px", marginBottom: 6, borderRadius: 8,
+              background: step >= 1 && i === 0 ? "rgba(99,102,241,0.08)" : "rgba(255,255,255,0.02)",
+              border: `1px solid ${step >= 1 && i === 0 ? "rgba(99,102,241,0.25)" : "rgba(255,255,255,0.04)"}`,
+              transition: "all 0.4s ease",
+              transform: step >= 2 && i > 0 ? "scale(0.97)" : "none",
+              opacity: step >= 2 && i > 0 ? 0.5 : 1,
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.8)" }}>{mkt.team}</span>
+                  <span style={{ fontSize: 9, color: "rgba(255,255,255,0.35)" }}>{mkt.label}</span>
+                </div>
+                <span style={{ fontSize: 8, color: "rgba(255,255,255,0.15)" }}>{mkt.vol}</span>
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ flex: 1, padding: "5px 0", textAlign: "center", borderRadius: 4, fontSize: 11, fontWeight: 700, background: "rgba(52,211,153,0.08)", color: "rgba(52,211,153,0.8)", border: "1px solid rgba(52,211,153,0.15)" }}>
+                  Yes {mkt.yes}¢
+                </div>
+                <div style={{ flex: 1, padding: "5px 0", textAlign: "center", borderRadius: 4, fontSize: 11, fontWeight: 700, background: "rgba(248,113,113,0.08)", color: "rgba(248,113,113,0.7)", border: "1px solid rgba(248,113,113,0.12)" }}>
+                  No {mkt.no}¢
+                </div>
+              </div>
+              {step >= 1 && i === 0 && (
+                <div style={{ marginTop: 8, display: "flex", gap: 6, animation: "hero-in 0.4s ease both" }}>
+                  <div style={{ padding: "4px 10px", borderRadius: 4, fontSize: 8, fontWeight: 600, background: "rgba(99,102,241,0.15)", color: "#818cf8", border: "1px solid rgba(99,102,241,0.2)", letterSpacing: "0.03em" }}>
+                    ⚡ ANALYZE WITH SCOUT
+                  </div>
+                  <div style={{ padding: "4px 10px", borderRadius: 4, fontSize: 8, fontWeight: 600, background: "rgba(255,255,255,0.03)", color: "rgba(255,255,255,0.3)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    TRADE ON POLYMARKET →
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {step >= 2 && (
+          <div style={{ flex: 1, padding: "14px 14px", overflow: "hidden", animation: "hero-in 0.5s cubic-bezier(0.16,1,0.3,1) both" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#6366f1", boxShadow: "0 0 8px rgba(99,102,241,0.4)" }} />
+              <span style={{ fontSize: 9, fontWeight: 700, color: "#818cf8", letterSpacing: "0.08em" }}>SCOUT · MONEYBALL MODE</span>
+            </div>
+            <div style={{ fontSize: 9, color: "rgba(255,255,255,0.15)", marginBottom: 8 }}>Analyzing: Arsenal to win EPL @ 28¢</div>
+
+            {step >= 3 && (
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.55)", lineHeight: 1.65, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                {aiText}
+                <span style={{ display: "inline-block", width: 5, height: 12, background: "#6366f1", marginLeft: 1, animation: "blink 1s step-end infinite", verticalAlign: "text-bottom" }} />
+              </div>
+            )}
+
+            {step >= 3 && aiText.length > 200 && (
+              <div style={{ marginTop: 12, padding: "8px 10px", borderRadius: 6, background: "rgba(52,211,153,0.06)", border: "1px solid rgba(52,211,153,0.12)", animation: "hero-in 0.4s ease both" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: 8, fontWeight: 700, color: "rgba(52,211,153,0.8)", letterSpacing: "0.05em" }}>SIGNAL VERDICT</span>
+                  <span style={{ fontSize: 9, fontWeight: 800, color: "#34d399" }}>STRONG BUY</span>
+                </div>
+                <div style={{ fontSize: 8, color: "rgba(255,255,255,0.25)", marginTop: 3 }}>Edge: +6.2% · Kelly: 12.4% · Target: 38-42¢</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div style={{
+        position: "absolute",
+        left: `${cursorPos.x}%`, top: `${cursorPos.y}%`,
+        width: 12, height: 12,
+        transition: "all 0.8s cubic-bezier(0.16,1,0.3,1)",
+        pointerEvents: "none", zIndex: 10,
+        filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.5))",
+      }}>
+        <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
+          <path d="M1 1L1 12L4.5 8.5L8 14L10 13L6.5 7L11 7L1 1Z" fill="white" stroke="rgba(0,0,0,0.3)" strokeWidth="0.5" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 const mono = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
 const sans = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
@@ -351,9 +492,9 @@ export default function LandingPage() {
         </section>
 
         <section className="hero-anim hero-d4" style={{ maxWidth: 960, margin: "12px auto 0", padding: "0 20px" }}>
-          <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", border: `1px solid ${c.w05}`, boxShadow: `0 40px 120px -30px rgba(99,102,241,0.1), 0 0 0 1px ${c.w03}` }}>
-            <img src="/screenshot-terminal.png" alt="Signal Terminal" style={{ width: "100%", height: "auto", display: "block" }} data-testid="img-hero-screenshot" />
-            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 160, pointerEvents: "none", background: `linear-gradient(transparent, ${c.bg})` }} />
+          <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", border: `1px solid ${c.w05}`, boxShadow: `0 40px 120px -30px rgba(99,102,241,0.1), 0 0 0 1px ${c.w03}` }} data-testid="hero-demo">
+            <HeroDemo />
+            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 80, pointerEvents: "none", background: `linear-gradient(transparent, ${c.bg})` }} />
           </div>
         </section>
 
