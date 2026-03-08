@@ -85,8 +85,7 @@ export default function LandingPage() {
       }} />
 
       <div className="relative z-10 min-h-screen flex flex-col">
-        <header className="flex items-center justify-between px-6 sm:px-10 py-3.5 sticky top-0 z-50" style={{ background: "rgba(7,7,12,0.85)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-          <img src="/signal-logo.png" alt="Signal" className="h-12 w-auto object-contain" style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 3px rgba(255,255,255,0.08))" }} />
+        <header className="flex items-center justify-end px-6 sm:px-10 py-3.5 sticky top-0 z-50" style={{ background: "rgba(7,7,12,0.85)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
           <div className="flex items-center gap-3">
             <a href="#pricing" className="hidden sm:block text-[11px] text-white/25 hover:text-white/50 px-3 py-1 transition-colors" data-testid="link-nav-pricing">Pricing</a>
             <button onClick={() => login()} className="text-[11px] font-semibold px-5 py-2 text-white/40 hover:text-white transition-all cursor-pointer" style={{ border: "1px solid rgba(255,255,255,0.08)", fontFamily: mono }} data-testid="button-header-login">
@@ -101,6 +100,7 @@ export default function LandingPage() {
           <section className="max-w-[1400px] w-full mx-auto px-6 sm:px-10 pt-12 sm:pt-16 pb-6">
             <div className="grid grid-cols-1 lg:grid-cols-[440px,1fr] gap-10 lg:gap-14 items-start">
               <div className="pt-4 sm:pt-8">
+                <img src="/signal-logo.png" alt="Signal" className="h-16 sm:h-20 w-auto object-contain mb-6" style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 6px rgba(255,255,255,0.12))" }} />
                 <h1 className="font-extrabold tracking-[-0.04em] leading-[0.92] mb-5">
                   <span className="block text-white text-[2.8rem] sm:text-[3.4rem]">Find the edge.</span>
                   <span className="block text-[2.8rem] sm:text-[3.4rem] mt-1">
