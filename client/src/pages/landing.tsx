@@ -247,7 +247,7 @@ export default function LandingPage() {
     <div style={{ minHeight: "100vh", color: c.w100, fontFamily: sans, background: c.bg, overflowX: "hidden" }}>
       <style>{`
         @keyframes tm { 0%{transform:translateX(0)} 100%{transform:translateX(-33.333%)} }
-        .ticker-move { animation: tm 28s linear infinite; }
+        .ticker-move { animation: tm 90s linear infinite; }
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
