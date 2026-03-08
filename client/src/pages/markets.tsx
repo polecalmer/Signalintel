@@ -3096,18 +3096,17 @@ function ActiveMarketView({ onBack, marketId, allMarkets = [] }: { onBack: () =>
                        )}
                     </div>
 
-                    <div className="absolute top-3 right-4 sm:right-8 z-10 text-right px-4 py-3 rounded-xl" style={{ background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 4px 24px rgba(0,0,0,0.3)' }}>
-                       <div className="text-[9px] font-bold uppercase tracking-[0.15em] mb-1" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: 'rgba(255,255,255,0.3)' }}>
-                         {chartMode === "YES" ? "Probability" : "No Probability"}
-                       </div>
-                       <div className="text-sm sm:text-base font-bold tracking-wide leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: 'rgba(255,255,255,0.7)' }}>
-                         {market?.name || "..."}
-                       </div>
-                       <div className="text-2xl sm:text-3xl font-black tabular-nums mt-1" style={{ fontFamily: "'JetBrains Mono', monospace", color: 'rgba(255,255,255,0.95)' }}>
-                         {currentPrice}%
-                       </div>
-                       <div className="text-[9px] font-bold tabular-nums mt-1 px-1.5 py-0.5 rounded inline-block" style={{ fontFamily: "'JetBrains Mono', monospace", color: isPositive ? '#34d399' : '#fb7185', background: isPositive ? 'rgba(16,185,129,0.08)' : 'rgba(244,63,94,0.08)' }}>
-                         {changePct} 24h
+                    <div className="absolute top-1 right-2 sm:right-4 z-10 text-right px-2.5 py-1.5 rounded-lg pointer-events-none" style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.04)' }}>
+                       <div className="flex items-baseline gap-2">
+                         <span className="text-[10px] font-medium truncate max-w-[100px]" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: 'rgba(255,255,255,0.5)' }}>
+                           {market?.name || "..."}
+                         </span>
+                         <span className="text-base font-black tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace", color: 'rgba(255,255,255,0.95)' }}>
+                           {currentPrice}%
+                         </span>
+                         <span className="text-[9px] font-bold tabular-nums" style={{ fontFamily: "'JetBrains Mono', monospace", color: isPositive ? '#34d399' : '#fb7185' }}>
+                           {changePct}
+                         </span>
                        </div>
                     </div>
 
