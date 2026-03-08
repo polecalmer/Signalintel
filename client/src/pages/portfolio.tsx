@@ -283,9 +283,6 @@ export default function Portfolio() {
               style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))" }}
               data-testid="empty-portfolio"
             >
-              <div className="p-4 border border-white/[0.04] bg-white/[0.03] inline-block mb-4 rounded-lg">
-                <Activity className="w-8 h-8 text-muted-foreground" />
-              </div>
               <h2 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                 No Trade Activity Yet
               </h2>

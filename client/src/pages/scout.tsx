@@ -1488,30 +1488,6 @@ export default function Scout() {
               <div className="flex flex-col items-center justify-center h-full px-4">
                 <div className="max-w-2xl w-full">
                   <div className="text-center mb-10 sm:mb-14">
-                    <div className={cn(
-                      "w-16 h-16 rounded-2xl mx-auto mb-6 flex items-center justify-center relative"
-                    )} style={{
-                      background: mode === "moneyball"
-                        ? "linear-gradient(135deg, rgba(245,158,11,0.15) 0%, rgba(217,119,6,0.08) 100%)"
-                        : mode === "coach"
-                        ? "linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(5,150,105,0.08) 100%)"
-                        : "linear-gradient(135deg, rgba(99,102,241,0.15) 0%, rgba(79,70,229,0.08) 100%)",
-                      border: mode === "moneyball"
-                        ? "1px solid rgba(245,158,11,0.2)"
-                        : mode === "coach"
-                        ? "1px solid rgba(16,185,129,0.2)"
-                        : "1px solid rgba(99,102,241,0.2)",
-                      boxShadow: mode === "moneyball"
-                        ? "0 0 40px rgba(245,158,11,0.1)"
-                        : mode === "coach"
-                        ? "0 0 40px rgba(16,185,129,0.1)"
-                        : "0 0 40px rgba(99,102,241,0.1)",
-                    }}>
-                      <Radar className={cn(
-                        "w-7 h-7",
-                        mode === "moneyball" ? "text-amber-400" : mode === "coach" ? "text-emerald-400" : "text-indigo-400"
-                      )} />
-                    </div>
                     <h1 className="font-bold text-white text-[1.75rem] sm:text-[2.25rem] tracking-[-0.02em] leading-[1.1]" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                       {mode === "moneyball" ? (
                         <>Where's the edge?</>
