@@ -2,122 +2,6 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
-function AnimatedLogo({ size = 160 }: { size?: number }) {
-  const w = 120, h = 112;
-  const T  = [60, 0];
-  const UR = [120, 26];
-  const LR = [120, 86];
-  const B  = [60, 112];
-  const LL = [0, 86];
-  const UL = [0, 26];
-
-  const edges: [number[], number[]][] = [
-    [T, UL], [T, UR], [UL, LL], [UR, LR], [LL, B], [LR, B],
-    [T, B], [UL, LR], [UR, LL],
-    [UL, UR], [UL, B], [UR, B],
-  ];
-
-  const lens = useMemo(() => edges.map(([a, b]) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1];
-    return Math.sqrt(dx * dx + dy * dy);
-  }), []);
-
-  const svgRef = useRef<SVGSVGElement>(null);
-
-  useEffect(() => {
-    const DRAW_DUR = 2800;
-    const DOT_DELAY = 3200;
-    const BEEP1_T = 3600;
-    const BEEP2_T = 4000;
-    const SETTLE_T = 4600;
-    const BREATH_CYCLE = 5000;
-
-    const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-    const smoothstep = (lo: number, hi: number, t: number) => {
-      const x = clamp01((t - lo) / (hi - lo));
-      return x * x * (3 - 2 * x);
-    };
-
-    let raf: number;
-    const start = performance.now();
-
-    const tick = (now: number) => {
-      const svg = svgRef.current;
-      if (!svg) { raf = requestAnimationFrame(tick); return; }
-
-      const t = now - start;
-      const lines = svg.querySelectorAll("line");
-      const dot = svg.querySelector("circle");
-      const count = lines.length;
-
-      lines.forEach((line, i) => {
-        const stagger = i / count;
-        const lineStart = stagger * DRAW_DUR * 0.5;
-        const lineEnd = lineStart + DRAW_DUR * 0.6;
-        const drawProgress = ease(clamp01((t - lineStart) / (lineEnd - lineStart)));
-        const len = lens[i];
-
-        const offset = len * (1 - drawProgress);
-        const opacity = smoothstep(lineStart, lineStart + 400, t) * 0.55;
-
-        line.setAttribute("stroke-dashoffset", String(offset));
-        line.setAttribute("stroke-opacity", String(opacity));
-      });
-
-      if (dot) {
-        const dotFade = smoothstep(DOT_DELAY, DOT_DELAY + 300, t);
-        const settled = t > SETTLE_T;
-
-        const beep1 = Math.exp(-Math.pow((t - BEEP1_T) / 120, 2));
-        const beep2 = Math.exp(-Math.pow((t - BEEP2_T) / 120, 2));
-        const pulse = Math.max(beep1, beep2 * 0.85);
-
-        const breathT = settled ? ((t - SETTLE_T) % BREATH_CYCLE) / BREATH_CYCLE : 0;
-        const breath = settled ? Math.sin(breathT * Math.PI * 2) * 0.15 : 0;
-
-        const r = 2.5 + pulse * 3 + breath;
-        const opacity = dotFade;
-        const glow = pulse > 0.05 ? pulse * 0.6 : (settled ? 0.05 + breath * 0.15 : 0);
-
-        dot.setAttribute("r", String(Math.max(0, r)));
-        dot.setAttribute("opacity", String(opacity));
-        dot.setAttribute("filter", glow > 0.02 ? `drop-shadow(0 0 ${2 + glow * 8}px rgba(255,255,255,${glow}))` : "none");
-      }
-
-      raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  return (
-    <div style={{ width: size, height: size * (h / w), display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${w} ${h}`}
-        width={size}
-        height={size * (h / w)}
-        fill="none"
-      >
-        {edges.map(([a, b], i) => (
-          <line
-            key={i}
-            x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-            stroke="rgba(255,255,255,1)"
-            strokeWidth={1.2}
-            strokeLinecap="round"
-            strokeDasharray={lens[i]}
-            strokeDashoffset={lens[i]}
-            strokeOpacity={0}
-          />
-        ))}
-        <circle cx={60} cy={56} r={0} fill="white" opacity={0} />
-      </svg>
-    </div>
-  );
-}
 
 const WORDS = [
   { text: "EPL", color: "#818cf8" },
@@ -456,7 +340,7 @@ export default function LandingPage() {
           <div style={{ maxWidth: 780, margin: "0 auto", padding: "0 24px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
               <div className="hero-anim hero-d1" style={{ flexShrink: 0 }}>
-                <AnimatedLogo size={140} />
+                <img src="/signal-logo.png" alt="Signal" style={{ width: 140, height: "auto", objectFit: "contain", filter: "invert(1) brightness(2) drop-shadow(0 0 8px rgba(255,255,255,0.08))" }} />
               </div>
 
               <div>
