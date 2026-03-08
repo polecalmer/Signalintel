@@ -52,9 +52,23 @@ function AuthenticatedRouter() {
   );
 }
 
+function EmbedRouter() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <Switch>
+        <Route path="/embed/markets" component={Markets} />
+        <Route path="/embed/scout" component={Scout} />
+        <Route component={() => <div />} />
+      </Switch>
+    </Suspense>
+  );
+}
+
 function AuthGate() {
   const { ready, authenticated, getAccessToken } = usePrivy();
   const [timedOut, setTimedOut] = useState(false);
+
+  const isEmbed = window.location.pathname.startsWith("/embed/");
 
   useEffect(() => {
     if (authenticated && getAccessToken) {
@@ -68,6 +82,10 @@ function AuthGate() {
     }, 5000);
     return () => clearTimeout(timer);
   }, [ready]);
+
+  if (isEmbed) {
+    return <EmbedRouter />;
+  }
 
   if (!ready && !timedOut) {
     return <PageLoader />;
