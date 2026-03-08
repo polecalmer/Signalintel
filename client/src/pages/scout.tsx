@@ -1325,9 +1325,9 @@ export default function Scout() {
   const [promptsKey, setPromptsKey] = useState(0);
 
   const MONEYBALL_PROMPTS = [
-    "Which teams are the betting markets getting wrong right now? Show me the best value bets",
-    "Is Arsenal a good bet to win the league at these odds? How much should I stake?",
-    "If I wanted to bet on a top 4 finish, which team gives me the best return for my money?",
+    "Which teams are the markets getting wrong right now? Show me the best value trades",
+    "Is Arsenal a good trade to win the league at these odds? How much should I stake?",
+    "If I wanted to trade on a top 4 finish, which team gives me the best return for my money?",
     "Which markets look good on paper but would be hard to actually trade at a decent price?",
   ];
 
@@ -1516,7 +1516,7 @@ export default function Scout() {
                     </h1>
                     <p className="text-[14px] text-white/35 mt-3 leading-relaxed" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
                       {mode === "moneyball"
-                        ? "Find value bets, spot mispricings, and size your trades"
+                        ? "Find value trades, spot mispricings, and size your positions"
                         : mode === "coach"
                         ? "Read form, spot rotation risks, and find tactical edges"
                         : "Get transfer advice, captain picks, and squad analysis"}
