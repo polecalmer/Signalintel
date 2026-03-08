@@ -94,13 +94,6 @@ function SimulationsLoginGate() {
           border: "1px solid rgba(255,255,255,0.1)",
           padding: "2.5rem 2rem",
         }}>
-          <div className="w-14 h-14 flex items-center justify-center mx-auto mb-5" style={{
-            background: "linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.15))",
-            borderRadius: "1rem",
-            border: "1px solid rgba(59,130,246,0.2)",
-          }}>
-            <Calculator className="w-7 h-7 text-purple-400" />
-          </div>
           <h1 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Transfers & Squad</h1>
           <p className="text-xs text-white/40 mb-6">Login required to access transfer planning and squad tools</p>
           <div className="p-5 mb-6" style={{

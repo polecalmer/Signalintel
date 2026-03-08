@@ -1276,9 +1276,6 @@ function TradePanel({ market }: { market?: any }) {
         </div>
         <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
           <div className="space-y-5 max-w-[260px]">
-            <div className="w-12 h-12 mx-auto bg-white/[0.04] rounded-2xl flex items-center justify-center">
-              <Globe className="w-6 h-6 text-white/25" />
-            </div>
             <div className="space-y-2">
               <p className="text-sm text-white/80 font-medium" style={sf}>Trade on Polymarket</p>
               <p className="text-xs text-white/30 leading-relaxed" style={sf}>
