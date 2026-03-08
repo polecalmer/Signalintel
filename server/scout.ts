@@ -5,11 +5,34 @@ import { eq, desc } from "drizzle-orm";
 import { isOptaEnabled } from "./opta";
 import { scoutToolDefinitions, executeScoutTool, classifyIntent, getModelForIntent, runHallucinationFirewall } from "./scout-tools";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
+import { fetchPolymarketMarketById } from "./polymarket";
 
 const anthropic = new Anthropic({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
 });
+
+async function validateTradeSignalPrices(parsed: any): Promise<any> {
+  if (!parsed.market_id) return parsed;
+  try {
+    const realMarket = await fetchPolymarketMarketById(parsed.market_id);
+    if (realMarket && realMarket.yes_price > 0) {
+      const aiYes = parsed.yes_price || 0;
+      const aiNo = parsed.no_price || 0;
+      const realYes = realMarket.yes_price;
+      const realNo = realMarket.no_price;
+      if (Math.abs(aiYes - realYes) > 0.03 || Math.abs(aiNo - realNo) > 0.03) {
+        console.log(`[scout] Price override: AI said YES=${aiYes}/NO=${aiNo}, real is YES=${realYes}/NO=${realNo} for ${parsed.market}`);
+        parsed.yes_price = realYes;
+        parsed.no_price = realNo;
+        parsed._price_corrected = true;
+      }
+    }
+  } catch (e) {
+    console.error("[scout] Price validation failed:", (e as Error).message);
+  }
+  return parsed;
+}
 
 async function buildMinimalSeedContext(teamId?: number): Promise<string> {
   const bootstrap = await getBootstrapData();
@@ -90,6 +113,11 @@ ANTI-HALLUCINATION (NON-NEGOTIABLE — VIOLATIONS WILL BE BLOCKED):
 - DO NOT invent "true probability" estimates — call compute_expected_value to compute them.
 - DO NOT use narrative filler. Replace "historically strong" with actual data from tools.
 - BEFORE citing ANY statistic, verify it appears in your tool results. If it doesn't, DELETE it from your response.
+
+CRITICAL — TRADE SIGNAL PRICES:
+- When calling trade_signal, the yes_price and no_price MUST be copied EXACTLY from get_prediction_markets output. If it says "YES: 44.5%", use 0.445.
+- NEVER invent or estimate market prices. If you haven't fetched the market data, don't output a trade signal.
+- Price fabrication leads users to make real financial decisions on fake data — this is the most dangerous hallucination.
 
 SPECIFIC PROHIBITIONS (common fabrication patterns):
 - Monte Carlo / model probability: NEVER state "X% Monte Carlo probability" or "X% model probability" unless you called project_league_table and it returned that exact number. If you didn't call it, say "Monte Carlo simulation not run" or call the tool.
@@ -429,8 +457,13 @@ WORKFLOW:
 3. If analyzing price-form relationship, CALL analyze_price_form_correlation (do not invent correlation values) — this now includes volume and orderbook depth data
 4. For broad market scans, CALL scan_pl_correlations — this now includes volume + orderbook depth for top opportunities
 5. For specific position sizing or slippage assessment, CALL get_orderbook_depth with the market_id
-6. Call trade_signal with ALL structured fields filled — ONLY using data from tool results
+6. Call trade_signal with ALL structured fields filled — yes_price and no_price MUST match the EXACT values returned by get_prediction_markets. DO NOT round, estimate, or modify these prices.
 7. Output your analysis referencing ONLY numbers from tool results
+
+CRITICAL — TRADE SIGNAL PRICES:
+- The yes_price and no_price in trade_signal MUST be copied EXACTLY from the get_prediction_markets tool output. If get_prediction_markets says "YES: 44.5%", you MUST use 0.445 — not 0.31, not 0.28, not any other number.
+- If you haven't called get_prediction_markets for a specific market, DO NOT call trade_signal for it.
+- Price fabrication in trade signals is the MOST DANGEROUS form of hallucination — it leads users to make real financial decisions on fake data.
 
 VOLUME & ORDERBOOK DEPTH RULES:
 - ALWAYS factor volume and orderbook depth into your analysis. A divergence signal in an illiquid market is NOT the same as one in a liquid market.
@@ -596,6 +629,7 @@ async function runSingleAgentNonStreaming(
               if (block.name === "trade_signal") {
                 try {
                   const parsed = block.input as any;
+                  await validateTradeSignalPrices(parsed);
                   let intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}`;
                   if (parsed.mispricing_verdict) intentBlock += `\nmispricing: ${parsed.mispricing_verdict}`;
                   if (parsed.reasoning) intentBlock += `\nreasoning: ${parsed.reasoning}`;
@@ -940,6 +974,7 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
             if (currentToolName === "trade_signal") {
               try {
                 const parsed = JSON.parse(currentToolInput || "{}");
+                await validateTradeSignalPrices(parsed);
                 let intentBlock = `\n\n---INTENT---\ntype: ${parsed.type}\nmarket: ${parsed.market}\nmarket_id: ${parsed.market_id || ""}\nyes_price: ${parsed.yes_price || ""}\nno_price: ${parsed.no_price || ""}\nconfidence: ${parsed.confidence}\nedge: ${parsed.edge}`;
                 if (parsed.mispricing_verdict) intentBlock += `\nmispricing: ${parsed.mispricing_verdict}`;
                 if (parsed.trade_type) intentBlock += `\ntrade_type: ${parsed.trade_type}`;
