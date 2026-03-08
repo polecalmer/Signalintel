@@ -1065,6 +1065,13 @@ export interface IntelCard {
   severity?: "high" | "medium" | "low";
 }
 
+export interface PlayerContextCard {
+  name: string;
+  reason: string;
+  verdict?: "buy" | "sell" | "hold" | "captain" | "avoid" | "monitor";
+  stats?: Array<{ label: string; value: string }>;
+}
+
 export interface ContextPanelData {
   market_id: string | null;
   market_reason: string;
@@ -1072,6 +1079,7 @@ export interface ContextPanelData {
   intel: IntelCard[];
   tables: Array<{ type: "epl_standings" | "serie_a_standings" | "la_liga_standings" | "player_form" | "fixture_difficulty"; title: string }>;
   data_points: Array<{ label: string; value: string; trend?: "up" | "down" | "neutral" }>;
+  players: PlayerContextCard[];
 }
 
 export async function generateContextPanel(
@@ -1083,8 +1091,9 @@ export async function generateContextPanel(
     market_reason: "",
     summary: "",
     intel: [],
-    tables: [{ type: "epl_standings", title: "Premier League" }],
+    tables: [],
     data_points: [],
+    players: [],
   };
 
   if (messages.length < 2) return defaultResult;
@@ -1138,6 +1147,14 @@ Return ONLY valid JSON:
       "severity": "high|medium|low"
     }
   ],
+  "players": [
+    {
+      "name": "FPL web_name (e.g. Palmer, Salah, Haaland)",
+      "reason": "1 sentence — why this player matters in context of the conversation",
+      "verdict": "buy|sell|hold|captain|avoid|monitor",
+      "stats": [{"label": "short label", "value": "from conversation"}]
+    }
+  ],
   "tables": [{"type": "TABLE_TYPE", "title": "Title"}],
   "data_points": [{"label": "Label", "value": "number", "trend": "up|down|neutral"}]
 }
@@ -1149,6 +1166,14 @@ INTEL CARD TYPES:
 - "edge": Mispricing, market inefficiency, or value gap (gold)
 - "comparison": Head-to-head or A-vs-B breakdown (purple)
 
+PLAYERS ARRAY (CRITICAL):
+- Extract EVERY player specifically discussed, compared, or recommended in the conversation
+- Use exact FPL web_name format (e.g. "Palmer" not "Cole Palmer", "Salah" not "Mohamed Salah")
+- Include their verdict: captain picks → "captain", transfer targets → "buy", players to sell → "sell", etc.
+- Include key stats mentioned (projection, form, ownership %, fixture, points)
+- Order by relevance to the conversation — most discussed first
+- This is the MOST IMPORTANT part of the response — the user needs to see the players being discussed
+
 RULES:
 - Generate 2-4 intel cards that are SPECIFIC to this conversation
 - Every card must reference actual data/players/teams from the conversation
@@ -1158,7 +1183,7 @@ RULES:
 - The body should feel like a concise analyst note, not a summary
 - For market_id, use the LAST mentioned ID
 - TABLE_TYPE: "epl_standings", "serie_a_standings", "la_liga_standings", "player_form", "fixture_difficulty"
-- Pick AT MOST 1 table
+- Pick AT MOST 1 table — ONLY if genuinely relevant (e.g. title race discussion → standings). Do NOT default to standings.
 - data_points: max 3, only if there are key numbers not covered by intel cards`
         }
       ],
@@ -1185,13 +1210,28 @@ RULES:
       }
     }
 
+    const players: PlayerContextCard[] = [];
+    if (Array.isArray(parsed.players)) {
+      for (const p of parsed.players.slice(0, 8)) {
+        if (p.name) {
+          players.push({
+            name: p.name,
+            reason: p.reason || "",
+            verdict: p.verdict || "monitor",
+            stats: Array.isArray(p.stats) ? p.stats.slice(0, 4) : [],
+          });
+        }
+      }
+    }
+
     return {
       market_id: parsed.market_id || (foundIds.length > 0 ? foundIds[foundIds.length - 1] : null),
       market_reason: parsed.market_reason || "",
       summary: parsed.summary || "",
       intel,
-      tables: Array.isArray(parsed.tables) ? parsed.tables.slice(0, 1) : defaultResult.tables,
+      tables: Array.isArray(parsed.tables) ? parsed.tables.filter((t: any) => t && t.type).slice(0, 1) : [],
       data_points: Array.isArray(parsed.data_points) ? parsed.data_points.slice(0, 3) : [],
+      players,
     };
   } catch (error: any) {
     console.error("[context-panel] Agent error:", error.message);
