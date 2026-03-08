@@ -181,32 +181,39 @@ function Ticker() {
   const all = [...items, ...items, ...items];
 
   return (
-    <div style={{ overflow: "hidden", background: "linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(6,6,15,0.8) 50%, rgba(0,0,0,0.6) 100%)", borderBottom: `1px solid ${c.w05}`, borderTop: `1px solid ${c.w03}`, position: "relative" }}>
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 60, background: "linear-gradient(90deg, rgba(6,6,10,1) 0%, transparent 100%)", zIndex: 2, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 60, background: "linear-gradient(270deg, rgba(6,6,10,1) 0%, transparent 100%)", zIndex: 2, pointerEvents: "none" }} />
+    <div style={{ overflow: "hidden", position: "relative", background: "linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(4,4,12,0.9) 100%)", borderBottom: "1px solid rgba(255,255,255,0.04)", borderTop: "1px solid rgba(255,255,255,0.02)" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 80, background: "linear-gradient(90deg, rgba(4,4,10,1) 0%, transparent 100%)", zIndex: 2, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 80, background: "linear-gradient(270deg, rgba(4,4,10,1) 0%, transparent 100%)", zIndex: 2, pointerEvents: "none" }} />
 
       <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ flexShrink: 0, padding: "9px 14px", display: "flex", alignItems: "center", gap: 7, borderRight: `1px solid ${c.w08}`, background: "rgba(16,185,129,0.05)", zIndex: 3 }}>
-          <div style={{ width: 7, height: 7, borderRadius: "50%", background: c.emerald, boxShadow: "0 0 8px rgba(16,185,129,0.5), 0 0 2px rgba(16,185,129,0.8)" }} />
-          <span style={{ fontSize: 9, fontWeight: 800, color: c.emerald, letterSpacing: "0.08em", fontFamily: mono }}>LIVE</span>
+        <div style={{ flexShrink: 0, padding: "10px 16px", display: "flex", alignItems: "center", gap: 8, borderRight: "1px solid rgba(16,185,129,0.12)", background: "linear-gradient(135deg, rgba(16,185,129,0.06) 0%, rgba(16,185,129,0.02) 100%)", zIndex: 3 }}>
+          <div style={{ width: 6, height: 6, borderRadius: "50%", background: c.emerald, boxShadow: "0 0 6px rgba(16,185,129,0.6), 0 0 12px rgba(16,185,129,0.3)" }} />
+          <span style={{ fontSize: 9, fontWeight: 800, color: c.emerald, letterSpacing: "0.1em", fontFamily: mono }}>LIVE</span>
         </div>
         <div style={{ flex: 1, overflow: "hidden" }}>
           <div className="ticker-move" style={{ display: "flex", width: "max-content" }}>
             {all.map((x, i) => {
               const ch = parseFloat(String(x.change));
               const up = ch > 0;
-              const color = up ? c.emerald : "#f87171";
+              const color = up ? "#34d399" : "#fb7185";
+              const bgColor = up ? "rgba(16,185,129,0.06)" : "rgba(244,63,94,0.06)";
               const arrow = up ? "▲" : "▼";
+              const barWidth = Math.min(Math.max(x.price, 5), 100);
               return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 20px", flexShrink: 0, borderRight: `1px solid ${c.w05}` }}>
-                  <span style={{ fontSize: 8, fontWeight: 700, color: c.w20, letterSpacing: "0.06em", fontFamily: mono, padding: "1px 4px", borderRadius: 2, background: c.w03 }}>{x.category}</span>
-                  <span style={{ fontSize: 10, fontWeight: 600, color: c.w50, fontFamily: mono }}>{x.name}</span>
-                  <span style={{ fontSize: 12, fontWeight: 800, color: c.w80, fontFamily: mono, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{x.price}¢</span>
-                  <span style={{ fontSize: 9, fontWeight: 700, fontFamily: mono, fontVariantNumeric: "tabular-nums", color, display: "flex", alignItems: "center", gap: 2 }}>
-                    <span style={{ fontSize: 6 }}>{arrow}</span>
-                    {Math.abs(ch)}%
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 22px", flexShrink: 0, borderRight: "1px solid rgba(255,255,255,0.03)" }}>
+                  <span style={{ fontSize: 7, fontWeight: 800, color: "rgba(255,255,255,0.25)", letterSpacing: "0.08em", fontFamily: mono, padding: "2px 5px", borderRadius: 3, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.04)" }}>{x.category}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.7)", fontFamily: mono, letterSpacing: "-0.01em" }}>{x.name}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <div style={{ width: 36, height: 4, borderRadius: 2, background: "rgba(255,255,255,0.04)", overflow: "hidden", position: "relative" }}>
+                      <div style={{ height: "100%", width: `${barWidth}%`, borderRadius: 2, background: `linear-gradient(90deg, ${color}40, ${color}90)`, transition: "width 0.3s" }} />
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: "rgba(255,255,255,0.9)", fontFamily: mono, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.03em", minWidth: 32 }}>{x.price}%</span>
+                  </div>
+                  <span style={{ fontSize: 9, fontWeight: 700, fontFamily: mono, fontVariantNumeric: "tabular-nums", color, display: "inline-flex", alignItems: "center", gap: 2, padding: "2px 6px", borderRadius: 4, background: bgColor }}>
+                    <span style={{ fontSize: 5, lineHeight: 1 }}>{arrow}</span>
+                    {Math.abs(ch).toFixed(1)}%
                   </span>
-                  {x.volume && <span style={{ fontSize: 8, color: c.w12, fontFamily: mono }}>{x.volume}</span>}
+                  {x.volume && <span style={{ fontSize: 8, color: "rgba(255,255,255,0.12)", fontFamily: mono, fontVariantNumeric: "tabular-nums" }}>{x.volume}</span>}
                 </div>
               );
             })}
