@@ -3,23 +3,64 @@ import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
-  return (
-    <div style={{ position: "relative", width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div className="logo-glow" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: size * 1.6, height: size * 1.6, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
+  const s = size;
+  const cx = s / 2, cy = s / 2;
+  const rx = s * 0.38, ry = s * 0.22;
 
-      <div className="logo-reveal" style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <img
-          src="/signal-logo.png"
-          alt="Signal"
-          className="logo-img"
-          style={{
-            height: size * 0.85,
-            width: "auto",
-            objectFit: "contain",
-            filter: "invert(1) brightness(2) drop-shadow(0 0 20px rgba(129,140,248,0.4)) drop-shadow(0 0 60px rgba(99,102,241,0.15))",
-          }}
+  const top = { x: cx, y: cy - ry * 2 };
+  const right = { x: cx + rx, y: cy - ry };
+  const left = { x: cx - rx, y: cy - ry };
+  const front = { x: cx, y: cy };
+  const backRight = { x: cx + rx, y: cy + ry };
+  const backLeft = { x: cx - rx, y: cy + ry };
+  const bottom = { x: cx, y: cy + ry * 2 };
+
+  const edges = [
+    [top, right], [top, left], [right, front], [left, front],
+    [right, backRight], [left, backLeft],
+    [front, backRight], [front, backLeft],
+    [backRight, bottom], [backLeft, bottom],
+    [top, { x: cx, y: cy }],
+    [bottom, { x: cx, y: cy }],
+  ];
+
+  return (
+    <div style={{ width: s, height: s, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} fill="none">
+        {edges.map(([a, b], i) => {
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const len = Math.sqrt(dx * dx + dy * dy);
+          const delay = i * 0.08;
+          return (
+            <line
+              key={i}
+              x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+              stroke="rgba(255,255,255,0.5)"
+              strokeWidth={1.2}
+              strokeDasharray={len}
+              strokeDashoffset={len}
+              className="logo-edge"
+              style={{ animationDelay: `${delay}s` }}
+            />
+          );
+        })}
+
+        {[top, right, left, front, backRight, backLeft, bottom].map((p, i) => (
+          <circle
+            key={`v${i}`}
+            cx={p.x} cy={p.y} r={1.5}
+            fill="rgba(255,255,255,0.4)"
+            className="logo-vertex"
+            style={{ animationDelay: `${0.3 + i * 0.1}s` }}
+          />
+        ))}
+
+        <circle
+          cx={cx} cy={cy} r={3.5}
+          fill="white"
+          className="logo-dot"
         />
-      </div>
+      </svg>
     </div>
   );
 }
@@ -167,33 +208,33 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes logo-scale-in {
-          0% { opacity:0; transform: scale(0.3) rotate(-8deg); filter: invert(1) brightness(2) blur(12px) drop-shadow(0 0 40px rgba(129,140,248,0.8)); }
-          40% { opacity:1; filter: invert(1) brightness(2.5) blur(0px) drop-shadow(0 0 50px rgba(129,140,248,0.6)); }
-          70% { transform: scale(1.06) rotate(1deg); }
-          100% { opacity:1; transform: scale(1) rotate(0deg); filter: invert(1) brightness(2) drop-shadow(0 0 20px rgba(129,140,248,0.4)) drop-shadow(0 0 60px rgba(99,102,241,0.15)); }
+        @keyframes edge-draw {
+          0% { stroke-dashoffset: inherit; opacity: 0.2; }
+          30% { opacity: 1; }
+          100% { stroke-dashoffset: 0; opacity: 1; }
         }
-        @keyframes logo-breathe {
-          0%,100% { filter: invert(1) brightness(2) drop-shadow(0 0 15px rgba(129,140,248,0.3)) drop-shadow(0 0 50px rgba(99,102,241,0.1)); }
-          50% { filter: invert(1) brightness(2.3) drop-shadow(0 0 30px rgba(129,140,248,0.5)) drop-shadow(0 0 80px rgba(99,102,241,0.2)); }
+        @keyframes vertex-pop {
+          0% { r: 0; opacity: 0; }
+          60% { r: 2.5; opacity: 0.6; }
+          100% { r: 1.5; opacity: 0.4; }
         }
-        @keyframes logo-glow-in {
-          0% { opacity:0; transform: translate(-50%,-60%) scale(0.5); }
-          50% { opacity:1; transform: translate(-50%,-60%) scale(1.2); }
-          100% { opacity:0.7; transform: translate(-50%,-60%) scale(1); }
+        @keyframes dot-beam {
+          0% { r: 0; opacity: 0; }
+          40% { r: 6; opacity: 1; }
+          60% { r: 3.5; opacity: 1; }
+          75% { r: 5; opacity: 0.9; }
+          100% { r: 3.5; opacity: 1; }
         }
-        @keyframes logo-glow-pulse { 0%,100%{opacity:0.5;transform:translate(-50%,-60%) scale(1)} 50%{opacity:1;transform:translate(-50%,-60%) scale(1.08)} }
-        @keyframes text-reveal { 0%{opacity:0;letter-spacing:0.6em;filter:blur(4px)} 100%{opacity:1;letter-spacing:0.2em;filter:blur(0)} }
 
-        .logo-img {
-          animation: logo-scale-in 1.4s cubic-bezier(0.16,1,0.3,1) both, logo-breathe 4s ease-in-out 2s infinite;
+        .logo-edge {
+          animation: edge-draw 0.5s ease-out both;
         }
-        .logo-glow {
-          animation: logo-glow-in 1.2s ease-out 0.3s both, logo-glow-pulse 4s ease-in-out 2s infinite;
+        .logo-vertex {
+          animation: vertex-pop 0.3s ease-out both;
         }
-        .logo-text-fade {
+        .logo-dot {
           opacity: 0;
-          animation: text-reveal 0.8s ease-out 1.2s forwards;
+          animation: dot-beam 0.6s cubic-bezier(0.16,1,0.3,1) 1.2s both;
         }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
@@ -259,7 +300,7 @@ export default function LandingPage() {
                 </h1>
 
                 <p className="hero-anim hero-d2" style={{ fontSize: 15, color: c.w25, maxWidth: 400, lineHeight: 1.7, fontWeight: 300, marginBottom: 28 }}>
-                  AI analysis meets live prediction markets. Three analytical personas. Real orderbook data.
+                  Access Your Edge. Express Your Intuition. Win.
                 </p>
 
                 <div className="hero-anim hero-d3" style={{ display: "flex", alignItems: "center", gap: 12 }}>
