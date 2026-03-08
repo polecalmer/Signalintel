@@ -73,53 +73,118 @@ function useScrollReveal() {
 }
 
 function HeroDemo() {
-  const [activeTab, setActiveTab] = useState<"markets" | "scout">("markets");
+  const m = "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace";
+  const blue = "#60a5fa";
+
+  const script: Array<{ type: "cmd" | "out" | "card" | "trade" | "pause"; text?: string; delay: number }> = [
+    { type: "cmd", text: "Is Arsenal a good trade to win the league?", delay: 0 },
+    { type: "pause", delay: 2200 },
+    { type: "out", text: "Analyzing Arsenal's title probability...", delay: 2400 },
+    { type: "out", text: "Model: 97.6% | Market: 81% | Edge: +16.6pp", delay: 3200 },
+    { type: "out", text: "Monte Carlo (10k sims): Arsenal wins 94.2% of scenarios", delay: 4000 },
+    { type: "out", text: "Crowd conviction: 89% — transfer momentum accelerating", delay: 4800 },
+    { type: "card", text: "SIGNAL", delay: 5800 },
+    { type: "pause", delay: 7200 },
+    { type: "cmd", text: "Execute trade — Arsenal to win EPL, $500 YES", delay: 7400 },
+    { type: "pause", delay: 8800 },
+    { type: "trade", text: "FILLED", delay: 9000 },
+  ];
+
+  const totalDuration = 12000;
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const start = Date.now();
+    const tick = () => {
+      const e = Date.now() - start;
+      setElapsed(e % (totalDuration + 3000));
+      requestAnimationFrame(tick);
+    };
+    const raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const visible = script.filter(s => s.delay <= elapsed && s.type !== "pause");
 
   return (
-    <div style={{ width: "100%", background: "#08080e", borderRadius: 12, overflow: "hidden", position: "relative" }}>
-      <div style={{ display: "flex", alignItems: "center", background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "0 12px", gap: 0 }}>
+    <div data-testid="hero-demo" style={{ width: "100%", background: "#08080e", borderRadius: 12, overflow: "hidden", position: "relative" }}>
+      <div style={{ display: "flex", alignItems: "center", background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "0 12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 8px", marginRight: 12 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,0.08)" }} />
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,0.08)" }} />
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,0.08)" }} />
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#ff5f57" }} />
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#febc2e" }} />
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#28c840" }} />
         </div>
-        {(["markets", "scout"] as const).map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            style={{
-              padding: "10px 16px",
-              fontSize: 10,
-              fontWeight: 600,
-              letterSpacing: "0.06em",
-              fontFamily: "'JetBrains Mono', monospace",
-              color: activeTab === tab ? "rgba(255,255,255,0.8)" : "rgba(255,255,255,0.25)",
-              background: "transparent",
-              border: "none",
-              borderBottom: activeTab === tab ? "2px solid #6366f1" : "2px solid transparent",
-              cursor: "pointer",
-              transition: "all 0.2s",
-              textTransform: "uppercase",
-            }}
-            data-testid={`button-demo-${tab}`}
-          >
-            {tab === "markets" ? "Markets" : "Scout AI"}
-          </button>
-        ))}
+        <div style={{ flex: 1, textAlign: "center" }}>
+          <span style={{ fontFamily: m, fontSize: 10, color: "rgba(255,255,255,0.2)" }}>scout — intelligence</span>
+        </div>
+        <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#28c840" }} />
       </div>
 
-      <div style={{ height: 480, position: "relative" }}>
-        <iframe
-          src={activeTab === "markets" ? "/embed/markets" : "/embed/scout"}
-          style={{
-            width: "100%",
-            height: "100%",
-            border: "none",
-            background: "transparent",
-          }}
-          title={`Signal ${activeTab}`}
-          data-testid={`iframe-demo-${activeTab}`}
-        />
+      <div style={{ padding: "24px 28px", minHeight: 380, fontFamily: m }}>
+        {visible.map((step, i) => {
+          if (step.type === "cmd") {
+            return (
+              <div key={i} style={{ marginBottom: 16, display: "flex", alignItems: "flex-start", gap: 8 }}>
+                <span style={{ color: "rgba(52,211,153,0.5)", fontSize: 12, flexShrink: 0 }}>$</span>
+                <span style={{ color: "rgba(255,255,255,0.8)", fontSize: 12 }}>{step.text}</span>
+              </div>
+            );
+          }
+          if (step.type === "out") {
+            return (
+              <div key={i} style={{ marginBottom: 6, paddingLeft: 16, display: "flex", alignItems: "flex-start", gap: 8 }}>
+                <span style={{ color: "rgba(96,165,250,0.3)", fontSize: 9 }}>▸</span>
+                <span style={{ color: "rgba(255,255,255,0.45)", fontSize: 11 }}>{step.text}</span>
+              </div>
+            );
+          }
+          if (step.type === "card") {
+            return (
+              <div key={i} style={{ margin: "16px 0 16px 16px", padding: "12px 14px", background: "rgba(96,165,250,0.03)", border: "1px solid rgba(96,165,250,0.1)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                  <span style={{ color: "rgba(96,165,250,0.4)", fontSize: 9 }}>▸</span>
+                  <span style={{ color: blue, fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>BUY YES</span>
+                  <span style={{ color: "rgba(96,165,250,0.5)", fontSize: 9, fontWeight: 700, letterSpacing: "0.08em" }}>MISPRICED</span>
+                  <span style={{ marginLeft: "auto", color: "rgba(96,165,250,0.5)", fontSize: 9, fontWeight: 700 }}>HIGH</span>
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.85)", marginBottom: 8 }}>Arsenal to win EPL</div>
+                <div style={{ display: "flex", gap: 16, fontSize: 11 }}>
+                  <span><span style={{ color: "rgba(255,255,255,0.25)", fontSize: 9 }}>yes </span><span style={{ color: "rgba(255,255,255,0.8)", fontWeight: 700 }}>81%</span></span>
+                  <span><span style={{ color: "rgba(255,255,255,0.25)", fontSize: 9 }}>no </span><span style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700 }}>19%</span></span>
+                  <span><span style={{ color: "rgba(255,255,255,0.25)", fontSize: 9 }}>edge </span><span style={{ color: blue, fontWeight: 700 }}>+16.6pp</span></span>
+                </div>
+              </div>
+            );
+          }
+          if (step.type === "trade") {
+            return (
+              <div key={i} style={{ margin: "8px 0 0 16px", padding: "10px 14px", background: "rgba(52,211,153,0.04)", border: "1px solid rgba(52,211,153,0.12)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "#34d399", fontSize: 9 }}>●</span>
+                  <span style={{ color: "#34d399", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>ORDER FILLED</span>
+                  <span style={{ marginLeft: "auto", color: "rgba(255,255,255,0.3)", fontSize: 10 }}>$500.00 → 617 shares @ 81%</span>
+                </div>
+                <div style={{ marginTop: 6, display: "flex", gap: 16, fontSize: 10, color: "rgba(255,255,255,0.25)" }}>
+                  <span>Arsenal to win EPL</span>
+                  <span>Polymarket</span>
+                  <span>Polygon</span>
+                </div>
+              </div>
+            );
+          }
+          return null;
+        })}
+        {elapsed < totalDuration && (
+          <div style={{ marginTop: 8, paddingLeft: visible.some(v => v.type === "cmd" && visible.indexOf(v) === visible.length - 1) ? 0 : 16 }}>
+            <span style={{ fontSize: 11, color: "rgba(96,165,250,0.5)", animation: "blink 1s infinite" }}>█</span>
+          </div>
+        )}
+        {elapsed >= totalDuration && (
+          <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ color: "rgba(52,211,153,0.5)", fontSize: 12 }}>$</span>
+            <span style={{ fontSize: 11, color: "rgba(52,211,153,0.3)", animation: "blink 1s infinite" }}>█</span>
+          </div>
+        )}
       </div>
     </div>
   );
