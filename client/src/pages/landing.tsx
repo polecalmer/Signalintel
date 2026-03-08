@@ -40,7 +40,7 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
               strokeDasharray={len}
               strokeDashoffset={len}
               className="logo-edge"
-              style={{ animationDelay: `${delay}s` }}
+              style={{ "--len": len, animationDelay: `${delay}s` } as React.CSSProperties}
             />
           );
         })}
@@ -66,12 +66,13 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
 }
 
 const WORDS = [
-  { text: "FPL", color: "#818cf8" },
+  { text: "EPL", color: "#818cf8" },
   { text: "UCL", color: "#a78bfa" },
-  { text: "World Cup", color: "#fbbf24" },
+  { text: "FIFA World Cup", color: "#c084fc" },
   { text: "La Liga", color: "#f87171" },
   { text: "Serie A", color: "#34d399" },
-  { text: "NBA", color: "#fb923c" },
+  { text: "NBA", color: "#60a5fa" },
+  { text: "Any Sport", color: "#818cf8" },
 ];
 
 function useTypewriter(words: { text: string; color: string }[]) {
@@ -208,33 +209,42 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes edge-draw {
-          0% { stroke-dashoffset: inherit; opacity: 0.2; }
-          30% { opacity: 1; }
-          100% { stroke-dashoffset: 0; opacity: 1; }
+        @keyframes edge-draw-loop {
+          0% { stroke-dashoffset: var(--len); opacity: 0; }
+          8% { opacity: 0.6; }
+          25% { stroke-dashoffset: 0; opacity: 0.5; }
+          70% { stroke-dashoffset: 0; opacity: 0.5; }
+          85% { stroke-dashoffset: var(--len); opacity: 0.2; }
+          100% { stroke-dashoffset: var(--len); opacity: 0; }
         }
-        @keyframes vertex-pop {
-          0% { r: 0; opacity: 0; }
-          60% { r: 2.5; opacity: 0.6; }
-          100% { r: 1.5; opacity: 0.4; }
+        @keyframes vertex-loop {
+          0% { opacity: 0; transform: scale(0); }
+          20% { opacity: 0.5; transform: scale(1.3); }
+          30% { opacity: 0.4; transform: scale(1); }
+          70% { opacity: 0.4; transform: scale(1); }
+          85% { opacity: 0; transform: scale(0); }
+          100% { opacity: 0; transform: scale(0); }
         }
-        @keyframes dot-beam {
-          0% { r: 0; opacity: 0; }
-          40% { r: 6; opacity: 1; }
-          60% { r: 3.5; opacity: 1; }
-          75% { r: 5; opacity: 0.9; }
-          100% { r: 3.5; opacity: 1; }
+        @keyframes dot-beam-loop {
+          0%, 25% { opacity: 0; r: 0; }
+          35% { opacity: 1; r: 6; }
+          42% { r: 3; }
+          48% { r: 5; opacity: 1; }
+          55% { r: 3.5; opacity: 1; }
+          70% { r: 3.5; opacity: 1; }
+          82% { r: 0; opacity: 0; }
+          100% { r: 0; opacity: 0; }
         }
 
         .logo-edge {
-          animation: edge-draw 0.5s ease-out both;
+          animation: edge-draw-loop 4s ease-in-out infinite;
         }
         .logo-vertex {
-          animation: vertex-pop 0.3s ease-out both;
+          transform-origin: center;
+          animation: vertex-loop 4s ease-in-out infinite;
         }
         .logo-dot {
-          opacity: 0;
-          animation: dot-beam 0.6s cubic-bezier(0.16,1,0.3,1) 1.2s both;
+          animation: dot-beam-loop 4s ease-in-out infinite;
         }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
@@ -289,7 +299,7 @@ export default function LandingPage() {
 
               <div>
                 <h1 className="hero-anim hero-d1" style={{ fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1, marginBottom: 16, fontFamily: sans }}>
-                  <span style={{ display: "block", color: c.w95, fontSize: 42 }}>Find the edge.</span>
+                  <span style={{ display: "block", color: c.w95, fontSize: 42 }}>Find Your Edge.</span>
                   <span style={{ display: "block", fontSize: 42, marginTop: 2 }}>
                     <span style={{ color: c.w12 }}>Trade </span>
                     <span style={{ display: "inline-block", minWidth: 60 }}>
