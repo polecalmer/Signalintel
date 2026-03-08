@@ -144,7 +144,16 @@ export default function LandingPage() {
         .ticker-move { animation: tm 28s linear infinite; }
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
-        @keyframes glow-pulse { 0%,100%{opacity:0.4} 50%{opacity:0.8} }
+        @keyframes glow-pulse { 0%,100%{opacity:0.3} 50%{opacity:0.7} }
+        @keyframes logo-enter { 0%{opacity:0;transform:scale(0.5) rotate(-15deg)} 50%{opacity:1;transform:scale(1.08) rotate(3deg)} 100%{opacity:1;transform:scale(1) rotate(0deg)} }
+        @keyframes logo-breathe { 0%,100%{filter:invert(1) brightness(2) drop-shadow(0 0 20px rgba(129,140,248,0.4)) drop-shadow(0 0 60px rgba(99,102,241,0.15))} 50%{filter:invert(1) brightness(2.2) drop-shadow(0 0 35px rgba(129,140,248,0.6)) drop-shadow(0 0 80px rgba(99,102,241,0.25))} }
+        @keyframes ring-spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        @keyframes ring-spin-rev { 0%{transform:rotate(0deg)} 100%{transform:rotate(-360deg)} }
+        @keyframes ring-pulse { 0%,100%{opacity:0.15;transform:rotate(var(--r,0deg)) scale(1)} 50%{opacity:0.35;transform:rotate(var(--r,0deg)) scale(1.05)} }
+        .logo-hero { animation: logo-enter 1.2s cubic-bezier(0.16,1,0.3,1) both, logo-breathe 4s ease-in-out 1.5s infinite; }
+        .ring-1 { animation: ring-spin 20s linear infinite; }
+        .ring-2 { animation: ring-spin-rev 15s linear infinite; }
+        .ring-3 { animation: ring-spin 25s linear infinite; }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 0.15s; }
         .hero-d2 { animation-delay: 0.3s; }
@@ -175,8 +184,17 @@ export default function LandingPage() {
 
         <section style={{ paddingTop: 100, paddingBottom: 40, textAlign: "center", position: "relative" }}>
           <div style={{ maxWidth: 800, margin: "0 auto", padding: "0 24px" }}>
-            <div className="hero-anim" style={{ marginBottom: 40 }}>
-              <img src="/signal-logo.png" alt="Signal" style={{ height: 56, width: "auto", objectFit: "contain", margin: "0 auto", display: "block", filter: "invert(1) brightness(2) drop-shadow(0 0 12px rgba(255,255,255,0.08))" }} />
+            <div style={{ position: "relative", width: 180, height: 180, margin: "0 auto 48px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div className="ring-1" style={{ position: "absolute", inset: 0, borderRadius: "50%", border: "1px solid rgba(129,140,248,0.12)" }} />
+              <div className="ring-2" style={{ position: "absolute", inset: 16, borderRadius: "50%", border: "1px dashed rgba(129,140,248,0.08)" }} />
+              <div className="ring-3" style={{ position: "absolute", inset: -20, borderRadius: "50%", border: "1px solid rgba(129,140,248,0.06)" }} />
+
+              <div className="ring-1" style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "conic-gradient(from 0deg, transparent 70%, rgba(129,140,248,0.15) 85%, transparent 100%)" }} />
+              <div className="ring-2" style={{ position: "absolute", inset: 16, borderRadius: "50%", background: "conic-gradient(from 180deg, transparent 60%, rgba(99,102,241,0.1) 80%, transparent 100%)" }} />
+
+              <div style={{ position: "absolute", width: 120, height: 120, borderRadius: "50%", background: "radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)", animation: "glow-pulse 3s ease-in-out infinite" }} />
+
+              <img src="/signal-logo.png" alt="Signal" className="logo-hero" style={{ height: 72, width: "auto", objectFit: "contain", position: "relative", zIndex: 2 }} />
             </div>
 
             <h1 className="hero-anim hero-d1" style={{ fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.05, marginBottom: 24, fontFamily: sans }}>
