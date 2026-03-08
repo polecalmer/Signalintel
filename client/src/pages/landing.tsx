@@ -226,69 +226,69 @@ export default function LandingPage() {
 
         <Ticker />
 
-        <section style={{ paddingTop: 100, paddingBottom: 40, textAlign: "center", position: "relative" }}>
-          <div style={{ maxWidth: 800, margin: "0 auto", padding: "0 24px" }}>
-            <div style={{ marginBottom: 48 }}>
-              <AnimatedLogo size={180} />
+        <section style={{ paddingTop: 56, paddingBottom: 24, textAlign: "center", position: "relative" }}>
+          <div style={{ maxWidth: 680, margin: "0 auto", padding: "0 24px" }}>
+            <div style={{ marginBottom: 32 }}>
+              <AnimatedLogo size={120} />
             </div>
 
-            <h1 className="hero-anim hero-d1" style={{ fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.05, marginBottom: 24, fontFamily: sans }}>
-              <span style={{ display: "block", color: c.w95, fontSize: "clamp(3rem, 6vw, 5rem)" }}>Find the edge.</span>
-              <span style={{ display: "block", fontSize: "clamp(3rem, 6vw, 5rem)", marginTop: 4 }}>
+            <h1 className="hero-anim hero-d1" style={{ fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1, marginBottom: 16, fontFamily: sans }}>
+              <span style={{ display: "block", color: c.w95, fontSize: 42 }}>Find the edge.</span>
+              <span style={{ display: "block", fontSize: 42, marginTop: 2 }}>
                 <span style={{ color: c.w12 }}>Trade </span>
-                <span style={{ display: "inline-block", minWidth: 80 }}>
+                <span style={{ display: "inline-block", minWidth: 60 }}>
                   <span style={{ color: tw.color, fontWeight: 700 }}>{tw.text}</span>
                   <span style={{ color: tw.color, fontWeight: 200, animation: "blink 1s step-end infinite" }}>_</span>
                 </span>
               </span>
             </h1>
 
-            <p className="hero-anim hero-d2" style={{ fontSize: 18, color: c.w25, maxWidth: 480, margin: "0 auto 40px", lineHeight: 1.7, fontWeight: 300 }}>
-              AI quantitative analysis meets live prediction markets. Three analytical personas. Real orderbook data.
+            <p className="hero-anim hero-d2" style={{ fontSize: 15, color: c.w25, maxWidth: 400, margin: "0 auto 28px", lineHeight: 1.7, fontWeight: 300 }}>
+              AI analysis meets live prediction markets. Three analytical personas. Real orderbook data.
             </p>
 
-            <div className="hero-anim hero-d3" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16 }}>
-              <button onClick={() => login()} className="cta-hover" style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "14px 32px", fontSize: 15, fontWeight: 600, color: c.w100, cursor: "pointer", borderRadius: 12, background: `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})`, boxShadow: `0 0 60px rgba(99,102,241,0.12), 0 4px 20px rgba(99,102,241,0.2)`, border: "none", transition: "all 0.3s" }} data-testid="button-create-wallet">
+            <div className="hero-anim hero-d3" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12 }}>
+              <button onClick={() => login()} className="cta-hover" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", fontSize: 14, fontWeight: 600, color: c.w100, cursor: "pointer", borderRadius: 10, background: `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})`, boxShadow: `0 0 60px rgba(99,102,241,0.12), 0 4px 20px rgba(99,102,241,0.2)`, border: "none", transition: "all 0.3s" }} data-testid="button-create-wallet">
                 Launch Terminal
-                <ArrowRight size={16} />
+                <ArrowRight size={14} />
               </button>
-              <a href="#pricing" className="link-hover" style={{ fontSize: 15, color: c.w25, textDecoration: "none", padding: "14px 24px", fontWeight: 400, transition: "color 0.2s" }}>
+              <a href="#pricing" className="link-hover" style={{ fontSize: 14, color: c.w25, textDecoration: "none", padding: "12px 20px", fontWeight: 400, transition: "color 0.2s" }}>
                 View pricing
               </a>
             </div>
 
-            <p className="hero-anim hero-d4" style={{ fontSize: 12, color: c.w10, marginTop: 20 }}>
+            <p className="hero-anim hero-d4" style={{ fontSize: 11, color: c.w10, marginTop: 14 }}>
               Free to start · Wallet auto-created · No credit card
             </p>
           </div>
         </section>
 
-        <section className="hero-anim hero-d4" style={{ maxWidth: 1100, margin: "20px auto 0", padding: "0 20px" }}>
+        <section className="hero-anim hero-d4" style={{ maxWidth: 960, margin: "12px auto 0", padding: "0 20px" }}>
           <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", border: `1px solid ${c.w05}`, boxShadow: `0 40px 120px -30px rgba(99,102,241,0.1), 0 0 0 1px ${c.w03}` }}>
             <img src="/screenshot-terminal.png" alt="Signal Terminal" style={{ width: "100%", height: "auto", display: "block" }} data-testid="img-hero-screenshot" />
             <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 160, pointerEvents: "none", background: `linear-gradient(transparent, ${c.bg})` }} />
           </div>
         </section>
 
-        <section ref={rev1.ref} style={{ ...rev1.style, padding: "100px 24px 80px", maxWidth: 900, margin: "0 auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, background: c.w03, borderRadius: 16, overflow: "hidden", border: `1px solid ${c.w05}` }}>
+        <section ref={rev1.ref} style={{ ...rev1.style, padding: "60px 24px 40px", maxWidth: 800, margin: "0 auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, background: c.w03, borderRadius: 14, overflow: "hidden", border: `1px solid ${c.w05}` }}>
             {[
               { ref: stat1.ref, value: stat1.display, label: "Active markets", sub: "Across 6 leagues" },
               { ref: stat2.ref, value: stat2.display, label: "Trading volume", sub: "Last 30 days" },
               { ref: stat3.ref, value: stat3.display, label: "Competitions", sub: "EPL · UCL · La Liga · Serie A · NBA · NFL" },
             ].map((s, i) => (
-              <div key={i} ref={s.ref} style={{ padding: "40px 32px", background: c.surface, textAlign: "center" }}>
-                <div style={{ fontSize: 44, fontWeight: 800, color: c.w95, fontFamily: mono, fontVariantNumeric: "tabular-nums", lineHeight: 1, marginBottom: 10, letterSpacing: "-0.03em" }}>
+              <div key={i} ref={s.ref} style={{ padding: "28px 24px", background: c.surface, textAlign: "center" }}>
+                <div style={{ fontSize: 32, fontWeight: 800, color: c.w95, fontFamily: mono, fontVariantNumeric: "tabular-nums", lineHeight: 1, marginBottom: 8, letterSpacing: "-0.03em" }}>
                   {s.value}
                 </div>
-                <div style={{ fontSize: 14, color: c.w40, fontWeight: 500, marginBottom: 4 }}>{s.label}</div>
-                <div style={{ fontSize: 11, color: c.w12 }}>{s.sub}</div>
+                <div style={{ fontSize: 12, color: c.w40, fontWeight: 500, marginBottom: 3 }}>{s.label}</div>
+                <div style={{ fontSize: 10, color: c.w12 }}>{s.sub}</div>
               </div>
             ))}
           </div>
         </section>
 
-        <section ref={rev2.ref} style={{ ...rev2.style, padding: "40px 24px 120px", maxWidth: 900, margin: "0 auto" }}>
+        <section ref={rev2.ref} style={{ ...rev2.style, padding: "32px 24px 60px", maxWidth: 800, margin: "0 auto" }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             {[
               { src: "/screenshot-scout.png", label: "AI Intelligence" },
@@ -306,41 +306,41 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="pricing" ref={rev3.ref} style={{ ...rev3.style, borderTop: `1px solid ${c.w03}`, padding: "100px 24px" }}>
-          <div style={{ maxWidth: 900, margin: "0 auto" }}>
-            <div style={{ textAlign: "center", marginBottom: 64 }}>
-              <h2 style={{ fontSize: 40, fontWeight: 700, color: c.w90, marginBottom: 12, letterSpacing: "-0.03em", fontFamily: sans }}>Pricing</h2>
-              <p style={{ fontSize: 16, color: c.w20, fontWeight: 300 }}>Start free. Upgrade when you need more signal.</p>
+        <section id="pricing" ref={rev3.ref} style={{ ...rev3.style, borderTop: `1px solid ${c.w03}`, padding: "60px 24px" }}>
+          <div style={{ maxWidth: 800, margin: "0 auto" }}>
+            <div style={{ textAlign: "center", marginBottom: 40 }}>
+              <h2 style={{ fontSize: 28, fontWeight: 700, color: c.w90, marginBottom: 8, letterSpacing: "-0.03em", fontFamily: sans }}>Pricing</h2>
+              <p style={{ fontSize: 14, color: c.w20, fontWeight: 300 }}>Start free. Upgrade when you need more signal.</p>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, background: c.w03, borderRadius: 16, overflow: "hidden", border: `1px solid ${c.w05}` }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, background: c.w03, borderRadius: 14, overflow: "hidden", border: `1px solid ${c.w05}` }}>
               {([
                 { name: "Free", price: "0", period: "forever", accent: c.slate, hl: false, features: ["Market overview", "Basic AI queries", "Signal voting", "5 queries / day"], cta: "Start Free" },
                 { name: "Pro", price: "29", period: "/mo", accent: c.indigoLight, hl: true, features: ["Unlimited AI queries", "All AI personas", "Orderbook analysis", "Mispricing alerts", "Live context panel"], cta: "Start Trading" },
                 { name: "Terminal", price: "99", period: "/mo", accent: c.amber, hl: false, features: ["Everything in Pro", "API access", "Priority execution", "Dedicated support", "Early access"], cta: "Contact Us" },
               ] as const).map((t) => (
-                <div key={t.name} style={{ position: "relative", padding: "40px 28px", display: "flex", flexDirection: "column", background: t.hl ? "linear-gradient(180deg, rgba(99,102,241,0.06), rgba(10,10,18,1))" : c.surface }} data-testid={`card-pricing-${t.name.toLowerCase()}`}>
+                <div key={t.name} style={{ position: "relative", padding: "28px 22px", display: "flex", flexDirection: "column", background: t.hl ? "linear-gradient(180deg, rgba(99,102,241,0.06), rgba(10,10,18,1))" : c.surface }} data-testid={`card-pricing-${t.name.toLowerCase()}`}>
                   {t.hl && <div style={{ position: "absolute", top: 0, left: "15%", right: "15%", height: 2, background: `linear-gradient(90deg, transparent, ${c.indigoLight}, transparent)`, borderRadius: 2 }} />}
-                  <div style={{ marginBottom: 28 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", color: t.accent, opacity: 0.6, fontFamily: mono }}>{t.name}</span>
-                      {t.hl && <span style={{ fontSize: 9, fontWeight: 700, color: c.indigoText, background: "rgba(99,102,241,0.1)", padding: "3px 8px", borderRadius: 9999, letterSpacing: "0.04em" }}>POPULAR</span>}
+                  <div style={{ marginBottom: 20 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", color: t.accent, opacity: 0.6, fontFamily: mono }}>{t.name}</span>
+                      {t.hl && <span style={{ fontSize: 8, fontWeight: 700, color: c.indigoText, background: "rgba(99,102,241,0.1)", padding: "2px 7px", borderRadius: 9999, letterSpacing: "0.04em" }}>POPULAR</span>}
                     </div>
                     <div style={{ display: "flex", alignItems: "baseline" }}>
-                      <span style={{ fontSize: 12, color: c.w15, marginRight: 2, fontFamily: mono }}>$</span>
-                      <span style={{ fontSize: 48, fontWeight: 800, color: c.w95, fontVariantNumeric: "tabular-nums", lineHeight: 1, fontFamily: mono }}>{t.price}</span>
-                      <span style={{ fontSize: 14, color: c.w15, marginLeft: 6 }}>{t.period}</span>
+                      <span style={{ fontSize: 11, color: c.w15, marginRight: 2, fontFamily: mono }}>$</span>
+                      <span style={{ fontSize: 36, fontWeight: 800, color: c.w95, fontVariantNumeric: "tabular-nums", lineHeight: 1, fontFamily: mono }}>{t.price}</span>
+                      <span style={{ fontSize: 12, color: c.w15, marginLeft: 4 }}>{t.period}</span>
                     </div>
                   </div>
-                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12, marginBottom: 32 }}>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
                     {t.features.map((f) => (
-                      <div key={f} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <Check size={14} style={{ flexShrink: 0, color: t.accent, opacity: 0.3 }} />
-                        <span style={{ fontSize: 13, color: c.w25 }}>{f}</span>
+                      <div key={f} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <Check size={12} style={{ flexShrink: 0, color: t.accent, opacity: 0.3 }} />
+                        <span style={{ fontSize: 12, color: c.w25 }}>{f}</span>
                       </div>
                     ))}
                   </div>
-                  <button onClick={login} className="cta-hover" style={{ width: "100%", padding: "14px 0", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.3s", background: t.hl ? `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})` : c.w03, color: t.hl ? c.w100 : c.w25, border: t.hl ? "none" : `1px solid ${c.w05}`, boxShadow: t.hl ? "0 4px 20px rgba(99,102,241,0.2)" : "none" }} data-testid={`button-pricing-${t.name.toLowerCase()}`}>
+                  <button onClick={login} className="cta-hover" style={{ width: "100%", padding: "11px 0", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.3s", background: t.hl ? `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})` : c.w03, color: t.hl ? c.w100 : c.w25, border: t.hl ? "none" : `1px solid ${c.w05}`, boxShadow: t.hl ? "0 4px 20px rgba(99,102,241,0.2)" : "none" }} data-testid={`button-pricing-${t.name.toLowerCase()}`}>
                     {t.cta}
                   </button>
                 </div>
@@ -349,13 +349,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section style={{ borderTop: `1px solid ${c.w03}`, padding: "80px 24px" }}>
-          <div style={{ maxWidth: 520, margin: "0 auto", textAlign: "center" }}>
-            <h2 style={{ fontSize: 32, fontWeight: 700, color: c.w80, marginBottom: 16, letterSpacing: "-0.03em", fontFamily: sans }}>Ready to find your edge?</h2>
-            <p style={{ fontSize: 15, color: c.w15, marginBottom: 32, lineHeight: 1.6 }}>Join hundreds of traders using Signal to surface mispriced markets.</p>
-            <button onClick={() => login()} className="cta-hover" style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "14px 32px", borderRadius: 12, fontSize: 15, fontWeight: 600, color: c.w100, cursor: "pointer", transition: "all 0.3s", background: `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})`, boxShadow: `0 0 60px rgba(99,102,241,0.12), 0 4px 20px rgba(99,102,241,0.2)`, border: "none" }} data-testid="button-cta-bottom">
+        <section style={{ borderTop: `1px solid ${c.w03}`, padding: "48px 24px" }}>
+          <div style={{ maxWidth: 460, margin: "0 auto", textAlign: "center" }}>
+            <h2 style={{ fontSize: 24, fontWeight: 700, color: c.w80, marginBottom: 12, letterSpacing: "-0.03em", fontFamily: sans }}>Ready to find your edge?</h2>
+            <p style={{ fontSize: 13, color: c.w15, marginBottom: 24, lineHeight: 1.6 }}>Join hundreds of traders using Signal to surface mispriced markets.</p>
+            <button onClick={() => login()} className="cta-hover" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", borderRadius: 10, fontSize: 14, fontWeight: 600, color: c.w100, cursor: "pointer", transition: "all 0.3s", background: `linear-gradient(135deg, ${c.indigo}, ${c.indigoLight})`, boxShadow: `0 0 60px rgba(99,102,241,0.12), 0 4px 20px rgba(99,102,241,0.2)`, border: "none" }} data-testid="button-cta-bottom">
               Launch Terminal
-              <ChevronRight size={16} />
+              <ChevronRight size={14} />
             </button>
           </div>
         </section>
