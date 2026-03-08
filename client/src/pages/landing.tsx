@@ -217,12 +217,12 @@ export default function LandingPage() {
 
       <div className="relative z-10">
         <header className="flex items-center justify-between px-6 sm:px-10 py-5 max-w-7xl mx-auto">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <img
               src="/signal-logo.png"
               alt="Signal"
-              className="h-[80px] w-auto object-contain -my-4 -mx-2"
-              style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 4px rgba(255,255,255,0.15))" }}
+              className="h-8 w-auto object-contain"
+              style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 2px rgba(255,255,255,0.1))" }}
             />
           </div>
           <div className="flex items-center gap-4">
