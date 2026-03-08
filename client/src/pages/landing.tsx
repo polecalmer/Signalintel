@@ -206,6 +206,23 @@ export default function LandingPage() {
         .hero-d4 { animation-delay: 2.2s; }
         .cta-hover:hover { transform: translateY(-2px); box-shadow: 0 0 80px rgba(99,102,241,0.25), 0 8px 32px rgba(99,102,241,0.3) !important; }
         .link-hover:hover { color: rgba(255,255,255,0.7) !important; }
+
+        .feature-card {
+          transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), border-color 0.4s ease, box-shadow 0.5s ease;
+        }
+        .feature-card:hover {
+          transform: scale(1.04) translateY(-6px);
+          border-color: rgba(99,102,241,0.25) !important;
+          box-shadow: 0 24px 80px -20px rgba(99,102,241,0.15), 0 0 0 1px rgba(99,102,241,0.08);
+          z-index: 10;
+        }
+        .feature-card:hover .feature-card-img {
+          transform: scale(1.03);
+          filter: brightness(0.6);
+        }
+        .feature-card:hover .feature-card-overlay {
+          opacity: 1 !important;
+        }
       `}</style>
 
       <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }}>
@@ -291,16 +308,23 @@ export default function LandingPage() {
         <section ref={rev2.ref} style={{ ...rev2.style, padding: "32px 24px 60px", maxWidth: 800, margin: "0 auto" }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             {[
-              { src: "/screenshot-scout.png", label: "AI Intelligence" },
-              { src: "/screenshot-quant.png", label: "Quantitative Analysis" },
-              { src: "/screenshot-markets.png", label: "Live Markets" },
-              { src: "/screenshot-analytics.png", label: "League Analytics" },
+              { src: "/screenshot-scout.png", label: "AI Intelligence", tag: "SCOUT", desc: "Three AI personas — Scout, Coach, Moneyball — analyze players, fixtures, and transfers with tool-use architecture and hallucination firewall." },
+              { src: "/screenshot-quant.png", label: "Quantitative Analysis", tag: "QUANT", desc: "Monte Carlo projections, Kelly criterion sizing, orderbook depth analysis, and market microstructure — real edge detection for prediction markets." },
+              { src: "/screenshot-markets.png", label: "Live Markets", tag: "MARKETS", desc: "Real-time Polymarket odds across EPL, UCL, La Liga, Serie A, NBA, and NFL — with signal voting and crowd sentiment overlays." },
+              { src: "/screenshot-analytics.png", label: "League Analytics", tag: "LEAGUE", desc: "Mini-league rankings with estimated live scoring, manager comparison charts, chip tracking, and GW-by-GW performance breakdowns." },
             ].map((s) => (
-              <div key={s.src} onClick={() => login()} style={{ borderRadius: 12, overflow: "hidden", cursor: "pointer", border: `1px solid ${c.w05}`, transition: "all 0.4s cubic-bezier(0.16,1,0.3,1)", background: c.surface }} data-testid={`card-shot-${s.label.toLowerCase().replace(/\s/g, "-")}`}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.borderColor = c.w10; e.currentTarget.style.boxShadow = "0 20px 60px -15px rgba(0,0,0,0.5)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = c.w05; e.currentTarget.style.boxShadow = "none"; }}
-              >
-                <img src={s.src} alt={s.label} style={{ width: "100%", height: "auto", display: "block" }} />
+              <div key={s.src} onClick={() => login()} className="feature-card" style={{ position: "relative", borderRadius: 12, overflow: "hidden", cursor: "pointer", border: `1px solid ${c.w05}`, background: c.surface }} data-testid={`card-shot-${s.label.toLowerCase().replace(/\s/g, "-")}`}>
+                <img src={s.src} alt={s.label} style={{ width: "100%", height: "auto", display: "block", transition: "transform 0.5s cubic-bezier(0.16,1,0.3,1), filter 0.5s ease" }} className="feature-card-img" />
+                <div className="feature-card-overlay" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: 20, opacity: 0, transition: "opacity 0.4s ease" }}>
+                  <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(6,6,10,0.92) 0%, rgba(6,6,10,0.6) 40%, rgba(6,6,10,0.1) 100%)", pointerEvents: "none" }} />
+                  <div style={{ position: "relative", zIndex: 2 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", color: c.indigoLight, fontFamily: mono, background: "rgba(99,102,241,0.12)", padding: "3px 8px", borderRadius: 4 }}>{s.tag}</span>
+                      <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg, ${c.w08}, transparent)` }} />
+                    </div>
+                    <p style={{ fontSize: 12, color: c.w50, lineHeight: 1.6, fontWeight: 400, margin: 0 }}>{s.desc}</p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
