@@ -864,7 +864,7 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
   ];
 
   return (
-    <div data-testid="context-panel" className="flex flex-col h-full relative">
+    <div data-testid="context-panel" className="flex flex-col h-full min-h-0 relative">
       <style>{`
         @keyframes scanline { 0%,100%{transform:translateX(-100%)} 50%{transform:translateX(100%)} }
         @keyframes hudPulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
@@ -909,7 +909,7 @@ function AIContextPanel({ mode, messages, isStreaming }: { mode: string; message
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto min-h-0">
         {activeTab === "intel" && (
           <div className="p-3 space-y-3 animate-in fade-in duration-300">
             {agentData?.summary && (
@@ -1577,7 +1577,7 @@ export default function Scout() {
           </div>
 
           {rightPanelOpen && localMessages.length > 0 && (
-            <div className="hidden lg:flex flex-col w-1/2 border-l border-white/[0.04] shrink-0 overflow-hidden" data-testid="context-panels">
+            <div className="hidden lg:flex flex-col w-1/2 border-l border-white/[0.04] shrink-0 overflow-hidden min-h-0" data-testid="context-panels">
               <AIContextPanel mode={mode} messages={localMessages} isStreaming={isStreaming} />
             </div>
           )}
