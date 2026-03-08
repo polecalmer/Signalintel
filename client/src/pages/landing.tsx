@@ -4,18 +4,19 @@ import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
   return (
-    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <img
-        src="/signal-logo.png"
-        alt="Signal"
-        className="logo-cycle"
-        style={{
-          height: size * 0.85,
-          width: "auto",
-          objectFit: "contain",
-          filter: "invert(1) brightness(2)",
-        }}
-      />
+    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
+      <div className="logo-draw" style={{ height: size * 0.85, width: size * 0.85, position: "relative" }}>
+        <img
+          src="/signal-logo.png"
+          alt="Signal"
+          style={{
+            height: "100%",
+            width: "100%",
+            objectFit: "contain",
+            filter: "invert(1) brightness(2)",
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -164,22 +165,21 @@ export default function LandingPage() {
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
         @keyframes hero-in { 0%{opacity:0;transform:translateY(50px) scale(0.97)} 100%{opacity:1;transform:translateY(0) scale(1)} }
 
-        @keyframes logo-cycle {
-          0% { opacity: 0; filter: invert(1) brightness(2) blur(6px); }
-          10% { opacity: 1; filter: invert(1) brightness(2) blur(0px); }
-          15% { opacity: 1; filter: invert(1) brightness(2); }
-          40% { opacity: 1; filter: invert(1) brightness(2); }
-          43% { opacity: 1; filter: invert(1) brightness(4); }
-          46% { opacity: 1; filter: invert(1) brightness(1.5); }
-          49% { opacity: 1; filter: invert(1) brightness(3.5); }
-          52% { opacity: 1; filter: invert(1) brightness(2); }
-          60% { opacity: 1; filter: invert(1) brightness(2); }
-          75% { opacity: 0; filter: invert(1) brightness(2) blur(8px); }
-          100% { opacity: 0; filter: invert(1) brightness(2) blur(6px); }
+        @keyframes logo-draw {
+          0% { clip-path: inset(50% 50% 50% 50%); opacity: 1; }
+          25% { clip-path: inset(0% 0% 0% 0%); opacity: 1; }
+          55% { clip-path: inset(0% 0% 0% 0%); opacity: 1; }
+          58% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(2.5); }
+          61% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(1); }
+          64% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(2); }
+          67% { clip-path: inset(0% 0% 0% 0%); opacity: 1; filter: brightness(1); }
+          72% { clip-path: inset(0% 0% 0% 0%); opacity: 0.6; filter: blur(4px); }
+          80% { clip-path: inset(0% 0% 0% 0%); opacity: 0; filter: blur(10px); }
+          100% { clip-path: inset(50% 50% 50% 50%); opacity: 0; }
         }
 
-        .logo-cycle {
-          animation: logo-cycle 5s ease-in-out infinite;
+        .logo-draw {
+          animation: logo-draw 6s cubic-bezier(0.22,1,0.36,1) infinite;
         }
         .hero-anim { animation: hero-in 1s cubic-bezier(0.16,1,0.3,1) both; }
         .hero-d1 { animation-delay: 1.6s; }
