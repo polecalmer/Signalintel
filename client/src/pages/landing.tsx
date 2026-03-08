@@ -83,13 +83,6 @@ export default function LandingPage() {
   const { login } = usePrivy();
   const { text: typedWord, color: typedColor } = useTypewriter(WORDS);
 
-  const shots = [
-    { src: "/screenshot-scout.png", label: "AI Intelligence" },
-    { src: "/screenshot-quant.png", label: "Quantitative Analysis" },
-    { src: "/screenshot-markets.png", label: "Live Markets" },
-    { src: "/screenshot-analytics.png", label: "League Analytics" },
-  ];
-
   return (
     <div className="min-h-screen text-white overflow-y-auto" style={{ fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", background: "#06060b" }}>
       <style>{`
@@ -117,7 +110,6 @@ export default function LandingPage() {
           <div className="flex items-center gap-5">
             <img src="/signal-logo.png" alt="Signal" className="h-14 w-auto object-contain" style={{ filter: "invert(1) brightness(2) drop-shadow(0 0 4px rgba(255,255,255,0.1))" }} />
             <nav className="hidden sm:flex items-center gap-1" style={{ borderLeft: "1px solid rgba(255,255,255,0.05)", paddingLeft: "16px" }}>
-              <a href="#product" className="text-[11px] text-white/25 hover:text-white/60 px-3 py-1.5 transition-colors" data-testid="link-nav-product">Product</a>
               <a href="#pricing" className="text-[11px] text-white/25 hover:text-white/60 px-3 py-1.5 transition-colors" data-testid="link-nav-pricing">Pricing</a>
             </nav>
           </div>
@@ -175,27 +167,6 @@ export default function LandingPage() {
           <div className="relative rounded-2xl overflow-hidden" style={{ boxShadow: "0 40px 120px -25px rgba(99,102,241,0.15), 0 0 0 1px rgba(255,255,255,0.06)", background: "#0c0c14" }}>
             <img src="/screenshot-terminal.png" alt="Signal Terminal" className="w-full h-auto" data-testid="img-hero-screenshot" />
             <div className="absolute bottom-0 left-0 right-0 h-40 pointer-events-none" style={{ background: "linear-gradient(transparent, #06060b)" }} />
-          </div>
-        </section>
-
-        <section className="border-t border-white/[0.03] py-24 sm:py-32" id="product">
-          <div className="max-w-6xl mx-auto px-6 sm:px-10">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white/90 mb-3 tracking-tight">See it in action</h2>
-              <p className="text-[15px] text-white/18 max-w-sm mx-auto font-light">Every screen built for speed and signal.</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {shots.map((s) => (
-                <div key={s.src} className="shot-hover rounded-xl overflow-hidden cursor-pointer" onClick={() => login()} style={{ boxShadow: "0 15px 50px -15px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)", background: "#0c0c14" }} data-testid={`card-shot-${s.label.toLowerCase().replace(/\s/g, "-")}`}>
-                  <img src={s.src} alt={s.label} className="w-full h-auto" />
-                  <div className="px-5 py-4 flex items-center justify-between" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
-                    <span className="text-[12px] font-medium text-white/35">{s.label}</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-white/15" />
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
