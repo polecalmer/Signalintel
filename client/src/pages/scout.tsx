@@ -358,21 +358,21 @@ function MessageBubble({
   const hasVisibleContent = cleanContent.replace(/\s/g, "").length > 0;
 
   return (
-    <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-4", msg.role === "user" ? "flex-row-reverse" : "")}>
+    <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-5", msg.role === "user" ? "flex-row-reverse" : "")}>
       <div className={cn(
-        "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.04]",
-        msg.role === "assistant" ? "bg-white/[0.04] text-foreground" : "bg-foreground text-background"
+        "w-7 h-7 flex items-center justify-center shrink-0 border",
+        msg.role === "assistant" ? "bg-white/[0.03] text-white/60 border-white/[0.06]" : "bg-white/90 text-black border-white/20"
       )}>
-        {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <span className="text-[9px] font-bold">YOU</span>}
+        {msg.role === "assistant" ? <Bot className="w-3.5 h-3.5" /> : <span className="text-[9px] font-mono font-bold">YOU</span>}
       </div>
 
       <div className={cn("flex-1 max-w-full md:max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
         {msg.role === "user" ? (
-          <div className="bg-white/[0.04] border border-white/[0.04] text-xs p-3 inline-block text-left text-foreground rounded-2xl backdrop-blur-sm">
+          <div className="bg-white/[0.03] border border-white/[0.06] text-[12px] font-mono p-3 inline-block text-left text-white/80">
             {msg.images && msg.images.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2">
                 {msg.images.map((src, i) => (
-                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-white/[0.04] rounded-lg object-contain" />
+                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] border border-white/[0.06] object-contain" />
                 ))}
               </div>
             )}
@@ -388,13 +388,13 @@ function MessageBubble({
               ) : null
             )}
             {isStreaming && thinkingStatus && (
-              <div className="flex items-center gap-2 py-2">
-                <Loader2 className="w-3 h-3 animate-spin text-foreground/30" />
-                <span className="text-[10px] font-mono text-foreground/30">{thinkingStatus}</span>
+              <div className="flex items-center gap-2 py-2 border-l-2 border-white/[0.06] pl-3">
+                <Loader2 className="w-3 h-3 animate-spin text-white/25" />
+                <span className="text-[10px] font-mono text-white/25 tracking-wide">{thinkingStatus}</span>
               </div>
             )}
             {isStreaming && !thinkingStatus && (
-              <span className="inline-block w-2 h-4 bg-foreground animate-pulse ml-0.5" />
+              <span className="inline-block w-1.5 h-4 bg-white/60 animate-pulse ml-0.5" />
             )}
             {!isStreaming && msg.role === "assistant" && (
               <FplScoutActionCards content={cleanContent} />
@@ -1299,97 +1299,77 @@ export default function Scout() {
     <TerminalLayout>
       <div className="flex h-full overflow-hidden bg-background">
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="h-10 border-b border-white/[0.04] flex items-center px-3 sm:px-4 justify-between">
-            <div className="flex items-center gap-2">
+          <div className="h-11 border-b border-white/[0.06] flex items-center px-4 justify-between bg-white/[0.01]">
+            <div className="flex items-center gap-3">
               <button
                 data-testid="btn-back-to-agents"
                 onClick={() => setSelectedAgent(null)}
-                className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/60"
+                className="w-7 h-7 flex items-center justify-center hover:bg-white/[0.06] transition-colors text-white/40 hover:text-white/70"
                 title="Back to agents"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-4 h-4" />
               </button>
-              <div className="w-px h-4 bg-white/[0.06] hidden sm:block" />
-              {mode === "scout" ? (
-                <Radar className="w-4 h-4 text-foreground" />
-              ) : mode === "coach" ? (
-                <Megaphone className="w-4 h-4 text-emerald-400" />
-              ) : (
-                <FlaskConical className="w-4 h-4 text-amber-400" />
-              )}
-              <span className="font-bold text-sm text-foreground hidden lg:inline">
-                {mode === "scout" ? "Intelligence" : mode === "coach" ? "Coach" : "Moneyball"}
-              </span>
+              <div className="w-px h-5 bg-white/[0.08]" />
               <div
                 data-testid="toggle-mode"
-                className="flex items-center h-6 rounded-full p-0.5 cursor-pointer transition-all duration-300 border"
-                style={{
-                  background: mode === "moneyball"
-                    ? "linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))"
-                    : mode === "coach"
-                    ? "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(5,150,105,0.15))"
-                    : "rgba(255,255,255,0.04)",
-                  borderColor: mode === "moneyball" ? "rgba(245,158,11,0.3)" : mode === "coach" ? "rgba(16,185,129,0.3)" : "rgba(255,255,255,0.06)",
-                }}
+                className="flex items-center gap-px bg-white/[0.03] border border-white/[0.06] p-0.5"
               >
-                <div
+                <button
                   className={cn(
-                    "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200 cursor-pointer",
-                    mode === "scout" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground/60"
+                    "px-3 py-1 text-[10px] font-mono font-semibold tracking-wider transition-all duration-150",
+                    mode === "scout" ? "bg-white/[0.10] text-white border border-white/[0.12]" : "text-white/30 hover:text-white/50 border border-transparent"
                   )}
                   onClick={() => {
                     if (mode !== "scout") { setMode("scout"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
                   }}
                 >
                   SCOUT
-                </div>
-                <div
+                </button>
+                <button
                   className={cn(
-                    "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200 cursor-pointer",
-                    mode === "coach" ? "bg-emerald-500 text-black" : "text-muted-foreground hover:text-foreground/60"
+                    "px-3 py-1 text-[10px] font-mono font-semibold tracking-wider transition-all duration-150",
+                    mode === "coach" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "text-white/30 hover:text-white/50 border border-transparent"
                   )}
                   onClick={() => {
                     if (mode !== "coach") { setMode("coach"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
                   }}
                 >
                   COACH
-                </div>
-                <div
+                </button>
+                <button
                   className={cn(
-                    "px-2 py-0.5 text-[9px] font-bold rounded-full transition-all duration-200 cursor-pointer",
-                    mode === "moneyball" ? "bg-amber-500 text-black" : "text-muted-foreground hover:text-foreground/60"
+                    "px-3 py-1 text-[10px] font-mono font-semibold tracking-wider transition-all duration-150",
+                    mode === "moneyball" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" : "text-white/30 hover:text-white/50 border border-transparent"
                   )}
                   onClick={() => {
                     if (mode !== "moneyball") { setMode("moneyball"); setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }
                   }}
                 >
                   QUANT
-                </div>
+                </button>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <button
                 data-testid="btn-toggle-context-panels"
                 onClick={() => setRightPanelOpen(!rightPanelOpen)}
-                className="hidden lg:flex w-6 h-6 items-center justify-center rounded-lg hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/60"
+                className="hidden lg:flex w-7 h-7 items-center justify-center hover:bg-white/[0.06] transition-colors text-white/30 hover:text-white/60"
                 title={rightPanelOpen ? "Hide context panels" : "Show context panels"}
               >
-                {rightPanelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
+                {rightPanelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
               </button>
               {localMessages.length > 0 && (
-                <Button
+                <button
                   data-testid="button-new-chat"
-                  size="sm"
-                  variant="ghost"
-                  className="h-6 px-2 text-[9px] text-muted-foreground hover:text-foreground rounded-lg"
+                  className="h-7 px-3 text-[10px] font-mono font-semibold tracking-wider text-white/30 hover:text-white/60 hover:bg-white/[0.04] border border-white/[0.06] transition-all"
                   onClick={() => { setLocalMessages([]); setStreamingContent(""); setPromptsKey(k => k + 1); }}
                 >
-                  <Plus className="w-3 h-3 mr-1" /> NEW
-                </Button>
+                  + NEW
+                </button>
               )}
-              <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                LIVE DATA
+              <div className="flex items-center gap-1.5 text-[10px] font-mono text-white/30 tracking-wider">
+                <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
+                LIVE
               </div>
             </div>
           </div>
@@ -1398,105 +1378,50 @@ export default function Scout() {
 
           <div className="flex-1 flex flex-col min-w-0">
           <div
-            className="flex-1 overflow-y-auto p-3 sm:p-4"
-            style={{ background: mode === "moneyball"
-              ? "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(245,158,11,0.10) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(217,119,6,0.06) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(234,179,8,0.05) 0%, transparent 60%)"
-              : mode === "coach"
-              ? "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(16,185,129,0.10) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(5,150,105,0.06) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(52,211,153,0.05) 0%, transparent 60%)"
-              : "radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99,102,241,0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(59,130,246,0.08) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 80% 50%, rgba(6,182,212,0.06) 0%, transparent 60%)"
-            }}
+            className="flex-1 overflow-y-auto p-4 sm:p-6"
           >
             {localMessages.length === 0 && !isStreaming && (
               <div className="flex flex-col items-center justify-center h-full px-4">
-                <div className="max-w-3xl w-full">
-                  <div className="text-center mb-8 sm:mb-14">
-                    <h1 className="font-bold text-white text-2xl sm:text-4xl md:text-[3.5rem]" style={{ fontFamily: "system-ui, -apple-system, sans-serif", letterSpacing: "-0.03em", lineHeight: "1.1" }}>
+                <div className="max-w-2xl w-full">
+                  <div className="text-center mb-10 sm:mb-16">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 border border-white/[0.06] bg-white/[0.02] mb-6">
+                      <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
+                      <span className="text-[10px] font-mono text-white/40 tracking-widest uppercase">
+                        {mode === "scout" ? "Intelligence Terminal" : mode === "coach" ? "Tactical Analysis" : "Quantitative Engine"}
+                      </span>
+                    </div>
+                    <h1 className="font-mono font-bold text-white/90 text-xl sm:text-2xl md:text-3xl tracking-tight leading-tight">
                       {mode === "moneyball" ? (
-                        <>Where's the<br />edge?</>
+                        <>Where's the edge?</>
                       ) : mode === "coach" ? (
-                        <>Read the<br />game</>
+                        <>Read the game</>
                       ) : (
-                        <>What do you want<br />to know?</>
+                        <>What do you want to know?</>
                       )}
                     </h1>
-                    {mode === "moneyball" ? (
-                      <p className="text-amber-400/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
-                        Quantitative analysis mode — EV calculations, Kelly sizing, Monte Carlo projections
-                      </p>
-                    ) : mode === "coach" ? (
-                      <p className="text-emerald-400/50" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
-                        Managerial mode — momentum, tactical matchups, form trajectories, squad dynamics
-                      </p>
-                    ) : !effectiveTeamId ? (
-                      <p className="text-white/30" style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "0.875rem", marginTop: "1.5rem" }}>
-                        Login on Terminal for personalised analysis
-                      </p>
-                    ) : null}
+                    <p className="font-mono text-[11px] text-white/25 mt-3 tracking-wide">
+                      {mode === "moneyball"
+                        ? "EV calculations / Kelly sizing / Monte Carlo projections / correlation scans"
+                        : mode === "coach"
+                        ? "Momentum shifts / tactical matchups / form trajectories / squad dynamics"
+                        : "Player analysis / prediction markets / transfer strategy / FPL intelligence"}
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {quickPrompts.map((prompt, i) => {
-                      const scoutGradients = [
-                        "linear-gradient(145deg, #1e2040 0%, #1a2850 40%, #162545 100%)",
-                        "linear-gradient(145deg, #1a1e3e 0%, #1a3060 40%, #152848 100%)",
-                        "linear-gradient(145deg, #221e3a 0%, #2a1c50 40%, #1e1840 100%)",
-                        "linear-gradient(145deg, #1a2535 0%, #16354a 40%, #1a3040 100%)",
-                      ];
-                      const moneyballGradients = [
-                        "linear-gradient(145deg, #2a2210 0%, #332a12 40%, #2d2510 100%)",
-                        "linear-gradient(145deg, #28200e 0%, #352c14 40%, #2f2610 100%)",
-                        "linear-gradient(145deg, #2c2410 0%, #382e16 40%, #302812 100%)",
-                        "linear-gradient(145deg, #261e0c 0%, #302814 40%, #2a220e 100%)",
-                      ];
-                      const coachGradients = [
-                        "linear-gradient(145deg, #0f2a1e 0%, #133326 40%, #102d20 100%)",
-                        "linear-gradient(145deg, #0e2820 0%, #143528 40%, #112f22 100%)",
-                        "linear-gradient(145deg, #102c1e 0%, #16382a 40%, #123224 100%)",
-                        "linear-gradient(145deg, #0d261c 0%, #123026 40%, #0f2a1e 100%)",
-                      ];
-                      const gradients = mode === "moneyball" ? moneyballGradients : mode === "coach" ? coachGradients : scoutGradients;
-                      const scoutGlows = [
-                        "radial-gradient(ellipse at 30% 20%, rgba(99,102,241,0.15) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 70% 30%, rgba(59,130,246,0.15) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 40% 80%, rgba(59,130,246,0.15) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 60% 20%, rgba(6,182,212,0.12) 0%, transparent 60%)",
-                      ];
-                      const moneyballGlows = [
-                        "radial-gradient(ellipse at 30% 20%, rgba(245,158,11,0.12) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 70% 30%, rgba(217,119,6,0.12) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 40% 80%, rgba(234,179,8,0.10) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 60% 20%, rgba(251,191,36,0.10) 0%, transparent 60%)",
-                      ];
-                      const coachGlows = [
-                        "radial-gradient(ellipse at 30% 20%, rgba(16,185,129,0.12) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 70% 30%, rgba(5,150,105,0.12) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 40% 80%, rgba(52,211,153,0.10) 0%, transparent 60%)",
-                        "radial-gradient(ellipse at 60% 20%, rgba(110,231,183,0.10) 0%, transparent 60%)",
-                      ];
-                      const glows = mode === "moneyball" ? moneyballGlows : mode === "coach" ? coachGlows : scoutGlows;
-                      const accents = mode === "moneyball"
-                        ? ["#f59e0b", "#d97706", "#eab308", "#fbbf24"]
-                        : mode === "coach"
-                        ? ["#10b981", "#059669", "#34d399", "#6ee7b7"]
-                        : ["#6366f1", "#3b82f6", "#2563eb", "#06b6d4"];
+                      const accentColor = mode === "moneyball" ? "rgba(245,158,11," : mode === "coach" ? "rgba(16,185,129," : "rgba(99,102,241,";
                       return (
                         <button
                           key={i}
                           data-testid={`quick-prompt-${i}`}
-                          className="text-left p-4 sm:p-6 transition-all duration-300 group cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-black/40 relative overflow-hidden"
-                          style={{
-                            background: gradients[i % gradients.length],
-                            borderRadius: "1.25rem",
-                            border: `1px solid ${accents[i % accents.length]}15`,
-                          }}
+                          className="text-left px-4 py-3 transition-all duration-150 group cursor-pointer hover:bg-white/[0.04] border border-white/[0.04] hover:border-white/[0.08] relative"
                           onClick={(e) => { e.stopPropagation(); sendMessage(prompt); }}
                         >
-                          <div className="absolute inset-0 pointer-events-none" style={{ background: glows[i % glows.length] }} />
-                          <div className="relative">
-                            <p className="text-[12px] text-white/45 group-hover:text-white/80 transition-colors duration-300 leading-relaxed uppercase tracking-wide font-medium" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                              {prompt}
-                            </p>
-                          </div>
+                          <div className="absolute left-0 top-0 bottom-0 w-px transition-opacity duration-150 opacity-0 group-hover:opacity-100" style={{ background: `${accentColor}0.5)` }} />
+                          <p className="text-[11px] font-mono text-white/35 group-hover:text-white/70 transition-colors duration-150 leading-relaxed">
+                            {prompt}
+                          </p>
                         </button>
                       );
                     })}
@@ -1514,13 +1439,15 @@ export default function Scout() {
             )}
 
             {isStreaming && !streamingContent && (
-              <div className="flex gap-3 mb-4">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.04] bg-white/[0.04]">
-                  <Bot className="w-4 h-4 text-foreground" />
+              <div className="flex gap-3 mb-5">
+                <div className="w-7 h-7 flex items-center justify-center shrink-0 border border-white/[0.06] bg-white/[0.03]">
+                  <Bot className="w-3.5 h-3.5 text-white/60" />
                 </div>
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  {mode === "moneyball" ? "Running quantitative analysis..." : mode === "coach" ? "Reading the game..." : "Analyzing data..."}
+                <div className="flex items-center gap-2 border-l-2 border-white/[0.06] pl-3">
+                  <Loader2 className="w-3 h-3 animate-spin text-white/25" />
+                  <span className="text-[10px] font-mono text-white/25 tracking-wide">
+                    {mode === "moneyball" ? "Running quantitative analysis..." : mode === "coach" ? "Reading the game..." : "Analyzing data..."}
+                  </span>
                 </div>
               </div>
             )}
@@ -1528,7 +1455,7 @@ export default function Scout() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-3 pb-[calc(0.75rem+56px)] md:pb-3 border-t border-white/[0.04]">
+          <div className="p-3 pb-[calc(0.75rem+56px)] md:pb-3 border-t border-white/[0.06] bg-white/[0.01]">
             <div className="max-w-3xl mx-auto">
               {pendingImages.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-2 p-2 border border-white/[0.04] bg-white/[0.03] rounded-xl">
@@ -1563,7 +1490,7 @@ export default function Scout() {
                 <input
                   ref={inputRef}
                   data-testid="input-chat-message"
-                  className="w-full bg-white/[0.04] border border-white/[0.04] py-3 md:py-3 pl-10 pr-10 text-sm md:text-xs text-foreground outline-none focus:border-white/20 transition-colors placeholder:text-white/25 rounded-xl"
+                  className="w-full bg-white/[0.02] border border-white/[0.06] py-3 md:py-2.5 pl-10 pr-10 text-[12px] font-mono text-white/80 outline-none focus:border-white/15 transition-colors placeholder:text-white/20 tracking-wide"
                   placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss about this screenshot..." : mode === "moneyball" ? "Ask about EV, Kelly sizing, correlations, Monte Carlo projections..." : mode === "coach" ? "Ask about momentum, form shifts, tactical matchups, squad balance..." : "Ask about players, markets, or paste/upload a screenshot..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -1573,7 +1500,7 @@ export default function Scout() {
                 />
                 <button
                   data-testid="button-upload-image"
-                  className="absolute left-2 top-2 p-1.5 transition-colors text-white/25 hover:text-white/60"
+                  className="absolute left-2.5 top-2 p-1.5 transition-colors text-white/20 hover:text-white/50"
                   onClick={() => fileInputRef.current?.click()}
                   title="Upload FPL screenshot"
                 >
@@ -1582,10 +1509,10 @@ export default function Scout() {
                 <button
                   data-testid="button-send-message"
                   className={cn(
-                    "absolute right-2 top-2 p-1.5 transition-colors rounded-lg",
+                    "absolute right-2 top-1.5 p-2 transition-all",
                     (input.trim() || pendingImages.length > 0) && !isStreaming
-                      ? "bg-white text-black hover:opacity-80"
-                      : "bg-white/10 text-white/20 cursor-not-allowed"
+                      ? "bg-white/90 text-black hover:bg-white"
+                      : "bg-white/[0.04] text-white/15 cursor-not-allowed"
                   )}
                   onClick={() => sendMessage(input)}
                   disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
@@ -1594,8 +1521,8 @@ export default function Scout() {
                 </button>
               </div>
             </div>
-            <div className="text-[9px] text-center text-muted-foreground mt-1.5">
-              Upload screenshots or paste images to discuss transfers.
+            <div className="text-[9px] text-center font-mono text-white/15 mt-1.5 tracking-wider">
+              UPLOAD SCREENSHOTS OR PASTE IMAGES TO DISCUSS TRANSFERS
             </div>
           </div>
           </div>
