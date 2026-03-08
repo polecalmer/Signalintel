@@ -76,35 +76,73 @@ function HeroDemo() {
   const m = "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace";
   const blue = "#60a5fa";
 
-  const script: Array<{ type: "cmd" | "out" | "card" | "trade" | "pause"; text?: string; delay: number }> = [
-    { type: "cmd", text: "Is Arsenal a good trade to win the league?", delay: 0 },
-    { type: "pause", delay: 2200 },
-    { type: "out", text: "Analyzing Arsenal's title probability...", delay: 2400 },
-    { type: "out", text: "Model: 97.6% | Market: 81% | Edge: +16.6pp", delay: 3200 },
-    { type: "out", text: "Monte Carlo (10k sims): Arsenal wins 94.2% of scenarios", delay: 4000 },
-    { type: "out", text: "Crowd conviction: 89% — transfer momentum accelerating", delay: 4800 },
-    { type: "card", text: "SIGNAL", delay: 5800 },
-    { type: "pause", delay: 7200 },
-    { type: "cmd", text: "Execute trade — Arsenal to win EPL, $500 YES", delay: 7400 },
-    { type: "pause", delay: 8800 },
-    { type: "trade", text: "FILLED", delay: 9000 },
+  type Step = { type: "cmd" | "out" | "card" | "trade" | "fpl" | "pause"; text?: string; delay: number };
+
+  const scenes: Array<{ title: string; steps: Step[]; duration: number }> = [
+    {
+      title: "scout — intelligence",
+      duration: 12000,
+      steps: [
+        { type: "cmd", text: "Is Arsenal a good trade to win the league?", delay: 0 },
+        { type: "pause", delay: 2200 },
+        { type: "out", text: "Analyzing Arsenal's title probability...", delay: 2400 },
+        { type: "out", text: "Model: 97.6% | Market: 81% | Edge: +16.6pp", delay: 3200 },
+        { type: "out", text: "Monte Carlo (10k sims): Arsenal wins 94.2% of scenarios", delay: 4000 },
+        { type: "out", text: "Crowd conviction: 89% — transfer momentum accelerating", delay: 4800 },
+        { type: "card", text: "SIGNAL", delay: 5800 },
+        { type: "pause", delay: 7200 },
+        { type: "cmd", text: "Execute trade — Arsenal to win EPL, $500 YES", delay: 7400 },
+        { type: "pause", delay: 8800 },
+        { type: "trade", text: "FILLED", delay: 9000 },
+      ],
+    },
+    {
+      title: "scout — fpl advisor",
+      duration: 14000,
+      steps: [
+        { type: "cmd", text: "Should I captain Salah or Haaland this GW?", delay: 0 },
+        { type: "pause", delay: 2000 },
+        { type: "out", text: "Running GW projection engine...", delay: 2200 },
+        { type: "out", text: "Salah (H vs SHU): xG 0.72, xA 0.41 → projected 8.3pts", delay: 3000 },
+        { type: "out", text: "Haaland (A vs AVL): xG 0.68, xA 0.12 → projected 6.1pts", delay: 3800 },
+        { type: "out", text: "Salah EO: 78% | Haaland EO: 112% — captaining Salah is a differential", delay: 4600 },
+        { type: "fpl", text: "CAPTAIN", delay: 5600 },
+        { type: "pause", delay: 7200 },
+        { type: "cmd", text: "Who should I transfer in for Saka? Budget: 10.2m", delay: 7400 },
+        { type: "pause", delay: 9000 },
+        { type: "out", text: "Scanning 312 midfielders under 10.2m...", delay: 9200 },
+        { type: "out", text: "Palmer (9.8m): form 8.2, FDR 2.3, ownership +4.1% trending", delay: 10000 },
+        { type: "out", text: "Son (9.5m): form 7.1, FDR 2.8, 3 DGW fixtures in next 5", delay: 10800 },
+        { type: "out", text: "Recommendation: Palmer — best xGI/90 in budget, fixture-proof", delay: 11600 },
+      ],
+    },
   ];
 
-  const totalDuration = 12000;
+  const totalCycle = scenes.reduce((acc, s) => acc + s.duration + 3000, 0);
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     const start = Date.now();
     const tick = () => {
-      const e = Date.now() - start;
-      setElapsed(e % (totalDuration + 3000));
+      setElapsed((Date.now() - start) % totalCycle);
       requestAnimationFrame(tick);
     };
     const raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const visible = script.filter(s => s.delay <= elapsed && s.type !== "pause");
+  let sceneElapsed = elapsed;
+  let activeScene = scenes[0];
+  for (const scene of scenes) {
+    const sceneTotalTime = scene.duration + 3000;
+    if (sceneElapsed < sceneTotalTime) {
+      activeScene = scene;
+      break;
+    }
+    sceneElapsed -= sceneTotalTime;
+  }
+
+  const visible = activeScene.steps.filter(s => s.delay <= sceneElapsed && s.type !== "pause");
 
   return (
     <div data-testid="hero-demo" style={{ width: "100%", background: "#08080e", borderRadius: 12, overflow: "hidden", position: "relative" }}>
@@ -115,7 +153,7 @@ function HeroDemo() {
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#28c840" }} />
         </div>
         <div style={{ flex: 1, textAlign: "center" }}>
-          <span style={{ fontFamily: m, fontSize: 10, color: "rgba(255,255,255,0.2)" }}>scout — intelligence</span>
+          <span style={{ fontFamily: m, fontSize: 10, color: "rgba(255,255,255,0.2)" }}>{activeScene.title}</span>
         </div>
         <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#28c840" }} />
       </div>
@@ -172,14 +210,45 @@ function HeroDemo() {
               </div>
             );
           }
+          if (step.type === "fpl") {
+            const amber = "#f59e0b";
+            return (
+              <div key={i} style={{ margin: "16px 0 16px 16px", padding: "12px 14px", background: "rgba(245,158,11,0.03)", border: "1px solid rgba(245,158,11,0.1)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <span style={{ color: "rgba(245,158,11,0.4)", fontSize: 9 }}>▸</span>
+                  <span style={{ color: amber, fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>CAPTAIN PICK</span>
+                  <span style={{ marginLeft: "auto", color: "rgba(245,158,11,0.5)", fontSize: 9, fontWeight: 700 }}>HIGH CONFIDENCE</span>
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.85)", marginBottom: 10 }}>Mohamed Salah (c)</div>
+                <div style={{ display: "flex", gap: 20, fontSize: 10 }}>
+                  <div>
+                    <div style={{ color: "rgba(255,255,255,0.25)", fontSize: 8, marginBottom: 2 }}>PROJECTED</div>
+                    <div style={{ color: amber, fontWeight: 700, fontSize: 14 }}>8.3pts</div>
+                  </div>
+                  <div>
+                    <div style={{ color: "rgba(255,255,255,0.25)", fontSize: 8, marginBottom: 2 }}>VS HAALAND</div>
+                    <div style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700, fontSize: 14 }}>+2.2pts</div>
+                  </div>
+                  <div>
+                    <div style={{ color: "rgba(255,255,255,0.25)", fontSize: 8, marginBottom: 2 }}>EO</div>
+                    <div style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700, fontSize: 14 }}>78%</div>
+                  </div>
+                  <div>
+                    <div style={{ color: "rgba(255,255,255,0.25)", fontSize: 8, marginBottom: 2 }}>FIXTURE</div>
+                    <div style={{ color: "#34d399", fontWeight: 700, fontSize: 14 }}>SHU (H)</div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
           return null;
         })}
-        {elapsed < totalDuration && (
+        {sceneElapsed < activeScene.duration && (
           <div style={{ marginTop: 8, paddingLeft: visible.some(v => v.type === "cmd" && visible.indexOf(v) === visible.length - 1) ? 0 : 16 }}>
             <span style={{ fontSize: 11, color: "rgba(96,165,250,0.5)", animation: "blink 1s infinite" }}>█</span>
           </div>
         )}
-        {elapsed >= totalDuration && (
+        {sceneElapsed >= activeScene.duration && (
           <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ color: "rgba(52,211,153,0.5)", fontSize: 12 }}>$</span>
             <span style={{ fontSize: 11, color: "rgba(52,211,153,0.3)", animation: "blink 1s infinite" }}>█</span>
