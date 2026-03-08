@@ -1020,10 +1020,10 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
             })
           : markets;
 
-        const relevant = filtered.filter((m: any) => m.yes_price > 0.005).sort((a: any, b: any) => b.volume - a.volume).slice(0, 30);
+        const relevant = filtered.filter((m: any) => m.yes_price > 0.5).sort((a: any, b: any) => b.volume - a.volume).slice(0, 30);
         return relevant.map((m: any) => {
           const chg = m.change_pct ? (parseFloat(String(m.change_pct)) > 0 ? `+${m.change_pct}` : `${m.change_pct}`) : "0%";
-          return `[ID:${m.id}] ${m.name} — YES: ${(m.yes_price * 100).toFixed(1)}%, NO: ${(m.no_price * 100).toFixed(1)}%, Vol: $${(m.volume || 0).toLocaleString()}, Chg: ${chg}`;
+          return `[ID:${m.id}] ${m.name} — YES: ${Number(m.yes_price).toFixed(1)}%, NO: ${Number(m.no_price).toFixed(1)}%, Vol: $${(m.volume || 0).toLocaleString()}, Chg: ${chg}`;
         }).join("\n") || "No markets found.";
       } catch {
         return "Markets unavailable.";
@@ -1336,7 +1336,7 @@ Team Value: £${((e.last_deadline_value || 0) / 10).toFixed(1)}m, Bank: £${((e.
         const eplMarkets = markets.filter((m: any) => {
           const sub = (m.subcategory || "").toLowerCase();
           const title = (m.event_title || "").toLowerCase();
-          return (sub.includes("epl") || sub.includes("premier league") || title.includes("premier league")) && m.yes_price > 0.01;
+          return (sub.includes("epl") || sub.includes("premier league") || title.includes("premier league")) && m.yes_price > 1;
         });
 
         const PL_NAMES = ["Arsenal", "Man City", "Liverpool", "Chelsea", "Aston Villa", "Man United",
