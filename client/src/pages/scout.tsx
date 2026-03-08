@@ -1325,10 +1325,10 @@ export default function Scout() {
   const [promptsKey, setPromptsKey] = useState(0);
 
   const MONEYBALL_PROMPTS = [
-    "Scan all PL markets for statistical edges — where is price diverging from form?",
-    "Run a Monte Carlo simulation of the remaining PL season — who's mispriced for top 4?",
-    "Calculate the expected value and Kelly sizing for Arsenal to win the league at current prices",
-    "Which PL team has the strongest price-form correlation breakdown right now?",
+    "Scan Polymarket EPL markets for mispricings — where does the price not reflect actual form?",
+    "Calculate the EV and Kelly stake size for Arsenal to win the league at current Polymarket odds",
+    "Walk the orderbook on the top 4 finish markets — which ones have real liquidity vs phantom depth?",
+    "Run a Monte Carlo simulation of the remaining PL season and compare with Polymarket prices — who's mispriced?",
   ];
 
   const COACH_PROMPTS = [
