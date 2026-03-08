@@ -793,10 +793,19 @@ ${userContent || "Analyze this FPL screenshot and provide transfer advice."}`;
   }
 }
 
+export interface IntelCard {
+  type: "finding" | "alert" | "recommendation" | "edge" | "comparison";
+  title: string;
+  body: string;
+  metrics?: Array<{ label: string; value: string; trend?: "up" | "down" | "neutral" }>;
+  severity?: "high" | "medium" | "low";
+}
+
 export interface ContextPanelData {
   market_id: string | null;
   market_reason: string;
   summary: string;
+  intel: IntelCard[];
   tables: Array<{ type: "epl_standings" | "serie_a_standings" | "la_liga_standings" | "player_form" | "fixture_difficulty"; title: string }>;
   data_points: Array<{ label: string; value: string; trend?: "up" | "down" | "neutral" }>;
 }
@@ -809,6 +818,7 @@ export async function generateContextPanel(
     market_id: null,
     market_reason: "",
     summary: "",
+    intel: [],
     tables: [{ type: "epl_standings", title: "Premier League" }],
     data_points: [],
   };
@@ -816,7 +826,7 @@ export async function generateContextPanel(
   if (messages.length < 2) return defaultResult;
 
   const recentMessages = messages.slice(-6);
-  const conversationSummary = recentMessages.map(m => `${m.role}: ${m.content.slice(0, 500)}`).join("\n");
+  const conversationSummary = recentMessages.map(m => `${m.role}: ${m.content.slice(0, 600)}`).join("\n");
 
   const marketIdPattern = /\[ID:\s*([a-zA-Z0-9_-]{10,})\]/g;
   const foundIds: string[] = [];
@@ -828,42 +838,64 @@ export async function generateContextPanel(
     }
   }
 
+  const modeContext = mode === "moneyball"
+    ? "You think like a quant — focus on edges, mispricings, expected value, probabilities, Kelly sizing."
+    : mode === "coach"
+    ? "You think like a football manager — focus on form, matchups, momentum, rotation risk, tactical advantages."
+    : "You think like an FPL scout — focus on player value, differentials, fixture swings, transfer targets.";
+
   try {
     const response = await anthropic.messages.create({
       model: "claude-opus-4-6",
-      max_tokens: 600,
+      max_tokens: 1200,
       messages: [
         {
           role: "user",
-          content: `You are a context panel agent for a sports intelligence platform. Extract KEY NUMBERS and STATS from this conversation to display in a data sidebar.
+          content: `You are the intelligence briefing agent for a sports analytics HUD. ${modeContext}
+
+Analyze this conversation and produce a TARGETED intelligence briefing — not a data dump, but specific, actionable insights derived from what was discussed.
 
 CONVERSATION:
 ${conversationSummary}
 
-MARKET IDS FOUND IN CONVERSATION: ${foundIds.length > 0 ? foundIds.join(", ") : "none"}
+MARKET IDS FOUND: ${foundIds.length > 0 ? foundIds.join(", ") : "none"}
 
 Return ONLY valid JSON:
 {
-  "market_id": "most relevant market ID from conversation, or null",
-  "market_reason": "1 sentence why this market is relevant",
-  "summary": "2-3 sentence key insight from this conversation capturing the main finding, edge, or recommendation discussed",
-  "tables": [{"type": "TABLE_TYPE", "title": "Display Title"}],
-  "data_points": [{"label": "Short Label", "value": "EXACT number/stat", "trend": "up|down|neutral"}]
+  "market_id": "most relevant market ID from conversation or null",
+  "market_reason": "1 sentence why this market matters",
+  "summary": "1 crisp sentence — the single most important takeaway",
+  "intel": [
+    {
+      "type": "finding|alert|recommendation|edge|comparison",
+      "title": "Short punchy headline (5-8 words)",
+      "body": "2-3 sentences of analysis specific to the conversation. Reference actual numbers, players, teams discussed. No generic filler.",
+      "metrics": [{"label": "short", "value": "exact number", "trend": "up|down|neutral"}],
+      "severity": "high|medium|low"
+    }
+  ],
+  "tables": [{"type": "TABLE_TYPE", "title": "Title"}],
+  "data_points": [{"label": "Label", "value": "number", "trend": "up|down|neutral"}]
 }
 
-TABLE_TYPE options: "epl_standings", "serie_a_standings", "la_liga_standings", "player_form", "fixture_difficulty"
+INTEL CARD TYPES:
+- "finding": A key discovery or stat from the analysis (blue)
+- "alert": Risk warning, regression flag, or danger signal (red/amber)
+- "recommendation": Actionable move — buy, sell, transfer, captain pick (green)
+- "edge": Mispricing, market inefficiency, or value gap (gold)
+- "comparison": Head-to-head or A-vs-B breakdown (purple)
 
-CRITICAL RULES for data_points:
-- Extract REAL numbers from the conversation (prices, percentages, points, probabilities, edges)
-- value MUST be a specific number or short stat, NEVER "Check standings" or "See table" or vague phrases
-- Good examples: "55.0%", "+16pp", "39¢", "3rd", "62 pts", "$335K"
-- Bad examples: "Check standings", "Key contenders", "See table"
-- Pick 3 data_points maximum — the most important quantitative facts
-- If a Monte Carlo probability is mentioned, include it
-- If a market price is mentioned, include it
-- If an edge/mispricing is mentioned, include it
-- For market_id, use the LAST mentioned ID from conversation
-- Pick AT MOST 1 table`
+RULES:
+- Generate 2-4 intel cards that are SPECIFIC to this conversation
+- Every card must reference actual data/players/teams from the conversation
+- metrics values must be real numbers from the conversation (e.g. "99.94%", "+43.9pp", "56¢")
+- Never produce generic cards like "Check the standings" or "Monitor form"
+- The title should read like a Bloomberg terminal alert headline
+- The body should feel like a concise analyst note, not a summary
+- For market_id, use the LAST mentioned ID
+- TABLE_TYPE: "epl_standings", "serie_a_standings", "la_liga_standings", "player_form", "fixture_difficulty"
+- Pick AT MOST 1 table
+- data_points: max 3, only if there are key numbers not covered by intel cards`
         }
       ],
     });
@@ -874,10 +906,26 @@ CRITICAL RULES for data_points:
 
     const parsed = JSON.parse(jsonMatch[0]);
 
+    const intel: IntelCard[] = [];
+    if (Array.isArray(parsed.intel)) {
+      for (const card of parsed.intel.slice(0, 5)) {
+        if (card.title && card.body && card.type) {
+          intel.push({
+            type: card.type,
+            title: card.title,
+            body: card.body,
+            metrics: Array.isArray(card.metrics) ? card.metrics.slice(0, 3) : undefined,
+            severity: card.severity || "medium",
+          });
+        }
+      }
+    }
+
     return {
       market_id: parsed.market_id || (foundIds.length > 0 ? foundIds[foundIds.length - 1] : null),
       market_reason: parsed.market_reason || "",
       summary: parsed.summary || "",
+      intel,
       tables: Array.isArray(parsed.tables) ? parsed.tables.slice(0, 1) : defaultResult.tables,
       data_points: Array.isArray(parsed.data_points) ? parsed.data_points.slice(0, 3) : [],
     };
