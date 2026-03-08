@@ -17,84 +17,113 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
     [UL, UR], [UL, B], [UR, B],
   ];
 
-  const lens = edges.map(([a, b]) => {
+  const lens = useMemo(() => edges.map(([a, b]) => {
     const dx = b[0] - a[0], dy = b[1] - a[1];
     return Math.sqrt(dx * dx + dy * dy);
-  });
+  }), []);
 
-  const [phase, setPhase] = useState<"draw" | "hold" | "beep1" | "beep2" | "evaporate" | "hidden">("hidden");
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const seq: [typeof phase, number][] = [
-      ["draw", 2200],
-      ["hold", 600],
-      ["beep1", 200],
-      ["beep2", 200],
-      ["hold", 800],
-      ["evaporate", 1200],
-      ["hidden", 1500],
-    ];
-    let i = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const step = () => {
-      setPhase(seq[i][0]);
-      timer = setTimeout(() => {
-        i = (i + 1) % seq.length;
-        step();
-      }, seq[i][1]);
-    };
-    step();
-    return () => clearTimeout(timer);
-  }, []);
+    const CYCLE = 7000;
+    const DRAW_END = 0.32;
+    const DOT_IN = 0.36;
+    const BEEP1 = 0.42;
+    const BEEP2 = 0.48;
+    const HOLD_END = 0.58;
+    const EVAP_END = 0.78;
 
-  const drawn = phase === "draw" || phase === "hold" || phase === "beep1" || phase === "beep2";
-  const evaporating = phase === "evaporate";
-  const hidden = phase === "hidden";
-  const beeping = phase === "beep1" || phase === "beep2";
-  const dotVisible = phase === "hold" || beeping || phase === "evaporate";
+    const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const smoothstep = (lo: number, hi: number, t: number) => {
+      const x = clamp01((t - lo) / (hi - lo));
+      return x * x * (3 - 2 * x);
+    };
+
+    let raf: number;
+    let start = performance.now();
+
+    const tick = (now: number) => {
+      const svg = svgRef.current;
+      if (!svg) { raf = requestAnimationFrame(tick); return; }
+
+      const elapsed = (now - start) % CYCLE;
+      const p = elapsed / CYCLE;
+
+      const lines = svg.querySelectorAll("line");
+      const dot = svg.querySelector("circle");
+      const count = lines.length;
+
+      lines.forEach((line, i) => {
+        const stagger = i / count;
+        const lineStart = stagger * DRAW_END * 0.6;
+        const lineEnd = lineStart + DRAW_END * 0.55;
+        const drawProgress = ease(clamp01((p - lineStart) / (lineEnd - lineStart)));
+        const len = lens[i];
+
+        const evapProgress = smoothstep(HOLD_END, EVAP_END, p);
+        const fadeIn = smoothstep(0, EVAP_END, p);
+        const visible = p < EVAP_END;
+
+        const offset = visible ? len * (1 - drawProgress) : len;
+        const opacity = visible ? (fadeIn * 0.6 * (1 - evapProgress)) : 0;
+
+        line.setAttribute("stroke-dashoffset", String(offset));
+        line.setAttribute("stroke-opacity", String(opacity));
+      });
+
+      if (dot) {
+        const dotFade = smoothstep(DOT_IN, DOT_IN + 0.04, p);
+        const dotEvap = smoothstep(HOLD_END, EVAP_END, p);
+        const dotAlive = p >= DOT_IN && p < EVAP_END;
+
+        const beep1Pulse = Math.exp(-Math.pow((p - BEEP1) / 0.015, 2));
+        const beep2Pulse = Math.exp(-Math.pow((p - BEEP2) / 0.015, 2));
+        const pulse = Math.max(beep1Pulse, beep2Pulse * 0.85);
+
+        const r = dotAlive ? 2.5 + pulse * 3.5 : 0;
+        const opacity = dotAlive ? dotFade * (1 - dotEvap) : 0;
+        const glow = pulse > 0.1 ? pulse * 0.8 : 0;
+
+        dot.setAttribute("r", String(r));
+        dot.setAttribute("opacity", String(opacity));
+        dot.setAttribute("filter", glow > 0.05 ? `drop-shadow(0 0 ${3 + glow * 6}px rgba(255,255,255,${glow}))` : "none");
+      }
+
+      const svgEvap = smoothstep(HOLD_END + 0.05, EVAP_END, p);
+      svg.style.filter = svgEvap > 0.01 ? `blur(${svgEvap * 4}px)` : "none";
+      svg.style.transform = svgEvap > 0.01 ? `scale(${1 + svgEvap * 0.06})` : "none";
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   return (
     <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${w} ${h}`}
         width={size * 0.85}
         height={size * 0.85 * (h / w)}
         fill="none"
-        style={{
-          opacity: hidden ? 0 : evaporating ? 0 : 1,
-          filter: evaporating ? "blur(6px)" : "none",
-          transition: evaporating ? "opacity 1.2s ease-out, filter 1.2s ease-out" : hidden ? "none" : "opacity 0.3s ease-in",
-        }}
+        style={{ willChange: "filter, transform" }}
       >
         {edges.map(([a, b], i) => (
           <line
             key={i}
             x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-            stroke="rgba(255,255,255,0.55)"
+            stroke="rgba(255,255,255,1)"
             strokeWidth={1.2}
             strokeLinecap="round"
             strokeDasharray={lens[i]}
-            strokeDashoffset={drawn || evaporating ? 0 : lens[i]}
-            style={{
-              transition: drawn
-                ? `stroke-dashoffset 0.5s ease-out ${i * 0.1}s`
-                : "none",
-            }}
+            strokeDashoffset={lens[i]}
+            strokeOpacity={0}
           />
         ))}
-
-        <circle
-          cx={60} cy={50}
-          r={phase === "beep1" ? 5 : phase === "beep2" ? 4.5 : 3}
-          fill="white"
-          style={{
-            opacity: dotVisible ? 1 : 0,
-            filter: phase === "beep1" ? "brightness(2)" : phase === "beep2" ? "brightness(1.8)" : "none",
-            transition: phase === "beep1" || phase === "beep2"
-              ? "r 0.15s ease-out, opacity 0.15s, filter 0.15s"
-              : "opacity 0.3s ease-out",
-          }}
-        />
+        <circle cx={60} cy={50} r={0} fill="white" opacity={0} />
       </svg>
     </div>
   );
