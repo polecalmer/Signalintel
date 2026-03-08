@@ -217,37 +217,57 @@ function HeroDemo() {
             );
           }
           if (step.type === "league") {
+            const indigo = "#818cf8";
             const rivals = [
-              { rank: 1, name: "You", pts: 1847, gw: 67, chip: "", trend: "—" },
-              { rank: 2, name: "DaveFC", pts: 1832, gw: 72, chip: "BB", trend: "↑" },
-              { rank: 3, name: "KingKev", pts: 1819, gw: 58, chip: "", trend: "↓" },
-              { rank: 4, name: "FplMaster99", pts: 1801, gw: 61, chip: "TC", trend: "↑" },
+              { rank: 1, name: "You", pts: 1847, gw: 67, form: "+12", captain: "Salah", diff: "—", chips: "WC TC" },
+              { rank: 2, name: "DaveFC", pts: 1832, gw: 72, form: "+22", captain: "Haaland", diff: "Palmer, Watkins", chips: "WC BB TC" },
+              { rank: 3, name: "KingKev", pts: 1819, gw: 58, form: "-4", captain: "Salah", diff: "Gordon, Isak", chips: "WC TC" },
             ];
             return (
               <div key={i} style={{ margin: "16px 0 16px 16px", background: "rgba(99,102,241,0.03)", border: "1px solid rgba(99,102,241,0.1)" }}>
                 <div style={{ padding: "10px 14px", borderBottom: "1px solid rgba(99,102,241,0.06)", display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ color: "rgba(99,102,241,0.4)", fontSize: 9 }}>▸</span>
-                  <span style={{ color: "#818cf8", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>MINI-LEAGUE</span>
-                  <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 10, marginLeft: 4 }}>Office Legends</span>
-                  <span style={{ marginLeft: "auto", color: "rgba(255,255,255,0.2)", fontSize: 9 }}>GW29</span>
+                  <span style={{ color: indigo, fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>RIVAL INTEL</span>
+                  <span style={{ color: "rgba(255,255,255,0.25)", fontSize: 9, marginLeft: 4 }}>Office Legends · GW29 · 8 managers</span>
                 </div>
-                <div style={{ padding: "0 14px" }}>
-                  {rivals.map((r, ri) => (
-                    <div key={ri} style={{
-                      display: "flex", alignItems: "center", gap: 10, padding: "6px 0",
-                      borderBottom: ri < rivals.length - 1 ? "1px solid rgba(255,255,255,0.03)" : "none",
-                    }}>
-                      <span style={{ color: r.rank === 1 ? "#f59e0b" : "rgba(255,255,255,0.2)", fontSize: 10, width: 14, textAlign: "right", fontWeight: 700 }}>{r.rank}</span>
-                      <span style={{ color: r.name === "You" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: r.name === "You" ? 700 : 400, flex: 1 }}>{r.name}</span>
-                      {r.chip && <span style={{ fontSize: 8, fontWeight: 700, color: "#f59e0b", background: "rgba(245,158,11,0.1)", padding: "1px 4px", letterSpacing: "0.05em" }}>{r.chip}</span>}
-                      <span style={{ color: r.trend === "↑" ? "#34d399" : r.trend === "↓" ? "#f87171" : "rgba(255,255,255,0.15)", fontSize: 10 }}>{r.trend}</span>
-                      <span style={{ color: "rgba(255,255,255,0.25)", fontSize: 9, width: 28, textAlign: "right" }}>{r.gw}</span>
-                      <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 10, fontWeight: 700, width: 36, textAlign: "right" }}>{r.pts}</span>
+
+                <div style={{ display: "grid", gridTemplateColumns: "20px 1fr 50px 36px 42px", gap: "0 8px", padding: "6px 14px", borderBottom: "1px solid rgba(99,102,241,0.04)", fontSize: 8, color: "rgba(255,255,255,0.2)", letterSpacing: "0.06em", fontWeight: 700 }}>
+                  <span>#</span><span>MANAGER</span><span style={{ textAlign: "right" }}>3GW</span><span style={{ textAlign: "right" }}>GW</span><span style={{ textAlign: "right" }}>TOTAL</span>
+                </div>
+                {rivals.map((r, ri) => (
+                  <div key={ri} style={{ display: "grid", gridTemplateColumns: "20px 1fr 50px 36px 42px", gap: "0 8px", padding: "5px 14px", alignItems: "center", borderBottom: ri < rivals.length - 1 ? "1px solid rgba(255,255,255,0.02)" : "none" }}>
+                    <span style={{ color: r.rank === 1 ? "#f59e0b" : "rgba(255,255,255,0.2)", fontSize: 10, fontWeight: 700 }}>{r.rank}</span>
+                    <div>
+                      <span style={{ color: r.name === "You" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.55)", fontSize: 10, fontWeight: r.name === "You" ? 700 : 400 }}>{r.name}</span>
+                      {r.name !== "You" && <span style={{ color: "rgba(255,255,255,0.15)", fontSize: 8, marginLeft: 6 }}>C: {r.captain}</span>}
                     </div>
-                  ))}
+                    <span style={{ textAlign: "right", fontSize: 10, fontWeight: 600, color: r.form.startsWith("+") ? (parseInt(r.form) > 15 ? "#f87171" : "#34d399") : "rgba(255,255,255,0.3)" }}>{r.form}</span>
+                    <span style={{ textAlign: "right", fontSize: 10, color: "rgba(255,255,255,0.3)" }}>{r.gw}</span>
+                    <span style={{ textAlign: "right", fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>{r.pts}</span>
+                  </div>
+                ))}
+
+                <div style={{ padding: "8px 14px", borderTop: "1px solid rgba(99,102,241,0.05)" }}>
+                  <div style={{ fontSize: 8, color: "rgba(255,255,255,0.2)", letterSpacing: "0.06em", fontWeight: 700, marginBottom: 6 }}>THREAT ANALYSIS</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    <div style={{ display: "flex", gap: 6, fontSize: 9, alignItems: "center" }}>
+                      <span style={{ color: "#f87171", fontWeight: 700 }}>▲ DaveFC</span>
+                      <span style={{ color: "rgba(255,255,255,0.3)" }}>+22pts in 3 GWs · BB played · differentials: Palmer, Watkins</span>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, fontSize: 9, alignItems: "center" }}>
+                      <span style={{ color: "rgba(255,255,255,0.25)" }}>· KingKev</span>
+                      <span style={{ color: "rgba(255,255,255,0.2)" }}>declining form · still has BB · differentials: Gordon, Isak</span>
+                    </div>
+                  </div>
                 </div>
-                <div style={{ padding: "8px 14px", borderTop: "1px solid rgba(99,102,241,0.06)", display: "flex", gap: 16, fontSize: 9, color: "rgba(255,255,255,0.2)" }}>
-                  <span>⚠ DaveFC gaining — 15pts in 3 GWs, played Bench Boost</span>
+
+                <div style={{ padding: "8px 14px", borderTop: "1px solid rgba(99,102,241,0.05)" }}>
+                  <div style={{ fontSize: 8, color: "rgba(255,255,255,0.2)", letterSpacing: "0.06em", fontWeight: 700, marginBottom: 4 }}>CHIPS REMAINING</div>
+                  <div style={{ display: "flex", gap: 12, fontSize: 9 }}>
+                    <span style={{ color: "rgba(255,255,255,0.4)" }}>You: <span style={{ color: "#34d399" }}>BB FH</span></span>
+                    <span style={{ color: "rgba(255,255,255,0.4)" }}>DaveFC: <span style={{ color: "#f59e0b" }}>FH</span></span>
+                    <span style={{ color: "rgba(255,255,255,0.4)" }}>KingKev: <span style={{ color: "#f59e0b" }}>BB FH</span></span>
+                  </div>
                 </div>
               </div>
             );
