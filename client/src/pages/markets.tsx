@@ -852,7 +852,7 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
         </div>
       ) : (
         <div className="flex-1 overflow-auto">
-          <table className="w-full table-fixed" style={{ fontSize: '8px', fontFamily: "'JetBrains Mono', monospace" }} data-testid="table-league-standings">
+          <table className="w-full table-fixed" style={{ fontSize: '10px', fontFamily: "system-ui, -apple-system, sans-serif" }} data-testid="table-league-standings">
             <colgroup>
               <col style={{ width: '18px' }} />
               <col />
@@ -916,7 +916,7 @@ function LeagueStandingsTable({ leagueId }: { leagueId: string }) {
               })}
             </tbody>
           </table>
-          <div className="px-2 py-1.5 border-t border-white/[0.04] flex gap-3 text-[7px] text-white/20">
+          <div className="px-2 py-1.5 border-t border-white/[0.04] flex gap-3 text-[8px] text-white/20">
             <span className="flex items-center gap-1"><span className="w-1.5 h-3 bg-emerald-500/40 rounded-sm" /> UCL</span>
             <span className="flex items-center gap-1"><span className="w-1.5 h-3 bg-blue-400/30 rounded-sm" /> UEL</span>
             <span className="flex items-center gap-1"><span className="w-1.5 h-3 bg-red-500/40 rounded-sm" /> Relegation</span>
@@ -2170,6 +2170,45 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
     );
   }, [uncategorized, searchTerm]);
 
+  const isMatchFn = useCallback((m: any) => {
+    const evt = (m.event_title || "").toLowerCase();
+    const name = (m.name || "").toLowerCase();
+    return evt.includes(" vs") || evt.includes(" v ") || name.includes(" vs") || name.includes(" v ");
+  }, []);
+
+  const matchesData = useMemo(() => {
+    const matches = filteredUncategorized.filter(isMatchFn);
+    const groups = new Map<string, any[]>();
+    for (const m of matches) {
+      const raw = m.event_title || m.name;
+      const key = raw.replace(/\s*[-–—]\s*(more markets|match winner|draw no bet|total|handicap).*$/i, "").trim();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(m);
+    }
+    return Array.from(groups.entries()).map(([fixture, mkts]) => {
+      const sorted = [...mkts].sort((a: any, b: any) => (b.volume || 0) - (a.volume || 0));
+      return { fixture, markets: sorted, topMarket: sorted[0] };
+    });
+  }, [filteredUncategorized, isMatchFn]);
+
+  const eventsData = useMemo(() => {
+    const events = filteredUncategorized.filter((m: any) => !isMatchFn(m));
+    const eventGroups = new Map<string, any[]>();
+    for (const m of events) {
+      const key = m.event_title || m.name;
+      if (!eventGroups.has(key)) eventGroups.set(key, []);
+      eventGroups.get(key)!.push(m);
+    }
+    return Array.from(eventGroups.entries()).map(([title, mkts]) => {
+      const sorted = [...mkts].sort((a: any, b: any) => (b.volume || 0) - (a.volume || 0));
+      return { title, markets: sorted, topMarket: sorted[0] };
+    });
+  }, [filteredUncategorized, isMatchFn]);
+
+  const remainingUncategorized = useMemo(() => {
+    return filteredUncategorized.filter((m: any) => !isMatchFn(m));
+  }, [filteredUncategorized, isMatchFn]);
+
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
       <div className="px-5 sm:px-6 py-3 shrink-0 flex items-center gap-3">
@@ -2249,282 +2288,215 @@ function LeagueView({ leagueId, markets, onSelectMarket, onBack }: {
           </div>
         ) : null}
 
-        {filteredUncategorized.length > 0 && (() => {
-          const isMatchFn = (m: any) => {
-            const evt = (m.event_title || "").toLowerCase();
-            const name = (m.name || "").toLowerCase();
-            return evt.includes(" vs") || evt.includes(" v ") || name.includes(" vs") || name.includes(" v ");
-          };
-          const matches = filteredUncategorized.filter(isMatchFn);
-          const events = filteredUncategorized.filter((m: any) => !isMatchFn(m));
-
-          const groups = new Map<string, any[]>();
-          for (const m of matches) {
-            const raw = m.event_title || m.name;
-            const key = raw.replace(/\s*[-–—]\s*(more markets|match winner|draw no bet|total|handicap).*$/i, "").trim();
-            if (!groups.has(key)) groups.set(key, []);
-            groups.get(key)!.push(m);
-          }
-          const matchFixtures = Array.from(groups.entries()).map(([fixture, mkts]) => {
-            const sorted = [...mkts].sort((a: any, b: any) => (b.volume || 0) - (a.volume || 0));
-            return { fixture, markets: sorted, topMarket: sorted[0] };
-          });
-
-          return (
-            <div className="px-5 sm:px-6 pt-5 space-y-6">
-              <div className="flex items-center justify-end">
-                <div className="relative">
-                  <Search className="w-3 h-3 absolute left-2.5 top-2 text-white/20" />
-                  <input
-                    data-testid="input-search-markets"
-                    className="bg-white/[0.03] border-0 py-1.5 pl-7 pr-3 text-[10px] w-44 transition-all outline-none placeholder:text-white/20 text-white/60 font-mono focus:bg-white/[0.05]"
-                    placeholder="Search..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {matches.length > 0 && (
-                <div>
-                  {!matchesExpanded ? (
+        {(matchesData.length > 0 || eventsData.length > 0) && (
+          <div className="mx-5 sm:mx-6 mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {matchesData.length > 0 && (
+              <div>
+                {!matchesExpanded ? (
+                  <div
+                    data-testid="card-matches-portal"
+                    onClick={() => setMatchesExpanded(true)}
+                    className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500 h-full min-h-[140px]"
+                    style={{ borderRadius: "1rem" }}
+                  >
+                    <img
+                      src={portalMatchesImg}
+                      alt="Matches"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
                     <div
-                      data-testid="card-matches-portal"
-                      onClick={() => setMatchesExpanded(true)}
-                      className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500 aspect-[2/1] sm:aspect-[3/1]"
-                      style={{ borderRadius: "1rem" }}
-                    >
-                      <img
-                        src={portalMatchesImg}
-                        alt="Matches"
-                        className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                      />
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: "linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)",
-                        }}
-                      />
-                      <div
-                        className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
-                        style={{ background: "linear-gradient(to right, #f59e0b, #f59e0b60, transparent)" }}
-                      />
-                      <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
-                        <div>
-                          <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Matches</h2>
-                          <p className="text-[10px] text-white/40 mt-0.5">Live fixtures & match markets</p>
-                        </div>
-                        <div className="flex items-end justify-between gap-4">
-                          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                            <span className="text-[10px] text-white/50">
-                              <span className="text-sm font-bold text-white font-mono tabular-nums">{matchFixtures.length}</span> fixture{matchFixtures.length !== 1 ? "s" : ""}
-                            </span>
-                            <span className="text-[10px] text-white/50">
-                              <span className="text-sm font-bold text-white font-mono tabular-nums">{matches.length}</span> market{matches.length !== 1 ? "s" : ""}
-                            </span>
-                            {matchFixtures.length > 0 && (
-                              <span className="text-[10px] text-white/50 items-center gap-1 hidden sm:flex">
-                                <Swords className="w-3 h-3 text-amber-400" />
-                                <span className="text-white/70 truncate max-w-[120px]">
-                                  {(() => {
-                                    const parts = matchFixtures[0].fixture.split(/\s+vs\.?\s+/i);
-                                    return `${parts[0]?.split(" ").pop()} v ${parts[1]?.split(" ")[0]}`;
-                                  })()}
-                                </span>
-                              </span>
-                            )}
-                          </div>
-                          <span
-                            className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-amber-500"
-                          >
-                            Enter
-                            <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                          </span>
-                        </div>
+                      className="absolute inset-0"
+                      style={{
+                        background: "linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)",
+                      }}
+                    />
+                    <div
+                      className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
+                      style={{ background: "linear-gradient(to right, #f59e0b, #f59e0b60, transparent)" }}
+                    />
+                    <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
+                      <div>
+                        <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Matches</h2>
+                        <p className="text-[10px] text-white/40 mt-0.5">Live fixtures & match markets</p>
+                      </div>
+                      <div className="flex items-end justify-end gap-4 mt-4">
+                        <span
+                          className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-amber-500"
+                        >
+                          Enter
+                          <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                        </span>
                       </div>
                     </div>
-                  ) : (
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <button
-                          onClick={() => setMatchesExpanded(false)}
-                          className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white/70 transition-colors"
-                        >
-                          <ArrowLeft className="w-3 h-3" />
-                          <Swords className="w-3 h-3 text-amber-500/50" />
-                          <span className="font-bold">Matches</span>
-                          <span className="text-white/15">{matchFixtures.length}</span>
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {matchFixtures.map(({ fixture, markets: mkts, topMarket }) => {
-                          const cleanFixture = fixture.replace(/\s*[-–—]\s*(more markets|match winner|draw no bet|total|handicap).*$/i, "").trim();
-                          const parts = cleanFixture.split(/\s+vs\.?\s+/i);
-                          const homeTeam = parts[0]?.trim() || cleanFixture;
-                          const awayTeam = parts[1]?.trim() || "";
-                          const homeColor = getClubColor(homeTeam);
-                          const awayColor = awayTeam ? getClubColor(awayTeam) : homeColor;
-                          const mainMarket = mkts.find((m: any) => !m.name.includes("O/U") && !m.name.includes("Both Teams")) || topMarket;
-                          const marketCount = mkts.length;
+                  </div>
+                ) : (
+                  <div className="col-span-full">
+                    <div className="flex items-center justify-between mb-4">
+                      <button
+                        onClick={() => setMatchesExpanded(false)}
+                        className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white/70 transition-colors"
+                      >
+                        <ArrowLeft className="w-3 h-3" />
+                        <Swords className="w-3 h-3 text-amber-500/50" />
+                        <span className="font-bold">Matches</span>
+                        <span className="text-white/15">{matchesData.length}</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {matchesData.map(({ fixture, markets: mkts, topMarket }) => {
+                        const cleanFixture = fixture.replace(/\s*[-–—]\s*(more markets|match winner|draw no bet|total|handicap).*$/i, "").trim();
+                        const parts = cleanFixture.split(/\s+vs\.?\s+/i);
+                        const homeTeam = parts[0]?.trim() || cleanFixture;
+                        const awayTeam = parts[1]?.trim() || "";
+                        const homeColor = getClubColor(homeTeam);
+                        const awayColor = awayTeam ? getClubColor(awayTeam) : homeColor;
+                        const mainMarket = mkts.find((m: any) => !m.name.includes("O/U") && !m.name.includes("Both Teams")) || topMarket;
+                        const marketCount = mkts.length;
 
-                          return (
-                            <div
-                              key={fixture}
-                              data-testid={`card-match-${mainMarket.id}`}
-                              className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
-                              onClick={() => onSelectMarket(mainMarket.id)}
-                              style={{
-                                background: `linear-gradient(145deg, ${homeColor}40 0%, ${homeColor}15 40%, ${awayColor}20 70%, ${awayColor}40 100%)`,
-                                borderRadius: "1.25rem",
-                                border: `1px solid ${homeColor}15`,
-                              }}
-                            >
-                              <div className="absolute inset-0 opacity-30 pointer-events-none" style={{ background: `radial-gradient(ellipse at 20% 20%, ${homeColor}30 0%, transparent 60%)` }} />
-                              <div className="relative p-5 pb-4">
-                                <div className="flex items-center gap-2 mb-5">
-                                  <div className="w-2 h-2" style={{ background: homeColor, borderRadius: "50%" }} />
-                                  <span className="text-[10px] text-white/40 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
-                                  <span className="text-[10px] text-white/25 ml-auto" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
-                                </div>
-                                <div className="flex items-center justify-center gap-3 py-3">
-                                  <p className="text-[15px] sm:text-lg font-bold text-white/90 leading-tight text-right flex-1 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{homeTeam}</p>
-                                  <span className="text-[10px] font-bold text-white/25 px-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>vs</span>
-                                  <p className="text-[15px] sm:text-lg font-bold text-white/90 leading-tight text-left flex-1 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{awayTeam}</p>
-                                </div>
+                        return (
+                          <div
+                            key={fixture}
+                            data-testid={`card-match-${mainMarket.id}`}
+                            className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
+                            onClick={() => onSelectMarket(mainMarket.id)}
+                            style={{
+                              background: `linear-gradient(145deg, ${homeColor}40 0%, ${homeColor}15 40%, ${awayColor}20 70%, ${awayColor}40 100%)`,
+                              borderRadius: "1.25rem",
+                              border: `1px solid ${homeColor}15`,
+                            }}
+                          >
+                            <div className="absolute inset-0 opacity-30 pointer-events-none" style={{ background: `radial-gradient(ellipse at 20% 20%, ${homeColor}30 0%, transparent 60%)` }} />
+                            <div className="relative p-5 pb-4">
+                              <div className="flex items-center gap-2 mb-5">
+                                <div className="w-2 h-2" style={{ background: homeColor, borderRadius: "50%" }} />
+                                <span className="text-[10px] text-white/40 font-semibold" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>Match</span>
+                                <span className="text-[10px] text-white/25 ml-auto" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{marketCount} market{marketCount !== 1 ? "s" : ""}</span>
                               </div>
-                              <div className="relative px-5 pb-4 flex items-center justify-between">
-                                {mainMarket.yes_price && (
-                                  <span className="text-[12px] font-semibold leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${homeColor}ee` }}>
-                                    {mainMarket.yes_price}% of predictoooors believe {homeTeam.replace(/\s*FC$/i, "")} will win
-                                  </span>
-                                )}
-                                <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/50 group-hover:translate-x-0.5 transition-all ml-auto" />
+                              <div className="flex items-center justify-center gap-3 py-3">
+                                <p className="text-[15px] sm:text-lg font-bold text-white/90 leading-tight text-right flex-1 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{homeTeam}</p>
+                                <span className="text-[10px] font-bold text-white/25 px-2" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>vs</span>
+                                <p className="text-[15px] sm:text-lg font-bold text-white/90 leading-tight text-left flex-1 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{awayTeam}</p>
                               </div>
                             </div>
-                          );
-                        })}
+                            <div className="relative px-5 pb-4 flex items-center justify-between">
+                              {mainMarket.yes_price && (
+                                <span className="text-[12px] font-semibold leading-tight" style={{ fontFamily: "system-ui, -apple-system, sans-serif", color: `${homeColor}ee` }}>
+                                  {mainMarket.yes_price}% of predictoooors believe {homeTeam.replace(/\s*FC$/i, "")} will win
+                                </span>
+                              )}
+                              <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/50 group-hover:translate-x-0.5 transition-all ml-auto" />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {eventsData.length > 0 && (
+              <div>
+                {!eventsExpanded ? (
+                  <div
+                    data-testid="card-events-portal"
+                    onClick={() => setEventsExpanded(true)}
+                    className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500 h-full min-h-[140px]"
+                    style={{ borderRadius: "1rem" }}
+                  >
+                    <img
+                      src={portalEventsImg}
+                      alt="Events"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: "linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)",
+                      }}
+                    />
+                    <div
+                      className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
+                      style={{ background: "linear-gradient(to right, #a855f7, #a855f760, transparent)" }}
+                    />
+                    <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
+                      <div>
+                        <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Punts</h2>
+                        <p className="text-[10px] text-white/40 mt-0.5">Season outcomes & specials</p>
+                      </div>
+                      <div className="flex items-end justify-end gap-4 mt-4">
+                        <span
+                          className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-purple-500"
+                        >
+                          Enter
+                          <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                        </span>
                       </div>
                     </div>
-                  )}
-                </div>
-              )}
-
-              {events.length > 0 && (() => {
-                const eventGroups = new Map<string, any[]>();
-                for (const m of events) {
-                  const key = m.event_title || m.name;
-                  if (!eventGroups.has(key)) eventGroups.set(key, []);
-                  eventGroups.get(key)!.push(m);
-                }
-                const groupedEvents = Array.from(eventGroups.entries()).map(([title, mkts]) => {
-                  const sorted = [...mkts].sort((a: any, b: any) => (b.volume || 0) - (a.volume || 0));
-                  return { title, markets: sorted, topMarket: sorted[0] };
-                });
-
-                return (
-                  <div>
-                    {!eventsExpanded ? (
-                      <div
-                        data-testid="card-events-portal"
-                        onClick={() => setEventsExpanded(true)}
-                        className="group cursor-pointer relative w-full overflow-hidden transition-all duration-500 aspect-[2/1] sm:aspect-[3/1]"
-                        style={{ borderRadius: "1rem" }}
-                      >
-                        <img
-                          src={portalEventsImg}
-                          alt="Events"
-                          className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                        />
-                        <div
-                          className="absolute inset-0"
-                          style={{
-                            background: "linear-gradient(to right, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.25) 100%)",
-                          }}
-                        />
-                        <div
-                          className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 group-hover:h-1"
-                          style={{ background: "linear-gradient(to right, #a855f7, #a855f760, transparent)" }}
-                        />
-                        <div className="relative h-full flex flex-col justify-between p-4 sm:p-5">
-                          <div>
-                            <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Punts</h2>
-                            <p className="text-[10px] text-white/40 mt-0.5">Season outcomes & specials</p>
-                          </div>
-                          <div className="flex items-end justify-end gap-4">
-                            <span
-                              className="flex items-center gap-1 text-[11px] font-bold shrink-0 transition-all group-hover:gap-2 text-purple-500"
-                            >
-                              Enter
-                              <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <button
-                            onClick={() => setEventsExpanded(false)}
-                            className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white/70 transition-colors"
-                          >
-                            <ArrowLeft className="w-3 h-3" />
-                            <Calendar className="w-3 h-3 text-purple-500/50" />
-                            <span className="font-bold">Punts</span>
-                            <span className="text-white/15">{groupedEvents.length}</span>
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {groupedEvents.map(({ title, markets: mkts, topMarket }, idx) => {
-                            const color = getClubColor(topMarket.name);
-                            const marketCount = mkts.length;
-                            const puntGradients = [
-                              `linear-gradient(135deg, ${color}30 0%, ${color}15 100%)`,
-                              `linear-gradient(135deg, ${color}25 0%, ${color}10 100%)`,
-                              `linear-gradient(135deg, ${color}20 0%, ${color}08 100%)`,
-                            ];
-
-                            return (
-                              <div
-                                key={title}
-                                data-testid={`card-punt-${topMarket.id}`}
-                                className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
-                                onClick={() => onSelectMarket(topMarket.id)}
-                                style={{
-                                  background: puntGradients[idx % puntGradients.length],
-                                  borderRadius: "1.25rem",
-                                  border: `1px solid ${color}12`,
-                                }}
-                              >
-                                <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ background: `radial-gradient(ellipse at 80% 0%, ${color}25 0%, transparent 60%)` }} />
-                                <div className="relative p-5">
-                                  <div className="flex items-center gap-2 mb-4">
-                                    <div className="w-2 h-2" style={{ background: color, borderRadius: "50%" }} />
-                                  </div>
-                                  <h3 className="text-[14px] font-bold text-white/85 leading-snug mb-1.5 line-clamp-2 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                    {title !== topMarket.name ? title : topMarket.event_title || topMarket.name}
-                                  </h3>
-                                  <p className="text-[11px] text-white/25 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{topMarket.name}</p>
-                                  <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: `1px solid ${color}10` }}>
-                                    {topMarket.yes_price && (
-                                      <span className="text-lg font-bold tabular-nums" style={{ color, fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                                        {topMarket.yes_price}%
-                                      </span>
-                                    )}
-                                    <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/40 group-hover:translate-x-0.5 transition-all ml-auto" />
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </div>
-                );
-              })()}
-            </div>
-          );
-        })()}
+                ) : (
+                  <div className="col-span-full">
+                    <div className="flex items-center justify-between mb-4">
+                      <button
+                        onClick={() => setEventsExpanded(false)}
+                        className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white/70 transition-colors"
+                      >
+                        <ArrowLeft className="w-3 h-3" />
+                        <Calendar className="w-3 h-3 text-purple-500/50" />
+                        <span className="font-bold">Punts</span>
+                        <span className="text-white/15">{eventsData.length}</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {eventsData.map(({ title, markets: mkts, topMarket }, idx) => {
+                        const color = getClubColor(topMarket.name);
+                        const marketCount = mkts.length;
+                        const puntGradients = [
+                          `linear-gradient(135deg, ${color}30 0%, ${color}15 100%)`,
+                          `linear-gradient(135deg, ${color}25 0%, ${color}10 100%)`,
+                          `linear-gradient(135deg, ${color}20 0%, ${color}08 100%)`,
+                        ];
+
+                        return (
+                          <div
+                            key={title}
+                            data-testid={`card-punt-${topMarket.id}`}
+                            className="group cursor-pointer relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
+                            onClick={() => onSelectMarket(topMarket.id)}
+                            style={{
+                              background: puntGradients[idx % puntGradients.length],
+                              borderRadius: "1.25rem",
+                              border: `1px solid ${color}12`,
+                            }}
+                          >
+                            <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ background: `radial-gradient(ellipse at 80% 0%, ${color}25 0%, transparent 60%)` }} />
+                            <div className="relative p-5">
+                              <div className="flex items-center gap-2 mb-4">
+                                <div className="w-2 h-2" style={{ background: color, borderRadius: "50%" }} />
+                              </div>
+                              <h3 className="text-[14px] font-bold text-white/85 leading-snug mb-1.5 line-clamp-2 group-hover:text-white transition-colors" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                {title !== topMarket.name ? title : topMarket.event_title || topMarket.name}
+                              </h3>
+                              <p className="text-[11px] text-white/25 truncate mb-3" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{topMarket.name}</p>
+                              <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: `1px solid ${color}10` }}>
+                                {topMarket.yes_price && (
+                                  <span className="text-lg font-bold tabular-nums" style={{ color, fontFamily: "system-ui, -apple-system, sans-serif" }}>
+                                    {topMarket.yes_price}%
+                                  </span>
+                                )}
+                                <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/40 group-hover:translate-x-0.5 transition-all ml-auto" />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
