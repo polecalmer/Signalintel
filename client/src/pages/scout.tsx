@@ -359,66 +359,54 @@ function MessageBubble({
   const thinkingStatus = isStreaming && msg.role === "assistant" ? extractThinkingStatus(msg.content) : null;
   const parsed = parseIntentBlocks(cleanContent);
   const hasVisibleContent = cleanContent.replace(/\s/g, "").length > 0;
+  const mono = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
 
-  return (
-    <div data-testid={`message-${msg.role}`} className={cn("flex gap-3 mb-6", msg.role === "user" ? "flex-row-reverse" : "")}>
-      <div className={cn(
-        "w-8 h-8 rounded-xl flex items-center justify-center shrink-0",
-        msg.role === "assistant"
-          ? "text-indigo-300"
-          : "text-white/70"
-      )} style={msg.role === "assistant" ? {
-        background: "linear-gradient(135deg, rgba(99,102,241,0.15) 0%, rgba(79,70,229,0.08) 100%)",
-        border: "1px solid rgba(99,102,241,0.15)",
-      } : {
-        background: "rgba(255,255,255,0.08)",
-        border: "1px solid rgba(255,255,255,0.08)",
-      }}>
-        {msg.role === "assistant" ? <Radar className="w-4 h-4" /> : <User className="w-4 h-4" />}
-      </div>
-
-      <div className={cn("flex-1 max-w-full md:max-w-[85%]", msg.role === "user" ? "text-right" : "")}>
-        {msg.role === "user" ? (
-          <div className="text-[14px] px-4 py-2.5 inline-block text-left text-white/90 rounded-2xl rounded-tr-md" style={{
-            fontFamily: "system-ui, -apple-system, sans-serif",
-            background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.04) 100%)",
-            border: "1px solid rgba(255,255,255,0.08)",
-          }}>
-            {msg.images && msg.images.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-2">
-                {msg.images.map((src, i) => (
-                  <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] rounded-lg border border-white/[0.08] object-contain" />
-                ))}
-              </div>
-            )}
-            {msg.content}
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {hasVisibleContent && parsed.map((part, i) =>
-              part.type === "intent" ? (
-                <SignalCard key={i} data={part.data} />
-              ) : part.content.trim() ? (
-                <div key={i}>{renderMarkdown(part.content)}</div>
-              ) : null
-            )}
-            {isStreaming && thinkingStatus && (
-              <div className="flex items-center gap-2.5 py-2 px-3.5 rounded-xl" style={{
-                background: "rgba(99,102,241,0.04)",
-                border: "1px solid rgba(99,102,241,0.08)",
-              }}>
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400/60" />
-                <span className="text-[12px] text-white/40" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>{thinkingStatus}</span>
-              </div>
-            )}
-            {isStreaming && !thinkingStatus && (
-              <span className="inline-block w-1.5 h-5 bg-indigo-400/60 rounded-sm animate-pulse ml-0.5" />
-            )}
-            {!isStreaming && msg.role === "assistant" && (
-              <FplScoutActionCards content={cleanContent} />
-            )}
+  if (msg.role === "user") {
+    return (
+      <div data-testid="message-user" className="mb-4">
+        {msg.images && msg.images.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-2 pl-5">
+            {msg.images.map((src, i) => (
+              <img key={i} src={src} alt="Screenshot" className="max-w-[200px] max-h-[150px] rounded border border-white/[0.08] object-contain" />
+            ))}
           </div>
         )}
+        <div className="flex items-start gap-2">
+          <span className="text-emerald-400/50 text-[11px] select-none shrink-0 leading-[1.7]" style={mono}>$</span>
+          <span className="text-[13px] text-white/80 leading-[1.7]" style={mono}>{msg.content}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid="message-assistant" className="mb-6 pl-0">
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-indigo-400/40 text-[9px] select-none" style={mono}>▸</span>
+        <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-400/30" style={mono}>output</span>
+      </div>
+      <div className="pl-3" style={{ borderLeft: '1px solid rgba(99,102,241,0.1)' }}>
+        <div className="space-y-1">
+          {hasVisibleContent && parsed.map((part, i) =>
+            part.type === "intent" ? (
+              <SignalCard key={i} data={part.data} />
+            ) : part.content.trim() ? (
+              <div key={i}>{renderMarkdown(part.content)}</div>
+            ) : null
+          )}
+          {isStreaming && thinkingStatus && (
+            <div className="flex items-center gap-2 py-1.5">
+              <Loader2 className="w-3 h-3 animate-spin text-indigo-400/40" />
+              <span className="text-[11px] text-white/30" style={mono}>{thinkingStatus}</span>
+            </div>
+          )}
+          {isStreaming && !thinkingStatus && (
+            <span className="inline-block text-[11px] animate-pulse text-indigo-400/60" style={mono}>█</span>
+          )}
+          {!isStreaming && msg.role === "assistant" && (
+            <FplScoutActionCards content={cleanContent} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1616,67 +1604,48 @@ export default function Scout() {
                     e.target.value = "";
                   }}
                 />
-                <input
-                  ref={inputRef}
-                  data-testid="input-chat-message"
-                  className="w-full rounded-2xl py-3.5 pl-12 pr-14 text-[14px] text-white/85 outline-none transition-all placeholder:text-white/30"
-                  style={{
-                    fontFamily: "system-ui, -apple-system, sans-serif",
-                    background: "rgba(255,255,255,0.05)",
-                    border: "1px solid rgba(255,255,255,0.1)",
-                    boxShadow: "0 2px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.03)",
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)";
-                    e.currentTarget.style.boxShadow = "0 2px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05)";
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
-                    e.currentTarget.style.boxShadow = "0 2px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.03)";
-                  }}
-                  placeholder={pendingImages.length > 0 ? "Describe what you'd like to discuss..." : mode === "moneyball" ? "Ask about EV, Kelly sizing, projections..." : mode === "coach" ? "Ask about momentum, form, matchups..." : "Ask about players, markets, transfers..."}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
-                  onPaste={handlePaste}
-                  disabled={isStreaming}
-                />
-                <button
-                  data-testid="button-upload-image"
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 p-1 transition-colors text-white/25 hover:text-white/50 rounded-lg"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Upload screenshot"
-                >
-                  <ImagePlus className="w-5 h-5" />
-                </button>
-                <button
-                  data-testid="button-send-message"
-                  className={cn(
-                    "absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl flex items-center justify-center transition-all",
-                    (input.trim() || pendingImages.length > 0) && !isStreaming
-                      ? "text-white shadow-lg"
-                      : "bg-white/[0.05] text-white/15 cursor-not-allowed"
-                  )}
-                  style={(input.trim() || pendingImages.length > 0) && !isStreaming ? {
-                    background: mode === "moneyball"
-                      ? "linear-gradient(135deg, #f59e0b, #d97706)"
-                      : mode === "coach"
-                      ? "linear-gradient(135deg, #10b981, #059669)"
-                      : "linear-gradient(135deg, #6366f1, #4f46e5)",
-                    boxShadow: mode === "moneyball"
-                      ? "0 4px 14px rgba(245,158,11,0.3)"
-                      : mode === "coach"
-                      ? "0 4px 14px rgba(16,185,129,0.3)"
-                      : "0 4px 14px rgba(99,102,241,0.3)",
-                  } : undefined}
-                  onClick={() => sendMessage(input)}
-                  disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2 w-full py-2.5 px-3" style={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  background: "rgba(255,255,255,0.02)",
+                  border: "1px solid rgba(255,255,255,0.06)",
+                }}>
+                  <span className="text-emerald-400/40 text-[12px] select-none shrink-0">$</span>
+                  <input
+                    ref={inputRef}
+                    data-testid="input-chat-message"
+                    className="flex-1 bg-transparent text-[12px] text-white/80 outline-none placeholder:text-white/20"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                    placeholder={pendingImages.length > 0 ? "describe query..." : mode === "moneyball" ? "query --ev --kelly --projections" : mode === "coach" ? "query --momentum --form --matchups" : "query --players --markets --transfers"}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+                    onPaste={handlePaste}
+                    disabled={isStreaming}
+                  />
+                  <button
+                    data-testid="button-upload-image"
+                    className="p-1 transition-colors text-white/20 hover:text-white/50"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Upload screenshot"
+                  >
+                    <ImagePlus className="w-4 h-4" />
+                  </button>
+                  <button
+                    data-testid="button-send-message"
+                    className="transition-colors"
+                    style={{ color: (input.trim() || pendingImages.length > 0) && !isStreaming
+                      ? (mode === "moneyball" ? "#f59e0b" : mode === "coach" ? "#10b981" : "#6366f1")
+                      : "rgba(255,255,255,0.1)"
+                    }}
+                    onClick={() => sendMessage(input)}
+                    disabled={(!input.trim() && pendingImages.length === 0) || isStreaming}
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <p className="text-[11px] text-center text-white/15 mt-2.5" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-                Paste screenshots or drag images to analyze your squad
+              <p className="text-[10px] text-center text-white/10 mt-2" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                paste screenshots or drag images to analyze your squad
               </p>
             </div>
           </div>
