@@ -3,13 +3,13 @@ import { usePrivy } from "@privy-io/react-auth";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 function AnimatedLogo({ size = 160 }: { size?: number }) {
-  const w = 120, h = 100;
+  const w = 120, h = 112;
   const T  = [60, 0];
-  const UR = [120, 30];
-  const LR = [120, 70];
-  const B  = [60, 100];
-  const LL = [0, 70];
-  const UL = [0, 30];
+  const UR = [120, 26];
+  const LR = [120, 86];
+  const B  = [60, 112];
+  const LL = [0, 86];
+  const UL = [0, 26];
 
   const edges: [number[], number[]][] = [
     [T, UL], [T, UR], [UL, LL], [UR, LR], [LL, B], [LR, B],
@@ -25,13 +25,12 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const CYCLE = 7000;
-    const DRAW_END = 0.32;
-    const DOT_IN = 0.36;
-    const BEEP1 = 0.42;
-    const BEEP2 = 0.48;
-    const HOLD_END = 0.58;
-    const EVAP_END = 0.78;
+    const DRAW_DUR = 2800;
+    const DOT_DELAY = 3200;
+    const BEEP1_T = 3600;
+    const BEEP2_T = 4000;
+    const SETTLE_T = 4600;
+    const BREATH_CYCLE = 5000;
 
     const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -41,58 +40,50 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
     };
 
     let raf: number;
-    let start = performance.now();
+    const start = performance.now();
 
     const tick = (now: number) => {
       const svg = svgRef.current;
       if (!svg) { raf = requestAnimationFrame(tick); return; }
 
-      const elapsed = (now - start) % CYCLE;
-      const p = elapsed / CYCLE;
-
+      const t = now - start;
       const lines = svg.querySelectorAll("line");
       const dot = svg.querySelector("circle");
       const count = lines.length;
 
       lines.forEach((line, i) => {
         const stagger = i / count;
-        const lineStart = stagger * DRAW_END * 0.6;
-        const lineEnd = lineStart + DRAW_END * 0.55;
-        const drawProgress = ease(clamp01((p - lineStart) / (lineEnd - lineStart)));
+        const lineStart = stagger * DRAW_DUR * 0.5;
+        const lineEnd = lineStart + DRAW_DUR * 0.6;
+        const drawProgress = ease(clamp01((t - lineStart) / (lineEnd - lineStart)));
         const len = lens[i];
 
-        const evapProgress = smoothstep(HOLD_END, EVAP_END, p);
-        const fadeIn = smoothstep(0, EVAP_END, p);
-        const visible = p < EVAP_END;
-
-        const offset = visible ? len * (1 - drawProgress) : len;
-        const opacity = visible ? (fadeIn * 0.6 * (1 - evapProgress)) : 0;
+        const offset = len * (1 - drawProgress);
+        const opacity = smoothstep(lineStart, lineStart + 400, t) * 0.55;
 
         line.setAttribute("stroke-dashoffset", String(offset));
         line.setAttribute("stroke-opacity", String(opacity));
       });
 
       if (dot) {
-        const dotFade = smoothstep(DOT_IN, DOT_IN + 0.04, p);
-        const dotEvap = smoothstep(HOLD_END, EVAP_END, p);
-        const dotAlive = p >= DOT_IN && p < EVAP_END;
+        const dotFade = smoothstep(DOT_DELAY, DOT_DELAY + 300, t);
+        const settled = t > SETTLE_T;
 
-        const beep1Pulse = Math.exp(-Math.pow((p - BEEP1) / 0.015, 2));
-        const beep2Pulse = Math.exp(-Math.pow((p - BEEP2) / 0.015, 2));
-        const pulse = Math.max(beep1Pulse, beep2Pulse * 0.85);
+        const beep1 = Math.exp(-Math.pow((t - BEEP1_T) / 120, 2));
+        const beep2 = Math.exp(-Math.pow((t - BEEP2_T) / 120, 2));
+        const pulse = Math.max(beep1, beep2 * 0.85);
 
-        const r = dotAlive ? 2.5 + pulse * 3.5 : 0;
-        const opacity = dotAlive ? dotFade * (1 - dotEvap) : 0;
-        const glow = pulse > 0.1 ? pulse * 0.8 : 0;
+        const breathT = settled ? ((t - SETTLE_T) % BREATH_CYCLE) / BREATH_CYCLE : 0;
+        const breath = settled ? Math.sin(breathT * Math.PI * 2) * 0.15 : 0;
 
-        dot.setAttribute("r", String(r));
+        const r = 2.5 + pulse * 3 + breath;
+        const opacity = dotFade;
+        const glow = pulse > 0.05 ? pulse * 0.6 : (settled ? 0.05 + breath * 0.15 : 0);
+
+        dot.setAttribute("r", String(Math.max(0, r)));
         dot.setAttribute("opacity", String(opacity));
-        dot.setAttribute("filter", glow > 0.05 ? `drop-shadow(0 0 ${3 + glow * 6}px rgba(255,255,255,${glow}))` : "none");
+        dot.setAttribute("filter", glow > 0.02 ? `drop-shadow(0 0 ${2 + glow * 8}px rgba(255,255,255,${glow}))` : "none");
       }
-
-      const svgEvap = smoothstep(HOLD_END + 0.05, EVAP_END, p);
-      svg.style.filter = svgEvap > 0.01 ? `blur(${svgEvap * 4}px)` : "none";
-      svg.style.transform = svgEvap > 0.01 ? `scale(${1 + svgEvap * 0.06})` : "none";
 
       raf = requestAnimationFrame(tick);
     };
@@ -102,14 +93,13 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
   }, []);
 
   return (
-    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ width: size, height: size * (h / w), display: "flex", alignItems: "center", justifyContent: "center" }}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${w} ${h}`}
-        width={size * 0.85}
-        height={size * 0.85 * (h / w)}
+        width={size}
+        height={size * (h / w)}
         fill="none"
-        style={{ willChange: "filter, transform" }}
       >
         {edges.map(([a, b], i) => (
           <line
@@ -123,7 +113,7 @@ function AnimatedLogo({ size = 160 }: { size?: number }) {
             strokeOpacity={0}
           />
         ))}
-        <circle cx={60} cy={50} r={0} fill="white" opacity={0} />
+        <circle cx={60} cy={56} r={0} fill="white" opacity={0} />
       </svg>
     </div>
   );
