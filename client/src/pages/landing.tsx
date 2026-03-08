@@ -1,18 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import {
-  TrendingUp,
   ArrowRight,
-  Activity,
-  Zap,
   Check,
-  Brain,
   Wallet,
   Shield,
   ChevronRight,
-  Radar,
-  BarChart3,
-  MessageSquare,
 } from "lucide-react";
 
 const WORDS = [
@@ -90,6 +83,13 @@ export default function LandingPage() {
   const { login } = usePrivy();
   const { text: typedWord, color: typedColor } = useTypewriter(WORDS);
 
+  const shots = [
+    { src: "/screenshot-scout.png", label: "AI Intelligence" },
+    { src: "/screenshot-quant.png", label: "Quantitative Analysis" },
+    { src: "/screenshot-markets.png", label: "Live Markets" },
+    { src: "/screenshot-analytics.png", label: "League Analytics" },
+  ];
+
   return (
     <div className="min-h-screen text-white overflow-y-auto" style={{ fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", background: "#06060b" }}>
       <style>{`
@@ -99,18 +99,16 @@ export default function LandingPage() {
         @keyframes heroFade { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
         .ha { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) forwards; }
         .ha1 { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) 0.1s forwards; opacity: 0; }
-        .ha2 { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) 0.2s forwards; opacity: 0; }
-        .ha3 { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) 0.35s forwards; opacity: 0; }
-        .ha4 { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) 0.5s forwards; opacity: 0; }
-        .shot-card { transition: all 0.4s cubic-bezier(0.16,1,0.3,1); }
-        .shot-card:hover { transform: translateY(-6px) scale(1.01); }
+        .ha2 { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) 0.22s forwards; opacity: 0; }
+        .ha3 { animation: heroFade 1s cubic-bezier(0.16,1,0.3,1) 0.38s forwards; opacity: 0; }
+        .shot-hover { transition: all 0.5s cubic-bezier(0.16,1,0.3,1); }
+        .shot-hover:hover { transform: translateY(-8px) scale(1.015); box-shadow: 0 30px 80px -20px rgba(99,102,241,0.18), 0 0 0 1px rgba(255,255,255,0.08); }
       `}</style>
 
       <div className="fixed inset-0 pointer-events-none" style={{
         background: `
           radial-gradient(ellipse 1200px 800px at 50% -10%, rgba(99,102,241,0.08) 0%, transparent 70%),
-          radial-gradient(ellipse 600px 500px at 15% 100%, rgba(16,185,129,0.03) 0%, transparent 70%),
-          radial-gradient(ellipse 500px 400px at 90% 60%, rgba(245,158,11,0.02) 0%, transparent 70%)
+          radial-gradient(ellipse 600px 500px at 15% 100%, rgba(16,185,129,0.03) 0%, transparent 70%)
         `,
       }} />
 
@@ -136,7 +134,7 @@ export default function LandingPage() {
 
         <LiveTicker />
 
-        <section className="max-w-6xl mx-auto px-6 sm:px-10 pt-20 sm:pt-32 pb-8 sm:pb-12">
+        <section className="max-w-6xl mx-auto px-6 sm:px-10 pt-24 sm:pt-36 pb-8 sm:pb-12">
           <div className="text-center max-w-4xl mx-auto">
             <div className="ha inline-flex items-center gap-2 px-4 py-2 mb-10 rounded-full" style={{ border: "1px solid rgba(99,102,241,0.15)", background: "rgba(99,102,241,0.05)" }}>
               <Shield className="w-3.5 h-3.5 text-indigo-400/50" />
@@ -156,8 +154,8 @@ export default function LandingPage() {
               </span>
             </h1>
 
-            <p className="ha2 text-[18px] sm:text-[21px] text-white/20 max-w-xl mx-auto mb-12 leading-[1.6] font-light">
-              AI quantitative analysis meets live prediction markets. Three analytical personas. Real orderbook data.
+            <p className="ha2 text-[18px] sm:text-[21px] text-white/20 max-w-lg mx-auto mb-12 leading-[1.6] font-light">
+              AI-powered analysis meets live prediction markets. Real data, clear signals.
             </p>
 
             <div className="ha2 flex flex-col sm:flex-row items-center justify-center gap-5 mb-6">
@@ -167,131 +165,36 @@ export default function LandingPage() {
               </button>
               <span className="flex items-center gap-2 text-[12px] text-white/12">
                 <Wallet className="w-3.5 h-3.5" />
-                Wallet auto-created · Free to start
+                Free to start
               </span>
             </div>
           </div>
         </section>
 
-        <section className="max-w-7xl mx-auto px-4 sm:px-8 pb-20 sm:pb-32 ha3">
-          <div className="relative rounded-2xl overflow-hidden transition-all duration-500" style={{ boxShadow: "0 30px 100px -20px rgba(99,102,241,0.15), 0 0 0 1px rgba(255,255,255,0.06)", background: "#0c0c14" }}>
+        <section className="max-w-7xl mx-auto px-4 sm:px-8 pb-24 sm:pb-36 ha3">
+          <div className="relative rounded-2xl overflow-hidden" style={{ boxShadow: "0 40px 120px -25px rgba(99,102,241,0.15), 0 0 0 1px rgba(255,255,255,0.06)", background: "#0c0c14" }}>
             <img src="/screenshot-terminal.png" alt="Signal Terminal" className="w-full h-auto" data-testid="img-hero-screenshot" />
-            <div className="absolute bottom-0 left-0 right-0 h-32 pointer-events-none" style={{ background: "linear-gradient(transparent, #06060b)" }} />
+            <div className="absolute bottom-0 left-0 right-0 h-40 pointer-events-none" style={{ background: "linear-gradient(transparent, #06060b)" }} />
           </div>
         </section>
 
         <section className="border-t border-white/[0.03] py-24 sm:py-32" id="product">
           <div className="max-w-6xl mx-auto px-6 sm:px-10">
-            <div className="text-center mb-20">
-              <span className="text-[10px] font-bold text-white/10 uppercase tracking-[0.3em] block mb-5" style={{ fontFamily: mono }}>PRODUCT</span>
-              <h2 className="text-4xl sm:text-5xl font-bold text-white/90 mb-4 tracking-tight">Built for traders</h2>
-              <p className="text-[16px] text-white/18 max-w-md mx-auto font-light">Every screen designed for data density and speed.</p>
+            <div className="text-center mb-16">
+              <h2 className="text-3xl sm:text-4xl font-bold text-white/90 mb-3 tracking-tight">See it in action</h2>
+              <p className="text-[15px] text-white/18 max-w-sm mx-auto font-light">Every screen built for speed and signal.</p>
             </div>
 
-            <div className="space-y-20">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-                <div>
-                  <div className="flex items-center gap-2.5 mb-4">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.12)" }}>
-                      <MessageSquare className="w-4 h-4 text-indigo-400/70" />
-                    </div>
-                    <span className="text-[11px] font-bold text-indigo-400/50 uppercase tracking-wider" style={{ fontFamily: mono }}>SCOUT AI</span>
-                  </div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white/85 mb-3 tracking-tight">Your sharpest FPL advisor</h3>
-                  <p className="text-[14px] text-white/20 leading-relaxed mb-5 font-light">
-                    Ask about captain picks, transfers, fixture difficulty — get analysis backed by real projections and xStats data. Natural language, instant answers.
-                  </p>
-                  <div className="space-y-2">
-                    {["Captain & transfer recommendations", "Player projections with xPts", "Context panel with live intel", "Three specialized AI personas"].map(f => (
-                      <div key={f} className="flex items-center gap-2.5">
-                        <div className="w-1 h-1 rounded-full bg-indigo-400/30" />
-                        <span className="text-[12px] text-white/25">{f}</span>
-                      </div>
-                    ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {shots.map((s) => (
+                <div key={s.src} className="shot-hover rounded-xl overflow-hidden cursor-pointer" onClick={() => login()} style={{ boxShadow: "0 15px 50px -15px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)", background: "#0c0c14" }} data-testid={`card-shot-${s.label.toLowerCase().replace(/\s/g, "-")}`}>
+                  <img src={s.src} alt={s.label} className="w-full h-auto" />
+                  <div className="px-5 py-4 flex items-center justify-between" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
+                    <span className="text-[12px] font-medium text-white/35">{s.label}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-white/15" />
                   </div>
                 </div>
-                <div className="shot-card rounded-xl overflow-hidden" style={{ boxShadow: "0 20px 60px -15px rgba(99,102,241,0.12), 0 0 0 1px rgba(255,255,255,0.05)" }}>
-                  <img src="/screenshot-scout.png" alt="Scout AI" className="w-full h-auto" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-                <div className="order-2 lg:order-1 shot-card rounded-xl overflow-hidden" style={{ boxShadow: "0 20px 60px -15px rgba(245,158,11,0.1), 0 0 0 1px rgba(255,255,255,0.05)" }}>
-                  <img src="/screenshot-quant.png" alt="Quant Mode" className="w-full h-auto" />
-                </div>
-                <div className="order-1 lg:order-2">
-                  <div className="flex items-center gap-2.5 mb-4">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.12)" }}>
-                      <BarChart3 className="w-4 h-4 text-amber-400/70" />
-                    </div>
-                    <span className="text-[11px] font-bold text-amber-400/50 uppercase tracking-wider" style={{ fontFamily: mono }}>QUANT MODE</span>
-                  </div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white/85 mb-3 tracking-tight">PhD math. Plain English.</h3>
-                  <p className="text-[14px] text-white/20 leading-relaxed mb-5 font-light">
-                    Monte Carlo simulations, Kelly criterion sizing, orderbook depth analysis, crowd signal detection, and correlation scans — all translated into clear trade recommendations.
-                  </p>
-                  <div className="space-y-2">
-                    {["5,000-run Monte Carlo simulations", "Edge detection with Kelly sizing", "Crowd ownership slope analysis", "Real orderbook impact modeling"].map(f => (
-                      <div key={f} className="flex items-center gap-2.5">
-                        <div className="w-1 h-1 rounded-full bg-amber-400/30" />
-                        <span className="text-[12px] text-white/25">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-                <div>
-                  <div className="flex items-center gap-2.5 mb-4">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.12)" }}>
-                      <TrendingUp className="w-4 h-4 text-emerald-400/70" />
-                    </div>
-                    <span className="text-[11px] font-bold text-emerald-400/50 uppercase tracking-wider" style={{ fontFamily: mono }}>MARKETS</span>
-                  </div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white/85 mb-3 tracking-tight">Real trades. Real data.</h3>
-                  <p className="text-[14px] text-white/20 leading-relaxed mb-5 font-light">
-                    Full Polymarket integration with live price charts, orderbook visualization, trade execution, position tracking, and P&L across EPL, UCL, La Liga, Serie A, NBA, and NFL.
-                  </p>
-                  <div className="space-y-2">
-                    {["Live price charts with interval controls", "Direct trade execution via Polymarket", "Position & balance tracking", "200+ markets across 6 leagues"].map(f => (
-                      <div key={f} className="flex items-center gap-2.5">
-                        <div className="w-1 h-1 rounded-full bg-emerald-400/30" />
-                        <span className="text-[12px] text-white/25">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="shot-card rounded-xl overflow-hidden" style={{ boxShadow: "0 20px 60px -15px rgba(16,185,129,0.1), 0 0 0 1px rgba(255,255,255,0.05)" }}>
-                  <img src="/screenshot-markets.png" alt="Markets" className="w-full h-auto" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-                <div className="order-2 lg:order-1 shot-card rounded-xl overflow-hidden" style={{ boxShadow: "0 20px 60px -15px rgba(99,102,241,0.08), 0 0 0 1px rgba(255,255,255,0.05)" }}>
-                  <img src="/screenshot-analytics.png" alt="Analytics" className="w-full h-auto" />
-                </div>
-                <div className="order-1 lg:order-2">
-                  <div className="flex items-center gap-2.5 mb-4">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.12)" }}>
-                      <Activity className="w-4 h-4 text-indigo-400/70" />
-                    </div>
-                    <span className="text-[11px] font-bold text-indigo-400/50 uppercase tracking-wider" style={{ fontFamily: mono }}>ANALYTICS</span>
-                  </div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white/85 mb-3 tracking-tight">Track your league</h3>
-                  <p className="text-[14px] text-white/20 leading-relaxed mb-5 font-light">
-                    Win probability charts, GW points comparison, and season-long performance tracking. See exactly where you stand and what it takes to win.
-                  </p>
-                  <div className="space-y-2">
-                    {["Win % probability over time", "GW-by-GW performance charts", "Mini-league comparison tools", "Season-long trend analysis"].map(f => (
-                      <div key={f} className="flex items-center gap-2.5">
-                        <div className="w-1 h-1 rounded-full bg-indigo-400/30" />
-                        <span className="text-[12px] text-white/25">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </section>
@@ -299,16 +202,15 @@ export default function LandingPage() {
         <section className="border-t border-white/[0.03] py-20 sm:py-28" id="pricing">
           <div className="max-w-5xl mx-auto px-6 sm:px-10">
             <div className="text-center mb-14">
-              <span className="text-[10px] font-bold text-white/10 uppercase tracking-[0.3em] block mb-5" style={{ fontFamily: mono }}>PRICING</span>
-              <h2 className="text-3xl sm:text-4xl font-bold text-white/90 mb-3 tracking-tight">Simple, transparent pricing</h2>
-              <p className="text-[15px] text-white/18 max-w-md mx-auto font-light">Start free. Upgrade when you need more.</p>
+              <h2 className="text-3xl sm:text-4xl font-bold text-white/90 mb-3 tracking-tight">Pricing</h2>
+              <p className="text-[15px] text-white/18 max-w-sm mx-auto font-light">Start free. Upgrade when you need more.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
-                { name: "Free", price: "0", period: "forever", desc: "Core intelligence", accent: "#94a3b8", hl: false, features: ["Market overview & prices", "Basic Scout AI queries", "Signal voting", "Portfolio tracking", "5 AI queries / day"], cta: "Start Free" },
-                { name: "Pro", price: "29", period: "/mo", desc: "Full analytical power", accent: "#818cf8", hl: true, features: ["Everything in Free", "Unlimited AI queries", "Quant mode — MC, Kelly, EV", "Coach mode — tactical reads", "Orderbook depth & impact", "Mispricing alerts", "Context panel with live intel"], cta: "Start Trading" },
-                { name: "Terminal", price: "99", period: "/mo", desc: "Institutional-grade", accent: "#fbbf24", hl: false, features: ["Everything in Pro", "API access", "Custom correlation scans", "Priority model execution", "Multi-league analytics", "Dedicated support", "Early feature access"], cta: "Contact Us" },
+                { name: "Free", price: "0", period: "forever", desc: "Get started", accent: "#94a3b8", hl: false, features: ["Market overview", "Basic AI queries", "Signal voting", "Portfolio tracking", "5 queries / day"], cta: "Start Free" },
+                { name: "Pro", price: "29", period: "/mo", desc: "Full power", accent: "#818cf8", hl: true, features: ["Everything in Free", "Unlimited AI queries", "All AI personas", "Orderbook analysis", "Mispricing alerts", "Live context panel"], cta: "Start Trading" },
+                { name: "Terminal", price: "99", period: "/mo", desc: "Institutional", accent: "#fbbf24", hl: false, features: ["Everything in Pro", "API access", "Priority execution", "Custom analytics", "Dedicated support", "Early access"], cta: "Contact Us" },
               ].map((t) => (
                 <div key={t.name} className="relative rounded-xl p-7 flex flex-col transition-all duration-300 hover:translate-y-[-2px]" data-testid={`card-pricing-${t.name.toLowerCase()}`} style={{ background: t.hl ? "linear-gradient(180deg, rgba(99,102,241,0.05) 0%, rgba(6,6,11,0.95) 100%)" : "rgba(255,255,255,0.015)", border: t.hl ? "1px solid rgba(99,102,241,0.15)" : "1px solid rgba(255,255,255,0.04)", boxShadow: t.hl ? "0 20px 60px -15px rgba(99,102,241,0.1)" : "none" }}>
                   {t.hl && <div className="absolute top-0 left-[20%] right-[20%] h-px" style={{ background: "linear-gradient(90deg, transparent, #818cf8, transparent)" }} />}
@@ -344,7 +246,7 @@ export default function LandingPage() {
         <section className="border-t border-white/[0.03] py-20 sm:py-24">
           <div className="max-w-2xl mx-auto px-6 sm:px-10 text-center">
             <h2 className="text-3xl sm:text-4xl font-bold text-white/90 mb-4 tracking-tight">Ready to find your edge?</h2>
-            <p className="text-[16px] text-white/18 mb-10 font-light">Join traders using AI intelligence to spot mispricings across prediction markets.</p>
+            <p className="text-[16px] text-white/18 mb-10 font-light">Start trading smarter today.</p>
             <button onClick={() => login()} className="group inline-flex items-center gap-3 px-10 py-5 rounded-lg text-[13px] font-bold tracking-[0.1em] text-white cursor-pointer transition-all hover:translate-y-[-2px]" style={{ background: "linear-gradient(135deg, #6366f1, #818cf8)", boxShadow: "0 0 80px rgba(99,102,241,0.2), 0 8px 32px rgba(99,102,241,0.3)", border: "1px solid rgba(165,180,252,0.15)", fontFamily: mono }} data-testid="button-cta-bottom">
               LAUNCH TERMINAL
               <ChevronRight size={15} className="group-hover:translate-x-1 transition-transform" />
