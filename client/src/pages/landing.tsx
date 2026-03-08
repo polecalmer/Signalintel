@@ -244,6 +244,13 @@ export default function LandingPage() {
   const { login } = usePrivy();
   const tw = useTypewriter(WORDS);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (window.location.hash) {
+      history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
   const stat1 = useCountUp(847, 2200, "", "+");
   const stat2 = useCountUp(12, 1800, "$", "M+");
   const stat3 = useCountUp(6, 1400, "", "");
