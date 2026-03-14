@@ -143,7 +143,7 @@ TOOL SELECTION:
 - League projection → project_league_table (Monte Carlo season simulation)
 - Crowd signals → get_fpl_crowd_signals (ownership trajectory, transfer momentum, crowd conviction — independent season-arc signal)
 - Orderbook depth → get_orderbook_depth (live bid/ask depth, spread, liquidity grade for a specific market)
-- Player stats → get_player_stats, get_player_history (for player prop markets)
+- Player stats → get_player_stats, get_player_history (current season GW-by-GW + past seasons summary + opponent filter for historical matchup analysis)
 - DGW/BGW intel → get_dgw_bgw_intel
 - Trade output → trade_signal (structured recommendation)
 
@@ -289,7 +289,7 @@ SPECIFIC PROHIBITIONS:
 - NEVER state "could extend gap to X pts" — only state CURRENT gaps.
 
 TOOL SELECTION:
-- Current form & trajectory → get_player_stats, get_player_history (look at the arc, not just the average)
+- Current form & trajectory → get_player_stats, get_player_history (look at the arc, not just the average — includes past seasons + opponent filter)
 - Team momentum → get_standings_results (form runs, win/draw/loss sequences, home vs away splits)
 - Fixture context → get_fixture_difficulty (who's in for a tough run? Who has a golden stretch?)
 - Squad health → get_injury_news (who's missing? How does that affect the system?)
@@ -391,10 +391,10 @@ SPECIFIC PROHIBITIONS:
 - Streaks: NEVER state "X draws + Y losses in Z-match stretch" — only cite W/D/L totals from standings.
 - Games in hand: NEVER state "holding a game in hand" unless P: values in standings differ between the teams.
 - Projected gaps: NEVER state "could extend gap to X pts" — only state the CURRENT gap from standings.
-- GW-specific historical events: NEVER reference "GW18 peak" or "since GW12" — no tool returns historical GW data.
+- GW-specific market price events: NEVER reference "peaked at Xc in GW12" for market prices — no tool returns GW-indexed price history.
 
 TOOL SELECTION:
-- Player questions → get_player_stats, get_player_history
+- Player questions → get_player_stats, get_player_history (has past seasons + opponent filter for "how does X do against Y" questions)
 - Transfer advice → get_user_team (for squad/blacklist), then get_transfer_suggestions, compare_players
 - Fixture analysis → get_fixture_difficulty, get_dgw_bgw_intel
 - Mini-league strategy → get_mini_league, get_effective_ownership, get_chip_tracker, predict_rival_transfers

@@ -161,7 +161,7 @@ export const scoutToolDefinitions = [
   },
   {
     name: "get_player_history" as const,
-    description: "Get gameweek-by-gameweek history for specific players. Returns points, minutes, goals, assists, clean sheets, bonus per GW with opponent info. Use for form analysis, with/without splits, fixture-specific performance.",
+    description: "Get gameweek-by-gameweek history for specific players. Returns current season GW history with opponent info, PLUS past seasons summary (total points, goals, assists, xG, xA per season). Optionally filter by opponent team to see historical record against a specific club. Use for form analysis, historical performance, fixture-specific analysis, and opponent matchup questions.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -169,6 +169,10 @@ export const scoutToolDefinitions = [
           type: "array" as const,
           items: { type: "string" as const },
           description: "Player surnames to get GW history for"
+        },
+        opponent: {
+          type: "string" as const,
+          description: "Optional: filter GW history to show only appearances against this team (e.g. 'Aston Villa', 'AVL', 'Arsenal'). Shows H/A split and aggregate stats vs this opponent."
         }
       },
       required: ["player_names"]
@@ -679,8 +683,20 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
 
     case "get_player_history": {
       const names = input.player_names || [];
+      const opponentFilter = input.opponent ? String(input.opponent).toLowerCase() : null;
       const players = findPlayers(bootstrap, names);
       if (players.length === 0) return `No players found matching: ${names.join(", ")}`;
+
+      let opponentTeamIds: number[] = [];
+      if (opponentFilter) {
+        const teams = bootstrap.teams || [];
+        opponentTeamIds = teams
+          .filter((t: any) =>
+            t.name?.toLowerCase().includes(opponentFilter) ||
+            t.short_name?.toLowerCase() === opponentFilter
+          )
+          .map((t: any) => t.id);
+      }
 
       const results: string[] = [];
       for (const p of players) {
@@ -688,10 +704,60 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
           const res = await fetchWithTimeout(`${FPL_BASE}/element-summary/${p.id}/`);
           if (!res.ok) continue;
           const data = await res.json();
-          const history = (data.history || []).map((h: any) =>
-            `GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${teamMap[h.opponent_team] || "?"}(${h.was_home ? "H" : "A"})`
+
+          const sections: string[] = [];
+          sections.push(`${p.name} (${p.club}, ${p.position})`);
+
+          const pastSeasons = data.history_past || [];
+          if (pastSeasons.length > 0) {
+            sections.push(`\n  PAST SEASONS:`);
+            for (const s of pastSeasons) {
+              const cost = s.start_cost ? `£${(s.start_cost / 10).toFixed(1)}m` : "";
+              sections.push(`  ${s.season_name}: ${s.total_points}pts, ${s.minutes}min, ${s.goals_scored}G, ${s.assists}A, xG:${parseFloat(s.expected_goals || "0").toFixed(1)}, xA:${parseFloat(s.expected_assists || "0").toFixed(1)}${s.clean_sheets ? `, ${s.clean_sheets}CS` : ""} ${cost}`);
+            }
+          }
+
+          let gwHistory = data.history || [];
+
+          if (opponentTeamIds.length > 0) {
+            const vsHistory = gwHistory.filter((h: any) => opponentTeamIds.includes(h.opponent_team));
+            if (vsHistory.length > 0) {
+              const oppName = opponentFilter!.toUpperCase();
+              const totalPts = vsHistory.reduce((s: number, h: any) => s + h.total_points, 0);
+              const totalGoals = vsHistory.reduce((s: number, h: any) => s + h.goals_scored, 0);
+              const totalAssists = vsHistory.reduce((s: number, h: any) => s + h.assists, 0);
+              const totalMins = vsHistory.reduce((s: number, h: any) => s + h.minutes, 0);
+              const homeGames = vsHistory.filter((h: any) => h.was_home);
+              const awayGames = vsHistory.filter((h: any) => !h.was_home);
+              const homePts = homeGames.reduce((s: number, h: any) => s + h.total_points, 0);
+              const awayPts = awayGames.reduce((s: number, h: any) => s + h.total_points, 0);
+              const avgPts = (totalPts / vsHistory.length).toFixed(1);
+              const totalXg = vsHistory.reduce((s: number, h: any) => s + parseFloat(h.expected_goals || "0"), 0);
+              const totalXa = vsHistory.reduce((s: number, h: any) => s + parseFloat(h.expected_assists || "0"), 0);
+
+              sections.push(`\n  VS ${oppName} THIS SEASON (${vsHistory.length} appearances):`);
+              sections.push(`  Aggregate: ${totalPts}pts, ${totalGoals}G, ${totalAssists}A, xG:${totalXg.toFixed(2)}, xA:${totalXa.toFixed(2)}, ${totalMins}min`);
+              sections.push(`  Avg: ${avgPts}pts/game`);
+              if (homeGames.length > 0) sections.push(`  Home (${homeGames.length}): ${homePts}pts, avg ${(homePts / homeGames.length).toFixed(1)}`);
+              if (awayGames.length > 0) sections.push(`  Away (${awayGames.length}): ${awayPts}pts, avg ${(awayPts / awayGames.length).toFixed(1)}`);
+              sections.push(`  Games:`);
+              for (const h of vsHistory) {
+                sections.push(`    GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} (${h.was_home ? "H" : "A"}) [${h.team_h_score}-${h.team_a_score}]`);
+              }
+            } else {
+              sections.push(`\n  VS ${opponentFilter!.toUpperCase()} THIS SEASON: No appearances found`);
+            }
+            sections.push(`\n  FULL SEASON (${gwHistory.length} GWs):`);
+          } else {
+            sections.push(`\n  CURRENT SEASON:`);
+          }
+
+          const historyLines = gwHistory.map((h: any) =>
+            `  GW${h.round}: ${h.total_points}pts, ${h.minutes}min${h.goals_scored ? `, ${h.goals_scored}G` : ""}${h.assists ? `, ${h.assists}A` : ""}${h.clean_sheets ? `, CS` : ""}${h.bonus ? `, ${h.bonus}bon` : ""} vs ${teamMap[h.opponent_team] || "?"}(${h.was_home ? "H" : "A"})`
           );
-          results.push(`${p.name} (${p.club}, ${p.position}):\n  ${history.join("\n  ")}`);
+          sections.push(historyLines.join("\n"));
+
+          results.push(sections.join("\n"));
         } catch (e) { console.error("[scout-tools] Tool error:", (e as Error).message); }
       }
       return results.join("\n\n") || "No history data available.";
