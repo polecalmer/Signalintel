@@ -88,7 +88,8 @@ interface ManagerProfile {
   };
 }
 
-function formatRank(rank: number): string {
+function formatRank(rank: number | null | undefined): string {
+  if (rank == null) return "—";
   if (rank >= 1000000) return `${(rank / 1000000).toFixed(1)}M`;
   if (rank >= 1000) return `${(rank / 1000).toFixed(0)}k`;
   return rank.toString();
@@ -515,7 +516,7 @@ export default function ManagerProfilePage() {
                   <Award className="w-3 h-3 text-amber-400/40" />
                   <span className="text-[9px] text-white/25 font-mono">
                     {past_seasons.length} past season{past_seasons.length > 1 ? "s" : ""} —
-                    best: {formatRank(Math.min(...past_seasons.map(s => s.rank)))} ({past_seasons.find(s => s.rank === Math.min(...past_seasons.map(ss => ss.rank)))?.season_name})
+                    best: {formatRank(Math.min(...past_seasons.filter(s => s.rank != null).map(s => s.rank)))} ({past_seasons.filter(s => s.rank != null).sort((a, b) => a.rank - b.rank)[0]?.season_name})
                   </span>
                 </div>
               )}
@@ -713,7 +714,7 @@ export default function ManagerProfilePage() {
                 {leagues.map(league => (
                   <div key={league.id} className="px-4 py-2 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
                     <span className="text-[11px] text-white/60">{league.name}</span>
-                    <span className="text-[10px] font-mono font-bold text-white/40">#{league.rank}</span>
+                    <span className="text-[10px] font-mono font-bold text-white/40">#{league.rank ?? "—"}</span>
                   </div>
                 ))}
               </div>
@@ -735,7 +736,7 @@ export default function ManagerProfilePage() {
                     "2012/13": 2_500_000,
                   };
                   const total = totalPlayers[s.season_name] || 10_000_000;
-                  const percentile = Math.max(0, Math.min(100, ((1 - s.rank / total) * 100)));
+                  const percentile = s.rank != null ? Math.max(0, Math.min(100, ((1 - s.rank / total) * 100))) : 0;
                   const pctStr = percentile >= 99.9 ? "Top 0.1%" :
                     percentile >= 99 ? `Top ${(100 - percentile).toFixed(1)}%` :
                     percentile >= 90 ? `Top ${Math.round(100 - percentile)}%` :
