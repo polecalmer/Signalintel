@@ -162,7 +162,7 @@ export const scoutToolDefinitions = [
   },
   {
     name: "get_player_history" as const,
-    description: "Get gameweek-by-gameweek history for specific players. Returns current season GW history with opponent info, PLUS past seasons summary (total points, goals, assists, xG, xA per season). Optionally filter by opponent team to see historical record against a specific club. Use for form analysis, historical performance, fixture-specific analysis, and opponent matchup questions.",
+    description: "Get gameweek-by-gameweek history for specific players. Returns current season GW history plus past seasons summary. IMPORTANT: When the 'opponent' parameter is provided, this tool fetches MULTI-SEASON match-by-match data against that opponent going back 4 seasons (via API-Football), not just the current season. This gives detailed historical fixture stats (goals, assists, minutes, ratings) for every game the player has played against that opponent across multiple seasons. Always use the opponent parameter when users ask about historical records vs a specific team or 'how does X do against Y' — it returns rich historical data, not just current season.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -173,7 +173,7 @@ export const scoutToolDefinitions = [
         },
         opponent: {
           type: "string" as const,
-          description: "Optional: filter GW history to show only appearances against this team (e.g. 'Aston Villa', 'AVL', 'Arsenal'). Shows H/A split and aggregate stats vs this opponent."
+          description: "Optional: filter to show performance against this specific team (e.g. 'Aston Villa', 'AVL', 'Arsenal'). Returns BOTH current season FPL data AND historical match-by-match stats going back 4 seasons from API-Football. ALWAYS include this when users ask about historical records, previous seasons vs a team, or matchup analysis."
         }
       },
       required: ["player_names"]
