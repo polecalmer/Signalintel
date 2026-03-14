@@ -1158,15 +1158,20 @@ export async function generateContextPanel(
     try {
       const markets = await fetchPolymarketSports();
       const allText = messages.map(m => m.content.toLowerCase()).join(" ");
+      const stopWords = new Set(["the", "will", "this", "that", "with", "from", "have", "been", "more", "than", "most", "over", "under", "winner", "season", "league", "game", "match", "team", "player", "score", "points", "first"]);
       const scored = markets
         .map(m => {
           const name = (m.name || "").toLowerCase();
-          const words = name.split(/\s+/).filter(w => w.length > 3);
+          const words = name.split(/\s+/).filter(w => w.length > 3 && !stopWords.has(w));
+          if (words.length === 0) return { id: m.id, score: 0, matchCount: 0, name };
           const matchCount = words.filter(w => allText.includes(w)).length;
-          return { id: m.id, score: matchCount / Math.max(words.length, 1), name };
+          return { id: m.id, score: matchCount / Math.max(words.length, 1), matchCount, name };
         })
-        .filter(m => m.score >= 0.5)
-        .sort((a, b) => b.score - a.score);
+        .filter(m => {
+          const minCount = m.matchCount >= 1 && (m as any).score >= 0.8 ? 1 : 2;
+          return m.score >= 0.6 && m.matchCount >= minCount;
+        })
+        .sort((a, b) => b.score - a.score || b.matchCount - a.matchCount);
       if (scored.length > 0) searchMarketId = scored[0].id;
     } catch {}
   }
