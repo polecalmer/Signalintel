@@ -57,18 +57,39 @@ async function findPlayerId(playerName: string): Promise<{ id: number; name: str
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
 
-  const seasons = [2024, 2023];
-  for (const season of seasons) {
-    try {
-      const data = await cachedFetch(`${API_BASE}/players?search=${encodeURIComponent(playerName)}&league=39&season=${season}`);
-      if (data.response?.length > 0) {
-        const p = data.response[0];
-        const result = { id: p.player.id, name: p.player.name, team: p.statistics?.[0]?.team?.name || "" };
-        cache.set(cacheKey, { data: result, ts: Date.now() });
-        return result;
-      }
-    } catch { continue; }
+  const searchTerms = [playerName];
+  const parts = playerName.split(" ");
+  if (parts.length >= 2) {
+    searchTerms.push(parts[parts.length - 1]);
   }
+
+  const seasons = [2024, 2023];
+  for (const term of searchTerms) {
+    for (const season of seasons) {
+      try {
+        const data = await cachedFetch(`${API_BASE}/players?search=${encodeURIComponent(term)}&league=39&season=${season}`);
+        if (data.response?.length > 0) {
+          let match = data.response[0];
+          if (parts.length >= 2) {
+            const fullLower = playerName.toLowerCase();
+            const betterMatch = data.response.find((r: any) => {
+              const n = (r.player.name || "").toLowerCase();
+              const fn = (r.player.firstname || "").toLowerCase();
+              const ln = (r.player.lastname || "").toLowerCase();
+              return n.includes(fullLower) || fullLower.includes(n) ||
+                (`${fn} ${ln}`).includes(fullLower) || fullLower.includes(`${fn} ${ln}`);
+            });
+            if (betterMatch) match = betterMatch;
+          }
+          const result = { id: match.player.id, name: match.player.name, team: match.statistics?.[0]?.team?.name || "" };
+          cache.set(cacheKey, { data: result, ts: Date.now() });
+          console.log(`[api-football] Found player: "${playerName}" → ${result.name} (ID: ${result.id}, ${result.team})`);
+          return result;
+        }
+      } catch { continue; }
+    }
+  }
+  console.log(`[api-football] Player not found: "${playerName}"`);
   return null;
 }
 
@@ -110,20 +131,31 @@ export async function getPlayerVsOpponent(
   const opponentId = resolveTeamId(opponentName);
   if (!opponentId) return null;
 
-  const teamIds = Object.values(PL_TEAM_IDS);
   let playerTeamId: number | null = null;
+  const playerTeamLower = player.team.toLowerCase();
   for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
-    if (player.team.toLowerCase().includes(name) || name.includes(player.team.toLowerCase())) {
+    if (playerTeamLower.includes(name) || name.includes(playerTeamLower)) {
       playerTeamId = id;
       break;
     }
   }
-  if (!playerTeamId) return null;
+  if (!playerTeamId) {
+    const words = playerTeamLower.split(/[\s&]+/).filter(w => w.length > 2);
+    for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
+      if (words.some(w => name.includes(w))) {
+        playerTeamId = id;
+        break;
+      }
+    }
+  }
+  if (!playerTeamId) {
+    console.log(`[api-football] Could not resolve player team: "${player.team}"`);
+    return null;
+  }
+  console.log(`[api-football] Resolved: ${player.name} (${player.team}) → team ID ${playerTeamId}, opponent ${opponentName} → ${opponentId}`);
 
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth();
-  const currentSeason = currentMonth >= 7 ? currentYear : currentYear - 1;
-  const seasons = Array.from({ length: maxSeasons }, (_, i) => currentSeason - i);
+  const latestKnownSeason = 2024;
+  const seasons = Array.from({ length: maxSeasons }, (_, i) => latestKnownSeason - i);
 
   const fixtureIds: Array<{ id: number; season: number; home: string; away: string; score: string; date: string; wasHome: boolean }> = [];
 
