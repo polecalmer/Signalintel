@@ -11,18 +11,29 @@ export function isApiFootballEnabled(): boolean {
 const cache = new Map<string, { data: any; ts: number }>();
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 
-async function cachedFetch(url: string): Promise<any> {
+async function cachedFetch(url: string, retries = 2): Promise<any> {
   const cached = cache.get(url);
   if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
 
-  const res = await fetch(url, { headers: getHeaders() });
-  if (!res.ok) throw new Error(`API-Football ${res.status}`);
-  const json = await res.json();
-  if (json.errors && Object.keys(json.errors).length > 0) {
-    throw new Error(`API-Football error: ${JSON.stringify(json.errors)}`);
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await fetch(url, { headers: getHeaders() });
+    if (!res.ok) throw new Error(`API-Football ${res.status}`);
+    const json = await res.json();
+    const errors = json.errors;
+    const hasErrors = errors && (Array.isArray(errors) ? errors.length > 0 : Object.keys(errors).length > 0);
+    if (hasErrors) {
+      const errStr = JSON.stringify(errors);
+      if (errStr.includes("rateLimit") && attempt < retries) {
+        console.log(`[api-football] Rate limited, waiting ${(attempt + 1) * 7}s before retry...`);
+        await new Promise(r => setTimeout(r, (attempt + 1) * 7000));
+        continue;
+      }
+      throw new Error(`API-Football error: ${errStr}`);
+    }
+    cache.set(url, { data: json, ts: Date.now() });
+    return json;
   }
-  cache.set(url, { data: json, ts: Date.now() });
-  return json;
+  throw new Error("API-Football: max retries exceeded");
 }
 
 const PL_TEAM_IDS: Record<string, number> = {
@@ -86,7 +97,10 @@ async function findPlayerId(playerName: string): Promise<{ id: number; name: str
           console.log(`[api-football] Found player: "${playerName}" → ${result.name} (ID: ${result.id}, ${result.team})`);
           return result;
         }
-      } catch { continue; }
+      } catch (e) {
+        console.log(`[api-football] Search error for "${term}" season ${season}: ${(e as Error).message}`);
+        continue;
+      }
     }
   }
   console.log(`[api-football] Player not found: "${playerName}"`);
@@ -158,7 +172,10 @@ export async function getPlayerVsOpponent(
           break;
         }
       }
-    } catch { continue; }
+    } catch (e) {
+      console.log(`[api-football] Team lookup error for season ${season}: ${(e as Error).message}`);
+      continue;
+    }
   }
 
   if (playerTeamsBySeason.size === 0) {
@@ -199,7 +216,10 @@ export async function getPlayerVsOpponent(
           wasHome: f.teams.home.id === teamId,
         });
       }
-    } catch { continue; }
+    } catch (e) {
+      console.log(`[api-football] Fixtures fetch error for season ${season}: ${(e as Error).message}`);
+      continue;
+    }
   }
 
   console.log(`[api-football] Found ${fixtureIds.length} fixtures for ${player.name} vs opponent ID ${opponentId}`);
@@ -241,7 +261,10 @@ export async function getPlayerVsOpponent(
           break;
         }
       }
-    } catch { continue; }
+    } catch (e) {
+      console.log(`[api-football] Player stats fetch error for fixture ${fix.id}: ${(e as Error).message}`);
+      continue;
+    }
   }
 
   stats.sort((a, b) => b.date.localeCompare(a.date));
