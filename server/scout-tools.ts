@@ -751,9 +751,13 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
 
             if (isApiFootballEnabled()) {
               try {
-                const historicalData = await getPlayerVsOpponent(names[0] || p.name, opponentFilter!, 4);
+                const searchName = p.web_name && p.first_name ? `${p.first_name} ${p.web_name}` : p.name;
+                console.log(`[scout-tools] API-Football lookup: "${searchName}" vs "${opponentFilter}"`);
+                const historicalData = await getPlayerVsOpponent(searchName, opponentFilter!, 4);
                 if (historicalData && historicalData.stats.length > 0) {
                   sections.push(`\n  ${formatPlayerVsOpponent(historicalData)}`);
+                } else {
+                  console.log(`[scout-tools] API-Football: no historical data found for "${searchName}" vs "${opponentFilter}"`);
                 }
               } catch (e) {
                 console.error("[scout-tools] API-Football error:", (e as Error).message);
