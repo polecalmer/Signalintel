@@ -2,6 +2,7 @@ import { fetchPolymarketSports, fetchPriceHistory, fetchOrderbook } from "./poly
 import { fetchSimulations } from "./simulations";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 import { fetchTeamSeasonPoints } from "./fpl";
+import { isApiFootballEnabled, getPlayerVsOpponent, formatPlayerVsOpponent } from "./api-football";
 
 interface MarketImpact {
   sizeUsd: number;
@@ -747,6 +748,18 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
             } else {
               sections.push(`\n  VS ${opponentFilter!.toUpperCase()} THIS SEASON: No appearances found`);
             }
+
+            if (isApiFootballEnabled()) {
+              try {
+                const historicalData = await getPlayerVsOpponent(names[0] || p.name, opponentFilter!, 4);
+                if (historicalData && historicalData.stats.length > 0) {
+                  sections.push(`\n  ${formatPlayerVsOpponent(historicalData)}`);
+                }
+              } catch (e) {
+                console.error("[scout-tools] API-Football error:", (e as Error).message);
+              }
+            }
+
             sections.push(`\n  FULL SEASON (${gwHistory.length} GWs):`);
           } else {
             sections.push(`\n  CURRENT SEASON:`);

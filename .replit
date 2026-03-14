@@ -50,3 +50,8 @@ waitForPort = 5000
 stack = "MOCKUP_JS"
 mockupState = "FULLSTACK"
 integrations = ["javascript_anthropic_ai_integrations:2.0.0", "github:1.0.0", "javascript_log_in_with_replit:2.0.0"]
+
+[userenv]
+
+[userenv.shared]
+API_FOOTBALL_KEY = "9467565b23aafe66b30d034182088ed1"

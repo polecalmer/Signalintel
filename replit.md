@@ -73,5 +73,6 @@ Preferred communication style: Simple, everyday language.
 -   **Claude (Anthropic SDK):** Used by Scout AI for conversational capabilities.
 -   **NPM Dependencies:** `drizzle-orm`, `express`, `@tanstack/react-query`, `recharts`, `wouter`, `zod`, `Radix UI`, `tailwindcss`.
 -   **Biwenger API:** Free public API for EPL/La Liga/Serie A standings data (`biwenger.as.com/api/v2/competitions/`).
+-   **API-Football (api-sports.io):** Historical player match-by-match stats across seasons. Free tier (100 req/day). Used by Scout's `get_player_history` tool for opponent-specific historical analysis. Env var: `API_FOOTBALL_KEY`.
 -   **Opta (Stats Perform):** Optional premium data source for enhanced Scout AI capabilities.
 -   **Replit-Specific Dependencies:** `@replit/vite-plugin-runtime-error-modal`, `@replit/vite-plugin-cartographer`, `@replit/vite-plugin-dev-banner`, `vite-plugin-meta-images`.

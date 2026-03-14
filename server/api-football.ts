@@ -1,0 +1,255 @@
+const API_BASE = "https://v3.football.api-sports.io";
+
+function getHeaders(): Record<string, string> {
+  return { "x-apisports-key": process.env.API_FOOTBALL_KEY || "" };
+}
+
+export function isApiFootballEnabled(): boolean {
+  return !!process.env.API_FOOTBALL_KEY;
+}
+
+const cache = new Map<string, { data: any; ts: number }>();
+const CACHE_TTL = 24 * 60 * 60 * 1000;
+
+async function cachedFetch(url: string): Promise<any> {
+  const cached = cache.get(url);
+  if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
+
+  const res = await fetch(url, { headers: getHeaders() });
+  if (!res.ok) throw new Error(`API-Football ${res.status}`);
+  const json = await res.json();
+  if (json.errors && Object.keys(json.errors).length > 0) {
+    throw new Error(`API-Football error: ${JSON.stringify(json.errors)}`);
+  }
+  cache.set(url, { data: json, ts: Date.now() });
+  return json;
+}
+
+const PL_TEAM_IDS: Record<string, number> = {
+  "arsenal": 42, "aston villa": 66, "bournemouth": 35, "brentford": 55,
+  "brighton": 51, "chelsea": 49, "crystal palace": 52, "everton": 45,
+  "fulham": 36, "ipswich": 57, "leicester": 46, "liverpool": 40,
+  "man city": 50, "manchester city": 50, "man united": 33, "manchester united": 33,
+  "newcastle": 34, "nottm forest": 65, "nottingham forest": 65,
+  "southampton": 41, "tottenham": 47, "spurs": 47, "west ham": 48, "wolves": 39,
+};
+
+const SHORT_TO_FULL: Record<string, string> = {
+  "ars": "arsenal", "avl": "aston villa", "bou": "bournemouth", "bre": "brentford",
+  "bha": "brighton", "che": "chelsea", "cry": "crystal palace", "eve": "everton",
+  "ful": "fulham", "ips": "ipswich", "lei": "leicester", "liv": "liverpool",
+  "mci": "man city", "mun": "man united", "new": "newcastle", "nfo": "nottm forest",
+  "sou": "southampton", "tot": "tottenham", "whu": "west ham", "wol": "wolves",
+};
+
+function resolveTeamId(name: string): number | null {
+  const lower = name.toLowerCase().trim();
+  if (PL_TEAM_IDS[lower]) return PL_TEAM_IDS[lower];
+  if (SHORT_TO_FULL[lower]) return PL_TEAM_IDS[SHORT_TO_FULL[lower]] || null;
+  for (const [key, id] of Object.entries(PL_TEAM_IDS)) {
+    if (key.includes(lower) || lower.includes(key)) return id;
+  }
+  return null;
+}
+
+async function findPlayerId(playerName: string): Promise<{ id: number; name: string; team: string } | null> {
+  const cacheKey = `player:${playerName.toLowerCase()}`;
+  const cached = cache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
+
+  const seasons = [2024, 2023];
+  for (const season of seasons) {
+    try {
+      const data = await cachedFetch(`${API_BASE}/players?search=${encodeURIComponent(playerName)}&league=39&season=${season}`);
+      if (data.response?.length > 0) {
+        const p = data.response[0];
+        const result = { id: p.player.id, name: p.player.name, team: p.statistics?.[0]?.team?.name || "" };
+        cache.set(cacheKey, { data: result, ts: Date.now() });
+        return result;
+      }
+    } catch { continue; }
+  }
+  return null;
+}
+
+interface FixturePlayerStats {
+  date: string;
+  season: number;
+  home: string;
+  away: string;
+  score: string;
+  wasHome: boolean;
+  minutes: number;
+  goals: number;
+  assists: number;
+  rating: string;
+  shots: number;
+  keyPasses: number;
+  passAccuracy: string;
+  tackles: number;
+  interceptions: number;
+  dribbles: number;
+  fouls: number;
+  yellowCards: number;
+  redCards: number;
+  captain: boolean;
+  substitute: boolean;
+  penaltyGoals: number;
+}
+
+export async function getPlayerVsOpponent(
+  playerName: string,
+  opponentName: string,
+  maxSeasons: number = 4
+): Promise<{ player: string; opponent: string; stats: FixturePlayerStats[]; aggregate: any } | null> {
+  if (!isApiFootballEnabled()) return null;
+
+  const player = await findPlayerId(playerName);
+  if (!player) return null;
+
+  const opponentId = resolveTeamId(opponentName);
+  if (!opponentId) return null;
+
+  const teamIds = Object.values(PL_TEAM_IDS);
+  let playerTeamId: number | null = null;
+  for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
+    if (player.team.toLowerCase().includes(name) || name.includes(player.team.toLowerCase())) {
+      playerTeamId = id;
+      break;
+    }
+  }
+  if (!playerTeamId) return null;
+
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+  const currentSeason = currentMonth >= 7 ? currentYear : currentYear - 1;
+  const seasons = Array.from({ length: maxSeasons }, (_, i) => currentSeason - i);
+
+  const fixtureIds: Array<{ id: number; season: number; home: string; away: string; score: string; date: string; wasHome: boolean }> = [];
+
+  for (const season of seasons) {
+    try {
+      const data = await cachedFetch(
+        `${API_BASE}/fixtures?team=${playerTeamId}&season=${season}&league=39`
+      );
+      const vsOpponent = (data.response || []).filter(
+        (f: any) => (f.teams.home.id === opponentId || f.teams.away.id === opponentId) && f.fixture.status?.short === "FT"
+      );
+      for (const f of vsOpponent) {
+        fixtureIds.push({
+          id: f.fixture.id,
+          season,
+          home: f.teams.home.name,
+          away: f.teams.away.name,
+          score: `${f.goals.home}-${f.goals.away}`,
+          date: f.fixture.date?.slice(0, 10) || "",
+          wasHome: f.teams.home.id === playerTeamId,
+        });
+      }
+    } catch { continue; }
+  }
+
+  if (fixtureIds.length === 0) return null;
+
+  const stats: FixturePlayerStats[] = [];
+
+  for (const fix of fixtureIds) {
+    try {
+      const data = await cachedFetch(`${API_BASE}/fixtures/players?fixture=${fix.id}`);
+      for (const team of data.response || []) {
+        const playerData = team.players?.find((p: any) => p.player.id === player.id);
+        if (playerData) {
+          const s = playerData.statistics?.[0] || {};
+          stats.push({
+            date: fix.date,
+            season: fix.season,
+            home: fix.home,
+            away: fix.away,
+            score: fix.score,
+            wasHome: fix.wasHome,
+            minutes: s.games?.minutes || 0,
+            goals: s.goals?.total || 0,
+            assists: s.goals?.assists || 0,
+            rating: s.games?.rating || "N/A",
+            shots: s.shots?.total || 0,
+            keyPasses: s.passes?.key || 0,
+            passAccuracy: s.passes?.accuracy || "0",
+            tackles: s.tackles?.total || 0,
+            interceptions: s.tackles?.interceptions || 0,
+            dribbles: s.dribbles?.success || 0,
+            fouls: s.fouls?.committed || 0,
+            yellowCards: s.cards?.yellow || 0,
+            redCards: s.cards?.red || 0,
+            captain: s.games?.captain || false,
+            substitute: s.games?.substitute || false,
+            penaltyGoals: s.penalty?.scored || 0,
+          });
+          break;
+        }
+      }
+    } catch { continue; }
+  }
+
+  stats.sort((a, b) => b.date.localeCompare(a.date));
+
+  const played = stats.filter(s => s.minutes > 0);
+  const totalGoals = played.reduce((s, g) => s + g.goals, 0);
+  const totalAssists = played.reduce((s, g) => s + g.assists, 0);
+  const totalMinutes = played.reduce((s, g) => s + g.minutes, 0);
+  const avgRating = played.length > 0
+    ? (played.reduce((s, g) => s + (parseFloat(g.rating) || 0), 0) / played.length).toFixed(2)
+    : "N/A";
+  const homeGames = played.filter(s => s.wasHome);
+  const awayGames = played.filter(s => !s.wasHome);
+
+  return {
+    player: player.name,
+    opponent: opponentName,
+    stats,
+    aggregate: {
+      appearances: played.length,
+      starts: played.filter(s => !s.substitute).length,
+      subAppearances: played.filter(s => s.substitute).length,
+      goals: totalGoals,
+      assists: totalAssists,
+      goalContributions: totalGoals + totalAssists,
+      totalMinutes,
+      avgMinutes: played.length > 0 ? Math.round(totalMinutes / played.length) : 0,
+      avgRating,
+      totalShots: played.reduce((s, g) => s + g.shots, 0),
+      totalKeyPasses: played.reduce((s, g) => s + g.keyPasses, 0),
+      yellowCards: played.reduce((s, g) => s + g.yellowCards, 0),
+      redCards: played.reduce((s, g) => s + g.redCards, 0),
+      penaltyGoals: played.reduce((s, g) => s + g.penaltyGoals, 0),
+      homeRecord: `${homeGames.length} apps, ${homeGames.reduce((s, g) => s + g.goals, 0)}G ${homeGames.reduce((s, g) => s + g.assists, 0)}A`,
+      awayRecord: `${awayGames.length} apps, ${awayGames.reduce((s, g) => s + g.goals, 0)}G ${awayGames.reduce((s, g) => s + g.assists, 0)}A`,
+      seasonsSpan: stats.length > 0 ? `${Math.min(...stats.map(s => s.season))}/${Math.min(...stats.map(s => s.season)) + 1} — ${Math.max(...stats.map(s => s.season))}/${Math.max(...stats.map(s => s.season)) + 1}` : "",
+    },
+  };
+}
+
+export function formatPlayerVsOpponent(result: NonNullable<Awaited<ReturnType<typeof getPlayerVsOpponent>>>): string {
+  const { player, opponent, stats, aggregate: agg } = result;
+  const sections: string[] = [];
+
+  sections.push(`=== ${player.toUpperCase()} vs ${opponent.toUpperCase()} — HISTORICAL RECORD ===`);
+  sections.push(`Seasons: ${agg.seasonsSpan} | Appearances: ${agg.appearances} (${agg.starts} starts, ${agg.subAppearances} sub)`);
+  sections.push(`Goals: ${agg.goals} | Assists: ${agg.assists} | G+A: ${agg.goalContributions} | Avg Rating: ${agg.avgRating}`);
+  sections.push(`Minutes: ${agg.totalMinutes} (avg ${agg.avgMinutes}/game) | Shots: ${agg.totalShots} | Key Passes: ${agg.totalKeyPasses}`);
+  if (agg.penaltyGoals > 0) sections.push(`Penalty Goals: ${agg.penaltyGoals}`);
+  if (agg.yellowCards > 0 || agg.redCards > 0) sections.push(`Cards: ${agg.yellowCards}Y ${agg.redCards}R`);
+  sections.push(`Home: ${agg.homeRecord} | Away: ${agg.awayRecord}`);
+
+  sections.push(`\nMATCH-BY-MATCH:`);
+  for (const s of stats) {
+    const venue = s.wasHome ? "H" : "A";
+    const seasonStr = `${s.season}/${String(s.season + 1).slice(2)}`;
+    const g = s.goals > 0 ? `, ${s.goals}G` : "";
+    const a = s.assists > 0 ? `, ${s.assists}A` : "";
+    const sub = s.substitute ? " (sub)" : "";
+    const cap = s.captain ? " (C)" : "";
+    sections.push(`  ${s.date} [${seasonStr}]: ${s.home} ${s.score} ${s.away} (${venue})${sub}${cap} — ${s.minutes}min, rating ${s.rating}${g}${a}, ${s.shots}sh, ${s.keyPasses}kp`);
+  }
+
+  return sections.join("\n");
+}
