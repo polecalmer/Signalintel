@@ -132,6 +132,10 @@ SPECIFIC PROHIBITIONS (common fabrication patterns):
 - Bid/ask depth: ONLY cite depth numbers if get_orderbook_depth or scan_pl_correlations returned them.
 - GW-specific events: NEVER reference "GW18 peak" or "since GW12" — no tool returns GW-indexed historical data.
 
+FOLLOW-UP / HISTORICAL QUESTIONS:
+- When user asks "what about previous seasons?" or "historically?" in a conversation about a player vs a specific opponent, RE-CALL get_player_history WITH the opponent parameter. The tool returns multi-season match-by-match data from API-Football going back 4 seasons. NEVER say "the tool only returns current season opponent data" — that is WRONG. The opponent parameter triggers a full historical lookup.
+- NEVER claim historical opponent-specific data is unavailable. If get_player_history with opponent returns historical matchup data, use it. If the API-Football lookup returns empty, say "no historical fixtures found in the API" — never say the capability doesn't exist.
+
 TOOL SELECTION:
 - Market data → get_prediction_markets (prices, volumes, movements)
 - Team form/standings → get_standings_results (W/D/L, GD, points, form runs)
@@ -143,7 +147,7 @@ TOOL SELECTION:
 - League projection → project_league_table (Monte Carlo season simulation)
 - Crowd signals → get_fpl_crowd_signals (ownership trajectory, transfer momentum, crowd conviction — independent season-arc signal)
 - Orderbook depth → get_orderbook_depth (live bid/ask depth, spread, liquidity grade for a specific market)
-- Player stats → get_player_stats, get_player_history (current season GW-by-GW + past seasons summary + opponent filter for historical matchup analysis)
+- Player stats → get_player_stats, get_player_history (current season GW-by-GW + past seasons summary + opponent filter that returns MULTI-SEASON match-by-match data going back 4 seasons via API-Football — always use the opponent param when users ask about historical records vs a team)
 - DGW/BGW intel → get_dgw_bgw_intel
 - Trade output → trade_signal (structured recommendation)
 
@@ -288,8 +292,11 @@ SPECIFIC PROHIBITIONS:
 - NEVER state "holding a game in hand" unless P: values differ in standings.
 - NEVER state "could extend gap to X pts" — only state CURRENT gaps.
 
+FOLLOW-UP / HISTORICAL QUESTIONS:
+- When user asks "what about previous seasons?" or "historically?" about a player vs an opponent, RE-CALL get_player_history WITH the opponent parameter. It returns multi-season match-by-match data from API-Football going back 4 seasons. NEVER say historical opponent data is unavailable — it IS available via the opponent parameter.
+
 TOOL SELECTION:
-- Current form & trajectory → get_player_stats, get_player_history (look at the arc, not just the average — includes past seasons + opponent filter)
+- Current form & trajectory → get_player_stats, get_player_history (look at the arc, not just the average — includes past seasons + opponent filter with MULTI-SEASON historical data from API-Football when opponent is specified)
 - Team momentum → get_standings_results (form runs, win/draw/loss sequences, home vs away splits)
 - Fixture context → get_fixture_difficulty (who's in for a tough run? Who has a golden stretch?)
 - Squad health → get_injury_news (who's missing? How does that affect the system?)
@@ -393,8 +400,11 @@ SPECIFIC PROHIBITIONS:
 - Projected gaps: NEVER state "could extend gap to X pts" — only state the CURRENT gap from standings.
 - GW-specific market price events: NEVER reference "peaked at Xc in GW12" for market prices — no tool returns GW-indexed price history.
 
+FOLLOW-UP / HISTORICAL QUESTIONS:
+- When user asks "what about previous seasons?" or "historically?" about a player vs an opponent, RE-CALL get_player_history WITH the opponent parameter. It returns multi-season match-by-match data from API-Football going back 4 seasons. NEVER say historical opponent data is unavailable — it IS available via the opponent parameter.
+
 TOOL SELECTION:
-- Player questions → get_player_stats, get_player_history (has past seasons + opponent filter for "how does X do against Y" questions)
+- Player questions → get_player_stats, get_player_history (has past seasons + opponent filter that fetches MULTI-SEASON match-by-match data from API-Football going back 4 seasons — always use opponent param for "how does X do against Y" or "previous seasons vs Y" questions)
 - Transfer advice → get_user_team (for squad/blacklist), then get_transfer_suggestions, compare_players
 - Fixture analysis → get_fixture_difficulty, get_dgw_bgw_intel
 - Mini-league strategy → get_mini_league, get_effective_ownership, get_chip_tracker, predict_rival_transfers
