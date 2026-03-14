@@ -751,7 +751,7 @@ export async function executeScoutTool(toolName: string, input: any): Promise<st
 
             if (isApiFootballEnabled()) {
               try {
-                const searchName = p.web_name && p.first_name ? `${p.first_name} ${p.web_name}` : p.name;
+                const searchName = p.full_name || p.name;
                 console.log(`[scout-tools] API-Football lookup: "${searchName}" vs "${opponentFilter}"`);
                 const historicalData = await getPlayerVsOpponent(searchName, opponentFilter!, 4);
                 if (historicalData && historicalData.stats.length > 0) {
