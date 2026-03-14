@@ -118,6 +118,18 @@ interface FixturePlayerStats {
   penaltyGoals: number;
 }
 
+function resolveTeamIdFromApiName(apiTeamName: string): number | null {
+  const lower = apiTeamName.toLowerCase();
+  for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
+    if (lower.includes(name) || name.includes(lower)) return id;
+  }
+  const words = lower.split(/[\s&]+/).filter(w => w.length > 2);
+  for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
+    if (words.some(w => name.includes(w))) return id;
+  }
+  return null;
+}
+
 export async function getPlayerVsOpponent(
   playerName: string,
   opponentName: string,
@@ -131,38 +143,47 @@ export async function getPlayerVsOpponent(
   const opponentId = resolveTeamId(opponentName);
   if (!opponentId) return null;
 
-  let playerTeamId: number | null = null;
-  const playerTeamLower = player.team.toLowerCase();
-  for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
-    if (playerTeamLower.includes(name) || name.includes(playerTeamLower)) {
-      playerTeamId = id;
-      break;
-    }
-  }
-  if (!playerTeamId) {
-    const words = playerTeamLower.split(/[\s&]+/).filter(w => w.length > 2);
-    for (const [name, id] of Object.entries(PL_TEAM_IDS)) {
-      if (words.some(w => name.includes(w))) {
-        playerTeamId = id;
-        break;
-      }
-    }
-  }
-  if (!playerTeamId) {
-    console.log(`[api-football] Could not resolve player team: "${player.team}"`);
-    return null;
-  }
-  console.log(`[api-football] Resolved: ${player.name} (${player.team}) → team ID ${playerTeamId}, opponent ${opponentName} → ${opponentId}`);
-
   const latestKnownSeason = 2024;
   const seasons = Array.from({ length: maxSeasons }, (_, i) => latestKnownSeason - i);
 
-  const fixtureIds: Array<{ id: number; season: number; home: string; away: string; score: string; date: string; wasHome: boolean }> = [];
+  const playerTeamsBySeason: Map<number, { teamId: number; teamName: string }> = new Map();
 
   for (const season of seasons) {
     try {
+      const data = await cachedFetch(`${API_BASE}/players?id=${player.id}&season=${season}`);
+      const stats = data.response?.[0]?.statistics || [];
+      for (const s of stats) {
+        if (s.league?.id === 39 && s.team?.id) {
+          playerTeamsBySeason.set(season, { teamId: s.team.id, teamName: s.team.name });
+          break;
+        }
+      }
+    } catch { continue; }
+  }
+
+  if (playerTeamsBySeason.size === 0) {
+    const currentTeamId = resolveTeamIdFromApiName(player.team);
+    if (currentTeamId) {
+      playerTeamsBySeason.set(latestKnownSeason, { teamId: currentTeamId, teamName: player.team });
+    } else {
+      console.log(`[api-football] Could not resolve any team for: "${player.name}" (${player.team})`);
+      return null;
+    }
+  }
+
+  console.log(`[api-football] ${player.name} teams by season:`, Array.from(playerTeamsBySeason.entries()).map(([s, t]) => `${s}/${s+1}: ${t.teamName}`).join(", "));
+
+  const fixtureIds: Array<{ id: number; season: number; home: string; away: string; score: string; date: string; wasHome: boolean }> = [];
+  const fetchedTeamSeasons = new Set<string>();
+
+  for (const [season, { teamId }] of playerTeamsBySeason.entries()) {
+    const key = `${teamId}-${season}`;
+    if (fetchedTeamSeasons.has(key)) continue;
+    fetchedTeamSeasons.add(key);
+
+    try {
       const data = await cachedFetch(
-        `${API_BASE}/fixtures?team=${playerTeamId}&season=${season}&league=39`
+        `${API_BASE}/fixtures?team=${teamId}&season=${season}&league=39`
       );
       const vsOpponent = (data.response || []).filter(
         (f: any) => (f.teams.home.id === opponentId || f.teams.away.id === opponentId) && f.fixture.status?.short === "FT"
@@ -175,12 +196,13 @@ export async function getPlayerVsOpponent(
           away: f.teams.away.name,
           score: `${f.goals.home}-${f.goals.away}`,
           date: f.fixture.date?.slice(0, 10) || "",
-          wasHome: f.teams.home.id === playerTeamId,
+          wasHome: f.teams.home.id === teamId,
         });
       }
     } catch { continue; }
   }
 
+  console.log(`[api-football] Found ${fixtureIds.length} fixtures for ${player.name} vs opponent ID ${opponentId}`);
   if (fixtureIds.length === 0) return null;
 
   const stats: FixturePlayerStats[] = [];
