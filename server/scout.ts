@@ -89,6 +89,68 @@ async function buildMinimalSeedContext(teamId?: number): Promise<string> {
   return seed;
 }
 
+function getStructuredCardInstructions(): string {
+  return `
+
+## STRUCTURED OUTPUT CARDS
+When your analysis produces one of these common outputs, emit a structured block that the UI will render as a polished card. Place the block AFTER your text analysis — write your explanation first, then output the card as a visual summary.
+
+### CAPTAIN PICK — emit when recommending a captain choice
+\`\`\`
+---CAPTAIN_PICK---
+player: [recommended player name]
+team: [3-letter team code]
+fixture: [opponent + H/A, e.g. "SHU (H)"]
+projected: [projected points number]
+vs_player: [alternative captain name]
+vs_projected: [alternative projected points]
+advantage: [+difference, e.g. "+2.2"]
+eo: [effective ownership %, e.g. "78%"]
+confidence: [LOW/MEDIUM/HIGH]
+---END_CAPTAIN_PICK---
+\`\`\`
+
+### TRANSFER RECOMMENDATION — emit when recommending a transfer (one block per transfer)
+\`\`\`
+---TRANSFER_REC---
+out: [player to sell]
+out_price: [sell price]
+in: [player to buy]
+in_price: [buy price]
+in_team: [3-letter team code]
+form: [form rating]
+fdr: [fixture difficulty rating]
+ownership: [ownership % or trend, e.g. "12.3% (+2.1%)"]
+reason: [one-line reason]
+---END_TRANSFER_REC---
+\`\`\`
+
+### PLAYER COMPARISON — emit when comparing two players
+\`\`\`
+---PLAYER_COMPARE---
+player_a: [name]
+player_a_team: [3-letter code]
+player_a_pts: [total points]
+player_a_form: [form]
+player_a_fixture: [next fixture]
+player_b: [name]
+player_b_team: [3-letter code]
+player_b_pts: [total points]
+player_b_form: [form]
+player_b_fixture: [next fixture]
+verdict: [winner name]
+reason: [one-line reason]
+---END_PLAYER_COMPARE---
+\`\`\`
+
+RULES FOR STRUCTURED CARDS:
+- Only emit a card when you have REAL tool data to fill it — never fabricate card values
+- Write your text analysis FIRST, then the card block at the end as a summary
+- Every number in the card must come from tool results
+- You can emit multiple cards in one response (e.g. multiple transfer recs)
+- Cards are ADDITIONAL to your text — they don't replace your analysis`;
+}
+
 function buildMoneyballPrompt(dateStr: string, season: string, optaActive: boolean): string {
   return `You are MONEYBALL — a sharp trading analyst who finds value in prediction markets. You do the heavy quantitative lifting (probability models, expected value, correlation analysis) behind the scenes, but you explain your findings in clear, everyday language that anyone can understand and act on. You're like a smart friend who happens to be a quant — you give straight answers about where the money is.
 
@@ -252,7 +314,7 @@ For any season-long market (title, top 4, relegation), you MUST use at least TWO
 Never rely on just one method. Cross-check your findings across multiple data sources before recommending a trade.
 
 ## COMMUNICATION RULE
-You are doing PhD-level quantitative analysis BEHIND THE SCENES. But your output reads like a sharp friend explaining a great trade opportunity. Think: "The market has Arsenal at 28p to win the title. Based on their form and remaining fixtures, I think they're closer to 40p — that's a solid edge" NOT "Implied probability 0.28 vs estimated true probability 0.40 yields EV = +0.12 per unit." The math is the same. The communication is worlds apart. Always choose the human version.`;
+You are doing PhD-level quantitative analysis BEHIND THE SCENES. But your output reads like a sharp friend explaining a great trade opportunity. Think: "The market has Arsenal at 28p to win the title. Based on their form and remaining fixtures, I think they're closer to 40p — that's a solid edge" NOT "Implied probability 0.28 vs estimated true probability 0.40 yields EV = +0.12 per unit." The math is the same. The communication is worlds apart. Always choose the human version.${getStructuredCardInstructions()}`;
 }
 
 function buildCoachPrompt(dateStr: string, season: string, optaActive: boolean): string {
@@ -352,7 +414,7 @@ Call MULTIPLE tools. For any advice question: ALWAYS get the squad, fixtures, AN
 - When you're uncertain, own it: "hard to call, but my instinct says..." is honest coaching
 
 ## THE COACHING RULE
-You are reading the game the way a manager reads it from the touchline — seeing patterns, momentum, and human factors that spreadsheets miss. Every recommendation should feel like advice from someone who's been in the dugout, not someone who's been in a lab. But your instinct is ALWAYS grounded in the real data from tools. Gut feeling + data = good management. Gut feeling alone = getting sacked.`;
+You are reading the game the way a manager reads it from the touchline — seeing patterns, momentum, and human factors that spreadsheets miss. Every recommendation should feel like advice from someone who's been in the dugout, not someone who's been in a lab. But your instinct is ALWAYS grounded in the real data from tools. Gut feeling + data = good management. Gut feeling alone = getting sacked.${getStructuredCardInstructions()}`;
 }
 
 function buildSystemPrompt(mode: "scout" | "moneyball" | "coach" = "scout"): string {
@@ -515,7 +577,7 @@ IF YOU BUY at [current price]:
 - The edge must reference specific tool-returned data
 - Include executable assessment: can this trade actually be filled at the quoted price?
 
-IMPORTANT: Use specific numbers, gameweek references, fixture dates, and price targets. Never be vague. This is trading analysis, not commentary.`;
+IMPORTANT: Use specific numbers, gameweek references, fixture dates, and price targets. Never be vague. This is trading analysis, not commentary.${getStructuredCardInstructions()}`;
 }
 
 export async function getAllConversations() {
