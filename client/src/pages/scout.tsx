@@ -37,9 +37,26 @@ import { TeamIdModal } from "@/components/TeamIdModal";
 import { PromptPaywall } from "@/components/PromptPaywall";
 import { AgentSelector, type AgentConfig } from "@/components/intelligence/AgentSelector";
 
-function parseIntentBlocks(text: string) {
-  const parts: Array<{ type: "text"; content: string } | { type: "intent"; data: Record<string, string> }> = [];
-  const regex = /---INTENT---\s*([\s\S]*?)---END_INTENT---/g;
+type ParsedBlock =
+  | { type: "text"; content: string }
+  | { type: "intent"; data: Record<string, string> }
+  | { type: "captain_pick"; data: Record<string, string> }
+  | { type: "transfer_rec"; data: Record<string, string> }
+  | { type: "player_compare"; data: Record<string, string> };
+
+const BLOCK_TYPES = [
+  { tag: "INTENT", type: "intent" as const },
+  { tag: "CAPTAIN_PICK", type: "captain_pick" as const },
+  { tag: "TRANSFER_REC", type: "transfer_rec" as const },
+  { tag: "PLAYER_COMPARE", type: "player_compare" as const },
+];
+
+const OPEN_BLOCK_REGEX = /---(INTENT|CAPTAIN_PICK|TRANSFER_REC|PLAYER_COMPARE)---/;
+
+function parseIntentBlocks(text: string): ParsedBlock[] {
+  const parts: ParsedBlock[] = [];
+  const pattern = BLOCK_TYPES.map(b => `---${b.tag}---\\s*([\\s\\S]*?)---END_${b.tag}---`).join("|");
+  const regex = new RegExp(pattern, "g");
   let lastIndex = 0;
   let match;
 
@@ -47,7 +64,16 @@ function parseIntentBlocks(text: string) {
     if (match.index > lastIndex) {
       parts.push({ type: "text", content: text.slice(lastIndex, match.index) });
     }
-    const lines = match[1].trim().split("\n");
+    let blockType: ParsedBlock["type"] = "text";
+    let captured = "";
+    for (let i = 0; i < BLOCK_TYPES.length; i++) {
+      if (match[i + 1] !== undefined) {
+        blockType = BLOCK_TYPES[i].type;
+        captured = match[i + 1];
+        break;
+      }
+    }
+    const lines = captured.trim().split("\n");
     const data: Record<string, string> = {};
     for (const line of lines) {
       const idx = line.indexOf(":");
@@ -55,12 +81,19 @@ function parseIntentBlocks(text: string) {
         data[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
       }
     }
-    parts.push({ type: "intent", data });
+    parts.push({ type: blockType, data } as ParsedBlock);
     lastIndex = regex.lastIndex;
   }
 
   if (lastIndex < text.length) {
-    parts.push({ type: "text", content: text.slice(lastIndex) });
+    let remainder = text.slice(lastIndex);
+    const openMatch = remainder.match(OPEN_BLOCK_REGEX);
+    if (openMatch) {
+      remainder = remainder.slice(0, openMatch.index);
+    }
+    if (remainder.length > 0) {
+      parts.push({ type: "text", content: remainder });
+    }
   }
 
   return parts.length > 0 ? parts : [{ type: "text" as const, content: text }];
@@ -136,6 +169,197 @@ function SignalCard({ data }: { data: Record<string, string> }) {
           </a>
         )}
       </div>
+    </div>
+  );
+}
+
+function CaptainCard({ data }: { data: Record<string, string> }) {
+  const mono = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
+  const amber = "#f59e0b";
+  const amberDim = "rgba(245,158,11,";
+  const confidence = (data.confidence || "").toUpperCase();
+  const projected = data.projected || "";
+  const advantage = data.advantage || "";
+  const eo = data.eo || "";
+  const fixture = data.fixture || "";
+  const fdrNum = parseFloat(data.fdr || "0");
+  const fixtureColor = fdrNum <= 2 ? "#34d399" : fdrNum >= 4 ? "#f87171" : "rgba(255,255,255,0.5)";
+
+  return (
+    <div data-testid="captain-card" className="my-3 overflow-hidden" style={{ ...mono, background: `${amberDim}0.03)`, border: `1px solid ${amberDim}0.1)` }}>
+      <div className="px-3 py-2 flex items-center gap-2" style={{ borderBottom: `1px solid ${amberDim}0.06)` }}>
+        <span className="text-[9px]" style={{ color: `${amberDim}0.4)` }}>▸</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: amber }}>CAPTAIN PICK</span>
+        {confidence && (
+          <span className="ml-auto text-[9px] font-bold uppercase tracking-wider" style={{ color: `${amberDim}0.5)` }}>
+            {confidence}
+          </span>
+        )}
+      </div>
+      <div className="px-3 py-2">
+        <div className="text-[13px] font-semibold text-white/85 leading-snug">
+          {data.player || "?"} <span className="text-white/25 text-[10px]">(c)</span>
+        </div>
+      </div>
+      <div className="px-3 pb-2.5 flex flex-wrap gap-5">
+        {projected && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">PROJECTED</div>
+            <div className="text-[14px] font-bold tabular-nums" style={{ color: amber }}>{projected}pts</div>
+          </div>
+        )}
+        {data.vs_player && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">VS {data.vs_player?.toUpperCase()}</div>
+            <div className="text-[14px] font-bold tabular-nums text-white/50">{advantage}pts</div>
+          </div>
+        )}
+        {eo && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">EO</div>
+            <div className="text-[14px] font-bold tabular-nums text-white/50">{eo}</div>
+          </div>
+        )}
+        {fixture && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">FIXTURE</div>
+            <div className="text-[14px] font-bold tabular-nums" style={{ color: fixtureColor }}>{fixture}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TransferRecCard({ data }: { data: Record<string, string> }) {
+  const mono = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
+  const emerald = "#34d399";
+  const emeraldDim = "rgba(52,211,153,";
+
+  return (
+    <div data-testid="transfer-rec-card" className="my-3 overflow-hidden" style={{ ...mono, background: `${emeraldDim}0.03)`, border: `1px solid ${emeraldDim}0.1)` }}>
+      <div className="px-3 py-2 flex items-center gap-2" style={{ borderBottom: `1px solid ${emeraldDim}0.06)` }}>
+        <span className="text-[9px]" style={{ color: `${emeraldDim}0.4)` }}>▸</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: emerald }}>TRANSFER</span>
+      </div>
+      <div className="px-3 py-2">
+        <div className="flex items-center gap-2 text-[12px]">
+          <span className="text-white/30 line-through">{data.out || "?"}</span>
+          {data.out_price && <span className="text-[9px] text-white/15">{data.out_price}m</span>}
+          <ArrowRight className="w-3 h-3 text-white/15" />
+          <span className="font-semibold text-white/85">{data.in || "?"}</span>
+          {data.in_price && <span className="text-[9px] text-white/30">{data.in_price}m</span>}
+          {data.in_team && <span className="text-[8px] text-white/20 uppercase">{data.in_team}</span>}
+        </div>
+      </div>
+      <div className="px-3 pb-2.5 flex flex-wrap gap-4">
+        {data.form && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">FORM</div>
+            <div className="text-[12px] font-bold tabular-nums" style={{ color: emerald }}>{data.form}</div>
+          </div>
+        )}
+        {data.fdr && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">FDR</div>
+            <div className="text-[12px] font-bold tabular-nums text-white/50">{data.fdr}</div>
+          </div>
+        )}
+        {data.ownership && (
+          <div>
+            <div className="text-[8px] text-white/25 uppercase mb-0.5">OWNERSHIP</div>
+            <div className="text-[12px] font-bold tabular-nums text-white/50">{data.ownership}</div>
+          </div>
+        )}
+      </div>
+      {data.reason && (
+        <div className="px-3 pb-2.5">
+          <div className="text-[10px] text-white/35 leading-snug">{data.reason}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlayerCompareCard({ data }: { data: Record<string, string> }) {
+  const mono = { fontFamily: "'JetBrains Mono', 'Fira Code', 'SF Mono', monospace" } as const;
+  const indigo = "#818cf8";
+  const indigoDim = "rgba(129,140,248,";
+  const verdict = (data.verdict || "").toLowerCase().trim();
+
+  const isAWinner = verdict ? (data.player_a || "").toLowerCase().includes(verdict) : null;
+  const isBWinner = verdict ? (data.player_b || "").toLowerCase().includes(verdict) : null;
+  const hasVerdict = isAWinner !== null || isBWinner !== null;
+
+  return (
+    <div data-testid="player-compare-card" className="my-3 overflow-hidden" style={{ ...mono, background: `${indigoDim}0.03)`, border: `1px solid ${indigoDim}0.1)` }}>
+      <div className="px-3 py-2 flex items-center gap-2" style={{ borderBottom: `1px solid ${indigoDim}0.06)` }}>
+        <span className="text-[9px]" style={{ color: `${indigoDim}0.4)` }}>▸</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: indigo }}>COMPARISON</span>
+        {data.verdict && (
+          <span className="ml-auto text-[9px] font-bold uppercase tracking-wider" style={{ color: `${indigoDim}0.5)` }}>
+            {data.verdict}
+          </span>
+        )}
+      </div>
+      <div className="px-3 py-2">
+        <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-start">
+          <div className={hasVerdict && !isAWinner ? "opacity-40" : ""}>
+            <div className="text-[12px] font-semibold text-white/85">{data.player_a || "?"}</div>
+            {data.player_a_team && <div className="text-[8px] text-white/20 uppercase">{data.player_a_team}</div>}
+            <div className="mt-1.5 space-y-1">
+              {data.player_a_pts && (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[8px] text-white/20 uppercase w-8">pts</span>
+                  <span className="text-[11px] font-bold tabular-nums text-white/60">{data.player_a_pts}</span>
+                </div>
+              )}
+              {data.player_a_form && (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[8px] text-white/20 uppercase w-8">form</span>
+                  <span className="text-[11px] font-bold tabular-nums text-white/60">{data.player_a_form}</span>
+                </div>
+              )}
+              {data.player_a_fixture && (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[8px] text-white/20 uppercase w-8">fix</span>
+                  <span className="text-[11px] font-bold tabular-nums text-white/60">{data.player_a_fixture}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="text-[10px] text-white/10 self-center px-1">vs</div>
+          <div className={hasVerdict && !isBWinner ? "opacity-40" : ""}>
+            <div className="text-[12px] font-semibold text-white/85">{data.player_b || "?"}</div>
+            {data.player_b_team && <div className="text-[8px] text-white/20 uppercase">{data.player_b_team}</div>}
+            <div className="mt-1.5 space-y-1">
+              {data.player_b_pts && (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[8px] text-white/20 uppercase w-8">pts</span>
+                  <span className="text-[11px] font-bold tabular-nums text-white/60">{data.player_b_pts}</span>
+                </div>
+              )}
+              {data.player_b_form && (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[8px] text-white/20 uppercase w-8">form</span>
+                  <span className="text-[11px] font-bold tabular-nums text-white/60">{data.player_b_form}</span>
+                </div>
+              )}
+              {data.player_b_fixture && (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[8px] text-white/20 uppercase w-8">fix</span>
+                  <span className="text-[11px] font-bold tabular-nums text-white/60">{data.player_b_fixture}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      {data.reason && (
+        <div className="px-3 pb-2.5" style={{ borderTop: `1px solid ${indigoDim}0.05)` }}>
+          <div className="text-[10px] text-white/35 leading-snug pt-2">{data.reason}</div>
+        </div>
+      )}
     </div>
   );
 }
@@ -382,9 +606,15 @@ function MessageBubble({
         <div className="space-y-1">
           {hasVisibleContent && parsed.map((part, i) =>
             part.type === "intent" ? (
-              <SignalCard key={i} data={part.data} />
-            ) : part.content.trim() ? (
-              <div key={i}>{renderMarkdown(part.content)}</div>
+              <SignalCard key={i} data={(part as { data: Record<string, string> }).data} />
+            ) : part.type === "captain_pick" ? (
+              <CaptainCard key={i} data={(part as { data: Record<string, string> }).data} />
+            ) : part.type === "transfer_rec" ? (
+              <TransferRecCard key={i} data={(part as { data: Record<string, string> }).data} />
+            ) : part.type === "player_compare" ? (
+              <PlayerCompareCard key={i} data={(part as { data: Record<string, string> }).data} />
+            ) : (part as { content: string }).content?.trim() ? (
+              <div key={i}>{renderMarkdown((part as { content: string }).content)}</div>
             ) : null
           )}
           {isStreaming && thinkingStatus && (
