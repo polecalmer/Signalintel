@@ -1,0 +1,59 @@
+The concept: Instead of getting an API key from Anthropic and paying monthly, we pay per-request using crypto micropayments on the Tempo blockchain. The server wallet holds USDC.e and pays Anthropic directly for each Claude call.
+
+The setup (3 things needed):
+
+A server wallet — a standard Ethereum-style private key stored as MPP_SERVER_WALLET_KEY env var. The wallet holds USDC.e on Tempo chain (chain ID 4217). You fund it by sending USDC.e to its address.
+
+The mppx npm package — this is the SDK that handles the payment protocol. It manages channels, signs vouchers, and handles the 402 challenge-response flow.
+
+A single shared MPP client — initialized once, reused across all AI calls.
+
+How a request flows:
+
+User triggers an AI feature (enrichment, deep research, token agent, etc.)
+Server calls callAnthropic() which uses the shared MPP client
+First request: MPP opens a payment channel — deposits $4 USDC.e into an on-chain escrow contract (one blockchain tx)
+Anthropic's server responds with a 402 Payment Required challenge
+The mppx SDK automatically signs an off-chain voucher (no blockchain tx needed — just a cryptographic signature) and retries the request with the payment credential
+Anthropic verifies the voucher, serves the response, and deducts from the channel deposit
+Subsequent requests: just sign new vouchers against the same channel — no on-chain transactions, instant
+When the server shuts down, it closes the channel and gets unused deposit refunded
+The key code pattern (simplified):
+
+import { Mppx, tempo } from "mppx/client";
+import { privateKeyToAccount } from "viem/accounts";
+// 1. Create account from private key
+const account = privateKeyToAccount(process.env.MPP_SERVER_WALLET_KEY);
+// 2. Configure Tempo session payment method
+const sessionMethods = tempo({ account, maxDeposit: "4.0" });
+// 3. Create MPP client (once, reuse forever)
+const client = Mppx.create({
+  methods: [sessionMethods],
+  onChallenge: async (challenge, helpers) => {
+    return helpers.createCredential(); // auto-pay
+  },
+});
+// 4. Use it like regular fetch — MPP handles payment transparently
+const response = await client.fetch("https://anthropic.mpp.tempo.xyz/v1/messages", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "anthropic-version": "2023-06-01",
+    "x-api-key": "mpp",
+  },
+  body: JSON.stringify({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 4096,
+    messages: [{ role: "user", content: "Hello" }],
+  }),
+});
+What makes it nice:
+
+No API keys to manage — just a funded wallet
+Pay exactly what you use — no monthly bills or quotas
+The channel pattern means only 1 on-chain tx to open, then hundreds of API calls via off-chain vouchers
+Unused deposit is refunded when you close the channel
+The mppx SDK handles all the crypto complexity — your app code just calls client.fetch() like normal
+Cost structure: Each Claude call costs whatever Anthropic charges through MPP (varies by model/tokens). The $4 channel deposit is just a ceiling — actual spend per call is typically cents. When the deposit runs low, you'd open a new channel.
+
+For SigTel, you'd do the same thing: one mpp-client.ts module with a shared client, fund a server wallet with USDC.e on Tempo, and route all your AI calls through client.fetch(). The only difference would be the endpoint URLs if you're hitting different MPP-enabled services.
