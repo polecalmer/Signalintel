@@ -6,11 +6,21 @@ import { isOptaEnabled } from "./opta";
 import { scoutToolDefinitions, executeScoutTool, classifyIntent, getModelForIntent, runHallucinationFirewall } from "./scout-tools";
 import { getBootstrapData, FPL_BASE, fetchWithTimeout } from "./fpl-cache";
 import { fetchPolymarketMarketById, fetchPolymarketSports } from "./polymarket";
+import { isMppEnabled, getMppAnthropicConfig } from "./mpp-client";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-});
+const mppConfig = getMppAnthropicConfig();
+const anthropic = mppConfig
+  ? new Anthropic(mppConfig)
+  : new Anthropic({
+      apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+    });
+
+if (mppConfig) {
+  console.log("[scout] Using MPP (Tempo) for Anthropic payments");
+} else {
+  console.log("[scout] Using Replit AI integration for Anthropic");
+}
 
 async function validateTradeSignalPrices(parsed: any): Promise<any> {
   if (!parsed.market_id) return parsed;
