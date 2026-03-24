@@ -71,7 +71,7 @@ Preferred communication style: Simple, everyday language.
 
 -   **PostgreSQL Database:** Primary data store.
 -   **Polymarket:** Public Gamma API for prediction market data (read-only).
--   **Claude (Anthropic SDK):** Used by Scout AI for conversational capabilities.
+-   **Claude (Anthropic SDK):** Used by Scout AI for conversational capabilities. Supports two payment modes: Replit AI integration (default) or MPP micropayments on Tempo blockchain via `mppx` SDK. When `MPP_SERVER_WALLET_KEY` is set, all Anthropic calls route through `server/mpp-client.ts` using crypto per-request payments (USDC.e on Tempo chain ID 4217). Falls back to Replit integration when MPP is not configured.
 -   **NPM Dependencies:** `drizzle-orm`, `express`, `@tanstack/react-query`, `recharts`, `wouter`, `zod`, `Radix UI`, `tailwindcss`.
 -   **Biwenger API:** Free public API for EPL/La Liga/Serie A standings data (`biwenger.as.com/api/v2/competitions/`).
 -   **API-Football (api-sports.io):** Historical player match-by-match stats across seasons. Free tier (100 req/day). Used by Scout's `get_player_history` tool for opponent-specific historical analysis. Env var: `API_FOOTBALL_KEY`.
